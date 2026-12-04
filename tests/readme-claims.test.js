@@ -88,16 +88,18 @@ ok(
   'the README links a surfaces false-positive run that has results.json',
   Boolean(resultsFile) && fs.existsSync(resultsFile),
 );
-const scannerVersion =
-  resultsFile && fs.existsSync(resultsFile)
-    ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')).scanner?.version || ''
-    : '';
-// A version, not a commit: run commits predate the public history and do not resolve.
+const run = resultsFile && fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : {};
+const scannerVersion = run.scanner?.version || '';
+// A version, not a commit: a commit quoted here may not resolve in the public history.
 const quotedVersion = (readme.match(/\|\s*Scanner\s*\|\s*glance-scanner ([0-9][^\s|]*)/) || [])[1] || '';
 ok(
   "the README quoted scanner version is the linked run's scanner.version",
   Boolean(quotedVersion) && quotedVersion === scannerVersion,
 );
+// Every run so far is the same version, so the Run cell is what ties the table to one run.
+const quotedRun =
+  (readme.match(/\|\s*Run\s*\|\s*\[([^\]]+)\]\(docs\/benchmarks\/false-positives\/surfaces\//) || [])[1] || '';
+ok("the README Run cell names the linked run's run id", Boolean(quotedRun) && quotedRun === run.run);
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const version = spawnSync(process.execPath, [CLI, '--version'], { encoding: 'utf8' });
