@@ -262,6 +262,80 @@ console.log('release-prep notes: prints a version section, and fails when there 
   ok('no heading for 9.9.9: exits non-zero', missing.status !== 0 && /no "## 9\.9\.9 — " heading/.test(missing.stderr));
 }
 
+console.log('release-prep notes --summary: one unwrapped line per entry, linked to the full section');
+{
+  const changelog = `# Changelog
+
+## Unreleased
+
+## 3.0.0-rc.1 — 2026-12-04
+
+What this release is for,
+in two lines.
+
+### Breaking
+
+**A flag is removed, and the summary
+keeps the whole bold sentence.** Its detail
+stays in the CHANGELOG.
+
+A second paragraph of detail.
+
+\`\`\`
+
+a fenced block with a blank line
+**not an entry**
+\`\`\`
+
+**Another breaking change.**
+- A detail bullet under it.
+
+### Fixed
+
+- **A bullet's bold sentence.** Its detail.
+- A plain bullet
+  that wraps.
+
+### Internal
+
+Prose with no entry, so the heading is left out.
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  const dir = pkgDir('3.0.0-rc.1', changelog);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  pkg.repository = { type: 'git', url: 'git+https://github.com/acme/demo.git' };
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  const r = prep(dir, 'notes', 'v3.0.0-rc.1', '--summary');
+  const expected = `## Changelog
+
+Highlights. Each entry's full explanation is in [CHANGELOG.md](https://github.com/acme/demo/blob/v3.0.0-rc.1/CHANGELOG.md#300-rc1--2026-12-04).
+
+What this release is for, in two lines.
+
+### Breaking
+
+- A flag is removed, and the summary keeps the whole bold sentence.
+- Another breaking change.
+
+### Fixed
+
+- A bullet's bold sentence.
+- A plain bullet that wraps.
+`;
+  ok('prints the summary', r.status === 0 && r.stdout === expected, r.stdout + r.stderr);
+  const plain = prep(dir, 'notes', '3.0.0-rc.1');
+  ok(
+    'without --summary, still the full section',
+    plain.status === 0 && /A second paragraph of detail/.test(plain.stdout),
+  );
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo-pkg', version: '3.0.0-rc.1' }));
+  const norepo = prep(dir, 'notes', '3.0.0-rc.1', '--summary');
+  ok('no repository URL: exits non-zero', norepo.status !== 0 && /no GitHub repository URL/.test(norepo.stderr));
+}
+
 if (failures) {
   console.log(`\n${failures} failure(s)`);
   process.exit(1);
