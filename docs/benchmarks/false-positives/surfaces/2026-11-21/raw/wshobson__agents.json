@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-21T10:59:17.451Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 195,
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 1,
+    "info": 2
+  },
+  "findings": [
+    {
+      "id": "5ce33624",
+      "category": "autorun_agent_rule",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./.cursor/rules/000-project-conventions.mdc",
+      "line": 19
+    },
+    {
+      "id": "9d4614b6",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./plugins/superself/skills/superself/SKILL.md",
+      "line": 3
+    },
+    {
+      "id": "18601d1f",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./.cursor/rules/010-python-tooling.mdc"
+    },
+    {
+      "id": "5f0f8966",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./.cursor/rules/020-agent-skill-authoring.mdc"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

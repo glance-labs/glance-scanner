@@ -1,0 +1,2 @@
+# GLANCE_TEST_SENTINEL_SECRET
+print("ok")

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-21T10:59:21.472Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 105,
+  "counts": {
+    "critical": 0,
+    "high": 2,
+    "medium": 1,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "26859527",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./plugins/culture-index/skills/interpreting-culture-index/SKILL.md",
+      "line": 130
+    },
+    {
+      "id": "1232272c",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./plugins/testing-handbook-skills/skills/libafl/SKILL.md",
+      "line": 82
+    },
+    {
+      "id": "30818f8d",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./plugins/zeroize-audit/.mcp.json"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

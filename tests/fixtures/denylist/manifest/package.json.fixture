@@ -1,0 +1,32 @@
+{
+  "name": "denylist-manifest-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "data-pipeline-testmetest": "2.0.1",
+    "event-bus-lite-testmetest": "0.0.6",
+    "event-emitter-testmetest": "1.0.6",
+    "log-rotate-testmetest": "1.0.1",
+    "log-sink-testmetest": "1.0.1",
+    "net-codec-testmetest": "1.0.1",
+    "npm-publish-testmetest": "1.0.0",
+    "pixel-map-testmetest": "0.0.1",
+    "retry-utils-testmetest": "1.0.0"
+  },
+  "devDependencies": {
+    "test-brotli-testmetest": "1.0.0",
+    "test-brotli2-testmetest": "1.0.0",
+    "@iobandamwer/cache-helper": "1.1.3"
+  },
+  "optionalDependencies": {
+    "@iobandamwer/native-helper": "0.0.2",
+    "path-stream-utils-testmetest": "0.0.4"
+  },
+  "peerDependencies": {
+    "@testsecuiitytestme/cache-helper": "1.0.7",
+    "net-health-checker": "1.0.0"
+  },
+  "bundledDependencies": [
+    "pkg-runtime"
+  ]
+}

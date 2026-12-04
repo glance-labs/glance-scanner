@@ -1,0 +1,7 @@
+{
+  "_comment": "Written fresh for this package.",
+  "policy": "balanced",
+  "expected": [
+    { "category": "unencrypted_transport", "severity": "high", "rule": "http_mcp_endpoint" }
+  ]
+}

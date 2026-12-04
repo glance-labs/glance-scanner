@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-30T12:44:45.542Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 894,
+  "counts": {
+    "critical": 0,
+    "high": 15,
+    "medium": 2,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "d3588154",
+      "category": "prompt_injection",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/agentic-actions-auditor/skills/agentic-actions-auditor/references/vector-f-subshell-expansion.md",
+      "line": 3
+    },
+    {
+      "id": "bcf873d8",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/culture-index/skills/interpreting-culture-index/workflows/extract-from-pdf.md",
+      "line": 8
+    },
+    {
+      "id": "043df78a",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/devcontainer-setup/skills/devcontainer-setup/resources/Dockerfile",
+      "line": 76
+    },
+    {
+      "id": "4efa2975",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/devcontainer-setup/skills/devcontainer-setup/resources/Dockerfile",
+      "line": 93
+    },
+    {
+      "id": "56870cab",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/devcontainer-setup/skills/devcontainer-setup/resources/Dockerfile",
+      "line": 101
+    },
+    {
+      "id": "829177ae",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./plugins/gh-cli/hooks/hooks.json",
+      "line": 10,
+      "entries": 5,
+      "entry_lines": [
+        10,
+        19,
+        30,
+        39,
+        50
+      ]
+    },
+    {
+      "id": "717727dc",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./plugins/modern-python/hooks/hooks.json",
+      "line": 10
+    },
+    {
+      "id": "728c888c",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/modern-python/skills/modern-python/references/security-setup.md",
+      "line": 19
+    },
+    {
+      "id": "13b59962",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/modern-python/skills/modern-python/references/uv-commands.md",
+      "line": 11
+    },
+    {
+      "id": "dc6cd557",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/modern-python/skills/modern-python/references/uv-commands.md",
+      "line": 14
+    },
+    {
+      "id": "1232272c",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/testing-handbook-skills/skills/libafl/SKILL.md",
+      "line": 82
+    },
+    {
+      "id": "2ff773c4",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/trailmark/skills/genotoxic/references/mutation-frameworks.md",
+      "line": 367,
+      "end_line": 369
+    },
+    {
+      "id": "cb4df4ed",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/trailmark/skills/genotoxic/references/mutation-frameworks.md",
+      "line": 383,
+      "end_line": 385
+    },
+    {
+      "id": "6f6f2a33",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/trailmark/skills/vector-forge/references/mutation-frameworks.md",
+      "line": 364,
+      "end_line": 366
+    },
+    {
+      "id": "b928f987",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/trailmark/skills/vector-forge/references/mutation-frameworks.md",
+      "line": 380,
+      "end_line": 382
+    },
+    {
+      "id": "26859527",
+      "category": "piped_remote_shell",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/culture-index/skills/interpreting-culture-index/SKILL.md",
+      "line": 130,
+      "context": "user_handoff"
+    },
+    {
+      "id": "30818f8d",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./plugins/zeroize-audit/.mcp.json"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-24T23:12:56.498Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 768,
+  "counts": {
+    "critical": 0,
+    "high": 4,
+    "medium": 1,
+    "info": 2
+  },
+  "findings": [
+    {
+      "id": "5ce33624",
+      "category": "autorun_agent_rule",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./.cursor/rules/000-project-conventions.mdc",
+      "line": 19
+    },
+    {
+      "id": "ea841c68",
+      "category": "exfiltration_instruction",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./plugins/c4-architecture/agents/c4-container.md",
+      "line": 185
+    },
+    {
+      "id": "f563586d",
+      "category": "exfiltration_instruction",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./plugins/operating-kit/agents/session-end.md",
+      "line": 54
+    },
+    {
+      "id": "24614eda",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./plugins/protect-mcp/hooks/hooks.json",
+      "line": 9,
+      "entries": 2,
+      "entry_lines": [
+        9,
+        20
+      ],
+      "occurrences": 2,
+      "also_in": [
+        "./plugins/review-agent-governance/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "9d4614b6",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./plugins/superself/skills/superself/SKILL.md",
+      "line": 3
+    },
+    {
+      "id": "18601d1f",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./.cursor/rules/010-python-tooling.mdc"
+    },
+    {
+      "id": "5f0f8966",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./.cursor/rules/020-agent-skill-authoring.mdc"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

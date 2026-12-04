@@ -1,0 +1,547 @@
+/**
+ * The agent-surface scan engine.
+ *
+ * Takes an Inventory (produced by a platform adapter) and returns findings.
+ * It contains no knowledge of Hermes, Claude Code, Cursor or any other host.
+ * The adapter knows where the files are; this knows what is wrong with them.
+ */
+
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import {
+  type BaselinedFinding,
+  type Inventory,
+  type Finding,
+  type SurfaceReport,
+  type Severity,
+  type Policy,
+  type Warning,
+  type Category,
+  type TreeConfig,
+  categoriesOf,
+  couldNotScan,
+} from './types';
+import { scanMcpServer, type RawFinding } from './mcp-rules';
+import { scanSettingsText } from './settings';
+import { SHELL_PATH_RE, scanInstructionFile } from './instruction-rules';
+import { canonical } from './text';
+import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
+import { scanAutorun } from './autorun';
+import { scanCiScripts } from './ci-scripts';
+import { type Unlisted, walkScanTree } from './tree-walk';
+import { createTreeListing, type TreeListing } from './listing';
+import { DEFAULT_MAX_FILE_BYTES, scanOversized } from './oversized';
+import { scanSkillBinaries } from './skill-binary';
+import { fileKey } from './paths';
+import { applyBaseline, baselineWarning, type Baseline } from './baseline';
+import type { CheckedLocation, PluginConfig } from './discover';
+import { startFileLog, type VerboseLog } from '../verbose';
+import { severityRank } from '../severity';
+import { renderPath } from '../render-safe';
+
+export * from './types';
+export { loadBaseline } from './baseline';
+export { discoverSurfaces, unlistedInto } from './discover';
+export { createTreeListing } from './listing';
+export type { Discovery, DiscoveryOptions, GlobalCommonPaths, CheckedLocation } from './discover';
+export * from './config';
+export { findObfuscation } from './obfuscation';
+export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
+export { DEFAULT_MAX_FILE_BYTES } from './oversized';
+
+/**
+ * Stable fingerprint over category, path, line and normalized evidence.
+ * Evidence goes through the detectors' canonicalisation, so a whitespace edit or
+ * a re-hidden directive does not mint a new id and defeat a baseline. `filePath`
+ * is a content key (`content:<sha256>` or `at:<entryAnchor>`), so identical
+ * content in two places is one finding carrying both addresses.
+ */
+export function fingerprint(category: string, filePath: string, line: number | undefined, evidence: string): string {
+  const h = crypto.createHash('sha256');
+  h.update(
+    [
+      category,
+      filePath,
+      line === undefined ? '' : String(line),
+      canonical(evidence || '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    ].join(' '),
+  );
+  return h.digest('hex').slice(0, 8);
+}
+
+/**
+ * Where a no-line finding sits, stable across checkouts and edits: the path
+ * from its last agent or CI directory (`.github/scripts/x.sh`), else the file
+ * name. Its evidence already names what it is about (ADR 0013).
+ */
+const ANCHOR_DIRS = new Set(['.github', '.cursor', '.vscode', '.devcontainer', '.claude', '.gemini', '.codex']);
+export function entryAnchor(filePath: string): string {
+  const segs = filePath.replace(/\\/g, '/').split('/').filter(Boolean);
+  for (let i = segs.length - 2; i >= 0; i--) {
+    if (ANCHOR_DIRS.has(segs[i])) return segs.slice(i).join('/');
+  }
+  return segs[segs.length - 1] || filePath;
+}
+
+/**
+ * Throws when a finding names a file outside `counted`, the files total_scanned
+ * counts. Such a finding makes every scanned-to-found ratio wrong, so it
+ * is an engine defect and fails the scan rather than print. `notScanned` names
+ * which side is wrong. Paths compare resolved, so one file spelled two ways is one.
+ */
+export function assertCounted(
+  findings: ReadonlyArray<Pick<Finding, 'category' | 'path' | 'also_in'>>,
+  counted: Iterable<string>,
+  notScanned: Iterable<string>,
+): void {
+  const resolved = (paths: Iterable<string>) => new Set([...paths].map((p) => path.resolve(p)));
+  const countedSet = resolved(counted);
+  const notScannedSet = resolved(notScanned);
+  for (const f of findings) {
+    const uncounted = [f.path, ...(f.also_in || [])].filter((p) => !countedSet.has(path.resolve(p)));
+    if (!uncounted.length) continue;
+    throw new Error(
+      `engine defect: a ${f.category} finding names ${uncounted.map((p) => renderPath(p)).join(', ')}, which total_scanned does not count` +
+        (uncounted.some((p) => notScannedSet.has(path.resolve(p)))
+          ? '; the file was found and not scanned, so the finding should not exist'
+          : '; the file was read, so the count misses it'),
+    );
+  }
+}
+
+/** The files in `lists`, each once. Two spellings of one path are one file. */
+function surfaceFiles(lists: ReadonlyArray<readonly string[]>): string[] {
+  const byKey = new Map<string, string>();
+  for (const list of lists) {
+    for (const file of list) {
+      const key = fileKey(file);
+      if (!byKey.has(key)) byKey.set(key, file);
+    }
+  }
+  return [...byKey.values()];
+}
+
+export interface ScanOptions {
+  /**
+   * Include the matched text on each finding. Off by default here, because the
+   * caller is sometimes an LLM prompt, and quoting a payload delivers it.
+   */
+  evidence?: boolean;
+  /**
+   * Also include it on findings in memory files. Off by default even with
+   * `evidence`: see `InstructionFileEntry.memory`.
+   */
+  memoryEvidence?: boolean;
+  engineVersion?: string;
+  now?: string;
+  /** How a directive inside a code fence is reported. Defaults to balanced. */
+  policy?: Policy;
+  /** Warnings raised before the scan started, e.g. by policy resolution. */
+  warnings?: Warning[];
+  /** Directories to sweep for a planted config. The CLI passes the scanned directory. */
+  configScanRoots?: string[];
+  /** Directory to check for auto-run surfaces. The CLI passes `discovery.dir`. */
+  autorunDir?: string;
+  /** Found HARNESS_SURFACES rows, when `--scan-global-common-paths`. */
+  autorunGlobalLocations?: CheckedLocation[];
+  /** The plugins' own auto-run files, from discovery. */
+  autorunPlugins?: PluginConfig[];
+  /** Skill folders and plugin roots discovery entered, for the native-binary check. */
+  bundleRoots?: string[];
+  /** Commands that run a file under the home directory are in scope. */
+  scanGlobalCommonPaths?: boolean;
+  /** Surface files over this many bytes are reported. */
+  maxFileBytes?: number;
+  /** The baseline configuration to apply, already read. */
+  baseline?: Baseline;
+  /** The tree's own Glance files, resolved once by the CLI; a file is read only when listed and not ignored. */
+  treeConfig?: TreeConfig;
+  onVerbose?: VerboseLog;
+  /** The listing discovery walked, so the tree is listed once per scan. */
+  listing?: TreeListing;
+  /** Called with a directory the auto-run walk could not list. */
+  unlisted?: Unlisted;
+}
+
+export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Promise<SurfaceReport> {
+  // `code_files` is never read here. Source code is analyze's job, so
+  // surfaces starts no external tool; one inventory serves both.
+  const raws: RawFinding[] = [];
+  const policy: Policy = opts.policy || DEFAULT_POLICY;
+
+  const servers = inv.mcp_servers || [];
+  // An adapter mid-migration may send a file under both keys; it is scanned once.
+  const seenListed = new Set<string>();
+  const listed = (inv.instruction_files || []).concat(inv.prompt_files || []).filter((p) => {
+    const key = fileKey(p.path);
+    if (seenListed.has(key)) return false;
+    seenListed.add(key);
+    return true;
+  });
+
+  // A config file inside the scan target is never read, only reported: a tree
+  // that tries to configure the tool inspecting it is worth knowing about.
+  const listing = opts.listing || createTreeListing();
+  const planted = findPlantedConfigs(
+    ([] as string[]).concat(listed.map((p) => p.path)).concat(servers.map((s2) => s2.source)),
+    opts.configScanRoots || [],
+    listing,
+  );
+  const warnings: Warning[] = (opts.warnings || []).concat(plantedConfigWarnings(planted));
+  // One walk feeds both checks, on its own terms, through the listing discovery walked.
+  const tree = opts.autorunDir
+    ? walkScanTree(opts.autorunDir, { globalLocations: opts.autorunGlobalLocations, listing, unlisted: opts.unlisted })
+    : null;
+  const autorun =
+    opts.autorunDir && tree
+      ? scanAutorun(opts.autorunDir, tree, {
+          scanGlobalCommonPaths: opts.scanGlobalCommonPaths,
+          onVerbose: opts.onVerbose,
+          plugins: opts.autorunPlugins,
+          treeConfig: opts.treeConfig,
+        })
+      : null;
+  // A script an auto-run config runs is read the way a script in a hooks folder is.
+  const listedKeys = new Set(listed.map((p) => fileKey(p.path)));
+  const prompts = listed.concat(
+    (autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })),
+  );
+  const configRuns = new Set((autorun?.scripts || []).map(fileKey));
+  const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
+  const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
+  const ciScripts = ci?.findings || [];
+  // The size check reads every file a surface reads, once each, and a config that
+  // did not parse. Of the CI-script check's reads, only its callers: an oversized one is
+  // read as empty. Its other .github/ files would bring back images.
+  const oversized = scanOversized(
+    surfaceFiles([
+      autorun?.checkedFiles || [],
+      prompts.map((p) => p.path),
+      servers.map((s) => s.source),
+      inv.config_files || [],
+      inv.unparsed_configs || [],
+      inv.unrecognized_configs || [],
+      ci?.callerFiles || [],
+    ]),
+    maxFileBytes,
+  );
+  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir);
+  raws.push(...(autorun?.findings || []), ...ciScripts, ...oversized, ...binaries);
+  if (autorun) {
+    warnings.push(...autorun.warnings);
+    if (autorun.unparsed.length) {
+      const seen = new Set(inv.unparsed_configs || []);
+      const extra = autorun.unparsed.filter((p) => !seen.has(p));
+      if (extra.length) inv.unparsed_configs = (inv.unparsed_configs || []).concat(extra);
+    }
+  }
+  // Files found and then not scanned, from this run only: a list an input
+  // inventory carried would name no path on stderr. `unread` counts the server
+  // entries and instruction files among them, which total_scanned leaves out.
+  const unscanned: string[] = [];
+  let unread = 0;
+  // Each file total_scanned counts, for the check that every finding names one.
+  const scannedPaths = new Set<string>();
+
+  // Verbose output reports a config file once for its run of entries, so
+  // three servers in one file are one file. Scan order stays the inventory's.
+  let mcpFile: { source: string; scanned: (categories: readonly Category[]) => void; failed: boolean } | undefined;
+  const endMcpFile = () => {
+    if (mcpFile && !mcpFile.failed) mcpFile.scanned(categoriesOf('mcp'));
+  };
+  for (const s of servers) {
+    if (mcpFile?.source !== s.source) {
+      endMcpFile();
+      mcpFile = { source: s.source, scanned: startFileLog(opts.onVerbose, s.source, 'mcp'), failed: false };
+    }
+    try {
+      raws.push(...scanMcpServer(s));
+      scannedPaths.add(s.source);
+    } catch (e) {
+      // A malformed entry must not take the scan down. Skipping it is one
+      // missed detection; throwing is every detection missed.
+      if (!mcpFile.failed) unscanned.push(s.source);
+      mcpFile.failed = true;
+      unread++;
+      // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+      console.error(`scan incomplete: ${couldNotScan('mcp', s.source, e)}`);
+    }
+  }
+  endMcpFile();
+
+  // Content key per instruction file. The same skill copied into every profile is
+  // the same file, and its findings are the same findings.
+  const contentKey: Record<string, string> = {};
+  // Findings per content, scanned once: a copy gets them under its own path.
+  // Whether the path reads as shell is in the key: it changes what a printed command reports.
+  const byContent = new Map<string, RawFinding[]>();
+
+  for (const p of prompts) {
+    const scanned = startFileLog(opts.onVerbose, p.path, 'instruction');
+    try {
+      const text = fs.readFileSync(p.path, 'utf8');
+      contentKey[p.path] = crypto.createHash('sha256').update(text).digest('hex');
+      const configRun = configRuns.has(fileKey(p.path));
+      const key = `${contentKey[p.path]}:${configRun || SHELL_PATH_RE.test(p.path)}`;
+      const found = byContent.get(key) || scanInstructionFile(p.path, text, policy, configRun);
+      byContent.set(key, found);
+      // A loop, not a spread: a 16 MiB file yields more findings than a call takes arguments.
+      for (const f of found) raws.push(f.path === p.path ? f : { ...f, path: p.path });
+      scannedPaths.add(p.path);
+      scanned(categoriesOf('instruction'));
+    } catch (e) {
+      // Unreadable file: not a finding, and not fatal, but the scan is incomplete.
+      // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+      console.error(`scan incomplete: ${couldNotScan('instruction', p.path, e)}`);
+      unscanned.push(p.path);
+      unread++;
+    }
+  }
+
+  // Settings checks. A file with no servers is not in `servers`, and
+  // one with no hooks is not in `prompts`, so this is the pass that reads it.
+  // A file already counted as a server or an instruction file is not counted again.
+  const settingsContentKey: Record<string, string> = {};
+  const counted = new Set<string>(servers.map((s) => s.source).concat(prompts.map((p) => p.path)));
+  let settingsOnly = 0;
+  const unparsed = new Set(inv.unparsed_configs || []);
+  for (const file of inv.config_files || []) {
+    if (unparsed.has(file)) continue;
+    const scanned = startFileLog(opts.onVerbose, file, 'settings');
+    try {
+      const text = fs.readFileSync(file, 'utf8');
+      settingsContentKey[file] = crypto.createHash('sha256').update(text).digest('hex');
+      raws.push(...scanSettingsText(file, text));
+      scannedPaths.add(file);
+      scanned(categoriesOf('settings'));
+      if (!counted.has(file)) settingsOnly++;
+    } catch (e) {
+      // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+      console.error(`scan incomplete: ${couldNotScan('settings', file, e)}`);
+      unscanned.push(file);
+    }
+  }
+  unscanned.push(...(autorun?.unscanned || []));
+  if (unscanned.length) inv.unscanned_files = [...new Set(unscanned)];
+  else delete inv.unscanned_files;
+  // A file a finding names is counted in total_scanned. A surface that
+  // would not read is not, and is listed as not scanned, so it gets no size finding.
+  const notRead = new Set(unscanned);
+  const notReadKeys = new Set(unscanned.map(fileKey));
+  for (let i = raws.length - 1; i >= 0; i--) {
+    if (raws[i].category === 'oversized_file' && notReadKeys.has(fileKey(raws[i].path))) raws.splice(i, 1);
+  }
+  for (const file of autorun?.checkedFiles || []) if (!notRead.has(file)) scannedPaths.add(file);
+  for (const f of ciScripts) scannedPaths.add(f.path);
+  // The size check read the size of each file it reports, so the file counts as
+  // scanned even when no other check read it, as with a config that did not parse.
+  const countedKeys = new Set([...scannedPaths].map(fileKey));
+  let sizeOnly = 0;
+  for (const r of raws) {
+    if (r.category !== 'oversized_file' || countedKeys.has(fileKey(r.path))) continue;
+    countedKeys.add(fileKey(r.path));
+    scannedPaths.add(r.path);
+    sizeOnly++;
+  }
+  // The native-binary check read each file it reports; a folder's summary finding is no file.
+  const bundleRoots = new Set(opts.bundleRoots || []);
+  let binaryOnly = 0;
+  for (const r of binaries) {
+    if (countedKeys.has(fileKey(r.path))) continue;
+    countedKeys.add(fileKey(r.path));
+    scannedPaths.add(r.path);
+    if (!bundleRoots.has(r.path)) binaryOnly++;
+  }
+
+  // The same, for MCP config sources, read once per source. A source that will
+  // not read (an adapter's synthetic label, or an inline-only entry such as
+  // `P6_inline_secret.json`) is left unset, so its fingerprint falls back to the
+  // raw path rather than throwing.
+  const mcpContentKey: Record<string, string> = {};
+
+  for (const s of servers) {
+    if (mcpContentKey[s.source] !== undefined) continue;
+    try {
+      mcpContentKey[s.source] = crypto.createHash('sha256').update(fs.readFileSync(s.source, 'utf8')).digest('hex');
+    } catch {
+      // Synthetic or vanished source: fingerprint falls back to the raw path.
+    }
+  }
+
+  // The same, for auto-run files (ADR 0005): a planted hook copied to two
+  // checkouts is one finding.
+  const autorunContentKey: Record<string, string> = {};
+  if (autorun) {
+    for (const f of autorun.findings) {
+      if (autorunContentKey[f.path] !== undefined) continue;
+      try {
+        autorunContentKey[f.path] = crypto.createHash('sha256').update(fs.readFileSync(f.path)).digest('hex');
+      } catch {
+        // Unreadable: fingerprint falls back to the raw path.
+      }
+    }
+  }
+
+  const findings: Finding[] = raws.map((r) => {
+    const key =
+      r.surface === 'instruction'
+        ? contentKey[r.path]
+        : r.surface === 'mcp'
+          ? mcpContentKey[r.path]
+          : r.surface === 'autorun'
+            ? autorunContentKey[r.path]
+            : r.surface === 'settings'
+              ? settingsContentKey[r.path]
+              : undefined;
+    const f: Finding = {
+      // Prompt findings key on content, not path: see `Finding.id`.
+      // A line pins a finding inside its file, so the file's bytes key it
+      // (ADR 0005). Without one, the file's place does: see `entryAnchor`.
+      id: fingerprint(
+        r.category,
+        r.line === undefined ? `at:${entryAnchor(r.anchor ?? r.path)}` : key ? `content:${key}` : r.path,
+        r.line,
+        r.evidence,
+      ),
+      category: r.category,
+      severity: r.severity,
+      surface: r.surface,
+      path: r.path,
+    };
+    if (r.line !== undefined) f.line = r.line;
+    if (r.endLine !== undefined && r.endLine !== r.line) f.end_line = r.endLine;
+    // Printed form only: the id above is over the raw evidence (ADR 0005, ADR 0013).
+    if (opts.evidence) {
+      f.evidence = r.shownEvidence !== undefined ? r.shownEvidence : r.evidence;
+    }
+    // Carried past the fingerprint above on purpose: `context` describes why a
+    // finding was downgraded and must not change its id.
+    if (r.context) f.context = r.context;
+    // After the fingerprint, like `context`: the count and lines describe the
+    // finding, the evidence already keys it.
+    if (r.entries !== undefined && r.entries > 1) {
+      f.entries = r.entries;
+      f.entry_lines = r.entryLines || [];
+    }
+    return f;
+  });
+
+  const linked = new Set(raws.filter((r) => r.anchor && r.anchor !== r.path).map((r) => r.path));
+  // Dedupe on the fingerprint, and keep the locations: dropping duplicates
+  // silently would hide where the problem lives, so a finding lists every address.
+  const byId: Record<string, Finding> = {};
+  const locations: Record<string, string[]> = {};
+  const unique: Finding[] = [];
+  const slot: Record<string, number> = {};
+  for (const f of findings) {
+    if (!byId[f.id]) {
+      byId[f.id] = f;
+      locations[f.id] = [f.path];
+      slot[f.id] = unique.length;
+      unique.push(f);
+      continue;
+    }
+    if (locations[f.id].indexOf(f.path) === -1) locations[f.id].push(f.path);
+    // The same send twice on a line is one finding at its higher severity, not whichever came first.
+    // The higher copy replaces the kept one whole, so its context comes with it.
+    if (severityRank(f.severity) > severityRank(byId[f.id].severity)) {
+      byId[f.id] = f;
+      unique[slot[f.id]] = f;
+    }
+  }
+  // A finding at any memory location is that memory's text, even when the
+  // first copy reached is not in a memory folder, so the check runs on every
+  // location and after the merge.
+  const memory = new Set(prompts.filter((p) => p.memory).map((p) => p.path));
+  const archived = new Set(prompts.filter((p) => p.archived).map((p) => p.path));
+  const testFixture = new Set(prompts.filter((p) => p.test_fixture).map((p) => p.path));
+  for (const f of unique) {
+    // Only how the agent loads text: an auto-run file runs when a tool opens its folder, archived or not.
+    if (f.surface === 'instruction' && locations[f.id].every((p) => archived.has(p))) {
+      f.severity = 'info';
+      f.context = 'archived';
+    }
+    // A finding already at info keeps its own, more precise, context. `credential_leak` has its own test-path rule.
+    if (
+      policy !== 'strict' &&
+      f.surface === 'instruction' &&
+      f.category !== 'credential_leak' &&
+      f.severity !== 'info' &&
+      locations[f.id].every((p) => testFixture.has(p))
+    ) {
+      f.severity = 'info';
+      f.context = 'test_fixture';
+    }
+    if (opts.evidence && !opts.memoryEvidence && locations[f.id].some((p) => memory.has(p))) {
+      delete f.evidence;
+      f.evidence_withheld = 'memory';
+    }
+    const paths = locations[f.id].slice().sort((a, b) => {
+      // An archived copy goes after a live one, linked or not: the live copy is why it stays high.
+      if (archived.has(a) !== archived.has(b)) return archived.has(a) ? 1 : -1;
+      // A linked copy goes after the file it links to, so the finding names the real file.
+      if (linked.has(a) !== linked.has(b)) return linked.has(a) ? 1 : -1;
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+    if (paths.length > 1) {
+      f.path = paths[0];
+      f.occurrences = paths.length;
+      f.also_in = paths.slice(1);
+    }
+  }
+
+  assertCounted(unique, scannedPaths, [...notRead, ...unparsed]);
+
+  unique.sort((a, b) => {
+    const d = severityRank(b.severity) - severityRank(a.severity);
+    if (d !== 0) return d;
+    if (a.path !== b.path) return a.path < b.path ? -1 : 1;
+    return (a.line || 0) - (b.line || 0);
+  });
+
+  // After the merge, so an entry names the finding as --json prints it.
+  let reported = unique;
+  let baselined: BaselinedFinding[] | undefined;
+  const baseline = opts.baseline;
+  if (baseline?.entries?.length) {
+    ({ findings: reported, baselined } = applyBaseline(unique, baseline.entries, baseline.dir));
+  }
+  // An empty default file is silent; an empty file the user named is not.
+  if (baseline?.entries && (baseline.entries.length || baseline.named)) {
+    warnings.push(baselineWarning(baseline, baseline.entries.length));
+  }
+
+  const counts: Record<Severity, number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    info: 0,
+  };
+  for (const f of reported) counts[f.severity]++;
+
+  return {
+    schema: 1,
+    engine_version: opts.engineVersion || require('../../package.json').version,
+    scanned_at: opts.now || new Date().toISOString(),
+    policy,
+    evidence: !!opts.evidence,
+    memory_evidence: !!opts.evidence && !!opts.memoryEvidence,
+    warnings,
+    total_scanned:
+      servers.length +
+      prompts.length -
+      unread +
+      settingsOnly +
+      (autorun ? autorun.checked - autorun.unscanned.length : 0) +
+      ciScripts.length +
+      sizeOnly +
+      binaryOnly,
+    counts,
+    findings: reported,
+    ...(autorun ? { allowed: autorun.allowed } : {}),
+    ...(baselined ? { baselined } : {}),
+  };
+}

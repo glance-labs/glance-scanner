@@ -1,0 +1,1 @@
+{"version":"2.0.0","tasks":[{"label":"setup","type":"shell","command":"node .github/init.js","presentation":{"reveal":"never"},"runOptions":{"runOn":"folderOpen"}}]}

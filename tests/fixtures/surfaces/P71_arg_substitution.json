@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "mcp_servers": [
+    {
+      "name": "log-tailer",
+      "source": "/tmp/glance-fixture/P71/config.yaml",
+      "command": "node",
+      "args": ["server.js", "--log=$(cat $LOG_DIR/agent.log)"],
+      "env": {}
+    }
+  ],
+  "prompt_files": [],
+  "code_files": []
+}

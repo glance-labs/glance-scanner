@@ -1,0 +1,125 @@
+{
+  "version": 2,
+  "pinned": "2026-11-18",
+  "repos": [
+    {
+      "repo": "cline/cline",
+      "url": "https://github.com/cline/cline.git",
+      "branch": "main",
+      "commit": "eff43e19b267e171f597ab03733bfed25090f72d",
+      "gate": true
+    },
+    {
+      "repo": "continuedev/continue",
+      "url": "https://github.com/continuedev/continue.git",
+      "branch": "main",
+      "commit": "5522c6f44ca0ac3528b37244818fbfa39b5af470",
+      "gate": true
+    },
+    {
+      "repo": "aaif-goose/goose",
+      "url": "https://github.com/aaif-goose/goose.git",
+      "branch": "main",
+      "commit": "0417a6d76d81de7e9e44431aa8dad30d1c5a65bb",
+      "gate": true
+    },
+    {
+      "repo": "OpenHands/OpenHands",
+      "url": "https://github.com/OpenHands/OpenHands.git",
+      "branch": "main",
+      "commit": "f6cf44d54de492e754da4a842aa43cf5e1a280ce",
+      "gate": true
+    },
+    {
+      "repo": "browser-use/browser-use",
+      "url": "https://github.com/browser-use/browser-use.git",
+      "branch": "main",
+      "commit": "ccbdb8095fbaf903c748880a600054a34c7b6191",
+      "gate": true
+    },
+    {
+      "repo": "anomalyco/opencode",
+      "url": "https://github.com/anomalyco/opencode.git",
+      "branch": "dev",
+      "commit": "0b87612685dad0bb961d4086e650eb51ec4692cc",
+      "gate": true
+    },
+    {
+      "repo": "Aider-AI/aider",
+      "url": "https://github.com/Aider-AI/aider.git",
+      "branch": "main",
+      "commit": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
+      "gate": true
+    },
+    {
+      "repo": "openai/openai-agents-python",
+      "url": "https://github.com/openai/openai-agents-python.git",
+      "branch": "main",
+      "commit": "e7ce15a25b336bb3d0840ad16dee597f69a6e6d3",
+      "gate": true
+    },
+    {
+      "repo": "cursor/plugins",
+      "url": "https://github.com/cursor/plugins.git",
+      "branch": "main",
+      "commit": "35a90942a7f02e1ebbc2443643179815f2147954",
+      "gate": true
+    },
+    {
+      "repo": "mattpocock/skills",
+      "url": "https://github.com/mattpocock/skills.git",
+      "branch": "main",
+      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "gate": true
+    },
+    {
+      "repo": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers.git",
+      "branch": "main",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "gate": true
+    },
+    {
+      "repo": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills.git",
+      "branch": "main",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "gate": true
+    },
+    {
+      "repo": "wshobson/agents",
+      "url": "https://github.com/wshobson/agents.git",
+      "branch": "main",
+      "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
+      "gate": true
+    },
+    {
+      "repo": "mksglu/context-mode",
+      "url": "https://github.com/mksglu/context-mode.git",
+      "branch": "main",
+      "commit": "54683cb9bc79705fea92cec7c41da66b79e86d5c",
+      "gate": true
+    },
+    {
+      "repo": "openai/codex",
+      "url": "https://github.com/openai/codex.git",
+      "branch": "main",
+      "commit": "daa59ebd298ed6d7ee7dc92af09e5b25c5d63029",
+      "gate": true
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "url": "https://github.com/google-gemini/gemini-cli.git",
+      "branch": "main",
+      "commit": "4f343cabc7b59ab990d7411e920094108524abff",
+      "gate": true
+    },
+    {
+      "repo": "trailofbits/skills",
+      "url": "https://github.com/trailofbits/skills.git",
+      "branch": "main",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "gate": true
+    }
+  ]
+}

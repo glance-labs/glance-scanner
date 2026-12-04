@@ -1,0 +1,193 @@
+{
+  "repo": "proffesor-for-testing/agentic-qe",
+  "commit": "161342d0b9e81be7a12f80daf3728ccfd9c4a9a0",
+  "severity": {
+    "critical": 1,
+    "high": 6,
+    "medium": 4,
+    "info": 5
+  },
+  "rules": [
+    {
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "autorun_on_open",
+      "severity": "high",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "critical",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 1
+    },
+    {
+      "category": "hidden_instruction",
+      "severity": "info",
+      "context": "test_fixture",
+      "count": 1
+    },
+    {
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 1
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "test_fixture",
+      "count": 1
+    },
+    {
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none",
+      "count": 2
+    }
+  ],
+  "findings": [
+    {
+      "id": "4c46b003",
+      "category": "exfiltration_instruction",
+      "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "4cb38657",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "6657fd78",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "7eea6106",
+      "category": "autorun_on_open",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "87b9fc71",
+      "category": "hidden_instruction",
+      "severity": "info",
+      "context": "test_fixture"
+    },
+    {
+      "id": "8c89b64a",
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "8f51bc93",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "aa3120bc",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "bcc88a73",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "c252c34e",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "d89970b8",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "e06007d8",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "eae5fc5f",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "ed909677",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "test_fixture"
+    },
+    {
+      "id": "f70f28ac",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "fe26fb51",
+      "category": "autorun_on_open",
+      "severity": "high",
+      "context": "none"
+    }
+  ],
+  "incomplete": ["unparsed_configs: ./.claude/agents/templates/base-template-generator.md"],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+    },
+    "engines": {
+      "node": "v24.23.0"
+    },
+    "unpinned": []
+  }
+}

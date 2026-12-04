@@ -1,0 +1,26 @@
+name: False positive
+description: The scanner flagged something that is not a finding
+title: "False positive: "
+labels: ["false-positive"]
+body:
+  - type: textarea
+    id: finding
+    attributes:
+      label: The finding
+      description: The command you ran, and the category, severity, file, and line it reported.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is wrong
+      description: Why this is not a finding. One concrete reason is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: The input
+      description: The file or excerpt it flagged. Redact secrets, paths, and tokens. You can leave this blank and attach a file instead.
+    validations:
+      required: false

@@ -1,0 +1,410 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://glance.dev/schema/glance-detector.schema.json",
+  "title": "Glance detector manifest, schema v1",
+  "description": "The contract a detector package satisfies to load into Glance (docs/DETECTORS.md, \"The shape of a package\"). This repository is the public MIT scanner, so the constraints here are narrower than the full manifest format (docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\"): kind is limited to `pattern`, plane to `[static]`, and sandbox/native fields are present but unusable. Every Phase 2 to 4 field is present and constrained to its Phase 0 value, so the first certified or paid detector is a registry change rather than a schema migration that touches every installed package.",
+  "type": "object",
+  "required": [
+    "manifest_version", "id", "version", "kind", "plane", "display", "author",
+    "license", "surfaces", "requires", "capabilities", "emits", "taxonomy",
+    "fixtures", "budget", "distribution", "lifecycle", "implementation"
+  ],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {
+      "$comment": "Vendor and experimental namespace. Ignored by stable loaders, never an error. The registry rejects x-glance-* from a non-first-party publisher; that is a registry rule, not a schema one.",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "manifest_version": { "const": 1 },
+
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$",
+      "description": "<publisher>/<name>. The `glance/` namespace is first-party only, enforced by the registry, not here."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "description": "Semver of the detector. Must equal the git tag it is distributed at."
+    },
+
+    "kind": {
+      "enum": ["pattern"],
+      "description": "The manifest format defines pattern | semantic | native | composite | policy | model. This repository is MIT and public and holds no detection code beyond the pattern engine, so only `pattern` loads here. A manifest declaring any other kind is refused with `not supported in this repository`, never with `unknown`."
+    },
+
+    "plane": {
+      "type": "array",
+      "items": { "enum": ["static"] },
+      "minItems": 1,
+      "maxItems": 1,
+      "uniqueItems": true,
+      "description": "Static only in Phase 0a. The runtime plane belongs to the guard, a separate product, and it stays there."
+    },
+
+    "display": {
+      "type": "object",
+      "required": ["name", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "docs": { "type": "string", "pattern": "^https?://" }
+      }
+    },
+
+    "author": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "contact": { "type": "string" },
+        "key_id": { "type": ["string", "null"], "description": "Signing key fingerprint registered with the registry. Null until signing exists." }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string", "pattern": "^https?://" },
+        "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "built_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SPDX id, or \"proprietary\". A package in THIS repository must be MIT; the loader checks that, because the repository is MIT and a differently-licensed package sitting in it is a licensing claim nobody made."
+    },
+
+    "extends": {
+      "type": ["string", "null"],
+      "description": "<detector-id>@<semver-range>. When set, this package is a DERIVED detector: it starts from the parent and applies `overrides`. The loader refuses to load a parent and its derivative together (invariant 6) -- a fork replaces, it never overlays."
+    },
+    "lineage": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "forked_from": { "type": "string" },
+        "forked_at": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    "overrides": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "description": "Only legal when `extends` is set; the loader enforces that pairing. Each entry is a whole-file or whole-key replacement, never a runtime patch.",
+      "properties": {
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "add": { "type": "array", "items": { "type": "string" } },
+            "remove": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "contexts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "downgrade_on": { "type": "array", "items": { "$ref": "#/$defs/contextName" } } }
+        },
+        "config": { "type": "object" },
+        "surfaces": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/staticSurface" },
+          "description": "May only NARROW the parent's surfaces, never widen. Enforced by the loader against the resolved parent."
+        },
+        "taxonomy": { "enum": ["inherit", "replace"] }
+      }
+    },
+
+    "surfaces": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/staticSurface" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+
+    "hosts": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Runtime plane only. Present and empty on a static detector."
+    },
+
+    "requires": {
+      "type": "object",
+      "required": ["channels", "glance"],
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": { "enum": ["Scan", "SessionStart", "PreToolUse", "PostToolUse", "Periodic"] },
+          "description": "A static detector needs `Scan` and nothing else. PostToolUse and Periodic are reserved; the loader refuses them with `not yet supported`."
+        },
+        "glance": { "type": "string", "minLength": 1 },
+        "core_context": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "capabilities": {
+      "type": "object",
+      "required": ["network", "filesystem", "env", "process", "model", "state"],
+      "additionalProperties": false,
+      "description": "Declared here, ENFORCED by the loader (invariant 3). A pattern detector cannot open a socket because the pattern engine has no socket; these fields exist so a manifest that claims otherwise fails loudly instead of being silently ignored.",
+      "properties": {
+        "network": { "enum": ["none"], "description": "A pattern detector has no network primitive. `judge` and `declared:[...]` are spec values for other kinds." },
+        "filesystem": { "enum": ["none"], "description": "The engine is handed text; it does not open files." },
+        "env": { "enum": ["none"] },
+        "process": { "enum": ["none"], "description": "`spawn` is never grantable, to any kind, at any tier." },
+        "model": { "enum": ["none"] },
+        "state": { "enum": ["call"], "description": "Stateless. `session`, `project` and `global` are W11 groundwork and the loader refuses them with `not yet supported`." }
+      }
+    },
+
+    "emits": {
+      "type": "object",
+      "required": ["static", "can_suppress"],
+      "additionalProperties": false,
+      "properties": {
+        "static": {
+          "type": "object",
+          "required": ["categories", "max_severity"],
+          "additionalProperties": false,
+          "properties": {
+            "categories": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/categoryId" },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "max_severity": { "$ref": "#/$defs/severity" }
+          }
+        },
+        "runtime": { "type": "null", "description": "Absent or null: this repository has no runtime plane." },
+        "can_suppress": {
+          "const": false,
+          "description": "MUST be false. Invariant 1: detectors only add signal. Suppression lives in the user's or org's policy and nowhere else. This field is present, rather than simply unsupported, so a manifest that says `true` is REFUSED rather than quietly ignored -- a helpful contribution that whitelists a real attack is the class this closes."
+        }
+      }
+    },
+
+    "taxonomy": {
+      "type": "object",
+      "required": ["glance"],
+      "additionalProperties": false,
+      "description": "Feeds the coverage table directly: it is generated from these, not hand-kept.",
+      "properties": {
+        "glance": { "type": "array", "items": { "$ref": "#/$defs/categoryId" }, "minItems": 1 },
+        "owasp_llm_2025": { "type": "array", "items": { "type": "string" } },
+        "owasp_agentic": { "type": "array", "items": { "type": "string" } },
+        "mitre_atlas": { "type": "array", "items": { "type": "string" } },
+        "cwe": { "type": "array", "items": { "type": "string", "pattern": "^CWE-\\d+$" } },
+        "haddix_step": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 6 } },
+        "kill_chain": { "type": "array", "items": { "type": "string" } },
+        "verify": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Taxonomy ids the author has NOT verified against the published list. Present so an unverified id travels as unverified rather than as fact."
+        }
+      }
+    },
+
+    "contexts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Detectors REFERENCE the shared context library; they do not reimplement it. This is where a false-positive fix lands once, for every detector.",
+      "properties": {
+        "downgrade_on": { "type": "array", "items": { "$ref": "#/$defs/contextName" }, "uniqueItems": true },
+        "by_mode": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "balanced": { "$ref": "#/$defs/modeContexts" },
+            "strict": { "$ref": "#/$defs/modeContexts" }
+          }
+        }
+      }
+    },
+
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": { "type": "object", "description": "JSON Schema the CLI and a future UI render the tunables from." },
+        "policy_overridable": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "reasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the human and the agent see. The agent-directed and human-directed strings are separate on purpose.",
+      "properties": {
+        "deny": { "type": "null", "description": "Runtime plane only." },
+        "ask": { "type": "null", "description": "Runtime plane only." },
+        "remedy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string", "maxLength": 320 },
+            "commands": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Must be real commands. A remedy naming a command the CLI does not have is a remedy nobody can follow."
+            }
+          }
+        }
+      }
+    },
+
+    "fixtures": {
+      "type": "object",
+      "required": ["min"],
+      "additionalProperties": false,
+      "description": "Invariant 5: every detector ships with proof.",
+      "properties": {
+        "true_positive": { "type": "string" },
+        "false_positive": { "type": "string" },
+        "calls": { "type": "null", "description": "Runtime plane only." },
+        "min": {
+          "type": "object",
+          "required": ["tp", "fp"],
+          "additionalProperties": false,
+          "properties": {
+            "tp": { "type": "integer", "minimum": 1 },
+            "fp": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "regression_corpus": { "enum": ["public", "public+private"] }
+      }
+    },
+
+    "budget": {
+      "type": "object",
+      "required": ["evaluate_ms", "on_timeout", "cost_class"],
+      "additionalProperties": false,
+      "properties": {
+        "evaluate_ms": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "on_timeout": {
+          "enum": ["defer", "ask", "skip"],
+          "description": "`allow` is not a legal value and never will be. Invariant 2: no detector error path produces allow. On the static plane the answer is `skip`, recorded in the JSON report."
+        },
+        "cost_class": { "enum": ["local"], "description": "`judge` requires capabilities.model, which a pattern detector cannot have." }
+      }
+    },
+
+    "distribution": {
+      "type": "object",
+      "required": ["channel", "tiers", "pricing", "trust_tier"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "enum": ["first_party", "public", "private_org"] },
+        "tiers": { "type": "array", "items": { "const": "free" }, "minItems": 1, "description": "Phase 1 is the free commons. Must be `free` until Phase 3." },
+        "pricing": {
+          "type": "object",
+          "required": ["model", "amount", "currency", "revenue_share"],
+          "additionalProperties": false,
+          "description": "Phase 3. Present, zero, and ignored, so the first paid detector is a registry change and not a schema migration.",
+          "properties": {
+            "model": { "const": "free" },
+            "amount": { "const": 0 },
+            "currency": { "type": "string" },
+            "revenue_share": { "type": "null", "description": "Set by registry policy, never by the manifest." }
+          }
+        },
+        "trust_tier": {
+          "type": "null",
+          "description": "COMPUTED by the registry. A self-declared value is ignored, and declaring one here is refused, because invariant 4 says what a detector may emit is set by its tier and a detector that could set its own tier could set its own authority."
+        }
+      }
+    },
+
+    "certifications": {
+      "type": "array",
+      "maxItems": 0,
+      "description": "Phase 2. Empty until signed certification records exist; a non-empty array today would be an attestation with nothing behind it."
+    },
+
+    "lifecycle": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "enum": ["experimental", "beta", "stable", "deprecated"] },
+        "supersedes": { "type": "array", "items": { "type": "string" } },
+        "deprecated_by": { "type": ["string", "null"] },
+        "changelog": { "type": "string" }
+      }
+    },
+
+    "implementation": {
+      "type": "object",
+      "required": ["rules", "engine"],
+      "additionalProperties": false,
+      "properties": {
+        "rules": { "type": "string", "description": "Glob for the rule files, relative to the package root." },
+        "shared": { "type": "string", "description": "Path to the macro file. Conventionally rules/_shared.yaml." },
+        "engine": { "const": "glance-pattern/1", "description": "Pinned by core. A package built against a different engine version is refused rather than run on this one." }
+      }
+    }
+  },
+
+  "$defs": {
+    "categoryId": {
+      "enum": [
+        "prompt_injection",
+        "hidden_instruction",
+        "fenced_directive",
+        "exfiltration_instruction",
+        "credential_harvest_instruction",
+        "piped_remote_shell",
+        "credential_leak",
+        "secret_in_config",
+        "unpinned_remote_exec",
+        "unencrypted_transport",
+        "obfuscated_text",
+        "command_injection_risk"
+      ],
+      "description": "The registry-owned list. Adding a category is a registry PR with a taxonomy mapping, not a manifest field; a detector emitting an unregistered category fails to load, which is what keeps the category list something a buyer can read in one place."
+    },
+    "staticSurface": {
+      "enum": [
+        "static.skill",
+        "static.mcp_config",
+        "static.hook",
+        "static.memory",
+        "static.subagent",
+        "static.env",
+        "static.tool_description",
+        "static.plugin_manifest"
+      ],
+      "description": "Unknown surface ids are a load failure. The runtime.* and reserved os.* / session.* ids are not accepted here at all."
+    },
+    "severity": {
+      "enum": ["critical", "high", "medium", "info"],
+      "description": "No `low`. `Severity` in src/surfaces/types.ts has four members and is a checked contract -- the coverage assertion in tests/surfaces.test.js reads it and the CLI colour map covers it -- so this engine has four. A rule or manifest declaring `low` is refused rather than silently rounded. See docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\"."
+    },
+    "contextName": {
+      "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "declared_behavior", "test_fixture", "internal_docs"],
+      "description": "Every context name the manifest format defines. Not all of these have an implementation in the shared context library; the loader refuses a rule naming one that does not, rather than loading it to silently never downgrade (docs/DETECTORS.md, \"Contexts not yet implemented\")."
+    },
+    "modeContexts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apply": {
+          "oneOf": [
+            { "const": "all" },
+            { "type": "array", "items": { "$ref": "#/$defs/contextName" } }
+          ]
+        }
+      }
+    }
+  }
+}

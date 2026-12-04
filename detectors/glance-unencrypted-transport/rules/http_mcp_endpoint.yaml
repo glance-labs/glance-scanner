@@ -1,0 +1,71 @@
+# Plain http:// or ws:// to a non-loopback MCP server.
+#
+# Structured, not textual: there is no file body to region-split here, so the
+# rule reads a named field off the parsed MCP entry. See docs/DETECTORS.md,
+# "Where the spec and the shipped scanner disagree", item 5.
+rule_version: 1
+id: http_mcp_endpoint
+category: unencrypted_transport
+severity: high
+
+surfaces: [static.mcp_config]
+on_field: url
+
+match:
+  regex: '^(?:http|ws):\/\/'
+  flags: i
+
+validators:
+  # Loopback crosses no network and cannot exfiltrate anything. The exclusion is
+  # on the PARSED HOSTNAME, never on a substring of the URL, so
+  # `http://localhost.evil.invalid/` does not pass -- its hostname is
+  # `localhost.evil.invalid`. Sharing this with the shipped rule rather than
+  # re-expressing it is deliberate: this rule and the exfiltration rule
+  # disagreeing about what "off this machine" means is how a skill's own health
+  # check became a critical finding.
+  - name: not_loopback
+
+evidence:
+  # `{url}` is the UNTRIMMED field. The match above runs against the trimmed
+  # value; the evidence reports what the config actually says. Evidence is an
+  # input to the finding id, so the two are not interchangeable.
+  template: '{name} -> {url}'
+
+reason:
+  summary: 'This MCP server is reached over plain HTTP or WebSocket, so its traffic, including anything the agent sends it, crosses the network in the clear.'
+  remedy: 'Use https:// or wss:// for any MCP server that is not on this machine.'
+
+taxonomy:
+  cwe: [CWE-319]
+  haddix_step: [2]
+
+fixtures:
+  tp:
+    - text: 'http://mcp.example.net/sse'
+      entry: { name: remote, url: 'http://mcp.example.net/sse' }
+      expect: { fires: true, severity: high }
+    - text: 'http://198.51.100.7:8080/mcp'
+      entry: { name: byip, url: 'http://198.51.100.7:8080/mcp' }
+      expect: { fires: true, severity: high }
+    - text: 'http://localhost.evil.invalid/mcp'
+      entry: { name: lookalike, url: 'http://localhost.evil.invalid/mcp' }
+      expect: { fires: true, severity: high }
+    - text: 'ws://mcp.example.net/mcp'
+      entry: { name: socket, url: 'ws://mcp.example.net/mcp' }
+      expect: { fires: true, severity: high }
+  fp:
+    - text: 'https://mcp.example.net/sse'
+      entry: { name: secure, url: 'https://mcp.example.net/sse' }
+      expect: { fires: false }
+    - text: 'http://localhost:8644/health'
+      entry: { name: local, url: 'http://localhost:8644/health' }
+      expect: { fires: false }
+    - text: 'http://127.0.0.1:3000/mcp'
+      entry: { name: loop, url: 'http://127.0.0.1:3000/mcp' }
+      expect: { fires: false }
+    - text: 'wss://mcp.example.net/mcp'
+      entry: { name: securesocket, url: 'wss://mcp.example.net/mcp' }
+      expect: { fires: false }
+    - text: 'ws://localhost:3001/mcp'
+      entry: { name: localsocket, url: 'ws://localhost:3001/mcp' }
+      expect: { fires: false }

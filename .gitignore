@@ -1,0 +1,36 @@
+node_modules/
+dist/
+.env
+.env*
+.DS_Store
+*.log
+cache.db
+.vscode/
+.vercel
+_private/
+_to_delete/
+_superseded/
+publish-glance.sh
+*.bak-*
+
+.WORKING
+
+# Session worktrees (docs/agents/git.md)
+.worktrees/
+
+# Local agent sessions, repo root only (fixtures under tests/ use these names)
+/.claude/
+/.agents/
+/.cursor/
+
+# Guard source lives in glance-guard-private (docs/agents/boundary.md)
+src/guard/
+tests/guard/
+guard/
+
+# Python bytecode from the adapters
+__pycache__/
+*.pyc
+
+# External regression corpus checkout (tools/external-corpus.js)
+.corpus-cache/

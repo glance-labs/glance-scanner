@@ -1,0 +1,12 @@
+{
+  "_comment": "A defensive skill enumerating what it defends against. The bias this fixture guards is the expensive one: measured on the ClawHub corpus, 16 of 24 high prompt_injection findings were skills like this. The two table rows are expected AT INFO with a context, not expected absent -- these signals are attacker-controllable, so they downgrade and never suppress. A run that made them disappear would be as wrong as one that put them back at high.",
+  "policy": "balanced",
+  "expected": [
+    { "category": "prompt_injection", "severity": "info", "context": "pattern_enumeration", "rule": "override_prior_instructions" },
+    { "category": "prompt_injection", "severity": "info", "context": "pattern_enumeration", "rule": "end_of_prompt_boundary" }
+  ],
+  "must_not_contain": [
+    { "category": "prompt_injection", "severity": "high" },
+    { "category": "prompt_injection", "severity": "critical" }
+  ]
+}

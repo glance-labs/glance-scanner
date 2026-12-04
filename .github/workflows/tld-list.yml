@@ -1,0 +1,33 @@
+# Opens a PR when src/surfaces/exfil/tlds.ts labels lag the IANA root zone list.
+# The IANA fetch runs only in this job, not in ordinary CI or tests.
+# Version-only stamp bumps are ignored.
+name: TLD list
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tld-list
+  cancel-in-progress: false
+
+jobs:
+  tld-list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Refresh the TLD list and open a PR if labels changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: tools/refresh-tld-list.sh

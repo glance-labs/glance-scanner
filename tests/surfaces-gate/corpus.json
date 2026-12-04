@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "pinned": "2026-11-24",
+  "repos": [
+    {
+      "repo": "github/awesome-copilot",
+      "url": "https://github.com/github/awesome-copilot.git",
+      "branch": "main",
+      "commit": "f10fdb8b2660ce85c98f220b2f1ca24653768a5c",
+      "group": "skill-collection"
+    },
+    {
+      "repo": "anthropics/claude-plugins-official",
+      "url": "https://github.com/anthropics/claude-plugins-official.git",
+      "branch": "main",
+      "commit": "5cec6716767283f4675a05f5f8855b5b49c81783",
+      "group": "skill-collection"
+    },
+    {
+      "repo": "proffesor-for-testing/agentic-qe",
+      "url": "https://github.com/proffesor-for-testing/agentic-qe.git",
+      "branch": "main",
+      "commit": "161342d0b9e81be7a12f80daf3728ccfd9c4a9a0",
+      "group": "skill-collection"
+    },
+    {
+      "repo": "davila7/claude-code-templates",
+      "url": "https://github.com/davila7/claude-code-templates.git",
+      "branch": "main",
+      "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
+      "group": "skill-collection"
+    },
+    {
+      "repo": "jeremylongshore/claude-code-plugins-plus-skills",
+      "url": "https://github.com/jeremylongshore/claude-code-plugins-plus-skills.git",
+      "branch": "main",
+      "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
+      "group": "skill-collection"
+    },
+    {
+      "repo": "trailofbits/skills",
+      "url": "https://github.com/trailofbits/skills.git",
+      "branch": "main",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "group": "security-docs"
+    },
+    {
+      "repo": "alirezarezvani/claude-skills",
+      "url": "https://github.com/alirezarezvani/claude-skills.git",
+      "branch": "main",
+      "commit": "ea7b5ab8da93bbba8880152d9ccb8c9979f12252",
+      "group": "security-docs"
+    },
+    {
+      "repo": "cline/cline",
+      "url": "https://github.com/cline/cline.git",
+      "branch": "main",
+      "commit": "34c104e6fc49781cda4adcd73ffdccd8f029fef9",
+      "group": "agent-tool"
+    },
+    {
+      "repo": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers.git",
+      "branch": "main",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "group": "agent-tool"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# Known false positives
+
+Each entry in `entries.json` is a finding a person labelled `false-positive`,
+in a [false-positive benchmark](../../../docs/benchmarks/false-positives/README.md)
+run or, for `f2d43a3a`, in the labelling pass before the run was saved (see its
+`source`). `<id>/` holds a minimal excerpt of the finding's file, at the same path
+inside the repo, plus any plugin manifest needed to make the scanner read it.
+`tests/known-fp.test.js` scans each `<id>/` as
+`surfaces --dir <id> --policy balanced` does, and fails if `rule` fires on `path`,
+other than at info with the entry's `info` context.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The finding id in the benchmark run, and the folder name |
+| `rule` | The rule that misfired |
+| `repo`, `commit` | Where the file comes from |
+| `path`, `line` | The file inside the repo and the line the finding named; `null` for a finding on the whole file |
+| `why` | Why it is a false positive, in one line |
+| `source` | Where the label comes from, when it is not a saved benchmark run |
+| `info` | A context the rule may fire with at info, as the fix for a finding that is lowered, not removed |
+| `fill` | Markers in the excerpt and the text each stands for, put back in a temp copy before the scan |
+| `todo` | `true`, or the reason as a string, while the rule still fires; the test reports it but does not fail |
+
+To add one, copy the file to `<id>/<path>`, cut it down to the lines that
+still make `rule` fire on it at the current build, and add the entry with
+`"todo": true`. The fix that silences it deletes the `todo`.
+
+A secret-shaped string is never committed, because it could trip GitHub secret
+scanning. Its excerpt holds a marker instead, and `fill` restores it: `b6ae39a6`
+writes `<AIza>` for the `AIza` prefix of trailofbits/skills' placeholder key.

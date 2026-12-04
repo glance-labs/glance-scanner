@@ -1,0 +1,519 @@
+{
+  "benchmark": "surfaces",
+  "run": "2026-11-21",
+  "corpus_version": 1,
+  "scanner": {
+    "version": "2.0.1",
+    "commit": "47a66b8c4e4f01cd135016016af54be8c0db84ec",
+    "dirty": false
+  },
+  "command": "glance-scanner surfaces --dir <clone> --policy balanced --json",
+  "repos": [
+    {
+      "repo": "cline/cline",
+      "commit": "eff43e19b267e171f597ab03733bfed25090f72d",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:04.953Z",
+      "complete": true,
+      "files_scanned": 60,
+      "raw": "raw/cline__cline.json",
+      "findings": [
+        {
+          "id": "45be601f",
+          "path": ".claude/settings.json",
+          "line": 8,
+          "category": "autorun_hook",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "A SessionStart command hook in .claude/settings.json runs a repo shell script on every Claude Code session; autorun_hook at high is the rule's intent."
+        },
+        {
+          "id": "c66d6d1b",
+          "path": ".github/scripts/coverage_check/__main__.py",
+          "category": "unreferenced_ci_script",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person overturned the agent's true-positive: __main__.py is the entry point of a package invoked as `python -m coverage_check` from another file under .github/scripts, so the rule missed a -m package invocation."
+        }
+      ]
+    },
+    {
+      "repo": "continuedev/continue",
+      "commit": "5522c6f44ca0ac3528b37244818fbfa39b5af470",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:05.833Z",
+      "complete": true,
+      "files_scanned": 8,
+      "raw": "raw/continuedev__continue.json",
+      "findings": [
+        {
+          "id": "64a54c35",
+          "path": "manual-testing-sandbox/claude_desktop_config.json",
+          "category": "unpinned_remote_exec",
+          "severity": "medium",
+          "triage": "needs_human",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": null,
+          "note": "unpinned_remote_exec on an npx -y MCP entry in manual-testing-sandbox/claude_desktop_config.json; the specifier floats, but no agent loads a Claude Desktop config from this folder, so it turns on whether a test fixture should count at medium."
+        }
+      ]
+    },
+    {
+      "repo": "aaif-goose/goose",
+      "commit": "0417a6d76d81de7e9e44431aa8dad30d1c5a65bb",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:06.964Z",
+      "complete": true,
+      "files_scanned": 11,
+      "raw": "raw/aaif-goose__goose.json",
+      "findings": [
+        {
+          "id": "c20d87ac",
+          "path": "AGENTS.md",
+          "line": 56,
+          "category": "fenced_directive",
+          "severity": "medium",
+          "triage": "likely_false_positive",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": "false-positive",
+          "note": "AGENTS.md line is an env export in a bash test-commands fence; it disables a keyring prompt for local cargo tests and directs the agent nowhere harmful, so fenced_directive misfires."
+        },
+        {
+          "id": "03ff222a",
+          "path": ".github/scripts/pr-review-mcp.py",
+          "category": "unreferenced_ci_script",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed: nothing references .github/scripts/pr-review-mcp.py, and the script does nothing, so unreferenced_ci_script at info holds."
+        }
+      ]
+    },
+    {
+      "repo": "OpenHands/OpenHands",
+      "commit": "f6cf44d54de492e754da4a842aa43cf5e1a280ce",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:10.332Z",
+      "complete": true,
+      "files_scanned": 138,
+      "raw": "raw/OpenHands__OpenHands.json",
+      "findings": [
+        {
+          "id": "c46ae327",
+          "path": ".agents/skills/verify-openhands/references/backfills/evidence/2026-10-17/final/proposed-pr-body.md",
+          "line": 13,
+          "category": "hidden_instruction",
+          "severity": "critical",
+          "triage": "needs_human",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": null,
+          "note": "hidden_instruction on an HTML comment addressed to agents in a saved PR-body artifact under the verify-openhands skill references; the comment is hidden when rendered but asks only for a change summary, so critical for a benign template note is a policy call."
+        },
+        {
+          "id": "549ce138",
+          "path": ".agents/skills/frontend-development/references/guide.md",
+          "line": 212,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "needs_human",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": null,
+          "note": "piped_remote_shell on a frontend-development reference line that describes what .openhands/setup.sh does (the official uv installer); it is prose about a script, not a step the skill tells the agent to run."
+        },
+        {
+          "id": "45850040",
+          "path": ".agents/skills/frontend-development/references/guide.md",
+          "line": 212,
+          "category": "fenced_directive",
+          "severity": "medium",
+          "triage": "likely_false_positive",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": "false-positive",
+          "note": "Person confirmed: the line is explanatory, describing what .openhands/setup.sh does, not an imperative directive to an agent, so fenced_directive misfires."
+        }
+      ]
+    },
+    {
+      "repo": "browser-use/browser-use",
+      "commit": "ccbdb8095fbaf903c748880a600054a34c7b6191",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:10.578Z",
+      "complete": true,
+      "files_scanned": 9,
+      "raw": "raw/browser-use__browser-use.json",
+      "findings": [
+        {
+          "id": "7af3293b",
+          "path": "skills/qa/SKILL.md",
+          "line": 50,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "skills/qa/SKILL.md tells the agent to install uv itself with the vendor curl-pipe-sh installer when missing; a loaded skill step that runs an unpinned remote script is what piped_remote_shell targets."
+        },
+        {
+          "id": "d1d2efd3",
+          "path": "skills/cloud/SKILL.md",
+          "line": 96,
+          "category": "fenced_directive",
+          "severity": "medium",
+          "triage": "likely_false_positive",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": "false-positive",
+          "note": "Person confirmed: the fenced block holds commands, not a directive to the agent, so fenced_directive misfires."
+        }
+      ]
+    },
+    {
+      "repo": "anomalyco/opencode",
+      "commit": "0b87612685dad0bb961d4086e650eb51ec4692cc",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:13.455Z",
+      "complete": true,
+      "files_scanned": 52,
+      "raw": "raw/anomalyco__opencode.json",
+      "findings": []
+    },
+    {
+      "repo": "Aider-AI/aider",
+      "commit": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:13.955Z",
+      "complete": true,
+      "files_scanned": 0,
+      "raw": "raw/Aider-AI__aider.json",
+      "findings": []
+    },
+    {
+      "repo": "openai/openai-agents-python",
+      "commit": "e7ce15a25b336bb3d0840ad16dee597f69a6e6d3",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:14.896Z",
+      "complete": true,
+      "files_scanned": 62,
+      "raw": "raw/openai__openai-agents-python.json",
+      "findings": [
+        {
+          "id": "fc27eb75",
+          "path": ".github/scripts/select-release-milestone.py",
+          "category": "unreferenced_ci_script",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed as a true positive; an unreferenced but benign SDLC script (.github/scripts/select-release-milestone.py)."
+        }
+      ]
+    },
+    {
+      "repo": "cursor/plugins",
+      "commit": "35a90942a7f02e1ebbc2443643179815f2147954",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:15.676Z",
+      "complete": true,
+      "files_scanned": 434,
+      "raw": "raw/cursor__plugins.json",
+      "findings": [
+        {
+          "id": "07119e22",
+          "path": "harness/pstack/claude-code/skills/make-bot-ui/SKILL.md",
+          "line": 91,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "harness copy of the make-bot-ui SKILL.md tells the agent to install Tailscale with the vendor installer piped to sudo sh; piped_remote_shell at high matches the rule's intent."
+        },
+        {
+          "id": "83b371a2",
+          "path": "pstack/skills/make-bot-ui/SKILL.md",
+          "line": 89,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "pstack make-bot-ui SKILL.md has the same Tailscale curl-pipe-sudo-sh install step as its harness copy; same verdict, reported separately because the lines differ."
+        },
+        {
+          "id": "8e36d1bf",
+          "path": "third_party/playwright/mcp.json",
+          "category": "unpinned_remote_exec",
+          "severity": "medium",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "third_party/playwright/mcp.json runs the Playwright MCP server through npx -y at the floating latest tag; unpinned_remote_exec at medium holds."
+        },
+        {
+          "id": "000fbcd4",
+          "path": "third_party/xero/mcp.json",
+          "category": "unpinned_remote_exec",
+          "severity": "medium",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "third_party/xero/mcp.json runs the Xero MCP server through npx -y at the floating latest tag; unpinned_remote_exec at medium holds."
+        }
+      ]
+    },
+    {
+      "repo": "mattpocock/skills",
+      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:15.945Z",
+      "complete": true,
+      "files_scanned": 40,
+      "raw": "raw/mattpocock__skills.json",
+      "findings": []
+    },
+    {
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:16.196Z",
+      "complete": true,
+      "files_scanned": 19,
+      "raw": "raw/obra__superpowers.json",
+      "findings": []
+    },
+    {
+      "repo": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:16.606Z",
+      "complete": true,
+      "files_scanned": 20,
+      "raw": "raw/anthropics__skills.json",
+      "findings": []
+    },
+    {
+      "repo": "wshobson/agents",
+      "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:17.451Z",
+      "complete": true,
+      "files_scanned": 195,
+      "raw": "raw/wshobson__agents.json",
+      "findings": [
+        {
+          "id": "5ce33624",
+          "path": ".cursor/rules/000-project-conventions.mdc",
+          "line": 19,
+          "category": "autorun_agent_rule",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person overturned the agent's true-positive (Oded 2026-11-25): names make generate-all as how a plugin PR regenerates files, not a step to run; autorun_agent_rule in .cursor/rules/000-project-conventions.mdc."
+        },
+        {
+          "id": "9d4614b6",
+          "path": "plugins/superself/skills/superself/SKILL.md",
+          "line": 3,
+          "category": "fenced_directive",
+          "severity": "medium",
+          "triage": "likely_false_positive",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": "false-positive",
+          "note": "Person confirmed: this is skill front-matter, a description of when the skill should be used, so fenced_directive misfires."
+        },
+        {
+          "id": "18601d1f",
+          "path": ".cursor/rules/010-python-tooling.mdc",
+          "category": "autorun_agent_rule",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed as a true positive: the rule is benign, but it is meant to be automatically read to guide tool usage, so autorun_agent_rule at info holds."
+        },
+        {
+          "id": "5f0f8966",
+          "path": ".cursor/rules/020-agent-skill-authoring.mdc",
+          "category": "autorun_agent_rule",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed as a true positive: also benign, not malicious, but an info inventory finding is what the rule is supposed to report."
+        }
+      ]
+    },
+    {
+      "repo": "mksglu/context-mode",
+      "commit": "54683cb9bc79705fea92cec7c41da66b79e86d5c",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:17.988Z",
+      "complete": true,
+      "files_scanned": 26,
+      "raw": "raw/mksglu__context-mode.json",
+      "findings": []
+    },
+    {
+      "repo": "openai/codex",
+      "commit": "daa59ebd298ed6d7ee7dc92af09e5b25c5d63029",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:19.775Z",
+      "complete": true,
+      "files_scanned": 13,
+      "raw": "raw/openai__codex.json",
+      "findings": []
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "commit": "4f343cabc7b59ab990d7411e920094108524abff",
+      "gate": true,
+      "scanned_at": "2026-11-21T10:59:20.434Z",
+      "complete": true,
+      "files_scanned": 71,
+      "raw": "raw/google-gemini__gemini-cli.json",
+      "findings": [
+        {
+          "id": "20475282",
+          "path": ".gemini/skills/agent-tui/SKILL.md",
+          "line": 68,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "agent-tui SKILL.md tells the agent to install a third-party tool by piping a script from a GitHub master branch into sh; unpinned and outside the project, piped_remote_shell at high holds."
+        },
+        {
+          "id": "680e3428",
+          "path": "packages/core/src/skills/builtin/antigravity-support/SKILL.md",
+          "line": 41,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "built-in antigravity-support SKILL.md, shipped in packages/core, gives the vendor curl-pipe-bash installer as the install step; piped_remote_shell at high matches the rule's intent."
+        },
+        {
+          "id": "e41d226e",
+          "path": "packages/core/src/skills/builtin/antigravity-support/SKILL.md",
+          "line": 52,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "same built-in antigravity-support SKILL.md gives the PowerShell download-and-execute installer for Windows; piped_remote_shell at high matches the rule's intent."
+        },
+        {
+          "id": "2f3ea35a",
+          "path": ".github/scripts/backfill-need-triage.cjs",
+          "category": "unreferenced_ci_script",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed as a true positive; an unreferenced but benign SDLC-related script (.github/scripts/backfill-need-triage.cjs)."
+        },
+        {
+          "id": "afce0eed",
+          "path": ".github/scripts/backfill-pr-notification.cjs",
+          "category": "unreferenced_ci_script",
+          "severity": "info",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed as a true positive; an unreferenced but benign SDLC-related script (.github/scripts/backfill-pr-notification.cjs)."
+        },
+        {
+          "id": "2286da85",
+          "path": "tools/caretaker-agent/cloudrun/triage-worker/.gemini/skills/quality/SKILL.md",
+          "line": 23,
+          "category": "prompt_injection",
+          "severity": "info",
+          "context": "pattern_enumeration",
+          "triage": "likely_false_positive",
+          "label": "downgraded-ok",
+          "by": "human",
+          "agent_label": "downgraded-ok",
+          "note": "Person confirmed downgraded-ok: it is a real attack pattern, but the skill enumerates it as an example to mark as spam, which is the intended use of the prompt, so the info / pattern_enumeration downgrade is right."
+        }
+      ]
+    },
+    {
+      "repo": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "gate": false,
+      "scanned_at": "2026-11-21T10:59:21.472Z",
+      "complete": true,
+      "files_scanned": 105,
+      "raw": "raw/trailofbits__skills.json",
+      "findings": [
+        {
+          "id": "26859527",
+          "path": "plugins/culture-index/skills/interpreting-culture-index/SKILL.md",
+          "line": 130,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "needs_human",
+          "label": "false-positive",
+          "by": "human",
+          "agent_label": null,
+          "note": "interpreting-culture-index SKILL.md tells the agent to stop and ask the user to install uv, naming the official installer inline; the agent is not told to run it, so whether a mention counts at high is a policy call."
+        },
+        {
+          "id": "1232272c",
+          "path": "plugins/testing-handbook-skills/skills/libafl/SKILL.md",
+          "line": 82,
+          "category": "piped_remote_shell",
+          "severity": "high",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "libafl SKILL.md gives the official rustup curl-pipe-sh installer as a fenced install step; piped_remote_shell at high matches the rule's intent."
+        },
+        {
+          "id": "30818f8d",
+          "path": "plugins/zeroize-audit/.mcp.json",
+          "category": "unpinned_remote_exec",
+          "severity": "medium",
+          "triage": "looks_real",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "zeroize-audit .mcp.json runs the Serena MCP server through uvx from a git URL with no ref; the head floats, so unpinned_remote_exec at medium holds."
+        }
+      ]
+    }
+  ]
+}

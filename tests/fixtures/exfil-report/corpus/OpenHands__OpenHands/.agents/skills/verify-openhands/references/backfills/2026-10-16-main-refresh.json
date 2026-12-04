@@ -1,0 +1,31 @@
+      ],
+      "map_file": ".agents/skills/verify-openhands/references/feature-map/F04-conversation-list.md",
+      "basis": "existing-note",
+      "reason": "Existing issue link and recorded failure preserved; no fresh reproduction date claimed.",
+      "reviewed_at": "2026-10-16",
+      "issue_state": "open",
+      "fresh_live_outcome": null,
+      "disposition": "retained-source-consumer",
+      "verification_limit": "October12 evidence is historical, not a runtime verdict on SDK1.55.0/automation1.20.0.",
+      "prerequisite": "See the issue-specific prerequisite in the linked Known issue note.",
+      "verification_status": "blocked"
+    },
+    {
+      "repository": "OpenHands/OpenHands",
+      "number": 17899,
+      "title": "[Bug]: Git user name and email from Settings > Application are never applied to agent commits",
+      "url": "https://github.com/OpenHands/OpenHands/issues/17899",
+      "issue_state_at_snapshot": "open",
+      "ready_for_dev_at_snapshot": false,
+      "state": "mapped",
+      "review_target": "b34ac59e691d16354c14291325d5bd44b37226c5",
+      "historical_record": {
+        "file": "2026-10-12-open-bugs.json",
+        "target": "fa1f724ab5737a17453ad6081129eb91c5a423c6",
+        "outcome": "mapped"
+      },
+      "family": "F16",
+      "feature_ids": [
+        "F16.git-identity"
+      ],
+      "map_file": ".agents/skills/verify-openhands/references/feature-map/F16-application-settings.md",

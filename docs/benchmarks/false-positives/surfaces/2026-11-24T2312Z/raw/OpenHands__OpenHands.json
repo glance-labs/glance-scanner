@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-24T23:12:43.300Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 138,
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "549ce138",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./.agents/skills/frontend-development/references/guide.md",
+      "line": 212
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

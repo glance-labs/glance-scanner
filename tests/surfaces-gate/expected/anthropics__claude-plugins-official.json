@@ -1,0 +1,145 @@
+{
+  "repo": "anthropics/claude-plugins-official",
+  "commit": "5cec6716767283f4675a05f5f8855b5b49c81783",
+  "severity": {
+    "critical": 0,
+    "high": 8,
+    "medium": 2,
+    "info": 4
+  },
+  "rules": [
+    {
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none",
+      "count": 7
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 1
+    },
+    {
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "count": 2
+    },
+    {
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none",
+      "count": 1
+    }
+  ],
+  "findings": [
+    {
+      "id": "05e09ee0",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "0c445554",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "214f9394",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "30818f8d",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "3e402c7a",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "3fe4adf7",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "43b74ae2",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "45cd4437",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "505bf873",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "697d936b",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "6bca04d8",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "a8e59fc1",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "d435385c",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "e6a58ca4",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    }
+  ],
+  "incomplete": [],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+    },
+    "engines": {
+      "node": "v24.23.0"
+    },
+    "unpinned": []
+  }
+}

@@ -1,0 +1,235 @@
+# Two controls on main, for a repo that cannot have branch protection.
+#
+# WHY THIS EXISTS. Branch protection is unavailable on a private repo on this
+# plan. Nothing can block a push. Decided 29 Oct 2026: the contributor merges
+# his own PRs, because routing every merge through the owner makes the owner the
+# bottleneck. These two jobs replace the review gate with something that runs
+# without anyone being available.
+#
+# WHAT EACH ONE IS FOR.
+#
+# no-pr-on-main: a commit reached main without a pull request. That is the one rule
+# everyone agreed to, owner included, and this is the only thing that notices.
+# Detection, not prevention: the commit has already landed.
+#
+# release-change-needs-maintainer: a PR touches the version or the changelog.
+# Those are release decisions and require a member of the maintainers team. This
+# check runs before the merge. Its token needs the organization's Members: read
+# permission, configured as the MAINTAINERS_READ_TOKEN repository secret.
+#
+# TESTING THEM. Neither is trusted until it has fired:
+#   gh workflow run main-guard.yml -f simulate=no-pr
+#   gh workflow run main-guard.yml -f simulate=release-change
+# A check that has never failed is not a check.
+#
+# TWO THINGS ITS FIRST RUN TAUGHT IT, 29 Oct 2026.
+#
+# It failed on its own merge commit in both repos with "Resource not accessible by
+# integration (HTTP 403)". An explicit permissions block sets every scope it does
+# not name to none, and reading the pull requests for a commit needs
+# pull-requests: read, which was missing. Hence the scope below.
+#
+# And a failed read must never be reported as a bypass. Checked by hand a minute
+# later, both commits did report their PR (87 and 60). The association is also built
+# asynchronously, so an empty list right after a squash merge is not evidence
+# either. So: retry, and distinguish three outcomes, not two. A PR was found. No PR
+# was found after a minute of looking. Or the check could not run at all, which is a
+# configuration fault and says so instead of accusing anyone.
+
+name: Main Guard
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      simulate:
+        description: "Which alarm to rehearse"
+        required: true
+        type: choice
+        options: [no-pr, release-change]
+
+jobs:
+  no-pr-on-main:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.simulate == 'no-pr')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Was there a pull request
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          SIMULATE: ${{ inputs.simulate }}
+        run: |
+          set -uo pipefail
+
+          if [ "${SIMULATE:-}" = "no-pr" ]; then
+            echo "Rehearsal. Pretending this commit arrived with no PR."
+            echo "verdict=no-pr" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          COUNT=""
+          LAST_ERR=""
+          for ATTEMPT in 1 2 3 4 5 6; do
+            if OUT=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+                 -H "Accept: application/vnd.github+json" --jq 'length' 2>&1); then
+              COUNT="$OUT"
+              echo "attempt $ATTEMPT: associated pull requests = $COUNT"
+              if [ "$COUNT" -gt 0 ]; then break; fi
+            else
+              LAST_ERR="$OUT"
+              echo "attempt $ATTEMPT: the read FAILED: $OUT"
+            fi
+            if [ "$ATTEMPT" -lt 6 ]; then sleep 10; fi
+          done
+
+          if [ -z "$COUNT" ]; then
+            echo "error=$LAST_ERR" >> "$GITHUB_OUTPUT"
+            echo "verdict=cannot-check" >> "$GITHUB_OUTPUT"
+          elif [ "$COUNT" -eq 0 ]; then
+            echo "Six reads over a minute all came back empty."
+            echo "verdict=no-pr" >> "$GITHUB_OUTPUT"
+          else
+            echo "verdict=ok" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Reached main through a PR, nothing to do
+        if: steps.check.outputs.verdict == 'ok'
+        run: echo "This commit has an associated pull request. No alarm."
+
+      - name: The check could not run
+        if: steps.check.outputs.verdict == 'cannot-check'
+        env:
+          ERR: ${{ steps.check.outputs.error }}
+        run: |
+          echo "::error::main-guard could not read the pull requests for this commit,"
+          echo "::error::so it has no idea whether the rule was followed. This is a"
+          echo "::error::configuration fault in the workflow or the repository, not a"
+          echo "::error::bypass by anyone. Last error: $ERR"
+          echo "::error::Most likely cause: the job lacks pull-requests: read, or the"
+          echo "::error::repository default workflow permission is read-only and blocks"
+          echo "::error::the job from asking for more."
+          exit 1
+
+      - name: No pull request, open an issue and fail
+        if: steps.check.outputs.verdict == 'no-pr'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          RUN_ID: ${{ github.run_id }}
+          SIMULATE: ${{ inputs.simulate }}
+        run: |
+          set -euo pipefail
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID"
+
+          if [ -n "${SIMULATE:-}" ]; then
+            TITLE="Alarm rehearsal: commit on main with no pull request"
+            NOTE="Rehearsal, started by hand. Nothing actually bypassed a PR."
+          else
+            TITLE="Commit on main with no pull request, pushed by $ACTOR"
+            NOTE="A commit reached main without going through a pull request."
+          fi
+
+          {
+            echo "$NOTE"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| actor | \`$ACTOR\` |"
+            echo "| commit | \`$SHA\` |"
+            echo "| run | $RUN_URL |"
+            echo
+            if [ -z "${SIMULATE:-}" ]; then
+              echo "Compare: $GITHUB_SERVER_URL/$REPO/compare/$BEFORE...$SHA"
+              echo
+            fi
+            echo "The agreed rule is that every change reaches main through a pull"
+            echo "request, with CI green. Merging your own PR is fine. Pushing straight"
+            echo "to main is not, and that applies to the owner too. Branch protection"
+            echo "is unavailable on this plan, so this job is the only thing that notices."
+            echo
+            echo "If it was deliberate, close this. If not, the compare link is what to revert."
+          } > "$RUNNER_TEMP/body.md"
+
+          gh label create main-bypass --color b60205 \
+            --description "A commit reached main without a pull request" \
+            --repo "$REPO" 2>/dev/null || true
+
+          gh issue create --repo "$REPO" --title "$TITLE" \
+            --body-file "$RUNNER_TEMP/body.md" --label main-bypass
+
+          echo "::error::$TITLE"
+          exit 1
+
+  release-change-needs-maintainer:
+    if: github.event_name == 'pull_request_target' || (github.event_name == 'workflow_dispatch' && inputs.simulate == 'release-change')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+
+      - name: Does this PR change the release surface
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAINTAINERS_READ_TOKEN: ${{ secrets.MAINTAINERS_READ_TOKEN }}
+          ORG: ${{ github.repository_owner }}
+          SIMULATE: ${{ inputs.simulate }}
+        run: |
+          set -euo pipefail
+
+          if [ "${SIMULATE:-}" = "release-change" ]; then
+            echo "Rehearsal: pretending a non-maintainer PR bumped the version."
+            echo "::error::Release surface changed by a non-maintainer (rehearsal)."
+            exit 1
+          fi
+
+          # pull_request_target runs this trusted workflow with secrets available.
+          # Fetch the event's head SHA only for diff inspection; never execute its contents.
+          git fetch --no-tags origin "$HEAD_SHA"
+
+          VERSION_DIFF=$(git diff "$BASE_SHA".."$HEAD_SHA" -- package.json \
+            | grep -E '^[+-][[:space:]]*"version"' || true)
+          CHANGELOG_DIFF=$(git diff --name-only "$BASE_SHA".."$HEAD_SHA" \
+            | grep -c '^CHANGELOG.md$' || true)
+
+          if [ -z "$VERSION_DIFF" ] && [ "$CHANGELOG_DIFF" = "0" ]; then
+            echo "No release surface touched. Fine to merge once the rest is green."
+            exit 0
+          fi
+
+          if [ -z "$MAINTAINERS_READ_TOKEN" ]; then
+            echo "::error::This PR changes the version or changelog, but MAINTAINERS_READ_TOKEN is not configured."
+            echo "::error::Set it to a token with Members: read access for this organization."
+            exit 1
+          fi
+
+          if ! MEMBERSHIP=$(GH_TOKEN="$MAINTAINERS_READ_TOKEN" gh api \
+            "orgs/$ORG/teams/maintainers/memberships/$AUTHOR" \
+            --jq '.state' 2>&1); then
+            echo "::error::Could not verify whether the PR author belongs to the maintainers team: $MEMBERSHIP"
+            exit 1
+          fi
+
+          if [ "$MEMBERSHIP" != "active" ]; then
+            echo "::error::This PR changes the version or changelog. Those release decisions require an active member of the maintainers team."
+            exit 1
+          fi
+
+          echo "PR author is an active member of the maintainers team. Release changes are allowed."

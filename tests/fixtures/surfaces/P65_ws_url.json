@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "mcp_servers": [
+    {
+      "source": "profiles/trader/config.yaml",
+      "name": "stream",
+      "transport": "http",
+      "command": null,
+      "args": [],
+      "url": "ws://example.com/mcp",
+      "env_keys": [],
+      "env": null
+    }
+  ],
+  "prompt_files": [],
+  "code_files": []
+}

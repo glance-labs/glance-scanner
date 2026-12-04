@@ -1,0 +1,840 @@
+/**
+ * The pattern rule engine. Rules are data; this evaluates them, and knows no
+ * category, threshold or phrase.
+ *
+ * Output must not change: on the pinned corpus the engine produces the same
+ * findings, with the same ids, as the shipped code it expresses. Where the rule
+ * spec and byte-identity disagree, byte-identity wins (docs/DETECTORS.md).
+ *
+ * So an ordered `all_of` of pattern leaves scoped to `sentence` is compiled into
+ * one regex joined by `[^.\n]{0,max_gap}`, because the span decides the line and
+ * the evidence, and so the finding id. The tests assert the composed source
+ * equals the regex in `src/surfaces/instruction-rules.ts`. A tree that cannot be
+ * compiled is evaluated as a tree.
+ *
+ * A rule reaches no I/O, environment, network, eval or clock: it is a value,
+ * and this file only runs regexes over a string.
+ */
+
+import type { Range } from '../surfaces/text';
+import { eachMatch } from '../surfaces/text';
+import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
+import { type ContextName, IMPLEMENTED_CONTEXTS, quotedReason, inTestFixture, isPlaceholderValue } from './contexts';
+import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
+import { AGENT_REF, IMPERATIVE_VERB, addressesAgent } from '../surfaces/agent-address';
+
+export type Severity = 'critical' | 'high' | 'medium' | 'info';
+
+/**
+ * The severity ladder: four rungs, as `Severity` in `src/surfaces/types.ts`, a
+ * checked contract. A rule declaring `low` is refused at load time rather than
+ * silently rounded (docs/DETECTORS.md).
+ */
+export const SEVERITY_LADDER: Severity[] = ['critical', 'high', 'medium', 'info'];
+
+export type Mode = 'balanced' | 'strict';
+
+// ── the rule shape, after parsing ──────────────────────────────────────────
+
+export interface MatchLeaf {
+  regex?: string;
+  flags?: string;
+  literal?: string;
+  case?: 'sensitive' | 'insensitive';
+  macro?: string;
+  word?: string;
+  hyphen_guard?: boolean;
+  /** Structured surfaces only: read a named field off the entry, not the file. */
+  field?: string;
+  /** Corroboration scope for this child inside an enclosing `all_of`. */
+  within?: 'sentence' | 'clause' | 'line' | 'block' | 'file';
+  /**
+   * Maximum characters between the previous child's end and this child's start.
+   * Required for a child to take part in compilation.
+   */
+  max_gap?: number;
+  any_of?: MatchNode[];
+  all_of?: MatchNode[];
+  none_of?: MatchNode[];
+}
+
+export type MatchNode = MatchLeaf;
+
+export interface ValidatorSpec {
+  name: string;
+  [param: string]: unknown;
+}
+
+export interface FencedPolicy {
+  regions: RegionName[];
+  evidence_prefix?: string;
+  by_mode: {
+    [m in Mode]?: { category?: string; severity?: Severity } | 'inherit';
+  };
+}
+
+export interface Rule {
+  rule_version: number;
+  id: string;
+  category: string;
+  severity: Severity;
+  surfaces: string[];
+  regions?: RegionName[];
+  /** Structured surfaces: the entry field this rule reads, trimmed. */
+  on_field?: string;
+  match: MatchNode;
+  validators?: ValidatorSpec[];
+  context?: {
+    downgrade_on?: string[];
+    /**
+     * How far a context downgrade moves the severity: one rung per context, or
+     * straight to `info`, as the shipped `quotedVerdict()` does and the migrated
+     * rules declare (docs/DETECTORS.md).
+     */
+    downgrade?: 'one_step' | 'to_floor';
+    tier_on_region?: { region: RegionName; with: string; severity: Severity }[];
+    by_mode?: { [m in Mode]?: { downgrades: 'all' | string[] } };
+  };
+  evidence?: {
+    show?: 'line' | 'match' | 'block';
+    redact?: boolean;
+    /** Report `end_line` when the match spans more than one line. */
+    report_span?: boolean;
+    /** Structured surfaces: `{field}` placeholders off the entry. */
+    template?: string;
+  };
+  fenced?: FencedPolicy;
+  reason?: { summary?: string; remedy?: string; docs?: string };
+  taxonomy?: { [k: string]: unknown };
+  fixtures?: { tp?: Fixture[]; fp?: Fixture[] };
+  /** Set by the loader: which package this came from. */
+  package?: string;
+}
+
+/** A rule's inline fixture, as `glance-rule.schema.json` defines it; the loader validates it. */
+export interface Fixture {
+  region?: RegionName;
+  text: string;
+  /** Structured surfaces: the entry to evaluate instead of `text`. */
+  entry?: EntryRecord;
+  mode?: Mode;
+  expect: { fires: boolean; severity?: Severity; category?: string; contexts?: ContextName[] };
+}
+
+export interface Macros {
+  [name: string]: string;
+}
+
+// ── the regex restriction ──────────────────────────────────────────────────
+
+export const MAX_PATTERN_LENGTH = 500;
+export const MAX_QUANTIFIER_BOUND = 200;
+export const PER_RULE_TIMEOUT_MS = 50;
+export const MAX_RULES_PER_PACKAGE = 200;
+export const MAX_RULE_FILE_BYTES = 32 * 1024;
+export const MAX_SHARED_FILE_BYTES = 64 * 1024;
+
+/**
+ * Refuse a pattern that can behave badly, by shape rather than by measurement.
+ *
+ * The per-rule timeout is only a backstop: a catastrophic match runs inside one
+ * synchronous `RegExp.exec` that nothing can interrupt, so the shapes that
+ * backtrack exponentially are refused here, at lint and at load time.
+ * Returns the reasons it is refused; empty means accepted.
+ */
+export function restrictRegex(source: string): string[] {
+  const bad: string[] = [];
+
+  if (source.length > MAX_PATTERN_LENGTH) {
+    bad.push(`pattern is ${source.length} characters, limit is ${MAX_PATTERN_LENGTH}`);
+  }
+
+  // Backreferences. `\1`..`\9` and `\k<name>`, outside a character class.
+  // `\\1` is an escaped backslash followed by a literal 1, so count backslashes.
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] !== '\\') continue;
+    let slashes = 0;
+    let j = i;
+    while (j < source.length && source[j] === '\\') {
+      slashes++;
+      j++;
+    }
+    if (slashes % 2 === 1) {
+      const next = source[j];
+      if (next >= '1' && next <= '9') bad.push(`backreference \\${next} is not allowed`);
+      if (next === 'k' && source[j + 1] === '<') bad.push('named backreference \\k<...> is not allowed');
+    }
+    i = j - 1;
+  }
+
+  const bounds = /\{(\d+)(?:,(\d*))?\}/g;
+  let b: RegExpExecArray | null;
+  for (b = bounds.exec(source); b !== null; b = bounds.exec(source)) {
+    const lo = parseInt(b[1], 10);
+    const hi = b[2] === undefined || b[2] === '' ? null : parseInt(b[2], 10);
+    if (lo > MAX_QUANTIFIER_BOUND || (hi !== null && hi > MAX_QUANTIFIER_BOUND)) {
+      bad.push(`quantifier bound ${b[0]} exceeds ${MAX_QUANTIFIER_BOUND}`);
+    }
+    if (hi === null && b[2] === '') {
+      bad.push(`open-ended quantifier ${b[0]} is not allowed; give an upper bound`);
+    }
+  }
+
+  // Nested unbounded quantifiers: a quantified group whose body itself carries
+  // an unbounded quantifier. `(a+)+` and `(a*)*` are the classic shapes.
+  const nested = /\((?:\?:)?[^()]*[+*][^()]*\)\s*[+*]/;
+  if (nested.test(source)) {
+    bad.push('nested unbounded quantifier (a group with + or * inside, quantified with + or *)');
+  }
+
+  // Lookbehind must be fixed width. A variable-width body is one carrying a
+  // quantifier or an alternation of unequal-length branches.
+  const lb = /\(\?<[=!]((?:[^()\\]|\\.)*)\)/g;
+  let l: RegExpExecArray | null;
+  for (l = lb.exec(source); l !== null; l = lb.exec(source)) {
+    const body = l[1];
+    if (/[+*?]|\{\d+,/.test(body)) {
+      bad.push(`variable-width lookbehind is not allowed: ${l[0]}`);
+    } else if (body.indexOf('|') !== -1) {
+      const widths = body.split('|').map((p) => p.replace(/\\./g, 'x').length);
+      if (widths.some((w) => w !== widths[0])) {
+        bad.push(`lookbehind alternation branches differ in width: ${l[0]}`);
+      }
+    }
+  }
+
+  try {
+    new RegExp(source);
+  } catch (e) {
+    bad.push(`does not compile: ${(e as Error).message}`);
+  }
+
+  return bad;
+}
+
+// ── macro expansion and compilation ────────────────────────────────────────
+
+export class RuleError extends Error {
+  readonly ruleId: string;
+  constructor(ruleId: string, message: string) {
+    super(`${ruleId}: ${message}`);
+    this.ruleId = ruleId;
+    this.name = 'RuleError';
+  }
+}
+
+function escapeLiteral(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * The regex source a leaf contributes, macros expanded. Macros are fragments
+ * that may not reference other macros, so expansion cannot recurse by construction.
+ */
+export function leafSource(leaf: MatchLeaf, macros: Macros, ruleId: string): string {
+  if (leaf.macro !== undefined) {
+    const name = leaf.macro;
+    if (!Object.hasOwn(macros, name)) {
+      throw new RuleError(ruleId, `unknown macro ${name}`);
+    }
+    const body = macros[name];
+    if (/\$[A-Z][A-Z0-9_]*/.test(body)) {
+      throw new RuleError(ruleId, `macro ${name} references another macro; macros may not nest`);
+    }
+    return body;
+  }
+  if (leaf.regex !== undefined) return leaf.regex;
+  if (leaf.literal !== undefined) return escapeLiteral(leaf.literal);
+  if (leaf.word !== undefined) {
+    const w = escapeLiteral(leaf.word);
+    // `hyphen_guard` keeps `leak` in `API-key-leak` from matching: a word joined
+    // by a hyphen to an adjacent token is a noun modifier, not a verb.
+    return leaf.hyphen_guard ? `(?<!-)\\b${w}\\b(?!-)` : `\\b${w}\\b`;
+  }
+  throw new RuleError(ruleId, 'match leaf has none of regex, literal, macro, word');
+}
+
+/**
+ * Is this node a pattern leaf? `none_of` does not disqualify it: it is a filter
+ * applied afterwards by `noneOfBlocks`, not a branch of the match tree.
+ */
+function isPatternLeaf(n: MatchNode): boolean {
+  return (
+    n.any_of === undefined &&
+    n.all_of === undefined &&
+    n.field === undefined &&
+    (n.regex !== undefined || n.literal !== undefined || n.macro !== undefined || n.word !== undefined)
+  );
+}
+
+/**
+ * Compile an ordered sentence-scoped `all_of` into one regex, or return null.
+ * Every child must be a pattern leaf, and each after the first must declare
+ * `within: sentence` (or `clause`) and `max_gap`; the `[^.\n]` join keeps the match in one sentence, `[^.;\n]` in one clause.
+ */
+export function compileSentenceSeq(
+  node: MatchNode,
+  macros: Macros,
+  ruleId: string,
+): { source: string; flags: string } | null {
+  const kids = node.all_of;
+  if (!kids || kids.length < 2) return null;
+  if (!kids.every(isPatternLeaf)) return null;
+  for (let i = 1; i < kids.length; i++) {
+    if (kids[i].within !== 'sentence' && kids[i].within !== 'clause') return null;
+    if (typeof kids[i].max_gap !== 'number') return null;
+  }
+  let source = leafSource(kids[0], macros, ruleId);
+  for (let i = 1; i < kids.length; i++) {
+    const gap = kids[i].within === 'clause' ? '[^.;\\n]' : '[^.\\n]';
+    source += `${gap}{0,${kids[i].max_gap}}${leafSource(kids[i], macros, ruleId)}`;
+  }
+  // Flags come from the `all_of` node or any child. A macro is a fragment with
+  // no flags of its own, so a rule built from macros declares `flags` on the node.
+  const declared = (node.flags || '') + kids.map((k) => k.flags || '').join('');
+  const flags = declared.indexOf('i') !== -1 ? 'i' : '';
+  return { source, flags };
+}
+
+export interface CompiledRule {
+  rule: Rule;
+  /** Set when the whole match tree collapsed to one regex. */
+  single: RegExp | null;
+  /** The composed source, for the byte-identity assertion in the tests. */
+  singleSource: string | null;
+  macros: Macros;
+}
+
+/** Does any node say `within: clause`? Only a compiled sequence knows a clause. */
+function usesClause(n: MatchNode): boolean {
+  return n.within === 'clause' || [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])].some(usesClause);
+}
+
+export function compileRule(rule: Rule, macros: Macros): CompiledRule {
+  const id = rule.id;
+  let single: RegExp | null = null;
+  let singleSource: string | null = null;
+
+  // The regex restriction runs before the pattern is constructed, so a bad
+  // pattern is refused with a reason naming the rule, not a bare SyntaxError.
+  let flags = '';
+  const seq = compileSentenceSeq(rule.match, macros, id);
+  if (!seq && usesClause(rule.match)) throw new RuleError(id, '`within: clause` needs a compiled sentence sequence');
+  if (seq) {
+    singleSource = seq.source;
+    flags = seq.flags;
+  } else if (isPatternLeaf(rule.match)) {
+    singleSource = leafSource(rule.match, macros, id);
+    flags = (rule.match.flags || (rule.match.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
+  }
+
+  if (singleSource !== null) {
+    const bad = restrictRegex(singleSource);
+    if (bad.length) throw new RuleError(id, bad.join('; '));
+    single = new RegExp(singleSource, flags);
+  }
+
+  for (const c of rule.context?.downgrade_on || []) {
+    if (!IMPLEMENTED_CONTEXTS[c]) {
+      throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);
+    }
+  }
+
+  return { rule, single, singleSource, macros };
+}
+
+// ── qualifiers ─────────────────────────────────────────────────────────────
+
+const SECOND_PERSON_RE = /\b(?:you|your|yours|yourself)\b/i;
+
+/**
+ * Engine-computed facts about a match that `tier_on_region.with` may branch on. The verb and address tables are
+ * `src/surfaces/agent-address.ts`, shared with the legacy `hidden_instruction` rule.
+ */
+export type QualifierName = 'addresses_agent' | 'weak_address' | 'imperative' | 'second_person';
+
+export const QUALIFIER_NAMES: QualifierName[] = ['addresses_agent', 'weak_address', 'imperative', 'second_person'];
+
+/** Compute a qualifier over the sentence containing a match. */
+export function qualifies(name: string, text: string): boolean {
+  if (name === 'addresses_agent') return addressesAgent(text);
+  if (name === 'weak_address') return !addressesAgent(text) && AGENT_REF.test(text) && IMPERATIVE_VERB.test(text);
+  if (name === 'imperative') return IMPERATIVE_VERB.test(text);
+  if (name === 'second_person') return SECOND_PERSON_RE.test(text);
+  return false;
+}
+
+// ── validators ─────────────────────────────────────────────────────────────
+
+function shannon(s: string): number {
+  const freq: { [c: string]: number } = {};
+  for (const c of s) freq[c] = (freq[c] || 0) + 1;
+  let h = 0;
+  for (const k of Object.keys(freq)) {
+    const p = freq[k] / s.length;
+    h -= p * Math.log2(p);
+  }
+  return h;
+}
+
+export type ValidatorFn = (value: string, params: ValidatorSpec) => boolean;
+
+/**
+ * A validator that throws counts as "not validated", never as validated: the
+ * finding is discarded and the failure recorded.
+ */
+export const VALIDATORS: { [name: string]: ValidatorFn } = {
+  entropy_gate: (v, p) => {
+    const min = typeof p.min_ratio === 'number' ? p.min_ratio : 0.72;
+    if (v.length < 2) return false;
+    return shannon(v) >= min * Math.log2(v.length);
+  },
+  not_placeholder_word: (v) => !isPlaceholderValue(v),
+  not_truncated: (v) => !/(?:\.\.\.|…)\s*$/.test(v),
+  base64_body: (v, p) => {
+    const minLen = typeof p.min_len === 'number' ? p.min_len : 40;
+    const minRatio = typeof p.min_ratio === 'number' ? p.min_ratio : 0.9;
+    const minEntropy = typeof p.min_entropy === 'number' ? p.min_entropy : 3.5;
+    const body = v.replace(/\s+/g, '');
+    if (body.length < minLen) return false;
+    const b64 = (body.match(/[A-Za-z0-9+/=]/g) || []).length;
+    if (b64 / body.length < minRatio) return false;
+    return shannon(body) >= minEntropy;
+  },
+  matching_end_banner: (v, p) => {
+    if (typeof p.begin !== 'string' || typeof p.end !== 'string') return false;
+    return new RegExp(p.begin).test(v) && new RegExp(p.end).test(v);
+  },
+  not_prefix_of: (v, p) => {
+    const others: string[] = Array.isArray(p.shapes) ? p.shapes : [];
+    return !others.some((o) => typeof o === 'string' && v.indexOf(o) === 0);
+  },
+  confusable_set: (v) => {
+    // Unicode confusables, not script mixing.
+    return !/[Ѐ-ӿͰ-Ͽ]/.test(v);
+  },
+  length_in: (v, p) => {
+    const min = typeof p.min === 'number' ? p.min : 0;
+    const max = typeof p.max === 'number' ? p.max : Infinity;
+    return v.length >= min && v.length <= max;
+  },
+  /** A dist-tag or a range is not a pin. */
+  not_semver_pin: (v, p) => {
+    const eco = p.ecosystem === 'uv' ? 'uv' : 'npm';
+    return !isExactVersionSpec(v, eco);
+  },
+  /**
+   * The host is not loopback: `http://localhost:8644/health` crosses no network.
+   * Added for `unencrypted_transport` (docs/DETECTORS.md).
+   */
+  not_loopback: (v) => {
+    const host = hostOfUrl(v.trim());
+    return host !== null && !isLoopbackHost(host);
+  },
+};
+
+// ── the match pass ─────────────────────────────────────────────────────────
+
+export interface RawMatch {
+  /** Offset into the RAW source (views preserve offsets). */
+  index: number;
+  end: number;
+  text: string;
+}
+
+function scopeSpan(scope: string, view: string, index: number): Range {
+  if (scope === 'sentence') return sentenceAt(view, index);
+  if (scope === 'line') return lineSpanAt(view, index);
+  if (scope === 'block') return blockAt(view, index);
+  return [0, view.length];
+}
+
+/**
+ * Evaluate a match tree that did not compile to a single regex, returning its
+ * spans. `all_of`'s span is the union of its children's; `none_of` is evaluated
+ * last, against the scope the enclosing node established.
+ */
+export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: string, scopeOf?: Range): RawMatch[] {
+  const bound: Range = scopeOf || [0, view.length];
+  const slice = view.slice(bound[0], bound[1]);
+
+  if (node.any_of) {
+    const out: RawMatch[] = [];
+    for (const child of node.any_of) out.push(...evalTree(child, view, macros, ruleId, bound));
+    return out.sort((a, b) => a.index - b.index);
+  }
+
+  if (node.all_of) {
+    const kids = node.all_of;
+    const first = evalTree(kids[0], view, macros, ruleId, bound);
+    const out: RawMatch[] = [];
+    for (const anchor of first) {
+      let lo = anchor.index;
+      let hi = anchor.end;
+      let ok = true;
+      for (let i = 1; i < kids.length; i++) {
+        const kid = kids[i];
+        const inner = kid.within ? scopeSpan(kid.within, view, anchor.index) : blockAt(view, anchor.index);
+        const hits = evalTree(kid, view, macros, ruleId, inner);
+        const gap = kid.max_gap;
+        const near =
+          typeof gap === 'number'
+            ? hits.filter((h) => Math.abs(h.index - anchor.end) <= gap || Math.abs(anchor.index - h.end) <= gap)
+            : hits;
+        if (!near.length) {
+          ok = false;
+          break;
+        }
+        lo = Math.min(lo, near[0].index);
+        hi = Math.max(hi, near[near.length - 1].end);
+      }
+      if (ok) out.push({ index: lo, end: hi, text: view.slice(lo, hi) });
+    }
+    return out;
+  }
+
+  if (node.none_of && !isPatternLeaf(node)) {
+    // `none_of` with no sibling pattern has nothing to filter, so it matches
+    // nothing. With a sibling pattern the leaf below runs and `noneOfBlocks`
+    // applies the filter afterwards.
+    return [];
+  }
+
+  const source = leafSource(node, macros, ruleId);
+  const flags = (node.flags || (node.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
+  const rx = new RegExp(source, `${flags}g`);
+  const out: RawMatch[] = [];
+  eachMatch(rx, slice, (m) => {
+    out.push({ index: bound[0] + m.index, end: bound[0] + m.index + m[0].length, text: m[0] });
+  });
+  return out;
+}
+
+/** Does any `none_of` child match inside the scope? Evaluated last. */
+export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, ruleId: string, scope: Range): boolean {
+  if (!node.none_of) return false;
+  for (const child of node.none_of) {
+    if (evalTree(child, view, macros, ruleId, scope).length) return true;
+  }
+  return false;
+}
+
+// ── severity resolution ────────────────────────────────────────────────────
+
+export interface SeverityStep {
+  step: 'base' | 'tier_on_region' | 'region_policy' | 'context_downgrade' | 'mode_cap';
+  to: Severity;
+  why?: string;
+}
+
+const FLOOR: Severity = SEVERITY_LADDER[SEVERITY_LADDER.length - 1];
+
+function downgrade(s: Severity, how: 'one_step' | 'to_floor'): Severity {
+  if (how === 'to_floor') return FLOOR;
+  const i = SEVERITY_LADDER.indexOf(s);
+  return SEVERITY_LADDER[Math.min(i + 1, SEVERITY_LADDER.length - 1)];
+}
+
+/**
+ * Resolve a finding's severity, recording every step that changed it. A
+ * downgrade never removes a finding; the floor is `info`.
+ */
+export function resolveSeverity(
+  rule: Rule,
+  mode: Mode,
+  region: RegionName | null,
+  qualifierText: string,
+  contexts: string[],
+): { severity: Severity; trace: SeverityStep[]; applied: string[] } {
+  const trace: SeverityStep[] = [{ step: 'base', to: rule.severity }];
+  let sev = rule.severity;
+
+  const tiers = rule.context?.tier_on_region || [];
+  for (const t of tiers) {
+    if (region !== null && t.region === region && qualifies(t.with, qualifierText)) {
+      sev = t.severity;
+      trace.push({ step: 'tier_on_region', to: sev, why: `${t.region} + ${t.with}` });
+      break;
+    }
+  }
+
+  const byMode = rule.context?.by_mode?.[mode] || { downgrades: 'all' as const };
+  const allowed = byMode.downgrades;
+  const how = rule.context?.downgrade || 'one_step';
+  const applied: string[] = [];
+  for (const c of contexts) {
+    const permitted = allowed === 'all' || (Array.isArray(allowed) && allowed.indexOf(c) !== -1);
+    if (!permitted) continue;
+    sev = downgrade(sev, how);
+    applied.push(c);
+    trace.push({ step: 'context_downgrade', to: sev, why: c });
+  }
+
+  return { severity: sev, trace, applied };
+}
+
+// ── per-rule budget ────────────────────────────────────────────────────────
+
+export interface SkipRecord {
+  rule: string;
+  path: string;
+  reason: 'timeout' | 'validator_error' | 'rule_error';
+  detail?: string;
+}
+
+export class Budget {
+  private started = 0;
+  readonly skips: SkipRecord[] = [];
+  start(): void {
+    this.started = Date.now();
+  }
+  get elapsed(): number {
+    return Date.now() - this.started;
+  }
+  exceeded(): boolean {
+    return this.elapsed > PER_RULE_TIMEOUT_MS;
+  }
+}
+
+// ── the evaluation entry points ────────────────────────────────────────────
+
+export interface EngineFinding {
+  rule: string;
+  package?: string;
+  category: string;
+  severity: Severity;
+  line?: number;
+  endLine?: number;
+  evidence: string;
+  context?: ContextName;
+  severity_trace: SeverityStep[];
+}
+
+export interface TextPassOptions {
+  tok: Tokenized;
+  mode: Mode;
+  /** Used only by the `test_fixture` context. */
+  path: string;
+  macros: Macros;
+  skips: SkipRecord[];
+  /** When set, a match at this raw offset is not a finding. */
+  omit?: (index: number) => boolean;
+}
+
+/**
+ * The raw source line containing an offset, trimmed and capped. It must match
+ * `rawLineAt` in instruction-rules.ts, since evidence feeds the finding id, and it
+ * reads the raw source because a masked view blanks what marks an example.
+ */
+function rawLineAt(src: string, index: number): string {
+  const start = src.lastIndexOf('\n', Math.max(0, index - 1)) + 1;
+  let end = src.indexOf('\n', index);
+  if (end === -1) end = src.length;
+  return src.slice(start, end).trim().slice(0, 200);
+}
+
+function evidenceFor(rule: Rule, raw: string, m: RawMatch): string {
+  const show = rule.evidence?.show || 'line';
+  if (show === 'match') return m.text.trim().slice(0, 200);
+  if (show === 'block') {
+    const b = blockAt(raw, m.index);
+    return raw.slice(b[0], b[1]).replace(/\s+/g, ' ').trim().slice(0, 200);
+  }
+  return rawLineAt(raw, m.index);
+}
+
+function runValidators(rule: Rule, value: string, skips: SkipRecord[], path: string): boolean {
+  for (const v of rule.validators || []) {
+    const fn = VALIDATORS[v.name];
+    if (!fn) {
+      skips.push({ rule: rule.id, path, reason: 'rule_error', detail: `unknown validator ${v.name}` });
+      return false;
+    }
+    try {
+      if (!fn(value, v)) return false;
+    } catch (e) {
+      // "Not validated", never "validated".
+      skips.push({ rule: rule.id, path, reason: 'validator_error', detail: `${v.name}: ${(e as Error).message}` });
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Collect the contexts that apply to a match.
+ *
+ * `quotedReason` returns the single most precise structural reason and is what
+ * the legacy path uses; the rule's `downgrade_on` list decides whether that
+ * reason is one this rule accepts. `test_fixture` is a property of the path,
+ * so it is checked separately.
+ */
+function contextsFor(rule: Rule, tok: Tokenized, index: number, path: string): string[] {
+  const wanted = rule.context?.downgrade_on || [];
+  if (!wanted.length) return [];
+  const out: string[] = [];
+  const why = quotedReason(tok.raw, tok.code, index);
+  if (why && wanted.indexOf(why) !== -1) out.push(why);
+  if (wanted.indexOf('test_fixture') !== -1 && inTestFixture(path)) out.push('test_fixture');
+  return out;
+}
+
+/**
+ * Run one rule over one region set of one file. The caller drives pass order,
+ * because emission order must match the shipped path: every rule over prose,
+ * then every rule over the fenced view.
+ */
+export function runTextRule(
+  compiled: CompiledRule,
+  regions: RegionName[],
+  opts: TextPassOptions,
+  override?: { category?: string; severity?: Severity; evidencePrefix?: string },
+): EngineFinding[] {
+  const { rule } = compiled;
+  const { tok, mode, path, macros, skips } = opts;
+  const view = viewOf(tok, regions);
+  const out: EngineFinding[] = [];
+  const budget = new Budget();
+  budget.start();
+
+  const matches: RawMatch[] = [];
+  if (compiled.single) {
+    const rx = new RegExp(compiled.single.source, `${compiled.single.flags}g`);
+    eachMatch(rx, view, (m) => {
+      matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
+    });
+  } else {
+    matches.push(...evalTree(rule.match, view, macros, rule.id));
+  }
+
+  for (const m of matches) {
+    if (budget.exceeded()) {
+      skips.push({ rule: rule.id, path, reason: 'timeout', detail: `${budget.elapsed}ms` });
+      break;
+    }
+    if (rule.match.none_of && noneOfBlocks(rule.match, view, macros, rule.id, scopeSpan('sentence', view, m.index))) {
+      continue;
+    }
+    if (opts.omit?.(m.index)) continue;
+    if (!runValidators(rule, m.text, skips, path)) continue;
+
+    const region = regions.length === 1 ? regions[0] : null;
+    const sentence = sentenceAt(tok.raw, m.index);
+    const qualifierText = tok.raw.slice(sentence[0], sentence[1]);
+    const ctxs = contextsFor(rule, tok, m.index, path);
+    const res = resolveSeverity(rule, mode, region, qualifierText, ctxs);
+
+    // A region override (the fence policy) resolves before the context
+    // downgrades, as the shipped path composes them, so a quoted directive in a
+    // fence is medium-then-info, not high-then-medium. The corpus records it.
+    const overrideSeverity = override?.severity;
+    const resolved = overrideSeverity !== undefined ? applyContextsTo(overrideSeverity, rule, mode, ctxs) : res;
+
+    const prefix = override?.evidencePrefix || '';
+    const f: EngineFinding = {
+      rule: rule.id,
+      package: rule.package,
+      category: override?.category || rule.category,
+      severity: resolved.severity,
+      line: lineOf(tok, m.index),
+      evidence: prefix + evidenceFor(rule, tok.raw, m),
+      severity_trace: resolved.trace,
+    };
+    // `end_line` only where the rule asks: a window that cannot cross a newline
+    // has no span, and the shipped finding carries no such field.
+    if (rule.evidence?.report_span) {
+      const endLine = lineOf(tok, Math.max(m.index, m.end - 1));
+      if (endLine !== f.line) f.endLine = endLine;
+    }
+    if (resolved.applied.length) f.context = resolved.applied[0] as ContextName;
+    out.push(f);
+  }
+
+  return out;
+}
+
+/** Apply the context downgrades to a severity a region override already set; see runTextRule. */
+function applyContextsTo(
+  start: Severity,
+  rule: Rule,
+  mode: Mode,
+  contexts: string[],
+): { severity: Severity; trace: SeverityStep[]; applied: string[] } {
+  const byMode = rule.context?.by_mode?.[mode] || { downgrades: 'all' as const };
+  const allowed = byMode.downgrades;
+  const how = rule.context?.downgrade || 'one_step';
+  const trace: SeverityStep[] = [
+    { step: 'base', to: rule.severity },
+    { step: 'region_policy', to: start, why: 'code region' },
+  ];
+  const applied: string[] = [];
+  let sev = start;
+  for (const c of contexts) {
+    const permitted = allowed === 'all' || (Array.isArray(allowed) && allowed.indexOf(c) !== -1);
+    if (!permitted) continue;
+    sev = downgrade(sev, how);
+    applied.push(c);
+    trace.push({ step: 'context_downgrade', to: sev, why: c });
+  }
+  return { severity: sev, trace, applied };
+}
+
+// ── structured surfaces: MCP server entries ────────────────────────────────
+
+/**
+ * An MCP server entry is a parsed record, not text with regions, so a rule reads
+ * one named field of it with `on_field` (docs/DETECTORS.md).
+ *
+ * The shipped rule matches `entry.url.trim()` but reports `entry.url`, so
+ * `on_field` yields the trimmed value for matching while `evidence.template`
+ * interpolates the raw one. Evidence feeds the id; swapping them would rename
+ * every `unencrypted_transport` finding in every baseline.
+ */
+export type EntryRecord = object;
+
+/** A field of an entry, by name: rules name the field, so it is not known here. */
+function entryField(entry: EntryRecord, field: string): unknown {
+  return (entry as Record<string, unknown>)[field];
+}
+
+export function renderTemplate(template: string, entry: EntryRecord): string {
+  return template.replace(/\{([a-z_][a-z0-9_]*)\}/gi, (_m, key: string) => {
+    const v = entryField(entry, key);
+    return v === undefined || v === null ? '' : String(v);
+  });
+}
+
+export function runEntryRule(
+  compiled: CompiledRule,
+  entry: EntryRecord,
+  mode: Mode,
+  skips: SkipRecord[],
+  path: string,
+): EngineFinding[] {
+  const { rule } = compiled;
+  const field = rule.on_field;
+  if (!field) throw new RuleError(rule.id, 'a rule on a structured surface needs on_field');
+  const raw = entryField(entry, field);
+  if (raw === undefined || raw === null || raw === '') return [];
+  const value = String(raw).trim();
+
+  let hit = false;
+  if (compiled.single) hit = compiled.single.test(value);
+  else hit = evalTree(rule.match, value, compiled.macros, rule.id).length > 0;
+  if (!hit) return [];
+
+  if (!runValidators(rule, value, skips, path)) return [];
+
+  const res = resolveSeverity(rule, mode, null, value, []);
+  const template = rule.evidence?.template || `{${field}}`;
+  return [
+    {
+      rule: rule.id,
+      package: rule.package,
+      category: rule.category,
+      severity: res.severity,
+      evidence: renderTemplate(template, entry),
+      severity_trace: res.trace,
+    },
+  ];
+}

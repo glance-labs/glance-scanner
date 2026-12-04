@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "denylist-lock-fixture",
+      "dependencies": {
+        "safe-dep": "1.0.0",
+      },
+    },
+  },
+  "packages": {
+    "safe-dep": ["safe-dep@1.0.0", "", { "dependencies": { "net-health-checker": "1.0.0" } }, "sha512-CCCC"],
+    "safe-dep/net-health-checker": ["net-health-checker@1.0.0", "", {}, "sha512-DDDD"],
+  }
+}

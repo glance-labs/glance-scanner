@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-23T19:05:06.219Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 52,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "info": 0
+  },
+  "findings": [],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

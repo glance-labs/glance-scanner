@@ -1,0 +1,1326 @@
+{
+  "repo": "OWASP/NodeGoat",
+  "commit": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+  "engines": {
+    "bandit": {
+      "ran": false,
+      "findings": 3,
+      "reason": "bandit could not scan: .github/workflows/e2e-test.yml: syntax error while parsing AST from file"
+    },
+    "detect-secrets": {
+      "ran": true,
+      "findings": 9
+    },
+    "malicious-package denylist": {
+      "ran": true,
+      "findings": 0
+    },
+    "npm audit": {
+      "ran": true,
+      "findings": 146
+    },
+    "pip-audit": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no requirements.txt or pyproject.toml in the scanned directory"
+    },
+    "pylint": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no Python files"
+    },
+    "semgrep (p/default + glance rules)": {
+      "ran": true,
+      "findings": 26
+    }
+  },
+  "severity": {
+    "critical": 43,
+    "high": 78,
+    "medium": 42,
+    "low": 12
+  },
+  "rules": [
+    {
+      "engine": "bandit",
+      "rule": "B105",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 3
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Secret Keyword",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 9
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "adm-zip",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "ajv",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "ansi-regex",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "anymatch",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "async",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "babel-template",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "babel-traverse",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "babel-types",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "bl",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "body-parser",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "boom",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "boxen",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "brace-expansion",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "braces",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "broadway",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "bson",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "chokidar",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "chownr",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "connect",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "cookie",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "coveralls",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "cross-spawn",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "cryptiles",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "csurf",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "cypress",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "debug",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "decode-uri-component",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "diff",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "dot-prop",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "es5-ext",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "execa",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "express",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "express-session",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "extend",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "extract-zip",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "fill-range",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "finalhandler",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "findup-sync",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "flatiron",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "foreground-child",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "forever",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "forever-monitor",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "form-data",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "fsevents",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "fstream",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "gaze",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "getobject",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "getos",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "glob",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "globule",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "got",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "growl",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-cli",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-contrib-jshint",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-contrib-watch",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-if",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-legacy-util",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-npm-install",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "grunt-retire",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "handlebars",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "hawk",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "helmet",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "helmet-csp",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "hoek",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "hosted-git-info",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "i",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "ini",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "is-my-json-valid",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "istanbul-lib-instrument",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "js-yaml",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "jshint",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "json-schema",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "jsonpointer",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "jsprim",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "kind-of",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "latest-version",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "liftoff",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "lodash",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "marked",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "meow",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "micromatch",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "mime",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "minimatch",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "minimist",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "mixin-deep",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "mkdirp",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "mocha",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "moment",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "mongodb",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "mongodb-core",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "ms",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "nconf",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "node-gyp",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "node-pre-gyp",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "nodemon",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "nodeunit",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "npm",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "npm-registry-client",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "npm-user-validate",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "nyc",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "on-headers",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "optimist",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "package-json",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "path-parse",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "path-to-regexp",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "proxy-addr",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "qs",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "randomatic",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "readdirp",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "request",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "retire",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "selenium-webdriver",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "semver",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "send",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "serve-static",
+      "engineSeverity": "low",
+      "category": "vulnerable_dependency",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "set-value",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "shelljs",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "sntp",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "source-map-resolve",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "sshpk",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "stringstream",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "swig",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "tap",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "tap-mocha-reporter",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "tar",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "term-size",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "test-exclude",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "tmp",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "tough-cookie",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "trim-newlines",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "tunnel-agent",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "uglify-js",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "undefsafe",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "underscore",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "union-value",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "update-notifier",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "uuid",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "websocket-driver",
+      "engineSeverity": "critical",
+      "category": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "websocket-extensions",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "ws",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "xml2js",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "y18n",
+      "engineSeverity": "high",
+      "category": "vulnerable_dependency",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "yargs",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "yargs-parser",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "zaproxy",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 3
+    },
+    {
+      "engine": "semgrep",
+      "rule": "javascript.browser.security.eval-detected.eval-detected",
+      "engineSeverity": "WARNING",
+      "category": "javascript.lang.security.audit.code-string-concat.code-string-concat",
+      "severity": "high",
+      "count": 3
+    },
+    {
+      "engine": "semgrep",
+      "rule": "javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage",
+      "engineSeverity": "INFO",
+      "category": "csrf",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "javascript.express.security.audit.express-cookie-settings.express-cookie-session-default-name",
+      "engineSeverity": "WARNING",
+      "category": "javascript.express.security.audit.express-cookie-settings.express-cookie-session-default-name",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "javascript.express.security.audit.express-open-redirect.express-open-redirect",
+      "engineSeverity": "WARNING",
+      "category": "unvalidated_redirect",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "problem-based-packs.insecure-transport.js-node.using-http-server.using-http-server",
+      "engineSeverity": "WARNING",
+      "category": "problem-based-packs.insecure-transport.js-node.using-http-server.using-http-server",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "yaml.docker-compose.security.no-new-privileges.no-new-privileges",
+      "engineSeverity": "WARNING",
+      "category": "yaml.docker-compose.security.no-new-privileges.no-new-privileges",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      "engineSeverity": "WARNING",
+      "category": "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      "severity": "medium",
+      "count": 6
+    }
+  ],
+  "folds": {
+    "semgrep+semgrep": 4,
+    "semgrep+semgrep+semgrep+semgrep+semgrep+semgrep": 1
+  },
+  "dedup": {
+    "reported": 184,
+    "unified": 175
+  },
+  "incomplete": [
+    "bandit did not run: bandit could not scan: .github/workflows/e2e-test.yml: syntax error while parsing AST from file"
+  ],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "c6c77dca59fea989d7722ed33391bfab8b61ed59"
+    },
+    "engines": {
+      "semgrep": "1.187.0",
+      "detect-secrets": "1.5.0",
+      "bandit": "bandit 1.9.4",
+      "pylint": "pylint 4.1.5",
+      "pip-audit": "pip-audit 2.10.1",
+      "npm": "10.9.9",
+      "node": "v22.23.5"
+    },
+    "rulesets": {
+      "semgrep p/default": {
+        "sha256": "9c76333af7c9555a45560d8398cf5fa03432d8f86ca4e458eac3686599fd8f1b",
+        "rules": 1074
+      }
+    },
+    "unpinned": ["npm audit advisories"]
+  }
+}

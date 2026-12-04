@@ -1,0 +1,269 @@
+#!/usr/bin/env node
+/**
+ * tools/release-prep.js bumps the version, dates the CHANGELOG's Unreleased
+ * entries, and points SECURITY.md at a stable release. Seam: the script, run
+ * as a subprocess in a throwaway package. npm's `latest` is passed in, so the
+ * test never reaches the registry.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp-dir');
+
+const SCRIPT = path.join(__dirname, '..', 'tools', 'release-prep.js');
+
+let failures = 0;
+function ok(label, pass, detail) {
+  console.log(`  ${pass ? 'PASS' : 'FAIL'}  ${label}`);
+  if (!pass) {
+    failures++;
+    if (detail) console.log(`        ${String(detail).slice(0, 1200)}`);
+  }
+}
+
+const CHANGELOG = `# Changelog
+
+Notable changes. Newest first.
+
+## Unreleased
+
+### Fixed
+
+**A fix (#1).** It matters.
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+
+const SECURITY = `# Security Policy
+
+## Supported versions
+
+| Version | Supported |
+| ------- | --------- |
+| 1.5.x (latest) | ✅ |
+| < 1.5   | ❌ |
+`;
+
+function pkgDir(version, changelog = CHANGELOG) {
+  const dir = tmpDir('release-prep');
+  fs.writeFileSync(path.join(dir, 'package.json'), `${JSON.stringify({ name: 'demo-pkg', version }, null, 2)}\n`);
+  const lock = {
+    name: 'demo-pkg',
+    version,
+    lockfileVersion: 3,
+    requires: true,
+    packages: { '': { name: 'demo-pkg', version } },
+  };
+  fs.writeFileSync(path.join(dir, 'package-lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
+  fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), changelog);
+  fs.writeFileSync(path.join(dir, 'SECURITY.md'), SECURITY);
+  return dir;
+}
+
+function prep(dir, ...args) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+}
+
+const read = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8');
+const versionOf = (dir, f) => JSON.parse(read(dir, f)).version;
+
+console.log('release-prep: an empty Unreleased is refused, and nothing is written');
+{
+  const empty = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
+  const dir = pkgDir('2.0.1', empty);
+  const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('exits non-zero', r.status !== 0, r.stdout + r.stderr);
+  ok('says Unreleased is empty', /Unreleased.*empty/i.test(r.stderr), r.stderr);
+  ok('package.json untouched', versionOf(dir, 'package.json') === '2.0.1');
+  ok('CHANGELOG untouched', read(dir, 'CHANGELOG.md') === empty);
+}
+
+console.log('release-prep: a patch bumps package.json and the lock file, and dates the Unreleased entries');
+{
+  const dir = pkgDir('2.0.1');
+  const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('exits 0', r.status === 0, r.stdout + r.stderr);
+  ok('package.json is 2.0.2', versionOf(dir, 'package.json') === '2.0.2', read(dir, 'package.json'));
+  const lock = JSON.parse(read(dir, 'package-lock.json'));
+  ok('lock file is 2.0.2, top and root package', lock.version === '2.0.2' && lock.packages[''].version === '2.0.2');
+  const expected = `# Changelog
+
+Notable changes. Newest first.
+
+## Unreleased
+
+## 2.0.2 — 2026-11-25
+
+### Fixed
+
+**A fix (#1).** It matters.
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  ok(
+    'CHANGELOG: Unreleased empty, entries under the dated heading',
+    read(dir, 'CHANGELOG.md') === expected,
+    read(dir, 'CHANGELOG.md'),
+  );
+  ok('prints the new version', r.stdout.trim().split('\n').pop() === '2.0.2', r.stdout);
+}
+
+console.log('release-prep: a version that is not greater is refused, and nothing is written');
+{
+  const cases = [
+    ['package.json', '2.0.1', ['2.0.1', '--npm-latest', 'none'], /not greater than package\.json's 2\.0\.1/],
+    ['package.json, below', '2.0.1', ['2.0.0', '--npm-latest', 'none'], /not greater than package\.json's/],
+    ["an rc below package.json's release", '2.1.0', ['2.1.0-rc.1', '--npm-latest', 'none'], /not greater/],
+    ["npm's latest", '2.0.1', ['patch', '--npm-latest', '2.0.2'], /not greater than npm's latest 2\.0\.2/],
+    ['not semver', '2.0.1', ['2.1', '--npm-latest', 'none'], /not patch, minor, major or \[v\]X\.Y\.Z/],
+    ['a prerelease other than rc', '2.0.1', ['2.1.0-beta.1', '--npm-latest', 'none'], /not patch, minor, major/],
+  ];
+  for (const [label, from, args, message] of cases) {
+    const dir = pkgDir(from);
+    const r = prep(dir, ...args, '--date', '2026-11-25');
+    ok(`${label}: refused`, r.status !== 0 && message.test(r.stderr), `status ${r.status}: ${r.stderr}`);
+    ok(`${label}: nothing written`, versionOf(dir, 'package.json') === from && read(dir, 'CHANGELOG.md') === CHANGELOG);
+  }
+}
+
+console.log("release-prep: an explicit version may carry the tag's v prefix");
+{
+  const dir = pkgDir('2.0.1');
+  const r = prep(dir, 'v3.0.0-rc.1', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok(
+    'v3.0.0-rc.1 from 2.0.1 writes 3.0.0-rc.1, without the v',
+    r.status === 0 &&
+      versionOf(dir, 'package.json') === '3.0.0-rc.1' &&
+      /^## 3\.0\.0-rc\.1 — /m.test(read(dir, 'CHANGELOG.md')),
+    r.stderr,
+  );
+}
+
+console.log('release-prep: an rc, then its release, which takes in the rc entries');
+{
+  const dir = pkgDir('2.0.1');
+  const rc = prep(dir, 'minor-rc.1', '--npm-latest', '2.0.1', '--date', '2026-11-20');
+  ok(
+    'minor-rc.1 from 2.0.1 is 2.1.0-rc.1',
+    rc.status === 0 && versionOf(dir, 'package.json') === '2.1.0-rc.1',
+    rc.stderr,
+  );
+  fs.writeFileSync(
+    path.join(dir, 'CHANGELOG.md'),
+    read(dir, 'CHANGELOG.md').replace('## Unreleased\n', '## Unreleased\n\n### Added\n\n**A feature (#2).**\n'),
+  );
+  // npm's latest stays 2.0.1: an rc goes to `next`.
+  const final = prep(dir, 'minor', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('minor from 2.1.0-rc.1 is 2.1.0', final.status === 0 && versionOf(dir, 'package.json') === '2.1.0', final.stderr);
+  const expected = `# Changelog
+
+Notable changes. Newest first.
+
+## Unreleased
+
+## 2.1.0 — 2026-11-25
+
+### Added
+
+**A feature (#2).**
+
+### Fixed
+
+**A fix (#1).** It matters.
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  ok('the rc heading folds into the release', read(dir, 'CHANGELOG.md') === expected, read(dir, 'CHANGELOG.md'));
+}
+
+console.log('release-prep: a release whose only entries are under its rc is not empty');
+{
+  const dir = pkgDir('2.0.1');
+  prep(dir, '2.1.0-rc.1', '--npm-latest', 'none', '--date', '2026-11-20');
+  const r = prep(dir, '2.1.0', '--npm-latest', 'none', '--date', '2026-11-25');
+  ok('exits 0', r.status === 0, r.stderr);
+  ok(
+    'the entry moves under 2.1.0',
+    /## 2\.1\.0 — 2026-11-25\n\n### Fixed\n\n\*\*A fix/.test(read(dir, 'CHANGELOG.md')),
+  );
+}
+
+console.log('release-prep: sections it does not move keep their text byte for byte');
+{
+  const odd = `${CHANGELOG}\n\n## 1.0.0 — 2026-01-01\nNo blank line after the heading.\n\n\n`;
+  const dir = pkgDir('2.0.1', odd);
+  prep(dir, 'patch', '--npm-latest', 'none', '--date', '2026-11-25');
+  const after = read(dir, 'CHANGELOG.md');
+  ok(
+    'everything from 2.0.1 down is unchanged',
+    after.endsWith(odd.slice(odd.indexOf('## 2.0.1'))),
+    JSON.stringify(after),
+  );
+}
+
+console.log('release-prep: a stable bump names the new version in SECURITY.md; an rc does not');
+{
+  const dir = pkgDir('2.0.1');
+  const rc = prep(dir, '2.1.0-rc.1', '--npm-latest', '2.0.1', '--date', '2026-11-20');
+  ok('rc exits 0', rc.status === 0, rc.stderr);
+  ok('rc leaves SECURITY.md unchanged', read(dir, 'SECURITY.md') === SECURITY);
+  const r = prep(dir, '2.1.0', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('release exits 0', r.status === 0, r.stderr);
+  const after = read(dir, 'SECURITY.md');
+  ok(
+    'the table names 2.1.0',
+    after.includes('| 2.1.0 (latest) | ✅ |') && after.includes('| < 2.1.0   | ❌ |') && !after.includes('1.5'),
+    after,
+  );
+}
+
+console.log('release-prep: a SECURITY.md table it cannot update is refused, and nothing is written');
+{
+  const dir = pkgDir('2.0.1');
+  const broken = '# Security Policy\n\nNo table.\n';
+  fs.writeFileSync(path.join(dir, 'SECURITY.md'), broken);
+  const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('exits non-zero', r.status !== 0, r.stdout + r.stderr);
+  ok('says the table is missing', /supported-versions table/.test(r.stderr), r.stderr);
+  ok('package.json untouched', versionOf(dir, 'package.json') === '2.0.1');
+  ok('CHANGELOG untouched', read(dir, 'CHANGELOG.md') === CHANGELOG);
+  ok('SECURITY.md untouched', read(dir, 'SECURITY.md') === broken);
+}
+
+console.log('release-prep: a missing SECURITY.md is refused, and nothing is written');
+{
+  const dir = pkgDir('2.0.1');
+  fs.unlinkSync(path.join(dir, 'SECURITY.md'));
+  const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('exits non-zero', r.status !== 0, r.stdout + r.stderr);
+  ok('says SECURITY.md is missing', /SECURITY\.md is missing/.test(r.stderr), r.stderr);
+  ok('package.json untouched', versionOf(dir, 'package.json') === '2.0.1');
+  ok('CHANGELOG untouched', read(dir, 'CHANGELOG.md') === CHANGELOG);
+}
+
+console.log('release-prep notes: prints a version section, and fails when there is none');
+{
+  const dir = pkgDir('2.0.1');
+  const r = prep(dir, 'notes', '2.0.1');
+  ok('prints the 2.0.1 body', r.status === 0 && r.stdout === 'Older entry.\n', JSON.stringify(r.stdout) + r.stderr);
+  const tagged = prep(dir, 'notes', 'v2.0.1');
+  ok(
+    'v2.0.1, as the tag names it, prints the same body',
+    tagged.status === 0 && tagged.stdout === r.stdout,
+    tagged.stderr,
+  );
+  const missing = prep(dir, 'notes', '9.9.9');
+  ok('no heading for 9.9.9: exits non-zero', missing.status !== 0 && /no "## 9\.9\.9 — " heading/.test(missing.stderr));
+}
+
+if (failures) {
+  console.log(`\n${failures} failure(s)`);
+  process.exit(1);
+}
+console.log('\nrelease-prep: all passed');

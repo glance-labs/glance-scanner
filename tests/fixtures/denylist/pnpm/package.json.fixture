@@ -1,0 +1,8 @@
+{
+  "name": "denylist-lock-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "safe-dep": "1.0.0"
+  }
+}

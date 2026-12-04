@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/glance-labs/glance-scanner/docs/benchmarks/false-positives/results.schema.json",
+  "title": "Surfaces false-positive benchmark run",
+  "description": "results.json of one run: the scan of every corpus repo, and a label on every finding. Written by `node tools/fp-benchmark.js add`, labelled by the agent and a person, checked by `check`.",
+  "type": "object",
+  "required": ["benchmark", "run", "corpus_version", "scanner", "command", "repos"],
+  "properties": {
+    "benchmark": { "const": "surfaces" },
+    "run": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{4}Z)?$", "description": "The run directory's name." },
+    "corpus_version": { "type": "integer", "description": "`version` of corpus.json when the run was made." },
+    "scanner": {
+      "type": "object",
+      "required": ["version", "commit", "dirty"],
+      "properties": {
+        "version": { "type": "string" },
+        "commit": { "type": "string", "description": "From dist/.provenance.json: the commit the scanner was built from." },
+        "dirty": { "type": "boolean", "description": "True when src/ had uncommitted changes at build. check refuses it." }
+      }
+    },
+    "command": { "type": "string", "description": "The scan command, with <clone> for the checkout." },
+    "repos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["repo", "commit", "gate", "complete", "raw", "findings"],
+        "properties": {
+          "repo": { "type": "string", "description": "owner/name." },
+          "commit": { "type": "string", "description": "The SHA the checkout was at: the corpus pin." },
+          "gate": { "type": "boolean", "description": "Counted for the beta gate, from corpus.json." },
+          "scanned_at": { "type": "string" },
+          "complete": { "type": "boolean", "description": "False when the report lists anything it could not scan." },
+          "files_scanned": { "type": "integer", "description": "The report's total_scanned." },
+          "raw": { "type": "string", "description": "The raw report, relative to the run directory." },
+          "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": ["id", "path", "category", "severity", "triage", "label", "by"],
+      "properties": {
+        "id": { "type": "string", "description": "The finding id from the report." },
+        "path": { "type": "string", "description": "Relative to the clone." },
+        "line": { "type": "integer" },
+        "category": { "type": "string" },
+        "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+        "context": { "type": "string", "description": "Set when the scanner downgraded the finding, such as quoted_negation." },
+        "triage": {
+          "enum": ["looks_real", "likely_false_positive", "needs_human", null],
+          "description": "The agent's first pass with skills/triage-findings."
+        },
+        "agent_label": {
+          "enum": ["true-positive", "false-positive", "downgraded-ok", null],
+          "description": "The label the agent's first pass proposed, kept when a person changes `label`. null for needs_human."
+        },
+        "label": {
+          "enum": ["true-positive", "false-positive", "downgraded-ok", null],
+          "description": "The final label. null until it is set."
+        },
+        "by": {
+          "enum": ["agent", "human", "carried", null],
+          "description": "Who set the label. carried: copied from the run in `from`."
+        },
+        "from": { "type": "string", "description": "With by carried: the run the label was copied from." },
+        "note": { "type": "string", "description": "Why, in one line. Required on a false-positive." }
+      }
+    }
+  }
+}

@@ -1,0 +1,138 @@
+# Server-side enforcement of the public/private boundary.
+# The pre-push hook is advisory; this is not. It runs on every push and PR and
+# cannot be bypassed by a session that skipped installing hooks.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  # release.yml calls it on the tag. prepare-release dispatches it, because a PR
+  # that GITHUB_TOKEN opens triggers no pull_request run.
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-private-material:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Refuse guard source, internal specs and site files
+        run: bash tools/boundary-check.sh
+
+      - name: Refuse diagnostic endpoints
+        run: |
+          # Test data under tests/fixtures/ is quoted text, never an endpoint (docs/agents/boundary.md).
+          BAD=$(git ls-files | grep -v '^tests/fixtures/' | grep -iE 'debug-env|debug-test|/debug-' || true)
+          if [ -n "$BAD" ]; then
+            echo "::error::Diagnostic endpoints must never ship. See docs/agents/boundary.md."
+            echo "$BAD" | sed 's/^/  /'; exit 1
+          fi
+          echo "No debug endpoints."
+
+  # The checks run as a matrix arm, not a job, so fail-fast cancels the shards
+  # when they fail. Linux only: every check resolves its temp directory first,
+  # so the macOS /var -> /private/var symlink no longer needs its own run.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
+        include:
+          - shard: checks
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+
+      - if: matrix.shard == 'checks'
+        run: npx tsc --noEmit
+      - if: matrix.shard == 'checks'
+        name: lint
+        run: npx biome ci .
+      - if: matrix.shard == 'checks'
+        run: node tools/provenance.js check && node tools/render-safety.js
+
+      - if: matrix.shard != 'checks'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements.txt
+      - if: matrix.shard != 'checks'
+        run: pip install -r .github/requirements.txt
+
+      - if: matrix.shard != 'checks'
+        run: node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/todo-guard.js --test-reporter-destination=stderr --test-shard=${{ matrix.shard }} "tests/**/*.test.js"
+
+  # The repo ruleset's required status check is `build-and-test`.
+  build-and-test:
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.test.result != 'success'
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "::error::The checks or a test shard did not pass: $RESULT"
+          exit 1
+
+  # Warns, as pull request annotations, on each comment block the PR adds or
+  # edits past 3 lines (docs/agents/comments.md). It never fails the run.
+  comment-length:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      # Builds dist/ through `prepare`: the lint escapes paths with dist/render-safe.js.
+      # A failed install leaves dist/ missing, and the lint then warns and exits 0.
+      - run: npm ci
+        continue-on-error: true
+      - run: node tools/comment-length.js "origin/$BASE_REF"
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  # GitHub's own SARIF ingestion rules (GH1xxx/GH2xxx), checked with
+  # Microsoft's sarif-multitool on the sample logs tests/sarif.test.js writes.
+  # Not in `npm test`: the tool is a ~100 MB download. It exits 0 even when a
+  # rule fails, so the step reads its output log and fails on any result.
+  sarif-github-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/sarif.test.js
+        env:
+          SARIF_SAMPLES_DIR: sarif-samples
+      - name: sarif-multitool validate --rule-kind Gh
+        run: |
+          set -e
+          for f in surfaces-findings surfaces-partial surfaces-clean surfaces-home surfaces-inventory-code analyze-findings analyze-partial analyze-pip-audit; do
+            # --rule-kind takes a list and swallows the arguments after it, so it goes last.
+            npx --yes @microsoft/sarif-multitool@5.8.0 validate "sarif-samples/$f.sarif" --output "sarif-samples/$f.validation.sarif" --rule-kind Gh
+            node -e '
+              const log = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+              const results = log.runs.flatMap((r) => r.results || []);
+              for (const r of results) console.log(`::error::${process.argv[2]}: ${r.ruleId} ${JSON.stringify(r.message)}`);
+              console.log(`${process.argv[2]}: ${results.length} GitHub rule violation(s)`);
+              process.exit(results.length ? 1 : 0);
+            ' "sarif-samples/$f.validation.sarif" "$f"
+          done

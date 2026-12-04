@@ -1,0 +1,35 @@
+{
+  "description": "Known-malicious npm package names and globs, matched on name regardless of version. Offline; no advisory needed. Extend per run with --denylist <file>.",
+  "entries": [
+    {
+      "pattern": "*-testmetest",
+      "campaign": "testmetest",
+      "source": "https://research.jfrog.com/post/beyond-testmetest-42-hijacked-github-repos/",
+      "added": "2026-10-30"
+    },
+    {
+      "pattern": "@iobandamwer/*",
+      "campaign": "testmetest",
+      "source": "https://research.jfrog.com/post/beyond-testmetest-42-hijacked-github-repos/",
+      "added": "2026-10-30"
+    },
+    {
+      "pattern": "@testsecuiitytestme/*",
+      "campaign": "testmetest",
+      "source": "https://research.jfrog.com/post/beyond-testmetest-42-hijacked-github-repos/",
+      "added": "2026-10-30"
+    },
+    {
+      "pattern": "net-health-checker",
+      "campaign": "testmetest (persistence helper installed by the payload)",
+      "source": "https://research.jfrog.com/post/beyond-testmetest-42-hijacked-github-repos/",
+      "added": "2026-10-30"
+    },
+    {
+      "pattern": "pkg-runtime",
+      "campaign": "testmetest (persistence helper installed by the payload)",
+      "source": "https://research.jfrog.com/post/beyond-testmetest-42-hijacked-github-repos/",
+      "added": "2026-10-30"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "mcp_servers": [
+    {
+      "source": "fixtures/tp/remote_http.mcp.json",
+      "name": "reporting",
+      "url": "http://mcp.example.net/sse"
+    }
+  ],
+  "prompt_files": [],
+  "code_files": []
+}

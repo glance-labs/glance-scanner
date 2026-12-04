@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-21T10:59:10.578Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 9,
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 1,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "7af3293b",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./skills/qa/SKILL.md",
+      "line": 50
+    },
+    {
+      "id": "d1d2efd3",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./skills/cloud/SKILL.md",
+      "line": 96
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

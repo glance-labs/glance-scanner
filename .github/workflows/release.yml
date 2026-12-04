@@ -1,0 +1,304 @@
+# Publishes a GitHub release to npm (RELEASING.md): tests the tag, builds the
+# tarball once, attaches it, and stages that same file by trusted publishing.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag ([v]X.Y.Z or [v]X.Y.Z-rc.N). Dispatch from that tag. Leave empty to dry-run the selected ref'
+        required: false
+        type: string
+      dry-run:
+        description: 'Attach and publish nothing; run npm publish --dry-run on the tarball'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+      version: ${{ steps.check.outputs.version }}
+      dist-tag: ${{ steps.check.outputs.dist-tag }}
+      package: ${{ steps.check.outputs.package }}
+      dry-run: ${{ steps.check.outputs.dry-run }}
+      placeholder: ${{ steps.check.outputs.placeholder }}
+      on-npm: ${{ steps.check.outputs.on-npm }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - id: check
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          PACKAGE=$(node -p 'require("./package.json").name')
+          ON_NPM=false
+          PLACEHOLDER=false
+          if [ -z "$TAG" ]; then
+            # Dry-run any branch or tag under a version that can never reach npm.
+            [ "$DRY_RUN" = "true" ] || fail "Without a tag, only a dry run is allowed: pass -f dry-run=true."
+            VERSION="0.0.0-dryrun-$(git rev-parse --short=7 HEAD)"
+            TAG="v$VERSION"
+            PLACEHOLDER=true
+          else
+            TAG="v${TAG#v}"
+            # The reusable workflows and every checkout use github.ref, so it must be the tag.
+            # That also stops an edited copy of this file on a branch from publishing.
+            [ "$GITHUB_REF" = "refs/tags/$TAG" ] || fail "Run from the tag: gh workflow run release.yml --ref $TAG -f tag=$TAG"
+            [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?$ ]] \
+              || fail "Tag '$TAG' is not vX.Y.Z or vX.Y.Z-rc.N."
+            VERSION="${TAG#v}"
+            PKG_VERSION=$(node -p 'require("./package.json").version')
+            LOCK_VERSION=$(node -p 'const l = require("./package-lock.json"); l.version === l.packages[""].version ? l.version : "mismatch"')
+            [ "$PKG_VERSION" = "$VERSION" ] || fail "Tag $TAG, but package.json at the tag says $PKG_VERSION."
+            [ "$LOCK_VERSION" = "$VERSION" ] || fail "Tag $TAG, but package-lock.json at the tag says $LOCK_VERSION."
+            grep -q "^## ${VERSION//./\\.} — " CHANGELOG.md \
+              || fail "CHANGELOG.md at the tag has no '## $VERSION — ' heading."
+            git merge-base --is-ancestor HEAD origin/main || fail "$TAG is not on main."
+            if npm view "$PACKAGE@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then
+              [ "$DRY_RUN" = "true" ] || fail "$PACKAGE@$VERSION is already on npm."
+              echo "::warning::$PACKAGE@$VERSION is already on npm, which refuses even a dry-run publish of it. Skipping npm publish --dry-run."
+              ON_NPM=true
+            fi
+          fi
+          case "$VERSION" in *-*) DIST_TAG=next ;; *) DIST_TAG=latest ;; esac
+          {
+            echo "tag=$TAG"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "version=$VERSION"
+            echo "dist-tag=$DIST_TAG"
+            echo "package=$PACKAGE"
+            echo "dry-run=$DRY_RUN"
+            echo "placeholder=$PLACEHOLDER"
+            echo "on-npm=$ON_NPM"
+          } >> "$GITHUB_OUTPUT"
+          echo "$PACKAGE@$VERSION from $TAG ($(git rev-parse --short HEAD)) goes to '$DIST_TAG'. Dry run: $DRY_RUN."
+
+  ci:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  # CI runs only on Linux, and some failures show up only on macOS: /var is a symlink
+  # there, and Python tools resolve through a user-site install. Both checks gate the build.
+  deep:
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: macos-test
+            os: macos-latest
+          - check: packed-smoke
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - if: matrix.check == 'macos-test'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - if: matrix.check == 'macos-test'
+        run: pip install semgrep
+      - run: npm ci
+      - run: npm run build
+      - if: matrix.check == 'macos-test'
+        run: npm test
+      # The tarball a user installs, run from outside the repo, so a local dist/ cannot stand in for it.
+      - if: matrix.check == 'packed-smoke'
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          PLACEHOLDER: ${{ needs.validate.outputs.placeholder }}
+        run: |
+          set -euo pipefail
+          if [ "$PLACEHOLDER" = "true" ]; then npm version --no-git-tag-version --allow-same-version "$VERSION"; fi
+          TARBALL="$PWD/$(npm pack --ignore-scripts --silent | tail -n 1)"
+          cd "$(mktemp -d)"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$TARBALL"
+          GOT=$(npx --no-install glance-scanner --version)
+          [ "$GOT" = "$VERSION" ] || { echo "::error::The packed CLI says $GOT, not $VERSION."; exit 1; }
+          mkdir tree
+          printf '{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}\n' > tree/.mcp.json
+          npx --no-install glance-scanner surfaces --dir tree
+
+  gate:
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/gate.yml
+    with:
+      gate: both
+      mode: run
+
+  build:
+    needs: [validate, ci, deep, gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # fetch-depth 0: check-dist:release refuses a build whose commit is not on origin/main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      # The npm that publish uses, so the dry run rehearses the same client.
+      - run: npm install -g npm@11
+      - run: npm ci
+      # Before build, so the provenance stamp and the packed CLI both carry the placeholder.
+      - if: needs.validate.outputs.placeholder == 'true'
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: npm version --no-git-tag-version --allow-same-version "$VERSION"
+      - run: npm run build
+      # A dry-run branch isn't on main yet, so it gets the plain dist check.
+      - if: needs.validate.outputs.placeholder != 'true'
+        run: npm run check-dist:release
+      - if: needs.validate.outputs.placeholder == 'true'
+        run: npm run check-dist
+      # publish finds the tarball as the only .tgz in release/, so the package scope doesn't matter.
+      - name: Pack, SBOM and checksums
+        run: |
+          set -euo pipefail
+          mkdir release
+          npm pack --ignore-scripts --pack-destination release
+          npm sbom --omit dev --sbom-format cyclonedx > release/sbom.cdx.json
+          (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+      - name: npm publish --dry-run on the tarball
+        if: needs.validate.outputs.dry-run == 'true' && needs.validate.outputs.on-npm != 'true'
+        env:
+          DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
+        # A bare `release/x.tgz` is read as GitHub `owner/repo` shorthand; the `./` makes it a file.
+        run: npm publish --dry-run --ignore-scripts --tag "$DIST_TAG" ./release/*.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  # Separate from build so the write token never sits in a job that runs npm install scripts.
+  attach:
+    needs: [validate, build]
+    if: needs.validate.outputs.dry-run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: gh release upload "$TAG" release/* --repo "$REPO" --clobber
+
+  publish:
+    needs: [validate, build, attach]
+    if: needs.validate.outputs.dry-run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      # Staged publishing and its trusted-publishing permission need npm 11.15 or later; npm@11 is the latest 11.x.
+      - run: npm install -g npm@11
+      - name: Stage the built tarball on npm
+        env:
+          PACKAGE: ${{ needs.validate.outputs.package }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check --strict SHA256SUMS
+          TARBALL=$(ls -- *.tgz)
+          npm stage publish "./$TARBALL" --tag "$DIST_TAG" --access public --provenance --ignore-scripts
+          echo "::notice::Staged $PACKAGE@$VERSION on '$DIST_TAG'. An npm org owner approves it with 2FA: npm stage list $PACKAGE"
+
+  # Waits for the owner's approval of the staged publish. If it runs out, re-run this job after approving.
+  verify:
+    needs: [validate, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - env:
+          PACKAGE: ${{ needs.validate.outputs.package }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -uo pipefail
+          for ATTEMPT in $(seq 1 40); do
+            if npm view "$PACKAGE@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then
+              cd "$(mktemp -d)"
+              GOT=$(npx --yes "$PACKAGE@$VERSION" --version)
+              [ "$GOT" = "$VERSION" ] || { echo "::error::npx $PACKAGE@$VERSION says $GOT."; exit 1; }
+              echo "$PACKAGE@$VERSION is on npm and runs."
+              exit 0
+            fi
+            echo "attempt $ATTEMPT: $PACKAGE@$VERSION is not on npm yet"
+            sleep 60
+          done
+          echo "::error::$PACKAGE@$VERSION is not on npm after 40 minutes. Approve the staged publish, then re-run this job."
+          exit 1
+
+  # Leaves out verify: a failed verify means npm hasn't listed the version yet, not that it wasn't published.
+  not-published:
+    needs: [validate, ci, deep, gate, build, attach, publish]
+    if: failure() && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          BODY=$(gh release view "$TAG" --repo "$REPO" --json body --jq .body)
+          printf '%s\n\nNot published to npm. Failed run: %s\n' "$BODY" "$RUN_URL" > "$RUNNER_TEMP/body.md"
+          gh release edit "$TAG" --repo "$REPO" --notes-file "$RUNNER_TEMP/body.md"

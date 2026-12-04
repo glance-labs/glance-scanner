@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// Stand-in for python3 that intercepts only the resolver's pip call, so
+// tests never resolve against PyPI. Every other call runs the next python3 on
+// PATH, so the `-P` fallbacks still work.
+//
+// The resolver calls `python3 -I -m pip install --dry-run ... -r <copy>`.
+// It resolves each line of <copy>: `name==v` to v, anything else to 1.0, and
+// writes a pip --report. STUB_PIP (JSON) shapes it:
+//   status: 'missing' | 'old'   pip not installed / older than 22.2 (no --dry-run)
+//   deps: {a: [[n, v]]}   extra (transitive) packages a pulls in
+//   nowheel: [a]      a has no wheel: pip's "No matching distribution" error
+//   transitiveNoWheel: {a: b}   a pulls in b, which has no wheel
+//   conflict: [a, b]  pip's "Cannot install a and b" conflict
+// STUB_PIP_LOG appends {argv, copy} for each resolver call.
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const args = process.argv.slice(2);
+const isResolver = args[0] === '-I' && args[1] === '-m' && args[2] === 'pip' && args[3] === 'install' && args.includes('--dry-run');
+if (!isResolver) {
+  const self = path.dirname(fs.realpathSync(__filename));
+  const real = (process.env.PATH || '').split(path.delimiter)
+    .filter((d) => d && path.resolve(d) !== self)
+    .map((d) => path.join(d, 'python3'))
+    .find((p) => { try { fs.accessSync(p, fs.constants.X_OK); return true; } catch { return false; } });
+  if (!real) { process.stderr.write('pip-resolver-stub: no python3 on PATH\n'); process.exit(127); }
+  const r = spawnSync(real, args, { stdio: 'inherit' });
+  process.exit(r.status === null ? 1 : r.status);
+}
+
+const pipArgs = args.slice(3);
+const copy = pipArgs[pipArgs.indexOf('-r') + 1];
+const report = pipArgs[pipArgs.indexOf('--report') + 1];
+const text = fs.readFileSync(copy, 'utf-8');
+if (process.env.STUB_PIP_LOG) fs.appendFileSync(process.env.STUB_PIP_LOG, JSON.stringify({ argv: pipArgs, copy: text }) + '\n');
+const cfg = JSON.parse(process.env.STUB_PIP || '{}');
+if (cfg.status === 'missing') { process.stderr.write('/usr/bin/python3: No module named pip\n'); process.exit(1); }
+if (cfg.status === 'old') { process.stderr.write('\nUsage: pip install [options]\n\nno such option: --dry-run\n'); process.exit(2); }
+
+const fail = (msg) => { process.stderr.write(`ERROR: ${msg}\n`); process.exit(1); };
+const install = [];
+const lines = text.split('\n').filter(Boolean);
+if (cfg.conflict && cfg.conflict.every((c) => lines.some((l) => l.startsWith(c)))) {
+  fail(`Cannot install ${cfg.conflict.join(' and ')} because these package versions have conflicting dependencies.`);
+}
+lines.forEach((line, i) => {
+  const name = /^[A-Za-z0-9._-]+/.exec(line)[0];
+  if ((cfg.nowheel || []).includes(name)) {
+    process.stderr.write(`ERROR: Could not find a version that satisfies the requirement ${line} (from versions: none)\n`);
+    fail(`No matching distribution found for ${line}`);
+  }
+  const child = (cfg.transitiveNoWheel || {})[name];
+  if (child) {
+    process.stderr.write(`ERROR: Could not find a version that satisfies the requirement ${child} (from ${name}) (from versions: none)\n`);
+    fail(`No matching distribution found for ${child} (from ${name})`);
+  }
+  const pinned = /==\s*([^\s;]+)/.exec(line);
+  install.push({ metadata: { name, version: pinned ? pinned[1] : '1.0' } });
+  for (const [n, v] of (cfg.deps || {})[name] || []) install.push({ metadata: { name: n, version: v } });
+});
+fs.writeFileSync(report, JSON.stringify({ version: '1', install }));
+process.exit(0);

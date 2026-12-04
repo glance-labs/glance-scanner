@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "mcp_servers": [
+    {
+      "source": "profiles/trader/config.yaml",
+      "name": "local-a",
+      "transport": "http",
+      "command": null,
+      "args": [],
+      "url": "ws://localhost:3001/mcp",
+      "env_keys": [],
+      "env": null
+    },
+    {
+      "source": "profiles/trader/config.yaml",
+      "name": "local-b",
+      "transport": "http",
+      "command": null,
+      "args": [],
+      "url": "ws://127.0.0.1:8080",
+      "env_keys": [],
+      "env": null
+    }
+  ],
+  "prompt_files": [],
+  "code_files": []
+}

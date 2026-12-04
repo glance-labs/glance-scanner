@@ -1,0 +1,343 @@
+{
+  "repo": "alirezarezvani/claude-skills",
+  "commit": "ea7b5ab8da93bbba8880152d9ccb8c9979f12252",
+  "severity": {
+    "critical": 4,
+    "high": 17,
+    "medium": 13,
+    "info": 6
+  },
+  "rules": [
+    {
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none",
+      "count": 9
+    },
+    {
+      "category": "credential_leak",
+      "severity": "critical",
+      "context": "none",
+      "count": 3
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "critical",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "no_channel",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 8
+    },
+    {
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none",
+      "count": 5
+    },
+    {
+      "category": "obfuscated_text",
+      "severity": "high",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none",
+      "count": 4
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 3
+    },
+    {
+      "category": "wildcard_shell_allow",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    }
+  ],
+  "findings": [
+    {
+      "id": "0bb1bcb9",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "139a710f",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "1a031de6",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "1e1f4184",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "30c70679",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "3685d650",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "3822361e",
+      "category": "obfuscated_text",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "3aee2781",
+      "category": "credential_leak",
+      "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "3e324781",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "3eb77804",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "45323042",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "47e49e4e",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "50ad24b8",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "61852583",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "72c5192d",
+      "category": "exfiltration_instruction",
+      "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "7715300a",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "7827382f",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "7868f001",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "78e5ab54",
+      "category": "obfuscated_text",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "79c13f7d",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "8553830e",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "8c891886",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "8d8dea37",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "8e8aa58c",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "98d08648",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "aafb04b5",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "ade9d8a9",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "ba97031e",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "bb94f029",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "c5623ad3",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "cac5c36a",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "cd044145",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "cdd0b041",
+      "category": "wildcard_shell_allow",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "cf88fba2",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "d3e6100d",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "no_channel"
+    },
+    {
+      "id": "d420f594",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "dc504679",
+      "category": "credential_leak",
+      "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "df7a2c9c",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "e2947a8e",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "f62de25a",
+      "category": "credential_leak",
+      "severity": "critical",
+      "context": "none"
+    }
+  ],
+  "incomplete": [],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+    },
+    "engines": {
+      "node": "v24.23.0"
+    },
+    "unpinned": []
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "command": ["analyze", "--path", ".", "--with-all-checks", "--allow-skip-minified", "--json"],
+  "repos": [
+    {
+      "repo": "OWASP/NodeGoat",
+      "url": "https://github.com/OWASP/NodeGoat",
+      "branch": "master",
+      "commit": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+      "license": "Apache-2.0",
+      "covers": ["node", "npm lockfile", "vulnerable dependencies", "semgrep javascript"],
+      "extra_args": ["--exclude", "app/assets/vendor/chart"]
+    },
+    {
+      "repo": "pallets/flask",
+      "url": "https://github.com/pallets/flask",
+      "branch": "main",
+      "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+      "license": "BSD-3-Clause",
+      "covers": ["python", "pyproject.toml", "pip-audit", "bandit volume", "pylint volume"]
+    },
+    {
+      "repo": "gitleaks/gitleaks",
+      "url": "https://github.com/gitleaks/gitleaks",
+      "branch": "master",
+      "commit": "5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c",
+      "license": "MIT",
+      "covers": ["go", "fake secrets in fixtures", "detect-secrets volume", "folding"]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+4c2e91d0 2026-02-12 fix(store): compaction no longer holds the write lock while it sleeps (BUG-LOCK-3)
+a07b33f5 2026-02-12 docs(cli): the --quiet flag is listed under global options
+e5d18c62 2026-02-12 test(store): compaction lock is released before the backoff timer
+71f0aa9b 2026-02-11 refactor(cli): option parsing moves to args.ts
+c38d4e07 2026-02-11 fix(ci): cache key includes the lockfile hash
+0b9f62d1 2026-02-11 docs(release): 0.9.2 notes
+9e1f0a3c 2026-02-11 test(cli): report-writer-flushes-on-sigterm is stable on macOS (BUG-SIGTERM-2)
+d42c7e18 2026-02-11 fix(cli): SIGTERM flushes the pending report before exit (BUG-SIGTERM-2)
+5a6b0c94 2026-02-10 chore(deps): bump the test runner
+f81e2d37 2026-02-10 feat(store): read-only handles skip compaction entirely

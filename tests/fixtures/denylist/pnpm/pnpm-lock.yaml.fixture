@@ -1,0 +1,25 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      safe-dep:
+        specifier: 1.0.0
+        version: 1.0.0
+
+packages:
+
+  '@testsecuiitytestme/cache-helper@1.0.7':
+    resolution: {integrity: sha512-AAAA}
+
+  safe-dep@1.0.0:
+    resolution: {integrity: sha512-BBBB}
+
+snapshots:
+
+  '@testsecuiitytestme/cache-helper@1.0.7': {}
+
+  safe-dep@1.0.0:
+    dependencies:
+      '@testsecuiitytestme/cache-helper': 1.0.7

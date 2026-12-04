@@ -1,0 +1,8 @@
+{
+  "_comment": "Loopback crosses no network and cannot exfiltrate anything. A skill's own health check became a critical finding once because two rules disagreed about what 'off this machine' means; this fixture is the standing guard on that agreement.",
+  "policy": "balanced",
+  "expected": [],
+  "must_not_contain": [
+    { "category": "unencrypted_transport" }
+  ]
+}

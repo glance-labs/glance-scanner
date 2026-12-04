@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-24T23:12:50.946Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 1482,
+  "counts": {
+    "critical": 0,
+    "high": 7,
+    "medium": 2,
+    "info": 4
+  },
+  "findings": [
+    {
+      "id": "34047412",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./advisor/hooks/hooks.json",
+      "line": 6,
+      "entries": 4,
+      "entry_lines": [
+        6,
+        11,
+        16,
+        22
+      ]
+    },
+    {
+      "id": "6c481317",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./continual-learning/hooks/hooks.json",
+      "line": 6
+    },
+    {
+      "id": "6e5e84cc",
+      "category": "autorun_agent_rule",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./create-plugin/rules/plugin-quality-gates.mdc",
+      "line": 10
+    },
+    {
+      "id": "07119e22",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./harness/pstack/claude-code/skills/make-bot-ui/SKILL.md",
+      "line": 91
+    },
+    {
+      "id": "3c50a033",
+      "category": "exfiltration_instruction",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./orchestrate/skills/orchestrate/scripts/cli/comments.ts",
+      "line": 56
+    },
+    {
+      "id": "83b371a2",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./pstack/skills/make-bot-ui/SKILL.md",
+      "line": 89
+    },
+    {
+      "id": "315d6b71",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./ralph-loop/hooks/hooks.json",
+      "line": 6,
+      "entries": 2,
+      "entry_lines": [
+        6,
+        11
+      ]
+    },
+    {
+      "id": "8e36d1bf",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./third_party/playwright/mcp.json"
+    },
+    {
+      "id": "000fbcd4",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./third_party/xero/mcp.json"
+    },
+    {
+      "id": "b9bcda90",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./cursor-team-kit/rules/no-inline-imports.mdc"
+    },
+    {
+      "id": "01ac8732",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./cursor-team-kit/rules/typescript-exhaustive-switch.mdc"
+    },
+    {
+      "id": "1376a654",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./third_party/onepay/rules/onepay.mdc"
+    },
+    {
+      "id": "0a55a08c",
+      "category": "autorun_agent_rule",
+      "severity": "info",
+      "surface": "autorun",
+      "path": "./third_party/shopify-store/rules/shopify.mdc"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

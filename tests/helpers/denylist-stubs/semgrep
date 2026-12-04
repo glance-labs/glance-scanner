@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+// Stand-in for semgrep: scans every file it is given and finds nothing.
+const files = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+process.stdout.write(JSON.stringify({ results: [], errors: [], paths: { scanned: files } }));

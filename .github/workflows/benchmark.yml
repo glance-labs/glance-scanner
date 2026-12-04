@@ -1,0 +1,63 @@
+# The benchmarks, up to what needs a person. `false-positive`: the surfaces
+# false-positive benchmark (docs/benchmarks/false-positives/README.md), which scans
+# every repo in the corpus and uploads the draft run. It reports and never enforces:
+# it fails only when a repo could not be scanned.
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: 'false-positive: scan docs/benchmarks/false-positives/corpus.json and upload the draft run'
+        required: true
+        type: choice
+        options: [false-positive]
+        default: false-positive
+
+permissions:
+  contents: read
+
+jobs:
+  false-positive:
+    if: inputs.benchmark == 'false-positive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Full history, so `check` can see whether the build is on origin/main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm ci && npm run build
+      # Named by UTC date and time, so it sorts after every earlier run.
+      - id: run
+        run: |
+          name=$(date -u +%FT%H%MZ)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "dir=docs/benchmarks/false-positives/surfaces/$name" >> "$GITHUB_OUTPUT"
+      - run: node tools/fp-benchmark.js run --run "$RUN" --work "$RUNNER_TEMP/fp-benchmark"
+        env:
+          RUN: ${{ steps.run.outputs.dir }}
+      # The draft table, then what is left for people: unlabelled ids and the rest of `check`.
+      - if: always() && steps.run.outputs.dir
+        env:
+          RUN: ${{ steps.run.outputs.dir }}
+        run: |
+          {
+            if [ -f "$RUN/results.md" ]; then cat "$RUN/results.md"; fi
+            echo
+            echo '## Left to label and check'
+            echo
+            echo '```'
+            node tools/fp-benchmark.js check --run "$RUN" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && steps.run.outputs.dir
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fp-benchmark-${{ steps.run.outputs.name }}
+          path: ${{ steps.run.outputs.dir }}
+          if-no-files-found: ignore

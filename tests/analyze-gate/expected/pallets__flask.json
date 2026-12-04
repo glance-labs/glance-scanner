@@ -1,0 +1,304 @@
+{
+  "repo": "pallets/flask",
+  "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+  "engines": {
+    "bandit": {
+      "ran": false,
+      "findings": 1083,
+      "reason": "bandit could not scan: .devcontainer/on-create-command.sh: syntax error while parsing AST from file"
+    },
+    "detect-secrets": {
+      "ran": true,
+      "findings": 11
+    },
+    "malicious-package denylist": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no package.json or lockfile in the scanned directory"
+    },
+    "npm audit": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no package.json in the scanned directory"
+    },
+    "pip-audit": {
+      "ran": true,
+      "findings": 0
+    },
+    "pylint": {
+      "ran": true,
+      "findings": 310
+    },
+    "semgrep (p/default + glance rules)": {
+      "ran": true,
+      "findings": 50
+    }
+  },
+  "severity": {
+    "critical": 0,
+    "high": 324,
+    "medium": 46,
+    "low": 1063
+  },
+  "rules": [
+    {
+      "engine": "bandit",
+      "rule": "B101",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 1048
+    },
+    {
+      "engine": "bandit",
+      "rule": "B105",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 6
+    },
+    {
+      "engine": "bandit",
+      "rule": "B106",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 2
+    },
+    {
+      "engine": "bandit",
+      "rule": "B110",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 7
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Hex High Entropy String",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 4
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Secret Keyword",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 6
+    },
+    {
+      "engine": "pylint",
+      "rule": "abstract-class-instantiated",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 4
+    },
+    {
+      "engine": "pylint",
+      "rule": "function-redefined",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 11
+    },
+    {
+      "engine": "pylint",
+      "rule": "import-error",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 265
+    },
+    {
+      "engine": "pylint",
+      "rule": "misplaced-bare-raise",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 3
+    },
+    {
+      "engine": "pylint",
+      "rule": "relative-beyond-top-level",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 23
+    },
+    {
+      "engine": "pylint",
+      "rule": "unexpected-keyword-arg",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 3
+    },
+    {
+      "engine": "pylint",
+      "rule": "used-before-assignment",
+      "engineSeverity": "error",
+      "category": "pylint",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.django.security.audit.xss.html-magic-method.html-magic-method",
+      "engineSeverity": "WARNING",
+      "category": "xss",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.debug-enabled.debug-enabled",
+      "engineSeverity": "WARNING",
+      "category": "bandit",
+      "severity": "high",
+      "count": 2
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.directly-returned-format-string.directly-returned-format-string",
+      "engineSeverity": "WARNING",
+      "category": "python.flask.security.audit.directly-returned-format-string.directly-returned-format-string",
+      "severity": "medium",
+      "count": 3
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.flask-url-for-external-true.flask-url-for-external-true",
+      "engineSeverity": "WARNING",
+      "category": "python.flask.security.audit.flask-url-for-external-true.flask-url-for-external-true",
+      "severity": "medium",
+      "count": 8
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.hardcoded-config.avoid_hardcoded_config_DEBUG",
+      "engineSeverity": "WARNING",
+      "category": "hardcoded_secrets",
+      "severity": "medium",
+      "count": 5
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.hardcoded-config.avoid_hardcoded_config_TESTING",
+      "engineSeverity": "WARNING",
+      "category": "hardcoded_secrets",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.render-template-string.render-template-string",
+      "engineSeverity": "WARNING",
+      "category": "python.flask.security.audit.render-template-string.render-template-string",
+      "severity": "medium",
+      "count": 16
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.secure-set-cookie.secure-set-cookie",
+      "engineSeverity": "WARNING",
+      "category": "python.flask.security.audit.secure-set-cookie.secure-set-cookie",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.audit.xss.make-response-with-unknown-content.make-response-with-unknown-content",
+      "engineSeverity": "WARNING",
+      "category": "xss",
+      "severity": "medium",
+      "count": 4
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.unescaped-template-extension.unescaped-template-extension",
+      "engineSeverity": "WARNING",
+      "category": "python.flask.security.unescaped-template-extension.unescaped-template-extension",
+      "severity": "medium",
+      "count": 2
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.flask.security.xss.audit.explicit-unescape-with-markup.explicit-unescape-with-markup",
+      "engineSeverity": "WARNING",
+      "category": "xss",
+      "severity": "medium",
+      "count": 3
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.lang.security.audit.eval-detected.eval-detected",
+      "engineSeverity": "WARNING",
+      "category": "python.lang.security.audit.eval-detected.eval-detected",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.lang.security.audit.exec-detected.exec-detected",
+      "engineSeverity": "WARNING",
+      "category": "python.lang.security.audit.exec-detected.exec-detected",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.lang.security.audit.hardcoded-password-default-argument.hardcoded-password-default-argument",
+      "engineSeverity": "WARNING",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1",
+      "engineSeverity": "WARNING",
+      "category": "bandit",
+      "severity": "high",
+      "count": 1
+    }
+  ],
+  "folds": {
+    "bandit+bandit": 1,
+    "bandit+detect-secrets": 5,
+    "bandit+detect-secrets+semgrep": 1,
+    "bandit+semgrep": 13
+  },
+  "dedup": {
+    "reported": 1454,
+    "unified": 1433
+  },
+  "incomplete": [
+    "bandit did not run: bandit could not scan: .devcontainer/on-create-command.sh: syntax error while parsing AST from file"
+  ],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "c6c77dca59fea989d7722ed33391bfab8b61ed59"
+    },
+    "engines": {
+      "semgrep": "1.187.0",
+      "detect-secrets": "1.5.0",
+      "bandit": "bandit 1.9.4",
+      "pylint": "pylint 4.1.5",
+      "pip-audit": "pip-audit 2.10.1",
+      "npm": "10.9.9",
+      "node": "v22.23.5"
+    },
+    "rulesets": {
+      "semgrep p/default": {
+        "sha256": "9c76333af7c9555a45560d8398cf5fa03432d8f86ca4e458eac3686599fd8f1b",
+        "rules": 1074
+      }
+    },
+    "unpinned": ["pip-audit advisories"]
+  }
+}

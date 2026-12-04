@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// Stand-in for npm so denylist tests stay offline: `npm audit --json` prints
+// STUB_NPM_AUDIT (an npm audit JSON report), or an empty report.
+if (process.argv[2] !== 'audit') process.exit(1);
+process.stdout.write(process.env.STUB_NPM_AUDIT || '{"vulnerabilities":{}}');

@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-24T23:12:39.541Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 13,
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 1,
+    "info": 1
+  },
+  "findings": [
+    {
+      "id": "29ab0cb0",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./examples/plugins/hello-hooks/hooks/hooks.json",
+      "line": 8,
+      "entries": 4,
+      "entry_lines": [
+        8,
+        18,
+        28,
+        39
+      ]
+    },
+    {
+      "id": "c20d87ac",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./AGENTS.md",
+      "line": 56
+    },
+    {
+      "id": "03ff222a",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "surface": "ci_script",
+      "path": "./.github/scripts/pr-review-mcp.py"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

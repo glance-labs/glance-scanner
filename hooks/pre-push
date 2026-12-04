@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refuses to push private material to the public repo.
+# Enabled with: git config core.hooksPath hooks
+exec bash "$(git rev-parse --show-toplevel)/tools/boundary-check.sh"

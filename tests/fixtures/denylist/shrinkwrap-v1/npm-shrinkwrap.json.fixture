@@ -1,0 +1,19 @@
+{
+  "name": "denylist-lock-fixture",
+  "version": "1.0.0",
+  "lockfileVersion": 1,
+  "requires": true,
+  "dependencies": {
+    "safe-dep": {
+      "version": "1.0.0",
+      "requires": {
+        "npm-publish-testmetest": "1.0.0"
+      },
+      "dependencies": {
+        "npm-publish-testmetest": {
+          "version": "1.0.0"
+        }
+      }
+    }
+  }
+}

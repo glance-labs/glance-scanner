@@ -1,0 +1,4 @@
+---
+description: Use exhaustive switch handling for TypeScript unions and enums
+alwaysApply: true
+---

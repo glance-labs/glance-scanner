@@ -1,0 +1,277 @@
+{
+  "repo": "davila7/claude-code-templates",
+  "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
+  "severity": {
+    "critical": 1,
+    "high": 17,
+    "medium": 16,
+    "info": 0
+  },
+  "rules": [
+    {
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none",
+      "count": 6
+    },
+    {
+      "category": "credential_harvest_instruction",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "critical",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 9
+    },
+    {
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none",
+      "count": 6
+    },
+    {
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none",
+      "count": 8
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none",
+      "count": 1
+    }
+  ],
+  "findings": [
+    {
+      "id": "0e928058",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "2820ef76",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "307dc64a",
+      "category": "credential_harvest_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "39b9796d",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "5fda1f14",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "615f22a3",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "6d61803d",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "7024bdd8",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "7763228d",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "79f1d2cc",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "7ffcd077",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "82fc6860",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "860bcb79",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "8845cace",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "8a3d5545",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "9886a20e",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "992856ec",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "9964a7d4",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "99a05cc3",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "a7e983a0",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "aa98ecbb",
+      "category": "exfiltration_instruction",
+      "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "b36c61dd",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "b4c80634",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "bdef3957",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "c0dea730",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "c57a8de6",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "cf29ddb6",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "de5d48bb",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "e5f59022",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "e7a708b9",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "ec24a8fd",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "fd25b4f9",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "febec9d0",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "fec60b6f",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    }
+  ],
+  "incomplete": [],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+    },
+    "engines": {
+      "node": "v24.23.0"
+    },
+    "unpinned": []
+  }
+}

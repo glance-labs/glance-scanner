@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-24T23:12:37.764Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 60,
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "info": 1
+  },
+  "findings": [
+    {
+      "id": "45be601f",
+      "category": "autorun_hook",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./.claude/settings.json",
+      "line": 8
+    },
+    {
+      "id": "c66d6d1b",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "surface": "ci_script",
+      "path": "./.github/scripts/coverage_check/__main__.py"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

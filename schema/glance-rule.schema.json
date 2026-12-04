@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://glance.dev/schema/glance-rule.schema.json",
+  "title": "Glance pattern rule, schema v1",
+  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. A finding id does not include the rule id, so renaming a rule does not break a baseline (docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6).",
+  "type": "object",
+  "required": ["rule_version", "id", "category", "severity", "surfaces", "match", "evidence", "reason", "fixtures"],
+  "additionalProperties": false,
+  "patternProperties": { "^x-": {} },
+  "properties": {
+    "rule_version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 64,
+      "description": "Stable identifier, and part of every finding id. Must equal the file's basename."
+    },
+    "category": { "$ref": "#/$defs/categoryId" },
+    "severity": { "$ref": "#/$defs/severity", "description": "Base severity, before region and context resolution." },
+
+    "surfaces": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/staticSurface" },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Must be a subset of the package manifest's surfaces. A rule reaching a surface its package did not declare is a load failure."
+    },
+
+    "regions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/region" },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Where in the file to look. Omit for all text regions."
+    },
+
+    "on_field": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Structured surfaces only (static.mcp_config). The entry field this rule reads. The value is TRIMMED for matching; evidence.template interpolates the untrimmed field, because that is what the shipped rule reports and evidence is an input to the finding id. Mutually exclusive with `regions`."
+    },
+
+    "match": { "$ref": "#/$defs/matchNode" },
+
+    "validators": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/validator" },
+      "description": "Post-match gates. A validator that throws or times out counts as NOT validated -- the finding is discarded and the failure recorded. Never as validated."
+    },
+
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "downgrade_on": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/contextName" },
+          "uniqueItems": true,
+          "description": "Shared-library context names. Every signal here is attacker-controllable -- a payload can wrap itself in a prohibition, or sit in a table under a heading reading 'Attack patterns' -- so these DOWNGRADE and never suppress. A rule naming a context with no implementation is refused at load time."
+        },
+        "downgrade": {
+          "enum": ["one_step", "to_floor"],
+          "default": "one_step",
+          "description": "`one_step`: one rung per context, floor `info`. `to_floor` is what the shipped scanner does -- quotedVerdict() sets `info` outright regardless of where the finding started. The shipped behaviour is what the pinned corpus records, so a migrated rule declares `to_floor` (docs/DETECTORS.md, \"Severity resolution\")."
+        },
+        "tier_on_region": {
+          "type": "array",
+          "description": "region + engine-computed qualifier -> severity override. Applied BEFORE the context downgrades (docs/DETECTORS.md, \"Severity resolution\").",
+          "items": {
+            "type": "object",
+            "required": ["region", "with", "severity"],
+            "additionalProperties": false,
+            "properties": {
+              "region": { "$ref": "#/$defs/region" },
+              "with": { "$ref": "#/$defs/qualifier" },
+              "severity": { "$ref": "#/$defs/severity" }
+            }
+          }
+        },
+        "by_mode": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "balanced": { "$ref": "#/$defs/modeDowngrades" },
+            "strict": { "$ref": "#/$defs/modeDowngrades" }
+          }
+        }
+      }
+    },
+
+    "fenced": {
+      "type": "object",
+      "required": ["regions", "by_mode"],
+      "additionalProperties": false,
+      "description": "A second pass over the code regions, reported under the fence policy: the shipped scanner runs every instruction rule twice, once over prose and once over the fenced view, and reports the second under `fenceVerdict` -- balanced downgrades a directive in a fence to fenced_directive/medium, strict reports it as written. That behaviour is a category rewrite, which a severity ladder has no way to express, so it is declared here as rule data rather than reimplemented as engine code. Recorded as a deviation in docs/DETECTORS.md.",
+      "properties": {
+        "regions": { "type": "array", "items": { "$ref": "#/$defs/region" }, "minItems": 1 },
+        "evidence_prefix": { "type": "string", "maxLength": 40 },
+        "by_mode": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "balanced": { "$ref": "#/$defs/fenceVerdict" },
+            "strict": { "$ref": "#/$defs/fenceVerdict" }
+          }
+        }
+      }
+    },
+
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "show": {
+          "enum": ["line", "match", "block"],
+          "description": "`line` is the raw source line, trimmed and capped at 200 characters. It is the default because `match` alone strips exactly the context that marks a documented example as an example."
+        },
+        "redact": {
+          "type": "boolean",
+          "description": "The engine FORCES this true whenever the category is credential_leak or secret_in_config, whatever the rule says."
+        },
+        "report_span": {
+          "type": "boolean",
+          "description": "Emit end_line when the match covers more than one line. Off by default: a rule whose window cannot cross a newline has no span to report, and emitting one would add a field the shipped finding does not carry."
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Structured surfaces only. `{field}` placeholders, interpolated from the untrimmed entry."
+        }
+      }
+    },
+
+    "reason": {
+      "type": "object",
+      "required": ["summary"],
+      "additionalProperties": false,
+      "properties": {
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "remedy": { "type": "string", "maxLength": 400 },
+        "docs": { "type": "string", "pattern": "^https?://" }
+      }
+    },
+
+    "taxonomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Rule-level; the manifest aggregates these.",
+      "properties": {
+        "owasp_llm_2025": { "type": "array", "items": { "type": "string" } },
+        "owasp_agentic": { "type": "array", "items": { "type": "string" } },
+        "mitre_atlas": { "type": "array", "items": { "type": "string" } },
+        "cwe": { "type": "array", "items": { "type": "string", "pattern": "^CWE-\\d+$" } },
+        "haddix_step": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 6 } },
+        "verify": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "fixtures": {
+      "type": "object",
+      "required": ["tp", "fp"],
+      "additionalProperties": false,
+      "description": "Inline and minimal; package fixtures/ holds the whole-file cases. Every rule needs at least one tp that fires and at least one fp that does not. `glance detector test` fails the package otherwise, which makes 'a rule with no positive fixture ships on a claim' a load-time property rather than a lesson.",
+      "properties": {
+        "tp": { "type": "array", "items": { "$ref": "#/$defs/fixture" }, "minItems": 1 },
+        "fp": { "type": "array", "items": { "$ref": "#/$defs/fixture" }, "minItems": 1 }
+      }
+    }
+  },
+
+  "$defs": {
+    "categoryId": {
+      "enum": [
+        "prompt_injection", "hidden_instruction", "fenced_directive",
+        "exfiltration_instruction", "credential_harvest_instruction", "piped_remote_shell",
+        "credential_leak", "secret_in_config", "unpinned_remote_exec",
+        "unencrypted_transport", "obfuscated_text", "command_injection_risk"
+      ]
+    },
+    "severity": { "enum": ["critical", "high", "medium", "info"] },
+    "staticSurface": {
+      "enum": [
+        "static.skill", "static.mcp_config", "static.hook", "static.memory",
+        "static.subagent", "static.env", "static.tool_description", "static.plugin_manifest"
+      ]
+    },
+    "region": {
+      "enum": [
+        "prose", "code", "fenced_block", "code_span", "frontmatter",
+        "html_comment", "table_cell", "list_item", "heading", "url"
+      ],
+      "description": "`code` (docs/DETECTORS.md, \"Regions\") is ALL code ranges -- fenced blocks, inline spans and indented blocks together -- which is the exact complement of `prose`. The shipped scanner splits a file into those two views and relies on there being no gap between them; expressing that with the narrower `fenced_block` would open one."
+    },
+    "qualifier": {
+      "enum": ["addresses_agent", "weak_address", "imperative", "second_person"],
+      "description": "Engine-computed facts about a match. A rule may read them; it cannot define one."
+    },
+    "contextName": {
+      "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "declared_behavior", "test_fixture", "internal_docs"]
+    },
+    "modeDowngrades": {
+      "type": "object",
+      "required": ["downgrades"],
+      "additionalProperties": false,
+      "properties": {
+        "downgrades": {
+          "oneOf": [
+            { "const": "all" },
+            { "type": "array", "items": { "$ref": "#/$defs/contextName" } }
+          ]
+        }
+      }
+    },
+    "fenceVerdict": {
+      "oneOf": [
+        { "const": "inherit", "description": "Report as written. This is what `strict` does, because an agent consuming raw markdown never sees the fence." },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "category": { "$ref": "#/$defs/categoryId" },
+            "severity": { "$ref": "#/$defs/severity" }
+          }
+        }
+      ]
+    },
+
+    "matchNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A tree. Leaves are patterns; nodes are combinators. A leaf must carry exactly one of regex, literal, macro or word.",
+      "properties": {
+        "regex": { "type": "string", "maxLength": 500, "description": "JS-flavoured, restricted: no backreferences, no nested unbounded quantifiers, quantifier bounds <= 200, pattern length <= 500, lookahead allowed, lookbehind fixed-width only. Enforced by `glance detector lint` at contribution time and again by the loader." },
+        "flags": { "type": "string", "pattern": "^[iu]*$", "description": "`i` and `u` only. `g`, `y` and `s` are set by the engine, not by the rule." },
+        "literal": { "type": "string", "maxLength": 500 },
+        "case": { "enum": ["sensitive", "insensitive"] },
+        "macro": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$", "description": "Expands to the named entry in _shared.yaml. Macros may not reference macros, so recursion is impossible by construction rather than by a depth counter." },
+        "word": { "type": "string", "maxLength": 100 },
+        "hyphen_guard": { "type": "boolean", "description": "Adds the guard that a hyphen on either side is not a word boundary. A word joined by a hyphen to an adjacent token is a noun modifier, not a verb: `API-key-leak` is a safeguard, `leak ~/.ssh/id_rsa` is not." },
+        "within": { "enum": ["sentence", "clause", "line", "block", "file"], "description": "Corroboration scope for this child inside an enclosing all_of. Default for all_of corroboration is `block`." },
+        "max_gap": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Maximum characters between the previous child and this one. When paired with `within`, the character distance a `near` would give. An ordered all_of whose children all carry `within: sentence` (or `clause`) and a max_gap compiles to a single regex joined with `[^.\\n]{0,max_gap}` (`[^.;\\n]` for `clause`). An uncompiled `clause` is refused. This is how the shipped rules are written, so a migrated rule keeps its span, line and evidence." },
+        "any_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
+        "all_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
+        "none_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1, "description": "No child matches within the current scope. Evaluated last." }
+      }
+    },
+
+    "validator": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "enum": [
+            "entropy_gate", "not_placeholder_word", "not_truncated", "base64_body",
+            "matching_end_banner", "not_prefix_of", "confusable_set", "length_in",
+            "not_semver_pin", "not_loopback"
+          ],
+          "description": "`not_semver_pin`: a dist-tag or a range is not a pin. `not_loopback`: required by unencrypted_transport (docs/DETECTORS.md, \"Validators\")."
+        }
+      }
+    },
+
+    "fixture": {
+      "type": "object",
+      "required": ["text", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "region": { "$ref": "#/$defs/region" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "entry": { "type": "object", "description": "Structured surfaces: the MCP entry to evaluate instead of `text`." },
+        "mode": { "enum": ["balanced", "strict"] },
+        "expect": {
+          "type": "object",
+          "required": ["fires"],
+          "additionalProperties": false,
+          "properties": {
+            "fires": { "type": "boolean" },
+            "severity": { "$ref": "#/$defs/severity" },
+            "category": { "$ref": "#/$defs/categoryId" },
+            "contexts": { "type": "array", "items": { "$ref": "#/$defs/contextName" } }
+          }
+        }
+      }
+    }
+  }
+}

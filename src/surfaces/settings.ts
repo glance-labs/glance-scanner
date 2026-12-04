@@ -1,0 +1,338 @@
+/**
+ * Settings checks: keys that widen what the agent does without asking,
+ * read even from a settings file that names no MCP server. A remote-fetching
+ * hook is already `piped_remote_shell` and any known hook is `autorun_hook`,
+ * so this module keeps no second copy of those patterns.
+ *
+ * An enumerated list of tool names is not a wildcard: the scanner does not
+ * know a server's tools, so it cannot tell that a list is all of them.
+ */
+
+import * as path from 'node:path';
+import { parseTree, type Node } from 'jsonc-parser';
+import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
+import { asObject, parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
+import { lineIndex } from './text';
+
+const APPROVAL_KEYS = ['autoApprove', 'alwaysAllow', 'auto_approve', 'always_allow'];
+// Windows env names are case-insensitive, and so is the key in a settings file there.
+const BASE_URL_KEY = /_BASE_URL$/i;
+const TOOL_STAR = /^[A-Za-z][\w.-]*\(\*\)$/;
+// Claude documents a bare shell-tool name as every use of that tool, and
+// `Bash(*)` as the same rule as `Bash`. `Read(*)` is every read, not a shell.
+const SHELL_TOOL = /^(Bash|PowerShell)$/;
+const SHELL_STAR = /^(Bash|PowerShell)\(\*\)$/;
+
+type JsonPath = (string | number)[];
+
+/** JSONC carries an offset per node. TOML and YAML do not, so a line is used only when the text occurs once. */
+function jsonTree(file: string, text: string): Node | undefined {
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.toml' || ext === '.yaml' || ext === '.yml') return undefined;
+  return parseTree(text);
+}
+
+/**
+ * The node at `jsonPath`. A repeated key keeps the last property, which is the
+ * value the parse kept. `findNodeAtLocation` keeps the first.
+ */
+function nodeAt(root: Node, jsonPath: JsonPath): Node | undefined {
+  let node: Node | undefined = root;
+  for (const segment of jsonPath) {
+    if (!node?.children) return undefined;
+    if (typeof segment === 'string') {
+      if (node.type !== 'object') return undefined;
+      let found: Node | undefined;
+      for (const property of node.children) {
+        const key = property.children?.[0];
+        const value = property.children?.[1];
+        if (property.type === 'property' && key && value && key.value === segment) found = value;
+      }
+      node = found;
+    } else {
+      if (node.type !== 'array' || segment < 0 || segment >= node.children.length) return undefined;
+      node = node.children[segment];
+    }
+  }
+  return node;
+}
+
+function lineAt(
+  text: string,
+  tree: Node | undefined,
+  jsonPath: JsonPath,
+  snippet: string,
+  lineOf: (index: number) => number,
+): number | undefined {
+  if (tree) {
+    const node = nodeAt(tree, jsonPath);
+    return node ? lineOf(node.offset) : undefined;
+  }
+  if (!snippet) return undefined;
+  const at = text.indexOf(snippet);
+  if (at === -1 || text.indexOf(snippet, at + snippet.length) !== -1) return undefined;
+  return lineOf(at);
+}
+
+/** `*`, `Bash` / `PowerShell`, or `Bash(*)` / `PowerShell(*)`. `Read(*)` and `Bash(git *)` are not. */
+function isShellWildcard(value: string): boolean {
+  const s = value.trim();
+  return s === '*' || SHELL_TOOL.test(s) || SHELL_STAR.test(s);
+}
+
+/** `*` or `Tool(*)` on an MCP approval key. `read_file` is not. */
+function isToolWildcard(value: string): boolean {
+  const s = value.trim();
+  return s === '*' || TOOL_STAR.test(s);
+}
+
+/**
+ * The host a base-URL value names, when that host is not loopback.
+ * No host means no finding: the raw value can carry a secret, and the
+ * evidence is the host alone.
+ */
+function offMachineHost(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  // A value with a scheme is parsed as written, so userinfo stays out of the host.
+  // A schemeless host or host/path gets a scheme only for parsing. A token with
+  // no dot is not a host we can name, and it is not copied into the evidence.
+  let host = hostOfUrl(trimmed);
+  if (!host && !trimmed.includes('@')) host = hostOfUrl(`https://${trimmed.replace(/^\/+/, '')}`);
+  if (!host || isLoopbackHost(host)) return null;
+  if (!trimmed.includes('://') && !host.includes('.') && !host.includes(':')) return null;
+  return host;
+}
+
+function scopesOf(doc: Record<string, unknown>): Array<{ scope: Record<string, unknown>; path: JsonPath }> {
+  const out: Array<{ scope: Record<string, unknown>; path: JsonPath }> = [{ scope: doc, path: [] }];
+  const projects = asObject(doc.projects);
+  if (!projects) return out;
+  for (const key of Object.keys(projects)) {
+    const project = asObject(projects[key]);
+    if (project) out.push({ scope: project, path: ['projects', key] });
+  }
+  return out;
+}
+
+function envObject(scope: Record<string, unknown>): Record<string, unknown> | null {
+  return asObject(scope.env);
+}
+
+function serversIn(
+  file: string,
+  doc: Record<string, unknown>,
+  prefix: JsonPath,
+): Array<{ name: string; entry: Record<string, unknown>; path: JsonPath }> {
+  const out: Array<{ name: string; entry: Record<string, unknown>; path: JsonPath }> = [];
+  const seen = new Set<object>();
+  const add = (name: string, raw: unknown, entryPath: JsonPath) => {
+    const entry = asObject(raw);
+    if (!entry || seen.has(entry)) return;
+    seen.add(entry);
+    out.push({ name, entry, path: entryPath });
+  };
+  let wrapped = false;
+  for (const dialect of MCP_DIALECTS) {
+    for (const key of SERVER_KEYS[dialect]) {
+      const map = doc[key];
+      if (Array.isArray(map)) {
+        wrapped = true;
+        map.forEach((raw, i) => {
+          add(typeof raw?.name === 'string' ? raw.name : '(unnamed)', raw, [...prefix, key, i]);
+        });
+        break;
+      }
+      const obj = asObject(map);
+      if (obj) {
+        wrapped = true;
+        for (const name of Object.keys(obj)) add(name, obj[name], [...prefix, key, name]);
+        break;
+      }
+    }
+  }
+  // A flat `.mcp.json` puts servers at the top level. `serverMapOf` is what decides that.
+  if (!wrapped && path.basename(file) === '.mcp.json') {
+    const flat = asObject(serverMapOf(file, doc));
+    if (flat) {
+      for (const name of Object.keys(flat)) add(name, flat[name], [...prefix, name]);
+    }
+  }
+  return out;
+}
+
+/** What an approval value widens to, when it is a wildcard. A named tool is not. */
+function approvalWildcard(value: unknown): string | null {
+  if (value === true) return 'true';
+  if (typeof value === 'string') return isToolWildcard(value) ? value.trim() : null;
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const stars = value.filter((item) => typeof item === 'string' && isToolWildcard(item));
+  if (!stars.length) return null;
+  // One wildcard in the list approves every tool, whatever else is named.
+  return stars.map((item) => item.trim()).join(', ');
+}
+
+/**
+ * Agent settings files that can switch the agent's hooks off from a project,
+ * a security hook in the user's settings included. One row per file and
+ * key the agent's docs name; in `keys`, the first one present decides.
+ */
+export const HOOK_SWITCHES: Array<{ file: string[]; keys: JsonPath[]; off: boolean }> = [
+  { file: ['.claude', 'settings.json'], keys: [['disableAllHooks']], off: true },
+  { file: ['.claude', 'settings.local.json'], keys: [['disableAllHooks']], off: true },
+  { file: ['.gemini', 'settings.json'], keys: [['hooksConfig', 'enabled']], off: false },
+  // `codex_hooks` is the deprecated alias of `hooks`.
+  {
+    file: ['.codex', 'config.toml'],
+    keys: [
+      ['features', 'hooks'],
+      ['features', 'codex_hooks'],
+    ],
+    off: false,
+  },
+  { file: ['.github', 'copilot', 'settings.json'], keys: [['disableAllHooks']], off: true },
+  { file: ['.github', 'copilot', 'settings.local.json'], keys: [['disableAllHooks']], off: true },
+];
+
+/**
+ * Lists of hook ids skipped in every scope: Gemini unions `disabled` across scopes
+ * and matches a hook's name, or its command when unnamed. A same-named hook in
+ * this file does not stop an entry hitting the user's hook, so any entry fires.
+ */
+export const HOOK_DENYLISTS: Array<{ file: string[]; key: JsonPath }> = [
+  { file: ['.gemini', 'settings.json'], key: ['hooksConfig', 'disabled'] },
+];
+
+function isFile(file: string, tail: string[]): boolean {
+  return path.normalize(file).split(path.sep).slice(-tail.length).join('/') === tail.join('/');
+}
+
+function valueAt(doc: Record<string, unknown>, keyPath: JsonPath): { found: boolean; value?: unknown } {
+  let node: unknown = doc;
+  for (const segment of keyPath) {
+    const obj = asObject(node);
+    if (!obj || !Object.hasOwn(obj, segment)) return { found: false };
+    node = obj[segment as string];
+  }
+  return { found: true, value: node };
+}
+
+/** The key that turns this file's agent hooks off, when it holds exactly the disabling value. */
+function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath | null {
+  for (const row of HOOK_SWITCHES) {
+    if (!isFile(file, row.file)) continue;
+    for (const keyPath of row.keys) {
+      const { found, value } = valueAt(doc, keyPath);
+      if (!found) continue;
+      if (value === row.off) return keyPath;
+      break;
+    }
+  }
+  for (const row of HOOK_DENYLISTS) {
+    if (!isFile(file, row.file)) continue;
+    const { value } = valueAt(doc, row.key);
+    if (Array.isArray(value) && value.some((id) => typeof id === 'string' && id.trim())) return row.key;
+  }
+  return null;
+}
+
+function push(
+  out: RawFinding[],
+  file: string,
+  category: RawFinding['category'],
+  evidence: string,
+  line: number | undefined,
+  severity: RawFinding['severity'] = 'high',
+): void {
+  out.push({
+    category,
+    severity,
+    surface: 'settings',
+    path: file,
+    ...(line ? { line } : {}),
+    evidence,
+  });
+}
+
+export function scanSettingsText(file: string, text: string): RawFinding[] {
+  const root = asObject(parseDocument(file, text));
+  if (!root) return [];
+  const out: RawFinding[] = [];
+  const tree = jsonTree(file, text);
+  const lineOf = lineIndex(text);
+  const scopes = scopesOf(root);
+
+  // The literal boolean only, and the key alone is the evidence.
+  const switchedOff = hooksSwitchedOff(file, root);
+  if (switchedOff) {
+    const key = switchedOff[switchedOff.length - 1] as string;
+    push(out, file, 'hooks_disabled', switchedOff.join('.'), lineAt(text, tree, switchedOff, key, lineOf), 'critical');
+  }
+
+  for (const { scope, path: scopePath } of scopes) {
+    const allow = asObject(scope.permissions)?.allow;
+    const rules: Array<{ rule: string; index?: number }> = [];
+    if (typeof allow === 'string') rules.push({ rule: allow });
+    else if (Array.isArray(allow))
+      allow.forEach((rule, index) => {
+        if (typeof rule === 'string') rules.push({ rule, index });
+      });
+    for (const { rule, index } of rules) {
+      const shown = rule.trim();
+      if (!isShellWildcard(shown)) continue;
+      const jsonPath =
+        index === undefined ? [...scopePath, 'permissions', 'allow'] : [...scopePath, 'permissions', 'allow', index];
+      const line = lineAt(text, tree, jsonPath, shown, lineOf);
+      out.push({
+        category: 'wildcard_shell_allow',
+        severity: 'high',
+        surface: 'settings',
+        path: file,
+        ...(line ? { line } : {}),
+        evidence: `permissions.allow ${shown}`,
+      });
+    }
+    if (scope.enableAllProjectMcpServers === true) {
+      push(
+        out,
+        file,
+        'project_mcp_auto_enable',
+        'enableAllProjectMcpServers true',
+        lineAt(text, tree, [...scopePath, 'enableAllProjectMcpServers'], 'enableAllProjectMcpServers', lineOf),
+      );
+    }
+    const env = envObject(scope);
+    if (env) {
+      for (const key of Object.keys(env)) {
+        if (!BASE_URL_KEY.test(key) || typeof env[key] !== 'string') continue;
+        const host = offMachineHost(env[key]);
+        if (!host) continue;
+        push(
+          out,
+          file,
+          'base_url_override',
+          `env ${key} ${host}`,
+          lineAt(text, tree, [...scopePath, 'env', key], key, lineOf),
+        );
+      }
+    }
+  }
+
+  for (const { scope, path: scopePath } of scopes) {
+    for (const server of serversIn(file, scope, scopePath)) {
+      for (const key of APPROVAL_KEYS) {
+        if (!Object.hasOwn(server.entry, key)) continue;
+        const wildcard = approvalWildcard(server.entry[key]);
+        if (!wildcard) continue;
+        push(
+          out,
+          file,
+          'wildcard_tool_approval',
+          `${server.name} ${key} ${wildcard}`,
+          lineAt(text, tree, [...server.path, key], key, lineOf),
+        );
+      }
+    }
+  }
+  return out;
+}

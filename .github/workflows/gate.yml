@@ -1,0 +1,109 @@
+# The regression gates (tests/analyze-gate/README.md). On demand, or called by
+# another workflow before a release; never on push: they need the network, and
+# analyze the live engines.
+name: Regression Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      gate:
+        description: 'both: every gate, in parallel. analyze: tools/analyze-gate.js. surfaces: tools/surfaces-gate.js'
+        type: choice
+        options: [both, analyze, surfaces]
+        default: both
+      repo:
+        description: 'owner/name from tests/<gate>-gate/corpus.json, for one gate only; empty runs every repo'
+        required: false
+        default: ''
+      mode:
+        description: 'run: diff with expected/. update: write new expected/ as the <gate>-gate-expected artifact; nothing is committed'
+        type: choice
+        options: [run, update]
+        default: run
+  workflow_call:
+    inputs:
+      gate:
+        description: 'both, analyze or surfaces'
+        type: string
+        default: both
+      repo:
+        description: 'owner/name from tests/<gate>-gate/corpus.json, for one gate only; empty runs every repo'
+        type: string
+        default: ''
+      mode:
+        description: 'run or update'
+        type: string
+        default: run
+
+permissions:
+  contents: read
+
+jobs:
+  # Which gates run. A repo names a pin in one gate's corpus, so it needs one gate.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      gates: ${{ steps.plan.outputs.gates }}
+    steps:
+      # The inputs go through env, never pasted into the script.
+      - id: plan
+        env:
+          GATE: ${{ inputs.gate }}
+          REPO: ${{ inputs.repo }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in run|update) ;; *) echo "::error::mode must be run or update, not '$MODE'"; exit 1 ;; esac
+          case "$GATE" in
+            both)
+              if [ -n "$REPO" ]; then
+                echo "::error::repo picks a pin in one gate's corpus; set gate to analyze or surfaces, or leave repo empty"
+                exit 1
+              fi
+              echo 'gates=["analyze","surfaces"]' >> "$GITHUB_OUTPUT" ;;
+            analyze|surfaces) echo "gates=[\"$GATE\"]" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::gate must be both, analyze or surfaces, not '$GATE'"; exit 1 ;;
+          esac
+
+  gate:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: ${{ fromJSON(needs.plan.outputs.gates) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - if: matrix.gate == 'analyze'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: npm ci && npm run build
+      # The latest engines, as a user gets them; the identity line names their versions.
+      - if: matrix.gate == 'analyze'
+        run: node dist/cli.js install-tools
+      - run: node "tools/$GATE-gate.js" "$MODE" --work "$RUNNER_TEMP/gate" ${REPO:+--repo "$REPO"}
+        env:
+          GATE: ${{ matrix.gate }}
+          MODE: ${{ inputs.mode }}
+          REPO: ${{ inputs.repo }}
+      # Reduced results only: counts, rule names and ids, never the raw report.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.gate }}-gate-results
+          path: ${{ runner.temp }}/gate/*.result.json
+          if-no-files-found: ignore
+      # What `update` wrote, to download and commit when the runner's result should be the record.
+      - if: always() && inputs.mode == 'update'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.gate }}-gate-expected
+          path: tests/${{ matrix.gate }}-gate/expected/*.json
+          if-no-files-found: ignore

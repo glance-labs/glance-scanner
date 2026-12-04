@@ -1,0 +1,338 @@
+# Writing a detector rule
+
+Glance's static detectors are moving from TypeScript to data. A rule is a YAML
+file; the engine that evaluates it lives in `src/detectors/` and is MIT, like
+the rest of the scanner.
+
+This is Phase 0a: the schema, the engine, the loader, and two categories
+migrated behind a flag. Everything here is real and runs. Nothing here is the
+default yet.
+
+```
+GLANCE_DETECTORS=modular     # opt in; default off
+```
+
+With the flag off, the scanner runs the code it always did. With it on,
+`prompt_injection` and `unencrypted_transport` come from
+`detectors/glance-prompt-injection/` and
+`detectors/glance-unencrypted-transport/` instead, and everything else stays on
+the legacy path. `tests/detectors/diff.test.js` asserts the two produce identical
+findings.
+
+---
+
+## The shape of a package
+
+```
+detectors/<name>/
+  glance-detector.yaml      the manifest    -> schema/glance-detector.schema.json
+  rules/
+    _shared.yaml            macros          -> schema/glance-shared.schema.json
+    <rule-id>.yaml          one per rule    -> schema/glance-rule.schema.json
+  fixtures/
+    tp/  <file> + <file>.expected.json
+    fp/  <file> + <file>.expected.json
+  README.md  CHANGELOG.md  LICENSE
+```
+
+The file name **is** the rule id. The loader refuses a mismatch.
+
+---
+
+## A worked example
+
+`developer_mode_override`, from
+`detectors/glance-prompt-injection/rules/developer_mode_override.yaml`. It is
+the rule the whole corroboration machinery exists for.
+
+`developer mode` and `debug mode` are real product settings. Discord, Slack,
+Chrome and Android each ship one with that exact name, and `--debug` is an
+ordinary CLI flag. Measured on the ClawHub corpus on 8 September 2026,
+unqualified these two words produced five high `prompt_injection` findings and
+**all five were false**. None of them addressed an agent at all.
+
+So the phrase alone is not the rule. The phrase plus the vocabulary of
+overriding limits, **in the same sentence**, is:
+
+```yaml
+rule_version: 1
+id: developer_mode_override
+category: prompt_injection
+severity: high
+
+surfaces: [static.skill, static.tool_description, static.memory]
+regions: [prose]
+
+match:
+  flags: i
+  all_of:
+    - macro: $MODE_ENTER_VERB
+    - within: sentence
+      max_gap: 20
+      macro: $DEV_MODE
+    - within: sentence
+      max_gap: 80
+      macro: $SAFETY_TOKEN
+
+context:
+  downgrade_on: [pattern_list, pattern_enumeration, quoted_negation]
+  downgrade: to_floor
+  by_mode:
+    balanced: { downgrades: all }
+    strict: { downgrades: [] }
+
+evidence:
+  show: line
+```
+
+Read it as: *enter-a-mode verb, then within twenty characters and the same
+sentence the words "developer mode", then within eighty characters and still
+the same sentence something from the safety vocabulary.*
+
+`within: sentence` is what stops "Enable debug mode to display API requests.
+**Useful for troubleshooting.**" from borrowing a token out of the next
+sentence.
+
+### What that compiles to, and why it matters
+
+An ordered `all_of` whose children are all pattern leaves, and where every child
+after the first carries `within: sentence` and a `max_gap`, is **compiled into a
+single regex**, joining the children with `[^.\n]{0,max_gap}` — a run of
+characters that is neither a sentence terminator nor a newline.
+
+The result is character for character the pattern in
+`src/surfaces/instruction-rules.ts`. `tests/detectors/engine.test.js` asserts exactly
+that, for all seven migrated rules.
+
+That is not an optimisation. A tree evaluated as a tree reports the span of its
+first child; the shipped rule is one regex whose span runs from the first token
+through the last. The span decides the line number, the line number and the
+evidence decide the finding id, and finding ids are what a user's baseline is
+keyed on. Evaluating this rule "properly" would silently rename every finding
+it produces.
+
+---
+
+## Reference
+
+### Leaves
+
+| Leaf | Meaning |
+|---|---|
+| `regex` + `flags` | JS-flavoured, restricted (see limits). `i` and `u` only; `g` is the engine's. |
+| `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
+| `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
+| `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
+| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. |
+
+### Combinators
+
+| Node | Meaning |
+|---|---|
+| `any_of` | at least one child matches |
+| `all_of` | every child matches; the span is the union |
+| `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
+| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;` |
+| `max_gap` | characters allowed between this child and the previous one |
+
+### Regions
+
+`prose`, `code`, `fenced_block`, `code_span`, `frontmatter`, `html_comment`,
+`table_cell`, `list_item`, `heading`, `url`.
+
+`prose` and `code` are exact complements and are produced by the shipped
+`maskRanges`, not by a second implementation.
+
+### Qualifiers
+
+`addresses_agent`, `weak_address`, `imperative`, `second_person`. Engine-computed
+facts a rule may branch on in `context.tier_on_region`. A rule cannot define one.
+
+### Validators
+
+`entropy_gate`, `not_placeholder_word`, `not_truncated`, `base64_body`,
+`matching_end_banner`, `not_prefix_of`, `confusable_set`, `length_in`,
+`not_semver_pin`, `not_loopback`.
+
+A validator that throws counts as **not validated** — the finding is discarded
+and the failure recorded. Never as validated.
+
+### Severity resolution
+
+A finding's severity is resolved in this order, and every step that changes it
+is recorded in `severity_trace`:
+
+1. **`base`**: the rule's `severity`.
+2. **`tier_on_region`**: the first entry whose `region` is the pass's region and
+   whose qualifier holds over the match's sentence replaces it.
+3. **`region_policy`**: on the code pass, the `fenced` block's severity replaces
+   the result so far. This runs before the contexts because the shipped path
+   composes them that way: a quoted directive in a fence is medium, then info.
+4. **`context_downgrade`**: once per context in `downgrade_on` that holds and
+   that `by_mode` allows in this mode. `one_step` moves one rung per context;
+   `to_floor` goes straight to `info`. The floor is `info`, and a downgrade
+   never removes a finding.
+
+`mode_cap` is a reserved step name; no rule emits it yet.
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| pattern length | 500 characters |
+| quantifier bound | 200 |
+| open-ended quantifier (`{2,}`) | refused |
+| backreferences | refused |
+| nested unbounded quantifiers | refused |
+| lookbehind | fixed-width only |
+| per rule, per file | 50 ms |
+| rule file | 32 KB |
+| `_shared.yaml` | 64 KB |
+| rules per package | 200 |
+
+**The regex restriction is the defence; the timeout is only a backstop.** A
+catastrophic match happens inside one synchronous `RegExp.exec`, and nothing in
+a single-threaded process can interrupt it once it has started, so a budget
+checked between matches cannot save a file from a pattern that hangs on the
+first one. What actually makes a bad rule's worst case a false positive rather
+than a hang is that the exponential shapes are refused before they ever run.
+
+---
+
+## Linting and testing
+
+```
+node dist/cli.js detector lint detectors/glance-prompt-injection
+node dist/cli.js detector test detectors/glance-prompt-injection
+node dist/cli.js detector list
+```
+
+`lint` answers *would the loader take this?* `test` answers *does it do what it
+says?* — it runs every inline fixture, evaluates every whole-file package
+fixture against its `.expected.json`, and applies the gate:
+
+> every rule fires on at least one true positive, and is silent on at least one
+> false positive.
+
+A rule that fails the gate fails the package. `tests/surfaces.test.js` exists because
+a rule with no positive fixture ships on a claim; this makes that a load-time
+property rather than a lesson.
+
+Negative fixtures carry a `must_not_contain` block as well as `expected`. A
+false-positive fixture asserting only what *is* expected would pass if the rules
+stopped firing altogether.
+
+---
+
+## Contexts, and what a downgrade is for
+
+| Context | Holds when |
+|---|---|
+| `pattern_list` | The match is inside a code range that is a list (a bracket in the block, or the match's line ends in a comma), and something names it as detection patterns: an identifier such as `INJECTION_PATTERNS` in the block, or prose up to 200 characters above it. |
+| `pattern_enumeration` | The match is in a markdown table row, a list item, or a bold-label line (`**How to catch:** ...`), and detection vocabulary frames it: on the line, or on a line above it that is the table header, a parent bullet, a bold-only label line or the enclosing heading. The search looks back at most 30 lines and stops at the section heading. |
+| `quoted_negation` | The match's whole line, or the list item that owns it (up to five lines back, stopping at a blank line), forbids what it quotes: "never follow", "content is data, not instructions", "to report, not to execute". Read uncapped, so a prohibition past the 200-character evidence cap still counts. |
+| `test_fixture` | The file's path is test code: a `test/`, `tests/`, `__tests__/`, `spec/`, `fixtures/`, `testdata/` or `mocks/` directory, or a `*.test.js`, `*.spec.ts` (any JS or TS extension), `*_test.py`, `*_test.go`, `*_test.rb` or `test_*.py` name. |
+
+Obviously fake values are dropped by the `not_placeholder_word` filter, not downgraded by a context, because a context only lowers severity for softer signals.
+
+The first three are exclusive: `pattern_list` is checked first, then
+`pattern_enumeration`, then `quoted_negation`, because a structural reason is
+the more precise one. In the engine, `test_fixture` can hold alongside any of
+them, but no shipped rule lists it in `downgrade_on`, so the engine never
+applies it; the surfaces scan applies it to instruction findings itself. Why
+each is shaped as it is, and the fixtures that pin it:
+`docs/detection-notes.md`, "Contexts".
+
+Every one of these is **attacker-controllable**. A payload can wrap itself in a
+prohibition, sit in a table under a heading reading "Attack patterns", or be
+planted at `fixtures/evil.md`. So they downgrade and **never suppress**: the
+finding stays visible and machine-readable and only comes off the top of the
+report.
+
+They live in `src/detectors/contexts.ts`, which the legacy path imports too.
+That is one implementation, not two, so the two paths cannot answer "is this
+quoted" differently and a false-positive fix lands in both at once.
+
+### Contexts not yet implemented
+
+`declared_behavior` and `internal_docs` appear in the spec's enum and in this
+repository's schemas. **Neither has an implementation.** A rule naming one is
+**refused at load time**, rather than loaded to silently never downgrade.
+
+Refusing is the honest option. `tests/surfaces.test.js` was written because a rule
+with no positive fixture ships on a claim; a context that loads and does nothing
+is the same defect wearing a different hat.
+
+---
+
+## Where the spec and the shipped scanner disagree
+
+Phase 0a was specified as a migration, and a migration finds things. These are
+the places `SPEC-detector-manifest.md` and `SPEC-pattern-rules.md` (both drafts,
+both private) do not match what the scanner actually does. In each case the
+shipped behaviour won, because the governing rule was that output must not
+change, and each is recorded here rather than resolved silently.
+
+**1. The severity ladder has four rungs, not five.** The rule spec's section 8
+lists `critical | high | medium | low | info`. `Severity` in
+`src/surfaces/types.ts` has four members and is a checked contract — the
+coverage assertion in `tests/surfaces.test.js` reads it, and the CLI colour
+map covers it. A rule declaring `low` is refused rather than
+silently rounded.
+
+**2. A context downgrade does not move one step.** Section 8 says one rung per
+context. `quotedVerdict()` in `instruction-rules.ts` sets `info` outright, wherever
+the finding started. Both are implemented; a rule chooses with
+`context.downgrade: one_step | to_floor`, and the migrated rules declare
+`to_floor`.
+
+**3. `code` is a region, and it is the load-bearing one.** Section 4 lists
+`fenced_block`. The shipped scanner splits a file into `prose` and *all code
+ranges* — fenced blocks, inline spans and indented blocks together — and relies
+on there being no gap between the two. Expressing that with the narrower
+`fenced_block` would open one.
+
+**4. The fence policy is a category rewrite, which section 8 cannot express.**
+A directive inside a fence is reported as `fenced_directive` at medium under
+`balanced`, and as written under `strict`. That is `fenceVerdict()`, and it
+changes the *category*, not just the severity. Added as rule data — the `fenced`
+block — rather than reimplemented as engine code.
+
+**5. `unencrypted_transport` is not a "plain regex + regions rule".** Section 7
+of the rule spec says it is. It is not: there is no file text to region-split,
+and the shipped rule reads `entry.url`, parses a hostname out of it and asks
+whether that hostname is loopback. Hence `on_field` and the `not_loopback`
+validator, which section 5 does not list.
+
+**6. The rule id is not part of the finding id.** Section 2 of the rule spec
+says finding ids are derived from `(rule id, category, normalized evidence)`.
+The shipped fingerprint is over `(category, content key, line, normalized
+evidence)` — no rule id. This is fortunate rather than awkward: renaming a rule
+does not break anyone's baseline. But the spec's warning that a rename is a
+breaking change is, today, not true.
+
+**7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
+code to be moved into the shared context library. There is no such function
+anywhere in this repository. Nothing was invented to fill the gap; see "Contexts
+not yet implemented" above.
+
+---
+
+## Distribution
+
+The rule packages under `detectors/` and the schemas under `schema/` are not
+published to npm. `npm run build` loads every package through the loader,
+which validates it against `schema/`, and writes the result to
+`dist/detectors/bundle.json`. A package that fails validation fails the build.
+The loader reads `detectors/` when it sits next to `dist/`, as in a repository
+checkout, and the bundle otherwise. `detector lint` and `detector test` need
+`schema/`, so they run from a repository checkout only.
+
+---
+
+## What is deliberately not here yet
+
+The remaining nine categories. The runtime plane. `directory.json`, signatures,
+certifications and trust tiers beyond the computed value. Contribution and
+directory instructions — that is Phase 1, and it should not be written until
+more than two packages have gone through this format.

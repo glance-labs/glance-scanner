@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+// Stand-in for semgrep so CLI tests are fast and offline. STUB_SEMGREP_SEVERITY puts one
+// result on the first file (ERROR, ERROR_SECRET, WARNING, INFO); STUB_SEMGREP_SKIP_LAST
+// leaves the last file out of paths.scanned, the way semgrep reports a skipped file.
+const fs = require('fs');
+const files = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const severity = process.env.STUB_SEMGREP_SEVERITY || '';
+const results = severity && files.length ? [{
+  check_id: severity === 'ERROR_SECRET' ? 'stub.hardcoded-secret' : 'stub.rule',
+  path: files[0],
+  start: { line: 1 },
+  extra: { severity: severity === 'ERROR_SECRET' ? 'ERROR' : severity, message: 'stub finding', metadata: {} },
+}] : [];
+// STUB_SEMGREP_MATCH="a|b": one WARNING on every file whose content contains a or b.
+const needles = (process.env.STUB_SEMGREP_MATCH || '').split('|').filter(Boolean);
+for (const f of needles.length ? files : []) {
+  const body = fs.readFileSync(f, 'utf-8');
+  if (needles.some((n) => body.includes(n))) {
+    results.push({ check_id: 'stub.match', path: f, start: { line: 1 }, extra: { severity: 'WARNING', message: 'stub match', metadata: {} } });
+  }
+}
+// STUB_SEMGREP_RESULTS='[{"check_id","severity","message","line","file":<index>}]': exact results.
+for (const r of JSON.parse(process.env.STUB_SEMGREP_RESULTS || '[]')) {
+  if (!files[r.file || 0]) continue;
+  results.push({ check_id: r.check_id, path: files[r.file || 0], start: { line: r.line || 1 }, extra: { severity: r.severity || 'WARNING', message: r.message || 'stub', metadata: {} } });
+}
+// STUB_SEMGREP_TIMEOUT=N: N rules time out on the first file, which semgrep still lists as scanned.
+const timeouts = Number(process.env.STUB_SEMGREP_TIMEOUT || 0);
+const errors = [];
+for (let i = 0; i < timeouts && files.length; i++) {
+  errors.push({ code: 3, level: 'warn', type: 'Timeout', rule_id: `stub.slow-rule-${i}`, path: files[0], message: 'Timeout' });
+}
+if (process.env.STUB_SEMGREP_OOM && files.length) {
+  errors.push({ code: 3, level: 'warn', type: ['OutOfMemory'], rule_id: 'stub.big-rule', path: files[0] });
+}
+// STUB_SEMGREP_LOG=<file>: append this call's arguments and working directory, so a test can see how semgrep was started.
+if (process.env.STUB_SEMGREP_LOG) {
+  fs.appendFileSync(process.env.STUB_SEMGREP_LOG, JSON.stringify({ tool: 'semgrep', args: process.argv.slice(2), cwd: process.cwd() }) + String.fromCharCode(10));
+}
+// STUB_SEMGREP_ONLY_EXT=".js,.ts": list only those files as scanned, the way semgrep
+// leaves out a file no rule covers. Applies when no registry ruleset was passed.
+const onlyExt = (process.env.STUB_SEMGREP_ONLY_EXT || '').split(',').filter(Boolean);
+const localRulesOnly = !process.argv.some((a) => a.startsWith('--config=p/'));
+const covered = onlyExt.length && localRulesOnly ? files.filter((f) => onlyExt.some((e) => f.endsWith(e))) : files;
+const scanned = process.env.STUB_SEMGREP_SKIP_LAST ? covered.slice(0, -1) : covered;
+process.stdout.write(JSON.stringify({ results, errors, paths: { scanned } }));

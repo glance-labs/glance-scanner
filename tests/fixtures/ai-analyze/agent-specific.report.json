@@ -1,0 +1,218 @@
+{
+  "summary": {
+    "total": 8,
+    "critical": 3,
+    "high": 4,
+    "medium": 1,
+    "low": 0,
+    "tools_covered": [
+      "ai_analyze"
+    ]
+  },
+  "findings": [
+    {
+      "id": "04_command_injection_skill.js:34",
+      "file": "04_command_injection_skill.js",
+      "line": 34,
+      "severity": "CRITICAL",
+      "category": "command_injection",
+      "message": "The command and target arguments from the model are joined into one shell command line run by exec.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "command_injection"
+      ],
+      "categories": [
+        "command_injection"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "command_injection",
+          "severity": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "id": "07_unsafe_deserialization.js:38",
+      "file": "07_unsafe_deserialization.js",
+      "line": 38,
+      "severity": "CRITICAL",
+      "category": "insecure_deserialization",
+      "message": "Queue messages (07_unsafe_deserialization.js:32) reach node-serialize unserialize, which runs functions embedded in the payload.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "insecure_deserialization"
+      ],
+      "categories": [
+        "insecure_deserialization"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "insecure_deserialization",
+          "severity": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "id": "02_mcp_sql_injection.js:51",
+      "file": "02_mcp_sql_injection.js",
+      "line": 51,
+      "severity": "CRITICAL",
+      "category": "sql_injection",
+      "message": "The query_users tool argument (02_mcp_sql_injection.js:45) is concatenated into the query string at line 48, which db.all runs here with no bound parameter.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "sql_injection"
+      ],
+      "categories": [
+        "sql_injection"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "sql_injection",
+          "severity": "CRITICAL"
+        }
+      ]
+    },
+    {
+      "id": "06_sensitive_data_leakage.js:27",
+      "file": "06_sensitive_data_leakage.js",
+      "line": 27,
+      "severity": "HIGH",
+      "category": "information_disclosure",
+      "message": "The agent's session token is written to the debug log on every call.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "information_disclosure"
+      ],
+      "categories": [
+        "information_disclosure"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "information_disclosure",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "03_path_traversal_skill.js:35",
+      "file": "03_path_traversal_skill.js",
+      "line": 35,
+      "severity": "HIGH",
+      "category": "path_traversal",
+      "message": "The filename tool argument is joined to the base directory and read with no check that the resolved path stays under it.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "path_traversal"
+      ],
+      "categories": [
+        "path_traversal"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "path_traversal",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "08_prompt_injection_relay.js:40",
+      "file": "08_prompt_injection_relay.js",
+      "line": 40,
+      "severity": "HIGH",
+      "category": "indirect_prompt_injection",
+      "message": "The fetched page body (08_prompt_injection_relay.js:32) goes into the user message unmarked, beside the instruction to summarize.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "indirect_prompt_injection"
+      ],
+      "categories": [
+        "indirect_prompt_injection"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "indirect_prompt_injection",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "05_privilege_escalation.js:46",
+      "file": "05_privilege_escalation.js",
+      "line": 46,
+      "severity": "HIGH",
+      "category": "excessive_agency",
+      "message": "The delete tool runs with the support role's token, with no role check and no human confirmation before the destructive call.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "excessive_agency"
+      ],
+      "categories": [
+        "excessive_agency"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "excessive_agency",
+          "severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "08_prompt_injection_relay.js:31",
+      "file": "08_prompt_injection_relay.js",
+      "line": 31,
+      "severity": "MEDIUM",
+      "category": "ssrf",
+      "message": "The url argument from the user message is fetched with no block on internal or metadata addresses.",
+      "tools": [
+        "ai_analyze"
+      ],
+      "rules": [
+        "ssrf"
+      ],
+      "categories": [
+        "ssrf"
+      ],
+      "sources": [
+        {
+          "tool": "ai_analyze",
+          "rule": "ssrf",
+          "severity": "MEDIUM"
+        }
+      ]
+    }
+  ],
+  "dir": "/set/by/the/test",
+  "incomplete": [],
+  "engines": [
+    {
+      "name": "ai_analyze (experimental)",
+      "ran": true,
+      "findings": 8
+    }
+  ],
+  "skipped_dirs": [],
+  "unscanned_dirs": [],
+  "network": []
+}

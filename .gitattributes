@@ -1,0 +1,8 @@
+# Check out source as LF on every OS, so Biome's lineEnding "lf" holds on Windows too.
+*.ts text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+# Fixtures are scan inputs: keep their bytes exactly as committed.
+**/fixtures/** -text
+tests/external/** -text
+*.fixture -text

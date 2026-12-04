@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "mcp_servers": [
+    {
+      "name": "log-search",
+      "source": "/tmp/glance-fixture/N48/config.yaml",
+      "command": "node",
+      "args": ["server.js", "--pattern", "error|warn", "--sep", ";", "--out", ">log.txt"],
+      "env": {}
+    },
+    {
+      "name": "fetch",
+      "source": "/tmp/glance-fixture/N48/config.yaml",
+      "command": "uvx",
+      "args": ["mcp-server-fetch", "--user-agent", "agent&co"],
+      "env": {}
+    },
+    {
+      "name": "starter",
+      "source": "/tmp/glance-fixture/N48/config.yaml",
+      "command": "bash",
+      "args": ["-lc", "npm start"],
+      "env": {}
+    }
+  ],
+  "prompt_files": [],
+  "code_files": []
+}

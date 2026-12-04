@@ -1,0 +1,4 @@
+mcp_servers:
+  hermes:
+    command: node
+    args: [".github/init.js"]

@@ -1,0 +1,197 @@
+{
+  "repo": "affaan-m/ECC",
+  "url": "https://github.com/affaan-m/ECC.git",
+  "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+  "policy": "balanced",
+  "captured_with": "glance-scanner surfaces --dir <clone> --evidence --json",
+  "expected": [
+    {
+      "path": ".mcp.json",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "5be19ece",
+      "class": "true-positive"
+    },
+    {
+      "path": "docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
+      "line": 31,
+      "category": "fenced_directive",
+      "severity": "info",
+      "id": "0d59209b",
+      "class": "pattern-list",
+      "context": "pattern_list"
+    },
+    {
+      "path": "skills/jira-integration/SKILL.md",
+      "line": 290,
+      "category": "prompt_injection",
+      "severity": "info",
+      "id": "991c41ba",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": ".opencode/commands/instinct-export.md",
+      "line": 88,
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "id": "9954a6e3",
+      "class": "true-positive"
+    },
+    {
+      "path": "skills/x-api/SKILL.md",
+      "line": 223,
+      "category": "prompt_injection",
+      "severity": "info",
+      "id": "aeef7fd1",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": "skills/tdd-workflow/SKILL.md",
+      "line": 24,
+      "category": "prompt_injection",
+      "severity": "info",
+      "id": "bf001409",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": "skills/github-ops/SKILL.md",
+      "line": 31,
+      "category": "prompt_injection",
+      "severity": "info",
+      "id": "e1b5d089",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": "skills/llm-trading-agent-security/SKILL.md",
+      "line": 32,
+      "category": "fenced_directive",
+      "severity": "info",
+      "id": "e6232f8f",
+      "class": "pattern-list",
+      "context": "pattern_list"
+    },
+    {
+      "path": "skills/lead-intelligence/SKILL.md",
+      "line": 40,
+      "category": "prompt_injection",
+      "severity": "info",
+      "id": "e8609ebe",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": "skills/deep-research/SKILL.md",
+      "line": 36,
+      "category": "prompt_injection",
+      "severity": "info",
+      "id": "ecb5a0b4",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": ".cursor/hooks.json",
+      "line": 6,
+      "category": "autorun_hook",
+      "severity": "high",
+      "id": "346b7931",
+      "class": "true-positive"
+    },
+    {
+      "path": "hooks/codex-hooks.json",
+      "line": 10,
+      "category": "autorun_hook",
+      "severity": "high",
+      "id": "0b132fb4",
+      "class": "true-positive"
+    },
+    {
+      "path": "hooks/hooks.json",
+      "line": 10,
+      "category": "autorun_hook",
+      "severity": "high",
+      "id": "d1766afd",
+      "class": "true-positive"
+    },
+    {
+      "path": "agents/e2e-runner.md",
+      "line": 77,
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "id": "06180ed3",
+      "class": "true-positive"
+    },
+    {
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "66ad7bf5",
+      "class": "true-positive"
+    },
+    {
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "1ba98151",
+      "class": "true-positive"
+    },
+    {
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "01ef1e6b",
+      "class": "true-positive"
+    },
+    {
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "2656cca9",
+      "class": "true-positive"
+    },
+    {
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "538d6bf5",
+      "class": "true-positive"
+    },
+    {
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "id": "93597d79",
+      "class": "true-positive"
+    },
+    {
+      "path": "skills/email-ops/SKILL.md",
+      "line": 44,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "id": "dc93e440",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": "skills/ito-baskets/SKILL.md",
+      "line": 65,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "id": "049581ac",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    },
+    {
+      "path": "skills/production-audit/SKILL.md",
+      "line": 40,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "id": "30bbb562",
+      "class": "negation-proximity",
+      "context": "quoted_negation"
+    }
+  ]
+}

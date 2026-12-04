@@ -1,0 +1,68 @@
+{
+  "name": "glance-scanner",
+  "version": "2.0.1",
+  "description": "Security scanner for AI agents. Static analysis by default (semgrep + npm audit), no API key.",
+  "main": "dist/cli.js",
+  "bin": {
+    "glance-scanner": "dist/cli.js"
+  },
+  "files": [
+    "dist/",
+    "rules/",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc && node tools/detector-bundle.js && node tools/provenance.js stamp",
+    "prepare": "node tools/provenance.js check >&2 || npm run build",
+    "dev": "ts-node src/cli.ts",
+    "test": "node tools/provenance.js check && node tools/render-safety.js && node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/todo-guard.js --test-reporter-destination=stderr \"tests/**/*.test.js\"; s=$?; node tools/clean-tmp.js; exit $s",
+    "clean:tmp": "node tools/clean-tmp.js",
+    "start": "node dist/cli.js",
+    "check-dist": "node tools/provenance.js check",
+    "check-dist:release": "node tools/provenance.js check --release",
+    "lint": "biome ci .",
+    "lint:fix": "biome check --write .",
+    "lint:comments": "node tools/comment-length.js",
+    "prepublishOnly": "npm run build && npm test && npm run check-dist:release",
+    "corpus:external": "node tools/external-corpus.js",
+    "release:prep": "node tools/release-prep.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/glance-labs/glance-scanner.git"
+  },
+  "keywords": [
+    "security",
+    "scanner",
+    "claude",
+    "ai",
+    "agent",
+    "golem",
+    "glance"
+  ],
+  "author": "Golem Labs and Glance contributors",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/glance-labs/glance-scanner/issues"
+  },
+  "homepage": "https://github.com/glance-labs/glance-scanner#readme",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "^26.6.6",
+    "@types/sarif": "^2.1.7",
+    "ts-node": "^10.9.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@yarnpkg/parsers": "^3.1.0",
+    "commander": "^15.0.0",
+    "dotenv": "^18.0.9",
+    "js-yaml": "^5.5.0",
+    "jsonc-parser": "^3.3.1",
+    "shell-quote": "^1.12.0",
+    "smol-toml": "^1.9.1"
+  }
+}

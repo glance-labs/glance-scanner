@@ -1,0 +1,4 @@
+---
+description: Python tooling and dependency conventions for plugin-eval and tools/
+globs: ["**/*.py", "**/pyproject.toml", "**/uv.lock"]
+---

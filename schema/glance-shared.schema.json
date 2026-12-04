@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://glance.dev/schema/glance-shared.schema.json",
+  "title": "Glance rule macros (_shared.yaml), schema v1",
+  "description": "Macros used by more than one rule in a package (docs/DETECTORS.md, \"The shape of a package\"). A macro is a regex FRAGMENT, interpolated into a rule's pattern before compilation, and it may not reference another macro -- so recursion is impossible by construction rather than by a depth counter. First-party macros are not importable across packages in v1: copying is safer than coupling, forks stay self-contained, and the decision is parked until the directory grows.",
+  "type": "object",
+  "required": ["shared_version", "macros"],
+  "additionalProperties": false,
+  "properties": {
+    "shared_version": { "const": 1 },
+    "macros": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$" },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "description": "A regex fragment. Subject to the same regex restriction as a rule pattern (docs/DETECTORS.md, \"Limits\"), checked after interpolation as well as before, because two safe fragments can compose into an unsafe pattern."
+      }
+    }
+  }
+}

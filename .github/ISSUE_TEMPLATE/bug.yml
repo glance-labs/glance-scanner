@@ -1,0 +1,30 @@
+name: Bug report
+description: The scanner itself misbehaved
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Command and versions
+      description: The exact command, `npx glance-scanner --version`, your OS, and your Node version.
+      placeholder: |
+        npx glance-scanner@latest surfaces --dir .
+        glance-scanner 2.0.1
+        macOS 15, Node 22.14.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest steps or files that show it. Redact secrets, paths, and tokens.
+    validations:
+      required: true

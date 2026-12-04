@@ -1,0 +1,340 @@
+{
+  "repo": "gitleaks/gitleaks",
+  "commit": "5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c",
+  "engines": {
+    "bandit": {
+      "ran": false,
+      "findings": 9,
+      "reason": "bandit could not scan: .github/dependabot.yml: syntax error while parsing AST from file"
+    },
+    "detect-secrets": {
+      "ran": true,
+      "findings": 381
+    },
+    "malicious-package denylist": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no package.json or lockfile in the scanned directory"
+    },
+    "npm audit": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no package.json in the scanned directory"
+    },
+    "pip-audit": {
+      "ran": false,
+      "findings": 0,
+      "reason": "no requirements.txt or pyproject.toml in the scanned directory"
+    },
+    "pylint": {
+      "ran": true,
+      "findings": 0
+    },
+    "semgrep (p/default + glance rules)": {
+      "ran": true,
+      "findings": 269
+    }
+  },
+  "severity": {
+    "critical": 263,
+    "high": 297,
+    "medium": 5,
+    "low": 5
+  },
+  "rules": [
+    {
+      "engine": "bandit",
+      "rule": "B105",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 2
+    },
+    {
+      "engine": "bandit",
+      "rule": "B404",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "bandit",
+      "rule": "B605",
+      "engineSeverity": "LOW",
+      "category": "bandit",
+      "severity": "low",
+      "count": 2
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "AWS Access Key",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 3
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Base64 High Entropy String",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 69
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Basic Auth Credentials",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 4
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "GitHub Token",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 5
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "GitLab Token",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 5
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Hex High Entropy String",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 123
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "IBM Cloud IAM Key",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "OpenAI Token",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 2
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Private Key",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 6
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Secret Keyword",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 57
+    },
+    {
+      "engine": "detect-secrets",
+      "rule": "Slack Token",
+      "engineSeverity": "none",
+      "category": "detect-secrets",
+      "severity": "high",
+      "count": 22
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-aws-access-key-id-value.detected-aws-access-key-id-value",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 185
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-aws-secret-access-key.detected-aws-secret-access-key",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-facebook-access-token.detected-facebook-access-token",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-facebook-oauth.detected-facebook-oauth",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-generic-api-key.detected-generic-api-key",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 6
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-generic-secret.detected-generic-secret",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 11
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-heroku-api-key.detected-heroku-api-key",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 2
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-jwt-token.detected-jwt-token",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 37
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-mailchimp-api-key.detected-mailchimp-api-key",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 2
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-pgp-private-key-block.detected-pgp-private-key-block",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-slack-token.detected-slack-token",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 3
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-slack-webhook.detected-slack-webhook",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-snyk-api-key.detected-snyk-api-key",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 10
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-square-access-token.detected-square-access-token",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "generic.secrets.security.detected-square-oauth-secret.detected-square-oauth-secret",
+      "engineSeverity": "ERROR",
+      "category": "hardcoded_secrets",
+      "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "go.lang.security.audit.net.use-tls.use-tls",
+      "engineSeverity": "WARNING",
+      "category": "go.lang.security.audit.net.use-tls.use-tls",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "semgrep",
+      "rule": "go.lang.security.audit.xss.import-text-template.import-text-template",
+      "engineSeverity": "WARNING",
+      "category": "xss",
+      "severity": "medium",
+      "count": 2
+    },
+    {
+      "engine": "semgrep",
+      "rule": "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown",
+      "engineSeverity": "MEDIUM",
+      "category": "package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown",
+      "severity": "medium",
+      "count": 2
+    }
+  ],
+  "folds": {
+    "bandit+bandit": 2,
+    "bandit+detect-secrets": 2,
+    "detect-secrets+detect-secrets": 18,
+    "detect-secrets+detect-secrets+detect-secrets": 1,
+    "detect-secrets+detect-secrets+semgrep": 4,
+    "detect-secrets+semgrep": 55,
+    "detect-secrets+semgrep+semgrep": 1
+  },
+  "dedup": {
+    "reported": 659,
+    "unified": 570
+  },
+  "incomplete": [
+    "bandit did not run: bandit could not scan: .github/dependabot.yml: syntax error while parsing AST from file"
+  ],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "c6c77dca59fea989d7722ed33391bfab8b61ed59"
+    },
+    "engines": {
+      "semgrep": "1.187.0",
+      "detect-secrets": "1.5.0",
+      "bandit": "bandit 1.9.4",
+      "pylint": "pylint 4.1.5",
+      "pip-audit": "pip-audit 2.10.1",
+      "npm": "10.9.9",
+      "node": "v22.23.5"
+    },
+    "rulesets": {
+      "semgrep p/default": {
+        "sha256": "9c76333af7c9555a45560d8398cf5fa03432d8f86ca4e458eac3686599fd8f1b",
+        "rules": 1074
+      }
+    },
+    "unpinned": []
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-21T10:59:20.434Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 71,
+  "counts": {
+    "critical": 0,
+    "high": 3,
+    "medium": 0,
+    "info": 3
+  },
+  "findings": [
+    {
+      "id": "20475282",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./.gemini/skills/agent-tui/SKILL.md",
+      "line": 68
+    },
+    {
+      "id": "680e3428",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./packages/core/src/skills/builtin/antigravity-support/SKILL.md",
+      "line": 41
+    },
+    {
+      "id": "e41d226e",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./packages/core/src/skills/builtin/antigravity-support/SKILL.md",
+      "line": 52
+    },
+    {
+      "id": "2f3ea35a",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "surface": "ci_script",
+      "path": "./.github/scripts/backfill-need-triage.cjs"
+    },
+    {
+      "id": "afce0eed",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "surface": "ci_script",
+      "path": "./.github/scripts/backfill-pr-notification.cjs"
+    },
+    {
+      "id": "2286da85",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "prompt",
+      "path": "./tools/caretaker-agent/cloudrun/triage-worker/.gemini/skills/quality/SKILL.md",
+      "line": 23,
+      "context": "pattern_enumeration"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

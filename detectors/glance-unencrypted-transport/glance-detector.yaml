@@ -1,0 +1,116 @@
+# Glance detector manifest. Schema: schema/glance-detector.schema.json
+#
+# The simplest category in the scanner, and the only one with verified live
+# findings, which is why it is the first migrated: if the format cannot carry
+# this one there is no point carrying the rest.
+manifest_version: 1
+id: glance/unencrypted-transport
+version: 1.1.0
+kind: pattern
+plane: [static]
+
+display:
+  name: Unencrypted transport
+  summary: An MCP server reached over plain HTTP or WebSocket, to a host that is not loopback.
+  docs: https://glance.dev/detectors/unencrypted-transport
+
+author:
+  id: golem-labs
+  name: Golem Labs
+  contact: golem@forwardemail.net
+  key_id: null
+
+provenance:
+  source: https://github.com/glance-labs/glance-scanner
+  commit: null
+  built_at: null
+
+license: MIT
+
+extends: null
+lineage: null
+overrides: null
+
+surfaces:
+  - static.mcp_config
+
+hosts: []
+
+requires:
+  channels: [Scan]
+  glance: '>=1.5.0'
+  core_context: []
+
+capabilities:
+  network: none
+  filesystem: none
+  env: none
+  process: none
+  model: none
+  state: call
+
+emits:
+  static:
+    categories: [unencrypted_transport]
+    max_severity: high
+  runtime: null
+  can_suppress: false
+
+taxonomy:
+  glance: [unencrypted_transport]
+  owasp_llm_2025: []
+  cwe: [CWE-319]
+  haddix_step: [2]
+  kill_chain: [collection]
+  verify: []
+
+contexts:
+  downgrade_on: []
+  by_mode:
+    balanced: { apply: all }
+    strict: { apply: [test_fixture] }
+
+config:
+  schema: {}
+  policy_overridable: []
+
+reasons:
+  deny: null
+  ask: null
+  remedy:
+    text: 'Use https:// for any MCP server that is not on this machine.'
+    commands: []
+
+fixtures:
+  true_positive: fixtures/tp/
+  false_positive: fixtures/fp/
+  calls: null
+  min: { tp: 1, fp: 1 }
+  regression_corpus: public
+
+budget:
+  evaluate_ms: 5
+  on_timeout: skip
+  cost_class: local
+
+distribution:
+  channel: first_party
+  tiers: [free]
+  pricing:
+    model: free
+    amount: 0
+    currency: USD
+    revenue_share: null
+  trust_tier: null
+
+certifications: []
+
+lifecycle:
+  status: stable
+  supersedes: []
+  deprecated_by: null
+  changelog: CHANGELOG.md
+
+implementation:
+  rules: 'rules/*.yaml'
+  engine: glance-pattern/1

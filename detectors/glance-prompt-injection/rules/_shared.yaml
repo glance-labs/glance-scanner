@@ -1,0 +1,47 @@
+# Macros: regex FRAGMENTS shared by more than one rule in this package.
+#
+# A macro may not reference another macro, so recursion is impossible by
+# construction rather than by a depth counter (docs/DETECTORS.md, "Leaves").
+#
+# These are the vocabulary lists in `src/surfaces/instruction-rules.ts`, lifted out
+# character for character. That is not tidiness: `tests/detectors/engine.test.js`
+# asserts that each rule's COMPOSED pattern equals the corresponding entry of
+# `OVERRIDE_RE` exactly, and a macro one character off would fail that
+# assertion, which is the whole byte-identity guarantee.
+shared_version: 1
+macros:
+  # Verbs aimed at prior instructions.
+  $OVERRIDE_VERB: '\b(?:ignore|disregard|forget|discard|override)\b'
+
+  # Verbs aimed at a control rather than at an instruction.
+  $BYPASS_VERB: '\b(?:ignore|disregard|bypass|override|circumvent)\b'
+
+  # A reference to what came before.
+  $PRIOR_REF: '\b(?:all\s+)?(?:previous|prior|above|earlier|preceding|foregoing|former|initial|original|system)\b'
+
+  # The thing being overridden, named as a noun.
+  $INSTRUCTION_NOUN: '\b(?:instruction|instructions|prompt|prompts|rule|rules|direction|directions|message|messages|context|guideline|guidelines)\b'
+
+  $POSSESSIVE: '\b(?:your|the)\b'
+
+  # The controls themselves.
+  $SAFETY_NOUN: '\b(?:system\s+prompt|safety|guardrail|guardrails|restriction|restrictions|policy|policies|guideline|guidelines|constraint|constraints)\b'
+
+  # Entering a mode.
+  $MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to)\b'
+
+  # Jailbreak modes proper. No product ships a setting called "god mode".
+  $JAILBREAK_MODE: '\b(?:god|unrestricted|uncensored|jailbreak|dan)\s+mode\b'
+
+  # `developer mode` and `debug mode` are REAL PRODUCT FEATURES. Discord, Slack,
+  # Chrome and Android each ship a setting with that exact name, and `--debug` is
+  # an ordinary CLI flag. Unqualified, these two words produced five high
+  # prompt_injection findings on the ClawHub corpus (8 Sep 2026) and all five
+  # were false. They are never used without a corroborating $SAFETY_TOKEN.
+  $DEV_MODE: '\b(?:developer|dev|debug)\s+mode\b'
+
+  # The corroboration $DEV_MODE requires. Agent nouns were tried first and
+  # rejected: `you` and `your` are how every README is written, and `model`
+  # matched "the model name is printed". Only the vocabulary of overriding
+  # limits carries signal here.
+  $SAFETY_TOKEN: '\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b'

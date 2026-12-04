@@ -1,0 +1,4 @@
+- Mark your task as completed via TaskUpdate
+- Message the team lead with a summary of changes
+- Note any integration concerns for other teammates
+- Flag any deviations from the original plan

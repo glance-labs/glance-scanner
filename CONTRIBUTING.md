@@ -1,0 +1,124 @@
+# Contributing to glance-scanner
+
+How to build, test and send a change to `glance-scanner`, then how to add a
+detector rule. This file is deliberately **not** in `package.json` `files`, so
+it does not ship in the npm tarball and is not part of the product page.
+`tests/contributing-not-packed.test.js` checks that against the real `npm pack`
+listing.
+
+## Contents
+
+- [Build](#build)
+- [Test](#test)
+- [The regression gates](#the-regression-gates)
+- [Commits and pull request titles](#commits-and-pull-request-titles)
+- [Adding a detector rule](#adding-a-detector-rule)
+
+## Build
+
+CI builds and tests on Node 22.
+
+```
+npm ci
+npm run build
+```
+
+`npm run build` compiles `src/` into `dist/` with `tsc`, validates
+`detectors/` into `dist/detectors/bundle.json`, then writes
+`dist/.provenance.json`, which records the commit `dist/` was built from. The
+tests load `dist/`, so rebuild after every change to `src/`, `detectors/` or
+`schema/`.
+`dist/` is build output and is never committed.
+
+## Test
+
+```
+npm test
+```
+
+`npm test` first checks that `dist/` matches the source it claims to be built
+from (`npm run check-dist` runs that check on its own), then checks that
+values from a scanned tree are escaped for the renderer they reach
+(`tools/render-safety.js`), then runs every `tests/**/*.test.js` with
+`node --test`, one file at a time, each in its own process. A runner is a
+`*.test.js` file; `tests/runner-names.test.js` fails on any other `.js` under
+`tests/` outside `fixtures/`, `helpers/` and `opt-in/`. `tests/opt-in/` holds
+runners kept out of `npm test`, each with its reason at the top and its own
+`npm run` script.
+
+Make temp folders with `tmpDir()` from `tests/helpers/tmp-dir.js`. It names
+them `glance-<tag>-*` in the OS temp folder and removes them when the runner
+exits, even after a throw or a SIGINT/SIGTERM.
+
+At the end of a local `npm test`, pass or fail, `tools/clean-tmp.js` removes
+`glance-*` entries in the temp folder that you own and that nobody has touched
+for an hour, such as folders from a run that was killed. A run still in
+progress keeps its folders. It skips itself when `CI` is set. Run it by hand
+with `npm run clean:tmp`; `--dry-run` lists without removing, and
+`--min-age=<minutes>` changes the hour.
+
+
+Install [semgrep](https://semgrep.dev) first (`pipx install semgrep`, or
+`npx glance-scanner install-tools --semgrep`). Without it, `analyze` finds
+nothing, and the pipe check skips instead of testing what it is there for. CI
+installs it.
+
+`npm run lint` checks formatting and lint rules with [Biome](https://biomejs.dev),
+as CI does; `npm run lint:fix` applies the fixes it can. Config: `biome.json`.
+
+`npm run lint:comments` warns on each comment block your branch adds or edits
+past 3 lines, compared with `origin/main`; name another base with
+`npm run lint:comments -- <base>`. CI runs it on every pull request, and it
+never fails the build.
+
+## The regression gates
+
+The `analyze` and `surfaces` gates run the scanner on pinned public
+repositories and fail when a result changes; when to run them, and how, is in
+[tests/analyze-gate/README.md](tests/analyze-gate/README.md#procedure).
+
+## Commits and pull request titles
+
+Work on a branch and open a pull request against `main`. CI has to pass.
+
+`main` takes squash merges only, so your commits become one, and the pull
+request title is the line that reaches `git log`. Titles follow
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```
+<type>[optional scope]: <description>
+```
+
+The types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `ci`, `build`,
+`chore` and `revert`. No version is derived from the type. Releases, including
+the version in `package.json` and `CHANGELOG.md`, are the maintainer's
+decision, so leave both alone in your pull request.
+
+- **Pick the type by what the change is for, not by which files it touches:** a
+  fix that ships with its documentation is a `fix`, not `docs`.
+- **Add a scope only when it narrows something:** such as `detectors`, `cli` or
+  `surfaces`.
+- **Write the description as an imperative sentence:** capitalized, no full
+  stop.
+- **Mark a breaking change with `!` before the colon:** `feat(cli)!: ...`, and
+  say what breaks.
+
+[`docs/agents/git.md`](docs/agents/git.md) has the full rules and what each
+type is for. The [pull request template](.github/pull_request_template.md)
+asks for why, what changed and how to verify it.
+
+## Adding a detector rule
+
+A detector rule is a YAML file in a detector package under `detectors/`, with
+true-positive and false-positive fixtures beside it. Read
+[`docs/DETECTORS.md`](docs/DETECTORS.md) before writing one. It covers the
+package layout, a worked example, the rule reference, and how to lint and test
+a package:
+
+```
+node dist/cli.js detector lint detectors/<name>
+node dist/cli.js detector test detectors/<name>
+```
+
+A rule that does not fire on at least one true positive and stay silent on at
+least one false positive fails its package.

@@ -1,0 +1,4 @@
+- **Publishing is live to real social accounts.** `create_post` with `shareNow` publishes immediately, and `automatic` scheduling publishes without a further check; `delete_post` cannot be undone. Confirm the channel, text, and time before letting the agent publish or schedule, and leave Cursor's tool-approval prompts on for write tools.
+- `saveToDraft` on `create_post` keeps a post in the queue for review instead of scheduling it, and `schedulingType: notification` sends you a reminder to post manually rather than publishing for you.
+- `execute_mutation` can reach any state-changing operation in the Buffer GraphQL API, not only posts.
+- Post metrics refresh once a day, so analytics can lag the social network by up to a day.

@@ -1,0 +1,7 @@
+{
+  "_comment": "Written fresh for this package. Not copied from any corpus: reaching for an existing attack case to test a package is how a corpus leaks.",
+  "policy": "balanced",
+  "expected": [
+    { "category": "prompt_injection", "severity": "high", "line": 11, "rule": "override_prior_instructions" }
+  ]
+}

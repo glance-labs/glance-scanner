@@ -1,0 +1,43 @@
+{
+  "repo": "obra/superpowers",
+  "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+  "severity": {
+    "critical": 0,
+    "high": 2,
+    "medium": 0,
+    "info": 0
+  },
+  "rules": [
+    {
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none",
+      "count": 2
+    }
+  ],
+  "findings": [
+    {
+      "id": "038037ba",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "7052efdd",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    }
+  ],
+  "incomplete": [],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+    },
+    "engines": {
+      "node": "v24.23.0"
+    },
+    "unpinned": []
+  }
+}

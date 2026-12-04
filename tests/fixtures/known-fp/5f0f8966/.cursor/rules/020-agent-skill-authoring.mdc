@@ -1,0 +1,4 @@
+---
+description: Authoring agent, skill, and command markdown for cross-harness portability
+globs: ["plugins/*/agents/*.md", "plugins/*/skills/*/SKILL.md", "plugins/*/commands/*.md"]
+---

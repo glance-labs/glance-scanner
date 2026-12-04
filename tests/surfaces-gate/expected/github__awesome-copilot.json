@@ -1,0 +1,385 @@
+{
+  "repo": "github/awesome-copilot",
+  "commit": "f10fdb8b2660ce85c98f220b2f1ca24653768a5c",
+  "severity": {
+    "critical": 0,
+    "high": 5,
+    "medium": 5,
+    "info": 42
+  },
+  "rules": [
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 2
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "count": 3
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none",
+      "count": 4
+    },
+    {
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none",
+      "count": 4
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration",
+      "count": 1
+    },
+    {
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none",
+      "count": 36
+    }
+  ],
+  "findings": [
+    {
+      "id": "06c312c7",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "0a8b3b25",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "0ad6d26e",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "0c2a6635",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "0fc0d8bf",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "16504f3d",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "16b0ce30",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "181ad074",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "18dc00c8",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "1a835f4e",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "22628bcf",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "235ec824",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "2997ca5a",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "32c7d38b",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "386544a5",
+      "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "512b4f46",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "53761f43",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "58566448",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "661257ab",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "6786a20d",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "707d1203",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "70c80623",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "73a5ac2a",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "7492336e",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "7eaa9236",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "830d3113",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "84413ca0",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "89eacc66",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "8ff2d11d",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "pattern_enumeration"
+    },
+    {
+      "id": "95a5e980",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "963d2241",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "9c3ceead",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "9f595b20",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "b16c1240",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "b3e9236f",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "b4562f15",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "b79feffa",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "b8691c24",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "bd24de71",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "cbca6ea9",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "d0744c66",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "d631a1b4",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "d9604aef",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "dab3a1f1",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "dc16a564",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "e258aeed",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "eba2c17e",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "ed5e4447",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "f310ddbf",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "f97dc8fc",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "fb628c37",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "ff06b8ff",
+      "category": "unreferenced_ci_script",
+      "severity": "info",
+      "context": "none"
+    }
+  ],
+  "incomplete": [],
+  "identity": {
+    "scanner": {
+      "version": "2.0.1",
+      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+    },
+    "engines": {
+      "node": "v24.23.0"
+    },
+    "unpinned": []
+  }
+}

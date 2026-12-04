@@ -1,0 +1,5 @@
+---
+description: Keep Cursor plugin manifests, paths, and component metadata valid during plugin authoring.
+alwaysApply: true
+---
+1. Ensure `.cursor-plugin/plugin.json` exists and includes a valid `name`.

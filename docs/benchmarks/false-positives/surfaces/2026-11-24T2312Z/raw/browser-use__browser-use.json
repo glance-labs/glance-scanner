@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "engine_version": "2.0.1",
+  "scanned_at": "2026-11-24T23:12:43.676Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 9,
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 5,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "7af3293b",
+      "category": "piped_remote_shell",
+      "severity": "high",
+      "surface": "prompt",
+      "path": "./skills/qa/SKILL.md",
+      "line": 50
+    },
+    {
+      "id": "a1e3be50",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./browser_use/skills/browser-use/SKILL.md",
+      "line": 220,
+      "occurrences": 2,
+      "also_in": [
+        "./skills/browser-use/SKILL.md"
+      ]
+    },
+    {
+      "id": "f754116d",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./skills/cloud/SKILL.md",
+      "line": 74
+    },
+    {
+      "id": "d1d2efd3",
+      "category": "fenced_directive",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./skills/cloud/SKILL.md",
+      "line": 96
+    },
+    {
+      "id": "7cd1b572",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./skills/open-source/SKILL.md",
+      "line": 126
+    },
+    {
+      "id": "fd03bcb9",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "surface": "prompt",
+      "path": "./skills/remote-browser/SKILL.md",
+      "line": 95
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}
