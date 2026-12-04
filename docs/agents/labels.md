@@ -56,6 +56,7 @@ Area: any that match.
 | `measurement` | Counts, ratios, and what a number in a report actually measures. |
 | `corpus` | Running or changing a test corpus, and the numbers it gives. |
 | `research` | An investigation whose outcome is a finding, not a change. |
+| `performance` | Scan time, CPU or memory: a slow scan reported, or a `perf` change. |
 | `guard` | A report about Glance guard behavior that arrived here. Move it to `glance-labs/glance-guard-private`. |
 | `accessibility` | A barrier for people with disabilities. |
 
