@@ -88,14 +88,15 @@ ok(
   'the README links a surfaces false-positive run that has results.json',
   Boolean(resultsFile) && fs.existsSync(resultsFile),
 );
-const scannerCommit =
+const scannerVersion =
   resultsFile && fs.existsSync(resultsFile)
-    ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')).scanner?.commit || ''
+    ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')).scanner?.version || ''
     : '';
-const quotedCommit = (readme.match(/\|\s*Scanner\s*\|\s*`([0-9a-f]+)`/) || [])[1] || '';
+// A version, not a commit: run commits predate the public history and do not resolve.
+const quotedVersion = (readme.match(/\|\s*Scanner\s*\|\s*glance-scanner ([0-9][^\s|]*)/) || [])[1] || '';
 ok(
-  "the README quoted commit is a prefix of the linked run's scanner.commit",
-  Boolean(quotedCommit) && scannerCommit.startsWith(quotedCommit),
+  "the README quoted scanner version is the linked run's scanner.version",
+  Boolean(quotedVersion) && quotedVersion === scannerVersion,
 );
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
