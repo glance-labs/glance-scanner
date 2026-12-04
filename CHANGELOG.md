@@ -7,6 +7,8 @@ git log.
 
 ## Unreleased
 
+## 3.0.0-rc.1 — 2026-12-04
+
 ### Breaking
 
 **`analyze` exits 0 when no file has an extension it scans, as `surfaces` does when it finds nothing.**
