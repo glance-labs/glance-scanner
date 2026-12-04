@@ -100,7 +100,7 @@ tool's own promise. The line in the report is how the tools were started.
 | A report written to a pipe is not truncated | `tests/pipe.test.js` |
 | `--verbose` stays on stderr and does not echo scanned values | `tests/verbose.test.js` |
 | Findings are not reused from a previous scan. A second scan runs the static engines again | `tests/rescan.test.js` |
-| The Benchmarks section links a surfaces run under `docs/benchmarks/false-positives/surfaces/` and quotes the scanner version from that run | `tests/readme-claims.test.js` |
+| The Benchmarks section links a surfaces run under `docs/benchmarks/false-positives/surfaces/` and quotes a scanner commit from that run | `tests/readme-claims.test.js` |
 | CONTRIBUTING.md, `docs/`, `tests/` and fixtures are not in the npm tarball | `tests/contributing-not-packed.test.js` |
 | `npx skills add glance-labs/glance-scanner --skill triage-findings` installs a skill named `triage-findings` from `skills/` | `tests/readme-claims.test.js` checks the skill's `name` matches its folder |
 | `npx skills add glance-labs/glance-scanner --skill scanner-ai-analyze` installs a skill named `scanner-ai-analyze` from `skills/` | `tests/readme-claims.test.js` checks the skill's `name` matches its folder |
