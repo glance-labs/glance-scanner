@@ -1205,7 +1205,7 @@ Each scan ran `glance-scanner surfaces --dir <clone> --policy balanced --json`.
 | Repos that pass the gate | 16 of 16 |
 | False positives in the gate | 2 |
 | Gate | at most 1 false positive per scan |
-| Scanner | `08554cb` |
+| Scanner | glance-scanner 2.0.1 |
 | Run | [2026-11-30T1241Z](docs/benchmarks/false-positives/surfaces/2026-11-30T1241Z/results.md) |
 
 | Repo | Commit | Findings | New | False positives | Rules of the false positives | At most 1 |
