@@ -336,6 +336,51 @@ What this release is for, in two lines.
   ok('no repository URL: exits non-zero', norepo.status !== 0 && /no GitHub repository URL/.test(norepo.stderr));
 }
 
+console.log('release-prep notes --summary: code spans, ~~~ fences, other list markers, CRLF');
+{
+  const changelog = `# Changelog
+
+## 1.1.0 — 2026-12-05
+
+### Fixed
+
+**Match \`**/*.js\` globs.** Detail.
+
+~~~
+
+**not an entry**
+~~~
+
+### Added
+
+* **A star bullet.** Detail.
+1. A numbered item.
+
+## 1.0.0 — 2026-11-01
+
+Older entry.
+`.replace(/\n/g, '\r\n');
+  const dir = pkgDir('1.1.0', changelog);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  pkg.repository = 'https://github.com/acme/demo';
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  const r = prep(dir, 'notes', '1.1.0', '--summary');
+  const expected = `## Changelog
+
+Highlights. Each entry's full explanation is in [CHANGELOG.md](https://github.com/acme/demo/blob/v1.1.0/CHANGELOG.md#110--2026-12-05).
+
+### Fixed
+
+- Match \`**/*.js\` globs.
+
+### Added
+
+- A star bullet.
+- A numbered item.
+`;
+  ok('prints the summary', r.status === 0 && r.stdout === expected, r.stdout + r.stderr);
+}
+
 if (failures) {
   console.log(`\n${failures} failure(s)`);
   process.exit(1);

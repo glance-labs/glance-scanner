@@ -126,14 +126,21 @@ function notes(text, version) {
   return found.body;
 }
 
+const FENCE = /^\s*(```|~~~)/;
+const LIST = /^(?:[-*+]|\d+[.)]) /;
+// Bold up to the first `**` outside a code span, so `**/*.js` in backticks doesn't end it.
+const BOLD = /^\*\*((?:`[^`]*`|[^*]|\*(?!\*))+?)\*\*/;
+
 /** Paragraphs split at blank lines, keeping a fenced code block whole. */
 function blocks(text) {
   const out = [];
   let cur = [];
-  let fenced = false;
+  let fence = null;
   for (const line of text.split('\n')) {
-    if (/^\s*```/.test(line)) fenced = !fenced;
-    if (!fenced && !line.trim()) {
+    const mark = FENCE.exec(line)?.[1];
+    if (mark && !fence) fence = mark;
+    else if (mark === fence) fence = null;
+    if (!fence && !line.trim()) {
       if (cur.length) out.push(cur.join('\n'));
       cur = [];
     } else cur.push(line);
@@ -150,8 +157,8 @@ const oneLine = (s) =>
 
 /** A list item, cut to its bold first sentence when it has one. */
 const bullet = (item) => {
-  const lead = /^- \*\*([\s\S]+?)\*\*/.exec(item);
-  return lead ? `- ${oneLine(lead[1])}` : oneLine(item);
+  const text = item.replace(LIST, '');
+  return `- ${oneLine(BOLD.exec(text)?.[1] ?? text)}`;
 };
 
 /** GitHub's anchor for a Markdown heading. */
@@ -176,15 +183,15 @@ function summary(text, version, repo) {
   let opening = true;
   for (const b of blocks(found.body)) {
     const group = groups[groups.length - 1];
-    const lead = /^\*\*([\s\S]+?)\*\*/.exec(b);
+    const lead = BOLD.exec(b);
     if (/^### /.test(b)) {
       groups.push({ heading: b.trim(), items: [] });
       opening = true;
       continue;
     }
     if (lead) group.items.push(`- ${oneLine(lead[1])}`);
-    else if (opening && /^- /.test(b)) group.items.push(...b.split(/\n(?=- )/).map(bullet));
-    else if (group.heading === null && !/^\s*```/.test(b)) intro.push(oneLine(b));
+    else if (opening && LIST.test(b)) group.items.push(...b.split(/\n(?=(?:[-*+]|\d+[.)]) )/).map(bullet));
+    else if (group.heading === null && !FENCE.test(b)) intro.push(oneLine(b));
     opening = false;
   }
   const parts = ['## Changelog', `Highlights. Each entry's full explanation is in [CHANGELOG.md](${link}).`, ...intro];
@@ -261,7 +268,8 @@ function main(argv) {
   const args = argv.slice(1).filter((a) => a !== '--summary');
   if (args.length !== 1) throw new Refusal('notes takes one version, and optionally --summary.');
   const version = args[0].replace(/^v(?=\d)/, '');
-  const text = fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8');
+  // A Windows checkout may give CHANGELOG.md CRLF endings: .gitattributes pins LF for code only.
+  const text = fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
   if (!short) return process.stdout.write(`${notes(text, version)}\n`);
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
   process.stdout.write(summary(text, version, repoOf(pkg)));
