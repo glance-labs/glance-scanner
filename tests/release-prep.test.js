@@ -260,6 +260,13 @@ console.log('release-prep notes: prints a version section, and fails when there 
   );
   const missing = prep(dir, 'notes', '9.9.9');
   ok('no heading for 9.9.9: exits non-zero', missing.status !== 0 && /no "## 9\.9\.9 — " heading/.test(missing.stderr));
+  // A regex built from this would match 2.0.1's heading and print its body.
+  const pattern = prep(dir, 'notes', '2.0.\\d');
+  ok(
+    'a version that is a pattern is refused, not matched',
+    pattern.status !== 0 && pattern.stdout === '' && /not X\.Y\.Z/.test(pattern.stderr),
+    pattern.stdout + pattern.stderr,
+  );
 }
 
 if (failures) {
