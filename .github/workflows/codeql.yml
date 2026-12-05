@@ -44,7 +44,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          # Tests, fixtures and gate corpora feed the scanner hostile input on
+          # Tests, fixtures and benchmarks feed the scanner hostile input on
           # purpose, so alerts there describe its input, not its defects.
           config: |
             paths-ignore:
