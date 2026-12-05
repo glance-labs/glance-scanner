@@ -526,9 +526,9 @@ interface CommandItem {
   readOnly?: true;
 }
 
-/** An argv list as shell text: an entry with a space or an operator in it stays one word. */
+/** An argv list as shell text: an entry with a space, an operator or a backslash in it stays one word. */
 function argvText(words: string[]): string {
-  return words.map((w) => (/[\s;&|<>()`"'#]/.test(w) ? `"${w.replace(/["`]/g, '\\$&')}"` : w)).join(' ');
+  return words.map((w) => (/[\s;&|<>()`"'#\\]/.test(w) ? `"${w.replace(/["`\\]/g, '\\$&')}"` : w)).join(' ');
 }
 
 function hookItems(file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string): CommandItem[] {
