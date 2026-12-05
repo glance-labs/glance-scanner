@@ -129,7 +129,7 @@ function notes(text, version) {
 const FENCE = /^\s*(```|~~~)/;
 const LIST = /^(?:[-*+]|\d+[.)]) /;
 // Bold up to the first `**` outside a code span, so `**/*.js` in backticks doesn't end it.
-const BOLD = /^\*\*((?:`[^`]*`|[^*]|\*(?!\*))+?)\*\*/;
+const BOLD = /^\*\*((?:`[^`]*`|`(?![^`]*`)|[^*`]|\*(?!\*))+?)\*\*/;
 
 /** Paragraphs split at blank lines, keeping a fenced code block whole. */
 function blocks(text) {

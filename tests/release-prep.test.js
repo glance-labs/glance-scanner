@@ -63,7 +63,7 @@ function pkgDir(version, changelog = CHANGELOG) {
 }
 
 function prep(dir, ...args) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8', timeout: 30000 });
 }
 
 const read = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8');
@@ -345,6 +345,8 @@ console.log('release-prep notes --summary: code spans, ~~~ fences, other list ma
 ### Fixed
 
 **Match \`**/*.js\` globs.** Detail.
+
+**An unclosed bold with ${'`a` '.repeat(30)}must not hang the parser.
 
 ~~~
 
