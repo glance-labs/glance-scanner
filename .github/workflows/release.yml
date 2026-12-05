@@ -202,6 +202,22 @@ jobs:
           name: release
           path: release/
           if-no-files-found: error
+      # A placeholder version has no CHANGELOG section, so only a tag gets notes.
+      - name: Release notes from the CHANGELOG
+        if: needs.validate.outputs.placeholder != 'true'
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir notes
+          node tools/release-prep.js notes "$VERSION" --summary > notes/changelog.md
+          cat notes/changelog.md >> "$GITHUB_STEP_SUMMARY"
+      - if: needs.validate.outputs.placeholder != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: notes/
+          if-no-files-found: error
 
   # Separate from build so the write token never sits in a job that runs npm install scripts.
   attach:
@@ -221,6 +237,29 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ needs.validate.outputs.tag }}
         run: gh release upload "$TAG" release/* --repo "$REPO" --clobber
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: notes
+      # Replaces the body: GitHub's PR list and new contributors, then the CHANGELOG summary.
+      # GitHub calls its commit link "Full Changelog"; it is relabelled so it isn't read as CHANGELOG.md.
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/releases/generate-notes" -f tag_name="$TAG" --jq .body > generated.md
+          FULL='^\*\*Full Changelog\*\*: '
+          {
+            grep -v "$FULL" generated.md || true
+            echo
+            cat notes/changelog.md
+            echo
+            grep "$FULL" generated.md | sed "s/$FULL/**Commits**: /" || true
+          } | cat -s > body.md
+          gh release edit "$TAG" --repo "$REPO" --notes-file body.md
 
   publish:
     needs: [validate, build, attach]

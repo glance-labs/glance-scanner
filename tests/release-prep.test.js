@@ -63,7 +63,7 @@ function pkgDir(version, changelog = CHANGELOG) {
 }
 
 function prep(dir, ...args) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8', timeout: 30000 });
 }
 
 const read = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8');
@@ -260,6 +260,127 @@ console.log('release-prep notes: prints a version section, and fails when there 
   );
   const missing = prep(dir, 'notes', '9.9.9');
   ok('no heading for 9.9.9: exits non-zero', missing.status !== 0 && /no "## 9\.9\.9 — " heading/.test(missing.stderr));
+}
+
+console.log('release-prep notes --summary: one unwrapped line per entry, linked to the full section');
+{
+  const changelog = `# Changelog
+
+## Unreleased
+
+## 3.0.0-rc.1 — 2026-12-04
+
+What this release is for,
+in two lines.
+
+### Breaking
+
+**A flag is removed, and the summary
+keeps the whole bold sentence.** Its detail
+stays in the CHANGELOG.
+
+A second paragraph of detail.
+
+\`\`\`
+
+a fenced block with a blank line
+**not an entry**
+\`\`\`
+
+**Another breaking change.**
+- A detail bullet under it.
+
+### Fixed
+
+- **A bullet's bold sentence.** Its detail.
+- A plain bullet
+  that wraps.
+
+### Internal
+
+Prose with no entry, so the heading is left out.
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  const dir = pkgDir('3.0.0-rc.1', changelog);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  pkg.repository = { type: 'git', url: 'git+https://github.com/acme/demo.git' };
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  const r = prep(dir, 'notes', 'v3.0.0-rc.1', '--summary');
+  const expected = `## Changelog
+
+Highlights. Each entry's full explanation is in [CHANGELOG.md](https://github.com/acme/demo/blob/v3.0.0-rc.1/CHANGELOG.md#300-rc1--2026-12-04).
+
+What this release is for, in two lines.
+
+### Breaking
+
+- A flag is removed, and the summary keeps the whole bold sentence.
+- Another breaking change.
+
+### Fixed
+
+- A bullet's bold sentence.
+- A plain bullet that wraps.
+`;
+  ok('prints the summary', r.status === 0 && r.stdout === expected, r.stdout + r.stderr);
+  const plain = prep(dir, 'notes', '3.0.0-rc.1');
+  ok(
+    'without --summary, still the full section',
+    plain.status === 0 && /A second paragraph of detail/.test(plain.stdout),
+  );
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo-pkg', version: '3.0.0-rc.1' }));
+  const norepo = prep(dir, 'notes', '3.0.0-rc.1', '--summary');
+  ok('no repository URL: exits non-zero', norepo.status !== 0 && /no GitHub repository URL/.test(norepo.stderr));
+}
+
+console.log('release-prep notes --summary: code spans, ~~~ fences, other list markers, CRLF');
+{
+  const changelog = `# Changelog
+
+## 1.1.0 — 2026-12-05
+
+### Fixed
+
+**Match \`**/*.js\` globs.** Detail.
+
+**An unclosed bold with ${'`a` '.repeat(30)}must not hang the parser.
+
+~~~
+
+**not an entry**
+~~~
+
+### Added
+
+* **A star bullet.** Detail.
+1. A numbered item.
+
+## 1.0.0 — 2026-11-01
+
+Older entry.
+`.replace(/\n/g, '\r\n');
+  const dir = pkgDir('1.1.0', changelog);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  pkg.repository = 'https://github.com/acme/demo';
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  const r = prep(dir, 'notes', '1.1.0', '--summary');
+  const expected = `## Changelog
+
+Highlights. Each entry's full explanation is in [CHANGELOG.md](https://github.com/acme/demo/blob/v1.1.0/CHANGELOG.md#110--2026-12-05).
+
+### Fixed
+
+- Match \`**/*.js\` globs.
+
+### Added
+
+- A star bullet.
+- A numbered item.
+`;
+  ok('prints the summary', r.status === 0 && r.stdout === expected, r.stdout + r.stderr);
 }
 
 if (failures) {

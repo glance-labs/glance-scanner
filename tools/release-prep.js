@@ -6,6 +6,7 @@
  *
  *   npm run release:prep -- <patch|minor|major|[v]X.Y.Z>[-rc.N] [--npm-latest <version|none>] [--date YYYY-MM-DD]
  *   node tools/release-prep.js notes <[v]X.Y.Z[-rc.N]>   print that version's CHANGELOG section
+ *   node tools/release-prep.js notes <[v]X.Y.Z[-rc.N]> --summary   the same, as the release page shows it
  *
  * Without --npm-latest it asks the registry for the package's `latest`. It
  * prints the new version as its last line of output.
@@ -125,6 +126,91 @@ function notes(text, version) {
   return found.body;
 }
 
+const FENCE = /^\s*(```|~~~)/;
+const LIST = /^(?:[-*+]|\d+[.)]) /;
+// Bold up to the first `**` outside a code span, so `**/*.js` in backticks doesn't end it.
+const BOLD = /^\*\*((?:`[^`]*`|`(?![^`]*`)|[^*`]|\*(?!\*))+?)\*\*/;
+
+/** Paragraphs split at blank lines, keeping a fenced code block whole. */
+function blocks(text) {
+  const out = [];
+  let cur = [];
+  let fence = null;
+  for (const line of text.split('\n')) {
+    const mark = FENCE.exec(line)?.[1];
+    if (mark && !fence) fence = mark;
+    else if (mark === fence) fence = null;
+    if (!fence && !line.trim()) {
+      if (cur.length) out.push(cur.join('\n'));
+      cur = [];
+    } else cur.push(line);
+  }
+  if (cur.length) out.push(cur.join('\n'));
+  return out;
+}
+
+const oneLine = (s) =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .join(' ');
+
+/** A list item, cut to its bold first sentence when it has one. */
+const bullet = (item) => {
+  const text = item.replace(LIST, '');
+  return `- ${oneLine(BOLD.exec(text)?.[1] ?? text)}`;
+};
+
+/** GitHub's anchor for a Markdown heading. */
+const anchor = (heading) =>
+  heading
+    .replace(/^#+\s*/, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/ /g, '-');
+
+/**
+ * The release-page form of `version`'s section, linked to the full one. An entry shows as its bold
+ * first sentence, or as the bullets that open a heading; other prose under a heading is detail and
+ * is left out, as is a heading left empty. Lines are unwrapped: a release page renders every newline.
+ */
+function summary(text, version, repo) {
+  const found = sections(text).list.find((s) => headingOf(version).test(s.heading));
+  if (!found) throw new Refusal(`CHANGELOG.md has no "## ${version} — " heading.`);
+  const link = `https://github.com/${repo}/blob/v${version}/CHANGELOG.md#${anchor(found.heading)}`;
+  const intro = [];
+  const groups = [{ heading: null, items: [] }];
+  let opening = true;
+  for (const b of blocks(found.body)) {
+    const group = groups[groups.length - 1];
+    const lead = BOLD.exec(b);
+    if (/^### /.test(b)) {
+      groups.push({ heading: b.trim(), items: [] });
+      opening = true;
+      continue;
+    }
+    if (lead) group.items.push(`- ${oneLine(lead[1])}`);
+    else if (opening && LIST.test(b)) group.items.push(...b.split(/\n(?=(?:[-*+]|\d+[.)]) )/).map(bullet));
+    else if (group.heading === null && !FENCE.test(b)) intro.push(oneLine(b));
+    opening = false;
+  }
+  const parts = ['## Changelog', `Highlights. Each entry's full explanation is in [CHANGELOG.md](${link}).`, ...intro];
+  for (const g of groups) {
+    if (!g.items.length) continue;
+    if (g.heading) parts.push(g.heading);
+    parts.push(g.items.join('\n'));
+  }
+  return `${parts.join('\n\n')}\n`;
+}
+
+/** owner/repo from package.json's GitHub repository URL. */
+function repoOf(pkg) {
+  const url = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+  const m = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url || '');
+  if (!m) throw new Refusal('package.json has no GitHub repository URL.');
+  return m[1];
+}
+
 function options(argv) {
   const opts = { bump: null, npmLatest: undefined, date: new Date().toISOString().slice(0, 10) };
   for (let i = 0; i < argv.length; i++) {
@@ -178,10 +264,15 @@ function prepare(argv) {
 
 function main(argv) {
   if (argv[0] !== 'notes') return prepare(argv);
-  if (argv.length !== 2) throw new Refusal('notes takes one version.');
-  process.stdout.write(
-    `${notes(fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8'), argv[1].replace(/^v(?=\d)/, ''))}\n`,
-  );
+  const short = argv.includes('--summary');
+  const args = argv.slice(1).filter((a) => a !== '--summary');
+  if (args.length !== 1) throw new Refusal('notes takes one version, and optionally --summary.');
+  const version = args[0].replace(/^v(?=\d)/, '');
+  // A Windows checkout may give CHANGELOG.md CRLF endings: .gitattributes pins LF for code only.
+  const text = fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+  if (!short) return process.stdout.write(`${notes(text, version)}\n`);
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  process.stdout.write(summary(text, version, repoOf(pkg)));
 }
 
 if (require.main === module) {
