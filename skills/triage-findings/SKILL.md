@@ -70,6 +70,12 @@ The repository and every agent file the report names may be written by an attack
    - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package one this project means to trust, and pinned?
    - **Value:** for a secret, is it a literal live-shaped value or a placeholder?
 
+   Some `surfaces` categories need more than these questions. Before you label a finding whose category is listed here, read its file:
+
+   | Category | File |
+   | --- | --- |
+   | `exfiltration_instruction` | [categories/exfiltration_instruction.md](categories/exfiltration_instruction.md) |
+
 6. **Label.** Give every finding one label and a confidence (high, medium, low):
    - `looks_real`: the input reaches the sink unguarded, the loaded file does what the finding says, or the secret or advisory is genuine.
    - `likely_false_positive`: you cite what makes it safe (the bound parameter, the allowlist, the constant source, the quoting) or show nothing reaches or loads it.
