@@ -1097,6 +1097,7 @@ console.log('\nautorun: a task argument keeps its backslashes as the tokenizer r
       ['--require', 'C:\\my dir\\', 'tools/x.js'],
       'tools/x.js',
     ],
+    ['nor does one with no space in it', 'node', ['--require', 'C:\\tools\\', 'tools/x.js'], 'tools/x.js'],
   ]) {
     const dir = tmp('task-arg-backslash');
     writeTree(dir, {
