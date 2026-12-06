@@ -46,8 +46,7 @@ the user explicitly asks. One session per working copy, a branch per task. See
 ## Workflows
 
 After adding a workflow or changing a `uses:`, run `gh actions-lock` and commit
-`.github/workflows/actions.lock`; a `uses:` it does not cover stops that
-workflow from starting. Never edit the lockfile by hand. See
+`.github/workflows/actions.lock`. Never edit the lockfile by hand. See
 `CONTRIBUTING.md#workflows-and-the-actions-lockfile`.
 
 ## Writing

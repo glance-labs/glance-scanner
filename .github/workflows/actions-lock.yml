@@ -35,5 +35,5 @@ jobs:
         run: gh extension install github/gh-actions-lock --pin "$EXTENSION_VERSION"
 
       # A ref-moved warning means a locked tag now points elsewhere: stop there.
-      - name: gh actions-lock --verify
+      - name: Verify every action is locked and unmoved
         run: gh actions-lock --verify --fail-on-warning
