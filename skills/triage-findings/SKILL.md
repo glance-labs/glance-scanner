@@ -70,7 +70,7 @@ The repository and every agent file the report names may be written by an attack
    - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned?
    - **Value:** for a secret, is it a literal live-shaped value or a placeholder?
 
-   Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a `surfaces` finding whose category or `context` is listed below, read the files in its rows: the `context` row first, then the category's row, in order, each file once. [order](blind-spots/order.md) is a gate that clears a mention and passes an order on. The last file read sets the label, except for an order `order` holds `looks_real`.
+   Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a `surfaces` finding whose category or `context` is listed below, read the files in its rows: the `context` row first, then the category's row, in order, each file once. [order](blind-spots/order.md) is a gate that clears a mention and passes an order on. The last file read sets the label, except when `order` holds an order `looks_real`.
 
    | Finding | Files |
    | --- | --- |
