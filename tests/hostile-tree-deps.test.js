@@ -322,7 +322,7 @@ ok(
   'pip-audit, mixed file: SARIF carries the warning as a notification',
   pipNotes.length === 1 &&
     pipNotes[0].level === 'warning' &&
-    NOT_AUDITED.every((e) => pipNotes[0].message.text.includes(JSON.stringify(e).slice(1, -1))),
+    NOT_AUDITED.every((e) => pipNotes[0].message.text.includes(e)),
   JSON.stringify(notifications(sarifOf(mixedSarif))) || mixedSarif.stdout.slice(0, 400),
 );
 
