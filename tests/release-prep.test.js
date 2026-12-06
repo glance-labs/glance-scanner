@@ -281,7 +281,7 @@ console.log('release-prep notes: prints a version section, and fails when there 
   const zero = prep(dir, 'notes', '2.0.1-rc.01');
   ok(
     'an rc number with a leading zero is refused, as semver does',
-    zero.status !== 0 && /not X\.Y\.Z/.test(zero.stderr),
+    zero.status !== 0 && zero.stdout === '' && /not X\.Y\.Z/.test(zero.stderr),
     zero.stderr,
   );
 }

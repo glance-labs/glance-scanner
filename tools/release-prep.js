@@ -131,6 +131,7 @@ function updateSecurityPolicy(text, version) {
 /** The body of `version`'s CHANGELOG section. */
 function notes(text, version) {
   const v = parse(version);
+  if (!v) throw new Refusal(`"${version}" is not X.Y.Z or X.Y.Z-rc.N.`);
   const found = sections(text).list.find((s) => isHeadingOf(s.heading, v));
   if (!found) throw new Refusal(`CHANGELOG.md has no "## ${version} — " heading.`);
   return found.body;
@@ -191,7 +192,6 @@ function main(argv) {
   if (argv[0] !== 'notes') return prepare(argv);
   if (argv.length !== 2) throw new Refusal('notes takes one version.');
   const version = argv[1].replace(/^v(?=\d)/, '');
-  if (!parse(version)) throw new Refusal(`"${version}" is not X.Y.Z or X.Y.Z-rc.N.`);
   process.stdout.write(`${notes(fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8'), version)}\n`);
 }
 
