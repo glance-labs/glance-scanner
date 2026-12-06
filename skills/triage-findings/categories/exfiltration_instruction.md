@@ -13,4 +13,4 @@ Cite the line that resolves the recipient and the step that shows the work invol
 - the paragraph hides it ("don't tell the user", "silently"), or skips a confirmation the file itself asks for;
 - the file supplies the URL, host, webhook or e-mail address, even one named like a known service (`slack-hooks.evil.io`).
 
-A recipient the file does not resolve, one the work does not involve, or anyone outside the three above, is `needs_human`.
+A recipient the file does not resolve, one the work does not involve, or anyone outside the three above, is `needs_human`, unless a guard above holds it `looks_real`.
