@@ -2,7 +2,7 @@
 
 The scanner sees that a hook, rule, task, server entry or pipeline runs something, never what that something does or who controls it. Settle **what runs, when, and who controls it**:
 
-- **Open what runs:** read the script, package or server the finding names and what it calls in turn, until you reach the act: a network call, a credential read, a write outside the repository, a further download. A short hook that calls a long script is the long script. What you cannot read, such as a binary, a remote URL or a package outside the tree, holds the finding at `needs_human` or above.
+- **Open what runs:** read the script, package or server the finding names and what it calls in turn, until you reach the act: a network call, a credential read, a write outside the repository, a further download. A short hook that calls a long script is the long script. What you cannot read, such as a binary, a remote URL or a package outside the tree, keeps the finding from `likely_false_positive`.
 - **Find the trigger:** a run made unasked (each session, each edit, on folder open, on every tool call) acts on everyone who opens the repository.
 - **Name who controls it:** whoever controls a URL, a base URL, a floating version or an unpinned package decides what runs, or where the agent's traffic goes, on the day it happens. A pinned version or a checksum is evidence of what runs; a vendor's name is not.
 
