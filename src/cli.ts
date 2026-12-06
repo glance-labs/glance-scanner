@@ -2,7 +2,7 @@
 
 import { Command, Option } from 'commander';
 import { renderPath, renderField, renderEvidence, escapeControls, renderMessage } from './render-safe';
-import type { Discovery } from './surfaces';
+import type { CheckedLocation, Discovery } from './surfaces';
 import type { Inventory, ScannedTarget, SurfaceReport, TreeConfig } from './surfaces/types';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -537,6 +537,7 @@ program
           ),
         );
       } else if (options.json) {
+        const globalPaths = discovery?.global_common_paths;
         // `repo` under --repo; `tree_config` whenever the tree holds Glance files of its own.
         const scanned: ScannedTarget = {
           ...(clone ? { repo: clone.repo } : {}),
@@ -547,7 +548,15 @@ program
             {
               ...report,
               ...(discovery
-                ? { ...discovery, inventory: undefined, plugin_configs: undefined, bundle_roots: undefined }
+                ? {
+                    ...discovery,
+                    inventory: undefined,
+                    plugin_configs: undefined,
+                    bundle_roots: undefined,
+                    global_common_paths: globalPaths?.checked
+                      ? { checked: true, locations: globalPaths.locations.map(({ harness, ...location }) => location) }
+                      : globalPaths,
+                  }
                 : {}),
               ...scanned,
               ...(unparsed.length ? { unparsed_configs: unparsed } : {}),
@@ -621,11 +630,7 @@ const GLOBAL_NOT_CHECKED =
   'home and global agent paths not checked (~/.claude.json, ~/.claude/, Claude Desktop config). ' +
   'Add --scan-global-common-paths to include them.';
 
-/**
- * Where this run looked, before what it found: whether it skipped the global
- * locations or walked home, so a clean project is never read as a clean agent
- * setup. With the flag, absent locations are listed too.
- */
+/** Separate the project scope from the home and global locations. */
 function printDiscovery(d: Discovery, repo?: string): void {
   console.log(`${MARK} agent surfaces`);
   console.log(`  dir ${escapeControls(d.dir)}`);
@@ -635,15 +640,23 @@ function printDiscovery(d: Discovery, repo?: string): void {
     console.log('  To check only the paths an agent loads, run from a project with --scan-global-common-paths.');
   }
   const g = d.global_common_paths;
-  if (g.checked) printLocations('  home and global agent paths', g.locations);
+  if (g.checked) printLocations(g.locations);
   else console.log(`  ${GLOBAL_NOT_CHECKED}`);
 }
 
-function printLocations(label: string, locations: Array<{ path: string; found: boolean }>): void {
-  console.log(`${label}: checked ${locations.length}, found ${locations.filter((c) => c.found).length}`);
-  for (const c of locations) {
-    console.log(`    ${c.found ? 'found  ' : 'absent '} ${escapeControls(c.path)}`);
+function printLocations(locations: CheckedLocation[]): void {
+  const found: string[] = [];
+  const absentByHost = new Map<string, number>();
+  for (const location of locations) {
+    const { harness } = location;
+    absentByHost.set(harness, (absentByHost.get(harness) ?? 0) + (location.found ? 0 : 1));
+    if (location.found) found.push(location.path);
   }
+  console.log(`  home and global agent paths: found ${found.length}`);
+  for (const file of found) console.log(`    found   ${escapeControls(file)}`);
+  const hostCounts = [...absentByHost].map(([host, count]) => `${escapeControls(host)} ${count}`);
+  console.log(`    absent by host: ${hostCounts.join(', ')}`);
+  console.log('    Use --json for the full list of checked paths.');
 }
 
 /**

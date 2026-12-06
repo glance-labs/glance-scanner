@@ -397,6 +397,9 @@ file scanned and how long the run took. It goes to stderr only, so stdout stays 
 `--sarif` stays one document. The lines are for people reading a run and may
 change between releases; don't parse them.
 
+With `--scan-global-common-paths`, the text report lists found locations and
+counts missing ones per host. Add `--json` for every checked location.
+
 ### Where it looks
 
 - **The directory.** `--dir`, or the current directory when it is omitted.

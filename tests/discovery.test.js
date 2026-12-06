@@ -2260,14 +2260,13 @@ check(
   emptyRun.stdout,
 );
 const emptyHome = tmp('empty-home');
-const emptyGlobalRun = spawnSync(
-  'node',
-  [CLI, 'surfaces', '--dir', tmp('empty-global'), '--scan-global-common-paths'],
-  {
+const emptyGlobalDir = tmp('empty-global');
+const runGlobal = (...extra) =>
+  spawnSync('node', [CLI, 'surfaces', '--dir', emptyGlobalDir, '--scan-global-common-paths', ...extra], {
     encoding: 'utf8',
     env: Object.assign({}, env, { HOME: emptyHome, USERPROFILE: emptyHome, APPDATA: '', LOCALAPPDATA: '' }),
-  },
-);
+  });
+const emptyGlobalRun = runGlobal();
 check(
   'C16c with --scan-global-common-paths and nothing anywhere, the line names both places',
   emptyGlobalRun.status === 0 &&
@@ -2275,6 +2274,41 @@ check(
       'Nothing found to scan: no agent configuration in this directory or the home and global agent paths, so nothing was checked. Make sure you targeted the correct path.',
     ),
   emptyGlobalRun.stdout,
+);
+
+const foundGlobalPaths = [
+  writeIn(emptyHome, '.claude/CLAUDE.md', '# Claude instructions\n'),
+  writeIn(emptyHome, '.codex/AGENTS.md', '# Codex instructions\n'),
+];
+const compactGlobal = runGlobal();
+const globalText = compactGlobal.stdout.split(/\r?\n/).filter(Boolean);
+const absentByHost = globalText.find((line) => line.startsWith('    absent by host: ')) || '';
+const compactJson = json(runGlobal('--json'));
+const expectedLocations = discoverSurfaces({
+  dir: emptyGlobalDir,
+  home: emptyHome,
+  env: {},
+  scanGlobalCommonPaths: true,
+}).global_common_paths.locations.map(({ harness, ...location }) => location);
+const codexPrefix = path.join(emptyHome, '.codex') + path.sep;
+const codexAbsent = expectedLocations.filter((location) => !location.found && location.path.startsWith(codexPrefix));
+
+check(
+  'C16d a global report with two hits names both paths and summarizes absent paths by host',
+  compactGlobal.status === 0 &&
+    globalText.length <= 10 &&
+    foundGlobalPaths.every((file) => globalText.includes(`    found   ${file}`)) &&
+    absentByHost.split(', ').includes(`codex ${codexAbsent.length}`) &&
+    /\bcursor [1-9]\d*\b/.test(absentByHost),
+  `${globalText.length} lines, ${absentByHost}`,
+);
+check(
+  'C16e JSON retains all global paths and their existing fields',
+  expectedLocations.length > 100 &&
+    expectedLocations.filter((l) => l.found).length === 2 &&
+    compactJson?.global_common_paths.checked === true &&
+    JSON.stringify(compactJson.global_common_paths.locations) === JSON.stringify(expectedLocations),
+  `${compactJson?.global_common_paths.locations.length ?? 0} JSON locations`,
 );
 
 const pipedRoot = tmp('piped-skill');

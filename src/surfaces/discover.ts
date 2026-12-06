@@ -568,6 +568,7 @@ export interface CheckedLocation {
   path: string;
   kind: 'file' | 'tree';
   found: boolean;
+  harness: string;
   /** Direct children this tree does not load. Present only when the row has some. */
   skipChildren?: readonly string[];
 }
@@ -1535,6 +1536,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
         path: location,
         kind: row.kind,
         found,
+        harness: row.harness,
         ...(row.skipChildren ? { skipChildren: row.skipChildren } : {}),
       };
     });

@@ -43,6 +43,7 @@ tool's own promise. The line in the report is how the tools were started.
 | `surfaces --json` withholds matched text unless `--evidence` is passed | `tests/discovery.test.js` |
 | A planted config in the scanned tree is ignored and named, and there is no `off` policy | `tests/surfaces.test.js` |
 | `--json` then carries `global_common_paths.checked: false`, and with the flag `checked: true` | `tests/discovery.test.js` |
+| With `--scan-global-common-paths`, text lists found locations and counts missing ones per host, and JSON includes all checked locations | `tests/discovery.test.js` |
 | `surfaces` and `surfaces --dir .` are the same scan | `tests/discovery.test.js` |
 | `--inventory` cannot be combined with `--dir` or `--scan-global-common-paths` | `tests/discovery.test.js` |
 | The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus dash, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
