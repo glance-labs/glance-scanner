@@ -43,6 +43,13 @@ pass CI, merged by squash. Never force-push or rewrite pushed history unless
 the user explicitly asks. One session per working copy, a branch per task. See
 `docs/agents/git.md`.
 
+## Workflows
+
+After adding a workflow or changing a `uses:`, run `gh actions-lock` and commit
+`.github/workflows/actions.lock`; a `uses:` it does not cover stops that
+workflow from starting. Never edit the lockfile by hand. See
+`CONTRIBUTING.md#workflows-and-the-actions-lockfile`.
+
 ## Writing
 
 Pull request descriptions, issues and comments, and how an agent signs what it
