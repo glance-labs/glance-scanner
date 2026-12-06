@@ -113,19 +113,20 @@ asks for why, what changed and how to verify it.
 `.github/workflows/actions.lock` pins every action the workflows use, direct
 and transitive, to a commit, so a `uses:` line keeps a readable full tag such
 as `actions/checkout@v7.0.1`. [gh-actions-lock](https://github.com/github/gh-actions-lock)
-writes it; never edit it by hand. Install it once:
+writes it; never edit it by hand. Install the version CI pins, the
+`EXTENSION_VERSION` in `.github/workflows/actions-lock.yml`, since a newer
+release can fail a lockfile an older one passed:
 
 ```
-gh extension install github/gh-actions-lock
+gh extension install github/gh-actions-lock --pin v0.5.1
 ```
 
 - **After adding a workflow or changing a `uses:`:** run `gh actions-lock` and
   commit the lockfile with the workflow. A `uses:` the lockfile does not cover
   keeps that workflow from starting at all.
 - **The Actions Lockfile workflow is the check:** `.github/workflows/actions-lock.yml`
-  runs `gh actions-lock --verify` on every pull request and on `main`. It is
-  its own workflow because it has to report when another workflow cannot
-  start. `hooks/pre-push` runs the offline `gh actions-lock --verify-local`,
+  runs `gh actions-lock --verify --fail-on-warning` on every pull request and
+  on `main`. `hooks/pre-push` runs the offline `gh actions-lock --verify-local`,
   and skips when `gh` or the extension is missing.
 - **Review a lockfile diff like a dependency bump:** each changed `commit:` is
   new code that runs in CI. Dependabot groups the week's minor and patch
@@ -134,9 +135,8 @@ gh extension install github/gh-actions-lock
   the one locked. Find out why upstream before you take it with
   `gh actions-lock --relock`, and never pass `--accept-moved` in a script or
   workflow.
-- **The extension's version in `actions-lock.yml` is bumped by hand:**
-  Dependabot cannot see it, and a new release can fail a lockfile the old one
-  passed.
+- **Bump the extension by hand:** Dependabot cannot see it. Change
+  `EXTENSION_VERSION` and the install line above together.
 
 ## Adding a detector rule
 

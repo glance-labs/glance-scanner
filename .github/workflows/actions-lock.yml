@@ -27,12 +27,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # An immutable release, so the tag names one set of binaries. Dependabot
-      # cannot bump it: raise it by hand, deliberately.
+      # An immutable release, so the tag names one set of binaries.
+      # CONTRIBUTING.md's install line carries the same version.
       - name: Install gh-actions-lock
         env:
           EXTENSION_VERSION: v0.5.1
         run: gh extension install github/gh-actions-lock --pin "$EXTENSION_VERSION"
 
+      # A ref-moved warning means a locked tag now points elsewhere: stop there.
       - name: gh actions-lock --verify
-        run: gh actions-lock --verify
+        run: gh actions-lock --verify --fail-on-warning
