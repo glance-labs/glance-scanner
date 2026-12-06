@@ -59,6 +59,9 @@ Area: any that match.
 | `performance` | Scan time, CPU or memory: a slow scan reported, or a `perf` change. |
 | `guard` | A report about Glance guard behavior that arrived here. Move it to `glance-labs/glance-guard-private`. |
 | `accessibility` | A barrier for people with disabilities. |
+| `surfaces` | The `surfaces` command: its rules, categories and findings, in `src/surfaces/`. A skill in a scanned tree is a `surfaces` matter, not `skills`. |
+| `analyze` | The `analyze` command: the semgrep, `npm audit` and package denylist runs it wraps, `rules/`, and its categories and findings. |
+| `skills` | A skill this repo ships in `skills/`, or `ai-analyze-check`. Add `surfaces` or `analyze` when the change follows that command's report. |
 
 Closing:
 
