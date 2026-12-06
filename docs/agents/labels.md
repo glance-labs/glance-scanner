@@ -62,6 +62,7 @@ Area: any that match.
 | `surfaces` | The `surfaces` command: its rules, categories and findings, in `src/surfaces/`. A skill in a scanned tree is a `surfaces` matter, not `skills`. |
 | `analyze` | The `analyze` command: the semgrep, `npm audit` and package denylist runs it wraps, `rules/`, and its categories and findings. |
 | `skills` | A skill this repo ships in `skills/`, or `ai-analyze-check`. Add `surfaces` or `analyze` when the change follows that command's report. |
+| `comments-only` | A pull request whose diff changes only code comments, such as trimming existing ones (`docs/agents/comments.md`). Add it beside `documentation`. |
 
 Closing:
 
