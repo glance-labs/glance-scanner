@@ -31,7 +31,6 @@ jobs:
       pull-requests: write
       actions: write
     steps:
-      # Replaces main-guard's maintainer check, which never runs on a PR that GITHUB_TOKEN opens.
       # Reads triggering_actor: on a re-run, github.actor is still whoever started the first run.
       - name: Only a maintainer prepares a release
         env:
