@@ -260,13 +260,24 @@ console.log('release-prep notes: prints a version section, and fails when there 
   );
   const missing = prep(dir, 'notes', '9.9.9');
   ok('no heading for 9.9.9: exits non-zero', missing.status !== 0 && /no "## 9\.9\.9 — " heading/.test(missing.stderr));
-  // A regex built from this would match 2.0.1's heading and print its body.
   const pattern = prep(dir, 'notes', '2.0.\\d');
   ok(
-    'a version that is a pattern is refused, not matched',
+    'a version that is not X.Y.Z or X.Y.Z-rc.N is refused',
     pattern.status !== 0 && pattern.stdout === '' && /not X\.Y\.Z/.test(pattern.stderr),
     pattern.stdout + pattern.stderr,
   );
+}
+
+console.log('release-prep notes: an rc and its release are different sections');
+{
+  const dir = pkgDir(
+    '2.1.0-rc.1',
+    CHANGELOG.replace('## 2.0.1 —', '## 2.1.0-rc.1 — 2026-11-20\n\nRc entry.\n\n## 2.0.1 —'),
+  );
+  const rc = prep(dir, 'notes', '2.1.0-rc.1');
+  ok('prints the rc body', rc.status === 0 && rc.stdout === 'Rc entry.\n', JSON.stringify(rc.stdout) + rc.stderr);
+  const release = prep(dir, 'notes', '2.1.0');
+  ok('2.1.0 has no heading of its own yet', release.status !== 0 && release.stdout === '', release.stdout);
 }
 
 if (failures) {
