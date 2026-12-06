@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       # An immutable release, so the tag names one set of binaries.
-      # CONTRIBUTING.md's install line carries the same version.
+      # CONTRIBUTING.md's install line reads this value.
       - name: Install gh-actions-lock
         env:
           EXTENSION_VERSION: v0.5.1

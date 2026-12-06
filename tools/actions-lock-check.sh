@@ -6,7 +6,7 @@ if ! command -v gh > /dev/null 2>&1; then
   exit 0
 fi
 if ! gh actions-lock --version > /dev/null 2>&1; then
-  echo "actions-lock: skipped, the extension is not installed (gh extension install github/gh-actions-lock)." >&2
+  echo "actions-lock: skipped, the extension is not installed (see CONTRIBUTING.md#workflows-and-the-actions-lockfile)." >&2
   exit 0
 fi
 if ! gh actions-lock --verify-local; then

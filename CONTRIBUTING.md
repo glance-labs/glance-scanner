@@ -118,7 +118,7 @@ writes it; never edit it by hand. Install the version CI pins, the
 release can fail a lockfile an older one passed:
 
 ```
-gh extension install github/gh-actions-lock --pin v0.5.1
+gh extension install github/gh-actions-lock --pin "$(sed -n 's/^ *EXTENSION_VERSION: //p' .github/workflows/actions-lock.yml)"
 ```
 
 - **After adding a workflow or changing a `uses:`:** run `gh actions-lock` and
@@ -135,8 +135,9 @@ gh extension install github/gh-actions-lock --pin v0.5.1
   the one locked. Find out why upstream before you take it with
   `gh actions-lock --relock`, and never pass `--accept-moved` in a script or
   workflow.
-- **Bump the extension by hand:** Dependabot cannot see it. Change
-  `EXTENSION_VERSION` and the install line above together.
+- **Bump the extension by hand:** Dependabot cannot see `EXTENSION_VERSION`.
+  After a bump, reinstall with `gh extension remove actions-lock` and the
+  command above.
 
 ## Adding a detector rule
 
