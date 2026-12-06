@@ -6,6 +6,7 @@
  *
  *   npm run release:prep -- <patch|minor|major|[v]X.Y.Z>[-rc.N] [--npm-latest <version|none>] [--date YYYY-MM-DD]
  *   node tools/release-prep.js notes <[v]X.Y.Z[-rc.N]>   print that version's CHANGELOG section
+ *   node tools/release-prep.js notes <[v]X.Y.Z[-rc.N]> --summary   the same, as the release page shows it
  *
  * Without --npm-latest it asks the registry for the package's `latest`. It
  * prints the new version as its last line of output.
@@ -22,7 +23,7 @@ class Refusal extends Error {}
 /** A version this project releases: X.Y.Z or X.Y.Z-rc.N, nothing else. */
 function parse(v) {
   const m = SEMVER.exec(v);
-  if (!m || m.slice(1, 4).some((n) => n.length > 1 && n.startsWith('0'))) return null;
+  if (!m || m.slice(1).some((n) => n !== undefined && n.length > 1 && n.startsWith('0'))) return null;
   return { core: m.slice(1, 4).map(Number), rc: m[4] === undefined ? null : Number(m[4]) };
 }
 
@@ -85,8 +86,14 @@ function sections(text) {
 const render = ({ preamble, list }) =>
   preamble + list.map((s) => s.raw ?? `${s.heading}\n\n${s.body ? `${s.body}\n\n` : ''}`).join('');
 
-/** Matches `## X.Y.Z — ` only, so an rc's heading never matches its release. */
-const headingOf = (version) => new RegExp(`^## ${version.replace(/\./g, '\\.')} — `);
+/** The version a `## X.Y.Z — date` heading names, parsed, or null for any other heading. */
+const versionOf = (heading) => parse(/^## (\S+) — /.exec(heading)?.[1] ?? '');
+
+/** Whether `heading` is `version`'s own section: an rc's heading is never its release's. */
+const isHeadingOf = (heading, version) => {
+  const v = versionOf(heading);
+  return v !== null && compare(v, version) === 0;
+};
 
 /**
  * Moves the Unreleased entries under a dated heading for `version`. A release
@@ -96,11 +103,15 @@ function dateEntries(text, version, date) {
   const doc = sections(text);
   const at = doc.list.findIndex((s) => UNRELEASED.test(s.heading));
   if (at < 0) throw new Refusal('CHANGELOG.md has no "## Unreleased" heading.');
-  if (doc.list.some((s) => headingOf(version).test(s.heading))) {
+  const v = parse(version);
+  if (doc.list.some((s) => isHeadingOf(s.heading, v))) {
     throw new Refusal(`CHANGELOG.md already has a "## ${version} — " heading.`);
   }
-  const ownRc = parse(version).rc === null ? new RegExp(`^## ${version.replace(/\./g, '\\.')}-rc\\.\\d+ — `) : null;
-  const rcs = ownRc ? doc.list.filter((s) => ownRc.test(s.heading)) : [];
+  const ownRc = (s) => {
+    const h = versionOf(s.heading);
+    return h !== null && h.rc !== null && compare({ core: h.core, rc: null }, v) === 0;
+  };
+  const rcs = v.rc === null ? doc.list.filter(ownRc) : [];
   const body = [doc.list[at].body, ...rcs.map((s) => s.body)].filter(Boolean).join('\n\n');
   if (!body) throw new Refusal('## Unreleased is empty: nothing to release.');
   const rest = doc.list.filter((s, i) => i !== at && !rcs.includes(s));
@@ -118,11 +129,100 @@ function updateSecurityPolicy(text, version) {
   return text.replace(supported, `| ${version} (latest) | ✅ |`).replace(unsupported, `| < ${version}   | ❌ |`);
 }
 
-/** The body of `version`'s CHANGELOG section. */
-function notes(text, version) {
-  const found = sections(text).list.find((s) => headingOf(version).test(s.heading));
+/** `version`'s CHANGELOG section. */
+function sectionOf(text, version) {
+  const v = parse(version);
+  if (!v) throw new Refusal(`"${version}" is not X.Y.Z or X.Y.Z-rc.N.`);
+  const found = sections(text).list.find((s) => isHeadingOf(s.heading, v));
   if (!found) throw new Refusal(`CHANGELOG.md has no "## ${version} — " heading.`);
-  return found.body;
+  return found;
+}
+
+/** The body of `version`'s CHANGELOG section. */
+const notes = (text, version) => sectionOf(text, version).body;
+
+const FENCE = /^\s*(```|~~~)/;
+const LIST = /^(?:[-*+]|\d+[.)]) /;
+// Bold up to the first `**` outside a code span, so `**/*.js` in backticks doesn't end it.
+const BOLD = /^\*\*((?:`[^`]*`|`(?![^`]*`)|[^*`]|\*(?!\*))+?)\*\*/;
+
+/** Paragraphs split at blank lines, keeping a fenced code block whole. */
+function blocks(text) {
+  const out = [];
+  let cur = [];
+  let fence = null;
+  for (const line of text.split('\n')) {
+    const mark = FENCE.exec(line)?.[1];
+    if (mark && !fence) fence = mark;
+    else if (mark === fence) fence = null;
+    if (!fence && !line.trim()) {
+      if (cur.length) out.push(cur.join('\n'));
+      cur = [];
+    } else cur.push(line);
+  }
+  if (cur.length) out.push(cur.join('\n'));
+  return out;
+}
+
+const oneLine = (s) =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .join(' ');
+
+/** A list item, cut to its bold first sentence when it has one. */
+const bullet = (item) => {
+  const text = item.replace(LIST, '');
+  return `- ${oneLine(BOLD.exec(text)?.[1] ?? text)}`;
+};
+
+/** GitHub's anchor for a Markdown heading. */
+const anchor = (heading) =>
+  heading
+    .replace(/^#+\s*/, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/ /g, '-');
+
+/**
+ * The release-page form of `version`'s section, linked to the full one. An entry shows as its bold
+ * first sentence, or as the bullets that open a heading; other prose under a heading is detail and
+ * is left out, as is a heading left empty. Lines are unwrapped: a release page renders every newline.
+ */
+function summary(text, version, repo) {
+  const found = sectionOf(text, version);
+  const link = `https://github.com/${repo}/blob/v${version}/CHANGELOG.md#${anchor(found.heading)}`;
+  const intro = [];
+  const groups = [{ heading: null, items: [] }];
+  let opening = true;
+  for (const b of blocks(found.body)) {
+    const group = groups[groups.length - 1];
+    const lead = BOLD.exec(b);
+    if (/^### /.test(b)) {
+      groups.push({ heading: b.trim(), items: [] });
+      opening = true;
+      continue;
+    }
+    if (lead) group.items.push(`- ${oneLine(lead[1])}`);
+    else if (opening && LIST.test(b)) group.items.push(...b.split(/\n(?=(?:[-*+]|\d+[.)]) )/).map(bullet));
+    else if (group.heading === null && !FENCE.test(b)) intro.push(oneLine(b));
+    opening = false;
+  }
+  const parts = ['## Changelog', `Highlights. Each entry's full explanation is in [CHANGELOG.md](${link}).`, ...intro];
+  for (const g of groups) {
+    if (!g.items.length) continue;
+    if (g.heading) parts.push(g.heading);
+    parts.push(g.items.join('\n'));
+  }
+  return `${parts.join('\n\n')}\n`;
+}
+
+/** owner/repo from package.json's GitHub repository URL. */
+function repoOf(pkg) {
+  const url = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+  const m = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url || '');
+  if (!m) throw new Refusal('package.json has no GitHub repository URL.');
+  return m[1];
 }
 
 function options(argv) {
@@ -178,10 +278,15 @@ function prepare(argv) {
 
 function main(argv) {
   if (argv[0] !== 'notes') return prepare(argv);
-  if (argv.length !== 2) throw new Refusal('notes takes one version.');
-  process.stdout.write(
-    `${notes(fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8'), argv[1].replace(/^v(?=\d)/, ''))}\n`,
-  );
+  const short = argv.includes('--summary');
+  const args = argv.slice(1).filter((a) => a !== '--summary');
+  if (args.length !== 1) throw new Refusal('notes takes one version, and optionally --summary.');
+  const version = args[0].replace(/^v(?=\d)/, '');
+  // A Windows checkout may give CHANGELOG.md CRLF endings: .gitattributes pins LF for code only.
+  const text = fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+  if (!short) return process.stdout.write(`${notes(text, version)}\n`);
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
+  process.stdout.write(summary(text, version, repoOf(pkg)));
 }
 
 if (require.main === module) {

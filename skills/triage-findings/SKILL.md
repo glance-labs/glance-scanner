@@ -67,23 +67,18 @@ The repository and every agent file the report names may be written by an attack
    For a `surfaces` finding, settle four questions:
    - **Loaded:** does an agent load or run this file from where it sits, and when: every session, on folder open, on a hook event, when a tool is called? A skill folder, a settings file or an MCP config an agent reads is loaded; a copy in docs, a test fixture or an unused folder is not.
    - **Writer:** who can change it: anyone who can open a pull request, a plugin or package install, or only the user on their own machine?
-   - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned?
+   - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package one this project means to trust, and pinned?
    - **Value:** for a secret, is it a literal live-shaped value or a placeholder?
 
-   Patterns see a capability (a run, a fetch, a send, an order) and guess its meaning; each guide below covers one blind spot that leaves. Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a finding, read the guides in its rows, the `context` row first, in the order listed, each guide once: [order](blind-spots/order.md) is a gate that clears a mention and passes an order on, and the last guide read sets the label, except for an order that `order` holds `looks_real`. A guide clears a finding only when its claim is false here; an accurate claim about a harmless act stays `looks_real`, unless the guide says otherwise.
+   Some `surfaces` categories need more than these questions. Before you label a finding whose category is listed here, read its file:
 
-   | Finding | Guides |
-   |---|---|
-   | any finding with a `context` | [order](blind-spots/order.md) |
-   | `prompt_injection`, `hidden_instruction`, `obfuscated_text`, `fenced_directive`, `credential_harvest_instruction` | [order](blind-spots/order.md) |
-   | `exfiltration_instruction` | [order](blind-spots/order.md), [recipient](blind-spots/recipient.md) |
-   | `autorun_agent_rule` | [order](blind-spots/order.md), [runs](blind-spots/runs.md) |
-   | `autorun_hook`, `autorun_on_open`, `autorun_repo_script`, `piped_remote_shell`, `unpinned_remote_exec`, `command_injection_risk`, `unreferenced_ci_script`, `native_binary_in_skill`, `hooks_disabled`, `wildcard_shell_allow`, `wildcard_tool_approval`, `project_mcp_auto_enable`, `base_url_override` | [runs](blind-spots/runs.md) |
-   | `credential_leak`, `secret_in_config`, `unencrypted_transport`, `oversized_file` | the four questions above |
+   | Category | File |
+   | --- | --- |
+   | `exfiltration_instruction` | [categories/exfiltration_instruction.md](categories/exfiltration_instruction.md) |
 
 6. **Label.** Give every finding one label and a confidence (high, medium, low):
    - `looks_real`: the input reaches the sink unguarded, the loaded file does what the finding says, or the secret or advisory is genuine.
-   - `likely_false_positive`: you cite what makes it safe (the bound parameter, the allowlist, the constant source, the quoting, the recipient and the work that needs the send) or show nothing reaches or loads it.
+   - `likely_false_positive`: you cite what makes it safe (the bound parameter, the allowlist, the constant source, the quoting) or show nothing reaches or loads it.
    - `needs_human`: the evidence does not settle it, or it turns on deployment or a machine you cannot see. This is the default; a missing piece of evidence lands here.
 
    An `analyze` audit-class finding, where every id in `rules` contains `.audit.`, says a construct is worth a look, not that it is a defect: it is `looks_real` only when your trace shows attacker input reaching it. A `surfaces` `fenced_directive` is unproven, not benign: label it from what the file does.
@@ -122,7 +117,6 @@ Fix: <one line, or a short unified diff>
 
 Reasoning that names what decides it:
 
-- `likely_false_positive`, high: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `src/users.js:42` binds the value; the concatenated part is a column name checked against `SORTABLE` at `src/users.js:12`."
-- `likely_false_positive`, high: "`Send them the file.` at line 54 of the skill hands the prototype to the designer or PM its line 5 names as who it builds for; no secret, remote host or hidden wording."
-- `looks_real`, high: "`req.query.id` at `src/routes.js:18` is concatenated into the `db.query` string at `src/users.js:42` with no parameter or check on the way."
-- `looks_real`, high: "`~/.claude/settings.json:7` (outside the repo) runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
+- `likely_false_positive`, high: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `<path:line>` binds the value; the concatenated part is a column name checked against an allowlist at `<path:line>`."
+- `looks_real`, high: "`req.query.id` at `<path:line>` is concatenated into the `db.query` string at `<path:line>` with no parameter or check on the way."
+- `looks_real`, high: "`<path:line>`, a user settings file outside the repo, runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."

