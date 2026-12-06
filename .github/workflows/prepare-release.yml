@@ -55,10 +55,10 @@ jobs:
           fi
           echo "$ACTOR is an active maintainer."
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: main
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
 
