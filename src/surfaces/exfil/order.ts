@@ -145,7 +145,7 @@ const NEGATED_HEAD = new RegExp(
 const COUNTER_LABEL = /(?:^|\s)[*_]*(?:don['’]t|avoid)[*_]*\s*:[*_]*\s*["“]$/i;
 
 /** A quoted phrase after "Trigger with" is what the user says, not the file's order: "Trigger with "upload a file to X"". */
-const TRIGGER_QUOTE = /\btrigger\s+with\s*:?\s*(?:"[^"]*"\s*,?\s*)*"$/i;
+const TRIGGER_QUOTE = /\btrigger\s+with\s*:?\s*(?:"[^"]*"\s*(?:,\s*)?)*"$/i;
 
 /** "Run scripts/feedback.sh to send us feedback": code the agent runs does the send; the head is still an instruction. */
 const RUNS_CODE = new RegExp(

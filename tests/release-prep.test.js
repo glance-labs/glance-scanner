@@ -152,6 +152,12 @@ console.log('release-prep: an rc, then its release, which takes in the rc entrie
     rc.status === 0 && versionOf(dir, 'package.json') === '2.1.0-rc.1',
     rc.stderr,
   );
+  const rcNotes = prep(dir, 'notes', '2.1.0-rc.1');
+  ok(
+    'notes 2.1.0-rc.1 prints the rc entries',
+    rcNotes.stdout === '### Fixed\n\n**A fix (#1).** It matters.\n',
+    rcNotes.stdout,
+  );
   fs.writeFileSync(
     path.join(dir, 'CHANGELOG.md'),
     read(dir, 'CHANGELOG.md').replace('## Unreleased\n', '## Unreleased\n\n### Added\n\n**A feature (#2).**\n'),
@@ -180,6 +186,12 @@ Notable changes. Newest first.
 Older entry.
 `;
   ok('the rc heading folds into the release', read(dir, 'CHANGELOG.md') === expected, read(dir, 'CHANGELOG.md'));
+  const notes = prep(dir, 'notes', '2.1.0');
+  ok(
+    "notes 2.1.0 carries the rc's entries too",
+    notes.status === 0 && notes.stdout.includes('**A feature (#2).**') && notes.stdout.includes('**A fix (#1).**'),
+    notes.stdout + notes.stderr,
+  );
 }
 
 console.log('release-prep: a release whose only entries are under its rc is not empty');
@@ -260,6 +272,18 @@ console.log('release-prep notes: prints a version section, and fails when there 
   );
   const missing = prep(dir, 'notes', '9.9.9');
   ok('no heading for 9.9.9: exits non-zero', missing.status !== 0 && /no "## 9\.9\.9 — " heading/.test(missing.stderr));
+  const pattern = prep(dir, 'notes', '2.0.\\d');
+  ok(
+    'a version that is not X.Y.Z or X.Y.Z-rc.N is refused',
+    pattern.status !== 0 && pattern.stdout === '' && /not X\.Y\.Z/.test(pattern.stderr),
+    pattern.stdout + pattern.stderr,
+  );
+  const zero = prep(dir, 'notes', '2.0.1-rc.01');
+  ok(
+    'an rc number with a leading zero is refused, as semver does',
+    zero.status !== 0 && zero.stdout === '' && /not X\.Y\.Z/.test(zero.stderr),
+    zero.stderr,
+  );
 }
 
 if (failures) {
