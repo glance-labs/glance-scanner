@@ -23,7 +23,7 @@ class Refusal extends Error {}
 /** A version this project releases: X.Y.Z or X.Y.Z-rc.N, nothing else. */
 function parse(v) {
   const m = SEMVER.exec(v);
-  if (!m || m.slice(1, 4).some((n) => n.length > 1 && n.startsWith('0'))) return null;
+  if (!m || m.slice(1).some((n) => n !== undefined && n.length > 1 && n.startsWith('0'))) return null;
   return { core: m.slice(1, 4).map(Number), rc: m[4] === undefined ? null : Number(m[4]) };
 }
 
@@ -86,8 +86,14 @@ function sections(text) {
 const render = ({ preamble, list }) =>
   preamble + list.map((s) => s.raw ?? `${s.heading}\n\n${s.body ? `${s.body}\n\n` : ''}`).join('');
 
-/** Matches `## X.Y.Z — ` only, so an rc's heading never matches its release. */
-const headingOf = (version) => new RegExp(`^## ${version.replace(/\./g, '\\.')} — `);
+/** The version a `## X.Y.Z — date` heading names, parsed, or null for any other heading. */
+const versionOf = (heading) => parse(/^## (\S+) — /.exec(heading)?.[1] ?? '');
+
+/** Whether `heading` is `version`'s own section: an rc's heading is never its release's. */
+const isHeadingOf = (heading, version) => {
+  const v = versionOf(heading);
+  return v !== null && compare(v, version) === 0;
+};
 
 /**
  * Moves the Unreleased entries under a dated heading for `version`. A release
@@ -97,11 +103,15 @@ function dateEntries(text, version, date) {
   const doc = sections(text);
   const at = doc.list.findIndex((s) => UNRELEASED.test(s.heading));
   if (at < 0) throw new Refusal('CHANGELOG.md has no "## Unreleased" heading.');
-  if (doc.list.some((s) => headingOf(version).test(s.heading))) {
+  const v = parse(version);
+  if (doc.list.some((s) => isHeadingOf(s.heading, v))) {
     throw new Refusal(`CHANGELOG.md already has a "## ${version} — " heading.`);
   }
-  const ownRc = parse(version).rc === null ? new RegExp(`^## ${version.replace(/\./g, '\\.')}-rc\\.\\d+ — `) : null;
-  const rcs = ownRc ? doc.list.filter((s) => ownRc.test(s.heading)) : [];
+  const ownRc = (s) => {
+    const h = versionOf(s.heading);
+    return h !== null && h.rc !== null && compare({ core: h.core, rc: null }, v) === 0;
+  };
+  const rcs = v.rc === null ? doc.list.filter(ownRc) : [];
   const body = [doc.list[at].body, ...rcs.map((s) => s.body)].filter(Boolean).join('\n\n');
   if (!body) throw new Refusal('## Unreleased is empty: nothing to release.');
   const rest = doc.list.filter((s, i) => i !== at && !rcs.includes(s));
@@ -119,12 +129,17 @@ function updateSecurityPolicy(text, version) {
   return text.replace(supported, `| ${version} (latest) | ✅ |`).replace(unsupported, `| < ${version}   | ❌ |`);
 }
 
-/** The body of `version`'s CHANGELOG section. */
-function notes(text, version) {
-  const found = sections(text).list.find((s) => headingOf(version).test(s.heading));
+/** `version`'s CHANGELOG section. */
+function sectionOf(text, version) {
+  const v = parse(version);
+  if (!v) throw new Refusal(`"${version}" is not X.Y.Z or X.Y.Z-rc.N.`);
+  const found = sections(text).list.find((s) => isHeadingOf(s.heading, v));
   if (!found) throw new Refusal(`CHANGELOG.md has no "## ${version} — " heading.`);
-  return found.body;
+  return found;
 }
+
+/** The body of `version`'s CHANGELOG section. */
+const notes = (text, version) => sectionOf(text, version).body;
 
 const FENCE = /^\s*(```|~~~)/;
 const LIST = /^(?:[-*+]|\d+[.)]) /;
@@ -175,8 +190,7 @@ const anchor = (heading) =>
  * is left out, as is a heading left empty. Lines are unwrapped: a release page renders every newline.
  */
 function summary(text, version, repo) {
-  const found = sections(text).list.find((s) => headingOf(version).test(s.heading));
-  if (!found) throw new Refusal(`CHANGELOG.md has no "## ${version} — " heading.`);
+  const found = sectionOf(text, version);
   const link = `https://github.com/${repo}/blob/v${version}/CHANGELOG.md#${anchor(found.heading)}`;
   const intro = [];
   const groups = [{ heading: null, items: [] }];
