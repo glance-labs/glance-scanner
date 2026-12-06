@@ -19,7 +19,7 @@ jobs:
   no-private-material:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
 
       - name: Refuse guard source, internal specs and site files
         run: bash tools/boundary-check.sh
@@ -46,8 +46,8 @@ jobs:
         include:
           - shard: checks
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - run: npm ci
@@ -61,7 +61,7 @@ jobs:
         run: node tools/provenance.js check && node tools/render-safety.js
 
       - if: matrix.shard != 'checks'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -91,10 +91,10 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       # Builds dist/ through `prepare`: the lint escapes paths with dist/render-safe.js.
@@ -113,8 +113,8 @@ jobs:
   sarif-github-rules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - run: npm ci

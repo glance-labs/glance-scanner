@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Offline coverage only: every `uses:` has a lockfile entry. Skips without gh or
+# the extension, so it is not the gate: the Actions Lockfile workflow is.
+if ! command -v gh > /dev/null 2>&1; then
+  echo "actions-lock: skipped, gh is not installed." >&2
+  exit 0
+fi
+if ! gh actions-lock --version > /dev/null 2>&1; then
+  echo "actions-lock: skipped, the extension is not installed (gh extension install github/gh-actions-lock)." >&2
+  exit 0
+fi
+if ! gh actions-lock --verify-local; then
+  echo "Run \`gh actions-lock\` and commit .github/workflows/actions.lock." >&2
+  exit 1
+fi

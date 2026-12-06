@@ -74,14 +74,14 @@ jobs:
       matrix:
         gate: ${{ fromJSON(needs.plan.outputs.gates) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - if: matrix.gate == 'analyze'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - run: npm ci && npm run build
@@ -95,14 +95,14 @@ jobs:
           REPO: ${{ inputs.repo }}
       # Reduced results only: counts, rule names and ids, never the raw report.
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ matrix.gate }}-gate-results
           path: ${{ runner.temp }}/gate/*.result.json
           if-no-files-found: ignore
       # What `update` wrote, to download and commit when the runner's result should be the record.
       - if: always() && inputs.mode == 'update'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ matrix.gate }}-gate-expected
           path: tests/${{ matrix.gate }}-gate/expected/*.json
