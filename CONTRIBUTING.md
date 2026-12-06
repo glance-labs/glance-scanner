@@ -12,6 +12,7 @@ listing.
 - [Test](#test)
 - [The regression gates](#the-regression-gates)
 - [Commits and pull request titles](#commits-and-pull-request-titles)
+- [Workflows and the actions lockfile](#workflows-and-the-actions-lockfile)
 - [Adding a detector rule](#adding-a-detector-rule)
 
 ## Build
@@ -106,6 +107,37 @@ decision, so leave both alone in your pull request.
 [`docs/agents/git.md`](docs/agents/git.md) has the full rules and what each
 type is for. The [pull request template](.github/pull_request_template.md)
 asks for why, what changed and how to verify it.
+
+## Workflows and the actions lockfile
+
+`.github/workflows/actions.lock` pins every action the workflows use, direct
+and transitive, to a commit, so a `uses:` line keeps a readable full tag such
+as `actions/checkout@v7.0.1`. [gh-actions-lock](https://github.com/github/gh-actions-lock)
+writes it; never edit it by hand. Install the version CI pins, the
+`EXTENSION_VERSION` in `.github/workflows/actions-lock.yml`, since a newer
+release can fail a lockfile an older one passed:
+
+```
+gh extension install github/gh-actions-lock --pin "$(sed -n 's/^ *EXTENSION_VERSION: //p' .github/workflows/actions-lock.yml)"
+```
+
+- **After adding a workflow or changing a `uses:`:** run `gh actions-lock` and
+  commit the lockfile with the workflow. A `uses:` the lockfile does not cover
+  keeps that workflow from starting at all.
+- **The Actions Lockfile workflow is the check:** `.github/workflows/actions-lock.yml`
+  runs `gh actions-lock --verify --fail-on-warning` on every pull request and
+  on `main`. `hooks/pre-push` runs the offline `gh actions-lock --verify-local`,
+  and skips when `gh` or the extension is missing.
+- **Review a lockfile diff like a dependency bump:** each changed `commit:` is
+  new code that runs in CI. Dependabot groups the week's minor and patch
+  action bumps into one pull request that updates the lockfile too.
+- **On a `ref-moved` warning:** a tag now points at a different commit than
+  the one locked. Find out why upstream before you take it with
+  `gh actions-lock --relock`, and never pass `--accept-moved` in a script or
+  workflow.
+- **Bump the extension by hand:** Dependabot cannot see `EXTENSION_VERSION`.
+  After a bump, reinstall with `gh extension remove actions-lock` and the
+  command above.
 
 ## Adding a detector rule
 

@@ -37,11 +37,11 @@ jobs:
       placeholder: ${{ steps.check.outputs.placeholder }}
       on-npm: ${{ steps.check.outputs.on-npm }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - id: check
@@ -113,14 +113,14 @@ jobs:
           - check: packed-smoke
             os: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - if: matrix.check == 'macos-test'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - if: matrix.check == 'macos-test'
@@ -162,11 +162,11 @@ jobs:
     timeout-minutes: 15
     steps:
       # fetch-depth 0: check-dist:release refuses a build whose commit is not on origin/main.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       # The npm that publish uses, so the dry run rehearses the same client.
@@ -197,7 +197,7 @@ jobs:
           DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
         # A bare `release/x.tgz` is read as GitHub `owner/repo` shorthand; the `./` makes it a file.
         run: npm publish --dry-run --ignore-scripts --tag "$DIST_TAG" ./release/*.tgz
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: release
           path: release/
@@ -213,7 +213,7 @@ jobs:
           node tools/release-prep.js notes "$VERSION" --summary > notes/changelog.md
           cat notes/changelog.md >> "$GITHUB_STEP_SUMMARY"
       - if: needs.validate.outputs.placeholder != 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: release-notes
           path: notes/
@@ -228,7 +228,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: release
           path: release
@@ -237,7 +237,7 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ needs.validate.outputs.tag }}
         run: gh release upload "$TAG" release/* --repo "$REPO" --clobber
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: release-notes
           path: notes
@@ -271,11 +271,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: release
           path: release
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
@@ -300,7 +300,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - env:
