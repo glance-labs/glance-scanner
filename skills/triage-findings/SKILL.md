@@ -70,7 +70,7 @@ The repository and every agent file the report names may be written by an attack
    - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned?
    - **Value:** for a secret, is it a literal live-shaped value or a placeholder?
 
-   Patterns see a capability (a run, a fetch, a send, an order) and guess its meaning; each guide below covers one blind spot that leaves. Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a finding, read the guides in its rows, the `context` row first, in the order listed: [order](blind-spots/order.md) is a gate that clears a mention and passes an order on, and the last guide read sets the label. A guide clears a finding only when its claim is false here; an accurate claim about a harmless act stays `looks_real`, unless the guide says otherwise.
+   Patterns see a capability (a run, a fetch, a send, an order) and guess its meaning; each guide below covers one blind spot that leaves. Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a finding, read the guides in its rows, the `context` row first, in the order listed, each guide once: [order](blind-spots/order.md) is a gate that clears a mention and passes an order on, and the last guide read sets the label. A guide clears a finding only when its claim is false here; an accurate claim about a harmless act stays `looks_real`, unless the guide says otherwise.
 
    | Finding | Guides |
    |---|---|

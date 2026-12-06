@@ -23,6 +23,7 @@ console.log('\nTRIAGE-FINDINGS  the guide index covers every surfaces category')
   const rows = text.split('\n').filter((l) => /^\s*\| `[a-z_]+`/.test(l));
   const listed = rows.flatMap((r) => [...r.split('|')[1].matchAll(/`([a-z_]+)`/g)].map((m) => m[1]));
   const indexed = new Set(listed);
+  ok('the context row exists', /^\s*\| any finding with a `context` \| \[order\]/m.test(text));
   ok('no category sits in two rows', indexed.size === listed.length, listed.join(' '));
   const missing = CATEGORIES.filter((c) => !indexed.has(c));
   ok('every surfaces category has a row', missing.length === 0, missing.join(' '));
