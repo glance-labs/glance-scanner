@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
-# Refuses to push private material to the public repo.
-# Enabled with: git config core.hooksPath hooks
-exec bash "$(git rev-parse --show-toplevel)/tools/boundary-check.sh"
+# Refuses to push private material to the public repo, or a workflow the
+# actions lockfile does not cover. Enabled with: git config core.hooksPath hooks
+root="$(git rev-parse --show-toplevel)"
+bash "$root/tools/boundary-check.sh" || exit 1
+exec bash "$root/tools/actions-lock-check.sh"
