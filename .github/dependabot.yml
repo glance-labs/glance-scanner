@@ -14,6 +14,12 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "build"
+    # Full tags such as v7.0.1 would get a pull request per patch. One for the
+    # week's minor and patch bumps, with one actions.lock diff; a major is alone.
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - directory: "/.github"
     package-ecosystem: "pip"
