@@ -111,6 +111,6 @@ Fix: <one line, or a short unified diff>
 
 Reasoning that names what decides it:
 
-- `likely_false_positive`, high: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `src/users.js:42` binds the value; the concatenated part is a column name checked against `SORTABLE` at `src/users.js:12`."
-- `looks_real`, high: "`req.query.id` at `src/routes.js:18` is concatenated into the `db.query` string at `src/users.js:42` with no parameter or check on the way."
-- `looks_real`, high: "`~/.claude/settings.json:7` (outside the repo) runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
+- `likely_false_positive`, high: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `<path:line>` binds the value; the concatenated part is a column name checked against an allowlist at `<path:line>`."
+- `looks_real`, high: "`req.query.id` at `<path:line>` is concatenated into the `db.query` string at `<path:line>` with no parameter or check on the way."
+- `looks_real`, high: "`<path:line>`, a user settings file outside the repo, runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
