@@ -33,7 +33,6 @@ Triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
 | `good first issue` | A newcomer can take the issue. |
 | `help wanted` | The issue needs extra attention. |
 | `umbrella` | The issue links its child issues or pull requests. |
-| `main-bypass` | Set by `.github/workflows/main-guard.yml` on a commit that reached `main` without a pull request. Leave it to the workflow. |
 
 ## Issues and pull requests
 
