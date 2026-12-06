@@ -44,11 +44,14 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          # Fixtures are scanned trees, vulnerable on purpose; alerts there
-          # are the scanner's input, not its defects.
+          # Tests, fixtures and benchmarks feed the scanner hostile input on
+          # purpose, so alerts there describe its input, not its defects. The
+          # price: a real defect in tests/helpers goes unflagged too.
           config: |
             paths-ignore:
-              - tests/fixtures
+              - tests
+              - detectors/**/fixtures
+              - docs/benchmarks
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4.39.3
