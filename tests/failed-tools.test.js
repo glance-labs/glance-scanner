@@ -498,7 +498,7 @@ fs.writeFileSync(
 const { spawn } = require('child_process');
 const fs = require('fs');
 const child = spawn(process.execPath, ${JSON.stringify([CLI, 'analyze', '--file', path.join(hangWork, 'a.js'), '--with-secrets', '--fail-on', 'none'])}, {
-  env: ${JSON.stringify({ PATH: isolatedPath(hangStub) }).replace('{', '{ ...process.env, ')},
+  env: { ...process.env, PATH: ${JSON.stringify(isolatedPath(hangStub))} },
   stdio: 'pipe',
 });
 const pidfile = ${JSON.stringify(hangPids)};
