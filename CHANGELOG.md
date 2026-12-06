@@ -10,9 +10,10 @@ git log.
 ### Changed
 
 **`triage-findings` asks who receives the data in an `exfiltration_instruction` finding.** A send
-to the user, to the agent itself, or to a service the skill's job uses, such as GitHub or Slack,
-is now labelled `likely_false_positive` when the file shows it. A secret, a hidden send, or a host
-the file supplies stays `looks_real`. The scanner's findings and severities do not change.
+of the task's output to the user or people they work with, to the agent itself, or to a service the
+skill's work uses, such as GitHub or Slack, is now labelled `likely_false_positive` when the file
+shows it. A secret, a hidden send, a host or address the file supplies, or a recipient the file does
+not resolve stays `looks_real` or `needs_human`. The scanner's findings and severities do not change.
 
 ## 3.0.0-rc.1 — 2026-12-04
 
