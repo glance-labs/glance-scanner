@@ -526,9 +526,15 @@ interface CommandItem {
   readOnly?: true;
 }
 
-/** An argv list as shell text: an entry with a space, an operator or a backslash in it stays one word. */
+/**
+ * An argv list as shell text: an entry with a space or an operator in it stays one word.
+ * `$` is left bare on purpose: `${CLAUDE_PLUGIN_ROOT}` in an argument still expands.
+ * `\` before a word character is a Windows path separator to `shellWords`, so only one it would consume is doubled.
+ */
 function argvText(words: string[]): string {
-  return words.map((w) => (/[\s;&|<>()`"'#\\]/.test(w) ? `"${w.replace(/["`\\]/g, '\\$&')}"` : w)).join(' ');
+  return words
+    .map((w) => (/[\s;&|<>()`"'#]/.test(w) ? `"${w.replace(/\\(?=[\\"`$]|$)|["`]/g, '\\$&')}"` : w))
+    .join(' ');
 }
 
 function hookItems(file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string): CommandItem[] {
