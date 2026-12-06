@@ -5,6 +5,10 @@ updates:
     package-ecosystem: "npm"
     schedule:
       interval: "weekly"
+    # Hold each release a week before proposing it: a quick follow-up patch
+    # lands in the same pull request, and one pulled within the week never shows up.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
 
@@ -12,6 +16,8 @@ updates:
     package-ecosystem: "github-actions"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
     # Full tags such as v7.0.1 would get a pull request per patch. The group
@@ -25,5 +31,7 @@ updates:
     package-ecosystem: "pip"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
