@@ -152,6 +152,12 @@ console.log('release-prep: an rc, then its release, which takes in the rc entrie
     rc.status === 0 && versionOf(dir, 'package.json') === '2.1.0-rc.1',
     rc.stderr,
   );
+  const rcNotes = prep(dir, 'notes', '2.1.0-rc.1');
+  ok(
+    'notes 2.1.0-rc.1 prints the rc entries',
+    rcNotes.stdout === '### Fixed\n\n**A fix (#1).** It matters.\n',
+    rcNotes.stdout,
+  );
   fs.writeFileSync(
     path.join(dir, 'CHANGELOG.md'),
     read(dir, 'CHANGELOG.md').replace('## Unreleased\n', '## Unreleased\n\n### Added\n\n**A feature (#2).**\n'),
@@ -180,6 +186,12 @@ Notable changes. Newest first.
 Older entry.
 `;
   ok('the rc heading folds into the release', read(dir, 'CHANGELOG.md') === expected, read(dir, 'CHANGELOG.md'));
+  const notes = prep(dir, 'notes', '2.1.0');
+  ok(
+    "notes 2.1.0 carries the rc's entries too",
+    notes.status === 0 && notes.stdout.includes('**A feature (#2).**') && notes.stdout.includes('**A fix (#1).**'),
+    notes.stdout + notes.stderr,
+  );
 }
 
 console.log('release-prep: a release whose only entries are under its rc is not empty');
@@ -266,18 +278,6 @@ console.log('release-prep notes: prints a version section, and fails when there 
     pattern.status !== 0 && pattern.stdout === '' && /not X\.Y\.Z/.test(pattern.stderr),
     pattern.stdout + pattern.stderr,
   );
-}
-
-console.log('release-prep notes: an rc and its release are different sections');
-{
-  const dir = pkgDir(
-    '2.1.0-rc.1',
-    CHANGELOG.replace('## 2.0.1 —', '## 2.1.0-rc.1 — 2026-11-20\n\nRc entry.\n\n## 2.0.1 —'),
-  );
-  const rc = prep(dir, 'notes', '2.1.0-rc.1');
-  ok('prints the rc body', rc.status === 0 && rc.stdout === 'Rc entry.\n', JSON.stringify(rc.stdout) + rc.stderr);
-  const release = prep(dir, 'notes', '2.1.0');
-  ok('2.1.0 has no heading of its own yet', release.status !== 0 && release.stdout === '', release.stdout);
 }
 
 if (failures) {
