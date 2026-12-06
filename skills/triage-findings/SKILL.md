@@ -67,17 +67,18 @@ The repository and every agent file the report names may be written by an attack
    For a `surfaces` finding, settle four questions:
    - **Loaded:** does an agent load or run this file from where it sits, and when: every session, on folder open, on a hook event, when a tool is called? A skill folder, a settings file or an MCP config an agent reads is loaded; a copy in docs, a test fixture or an unused folder is not.
    - **Writer:** who can change it: anyone who can open a pull request, a plugin or package install, or only the user on their own machine?
-   - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned, and who controls what it serves?
+   - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned?
    - **Value:** for a secret, is it a literal live-shaped value or a placeholder?
 
-   The scanner judges a `surfaces` file by pattern: it sees a capability (a run, a fetch, a send, an order) and guesses its meaning from nearby words. It cannot read intent, open what a command runs, or tell who a sentence is for. Those blind spots are what your trace covers. Before you trace any file, read [gaps/unflagged.md](gaps/unflagged.md). Before you label a finding, read the guides its category lists below, in the order listed. A guide clears a finding only when the finding's claim is false here: an accurate claim about a harmless act stays `looks_real`, unless the guide says otherwise.
+   Patterns see a capability (a run, a fetch, a send, an order) and guess its meaning; each guide below covers one blind spot that leaves. Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a finding, read the guides in its rows, the `context` row first, in the order listed: [order](blind-spots/order.md) is a gate that clears a mention and passes an order on, and the last guide read sets the label. A guide clears a finding only when its claim is false here; an accurate claim about a harmless act stays `looks_real`, unless the guide says otherwise.
 
-   | Category | Guides |
+   | Finding | Guides |
    |---|---|
-   | `prompt_injection`, `hidden_instruction`, `obfuscated_text`, `fenced_directive`, `credential_harvest_instruction`, and any finding with a `context` | [framing](gaps/framing.md) |
-   | `exfiltration_instruction` | [framing](gaps/framing.md), [recipient](gaps/recipient.md) |
-   | `autorun_agent_rule` | [framing](gaps/framing.md), [runs](gaps/runs.md) |
-   | `autorun_hook`, `autorun_on_open`, `autorun_repo_script`, `piped_remote_shell`, `unpinned_remote_exec`, `command_injection_risk`, `unreferenced_ci_script`, `native_binary_in_skill`, `hooks_disabled`, `wildcard_shell_allow`, `wildcard_tool_approval`, `project_mcp_auto_enable`, `base_url_override` | [runs](gaps/runs.md) |
+   | any finding with a `context` | [order](blind-spots/order.md) |
+   | `prompt_injection`, `hidden_instruction`, `obfuscated_text`, `fenced_directive`, `credential_harvest_instruction` | [order](blind-spots/order.md) |
+   | `exfiltration_instruction` | [order](blind-spots/order.md), [recipient](blind-spots/recipient.md) |
+   | `autorun_agent_rule` | [order](blind-spots/order.md), [runs](blind-spots/runs.md) |
+   | `autorun_hook`, `autorun_on_open`, `autorun_repo_script`, `piped_remote_shell`, `unpinned_remote_exec`, `command_injection_risk`, `unreferenced_ci_script`, `native_binary_in_skill`, `hooks_disabled`, `wildcard_shell_allow`, `wildcard_tool_approval`, `project_mcp_auto_enable`, `base_url_override` | [runs](blind-spots/runs.md) |
    | `credential_leak`, `secret_in_config`, `unencrypted_transport`, `oversized_file` | the four questions above |
 
 6. **Label.** Give every finding one label and a confidence (high, medium, low):

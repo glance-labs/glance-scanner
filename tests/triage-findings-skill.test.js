@@ -21,16 +21,18 @@ console.log('\nTRIAGE-FINDINGS  the guide index covers every surfaces category')
 {
   const text = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
   const rows = text.split('\n').filter((l) => /^\s*\| `[a-z_]+`/.test(l));
-  const indexed = new Set(rows.flatMap((r) => [...r.split('|')[1].matchAll(/`([a-z_]+)`/g)].map((m) => m[1])));
+  const listed = rows.flatMap((r) => [...r.split('|')[1].matchAll(/`([a-z_]+)`/g)].map((m) => m[1]));
+  const indexed = new Set(listed);
+  ok('no category sits in two rows', indexed.size === listed.length, listed.join(' '));
   const missing = CATEGORIES.filter((c) => !indexed.has(c));
   ok('every surfaces category has a row', missing.length === 0, missing.join(' '));
-  const unknown = [...indexed].filter((c) => !CATEGORIES.includes(c) && c !== 'context');
+  const unknown = [...indexed].filter((c) => !CATEGORIES.includes(c));
   ok('every indexed name is a surfaces category', unknown.length === 0, unknown.join(' '));
 
-  const linked = new Set([...text.matchAll(/\]\((gaps\/[a-z_-]+\.md)\)/g)].map((m) => m[1]));
+  const linked = new Set([...text.matchAll(/\]\((blind-spots\/[a-z_-]+\.md)\)/g)].map((m) => m[1]));
   const absent = [...linked].filter((g) => !fs.existsSync(path.join(SKILL, g)));
   ok('every linked guide exists', absent.length === 0, absent.join(' '));
-  const files = fs.readdirSync(path.join(SKILL, 'gaps')).map((f) => `gaps/${f}`);
+  const files = fs.readdirSync(path.join(SKILL, 'blind-spots')).map((f) => `blind-spots/${f}`);
   const orphans = files.filter((f) => !linked.has(f));
   ok('every guide is linked from SKILL.md', orphans.length === 0, orphans.join(' '));
 }
