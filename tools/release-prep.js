@@ -85,8 +85,11 @@ function sections(text) {
 const render = ({ preamble, list }) =>
   preamble + list.map((s) => s.raw ?? `${s.heading}\n\n${s.body ? `${s.body}\n\n` : ''}`).join('');
 
+/** `text` as a pattern that matches only itself. */
+const literal = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+
 /** Matches `## X.Y.Z — ` only, so an rc's heading never matches its release. */
-const headingOf = (version) => new RegExp(`^## ${version.replace(/\./g, '\\.')} — `);
+const headingOf = (version) => new RegExp(`^## ${literal(version)} — `);
 
 /**
  * Moves the Unreleased entries under a dated heading for `version`. A release
@@ -99,7 +102,7 @@ function dateEntries(text, version, date) {
   if (doc.list.some((s) => headingOf(version).test(s.heading))) {
     throw new Refusal(`CHANGELOG.md already has a "## ${version} — " heading.`);
   }
-  const ownRc = parse(version).rc === null ? new RegExp(`^## ${version.replace(/\./g, '\\.')}-rc\\.\\d+ — `) : null;
+  const ownRc = parse(version).rc === null ? new RegExp(`^## ${literal(version)}-rc\\.\\d+ — `) : null;
   const rcs = ownRc ? doc.list.filter((s) => ownRc.test(s.heading)) : [];
   const body = [doc.list[at].body, ...rcs.map((s) => s.body)].filter(Boolean).join('\n\n');
   if (!body) throw new Refusal('## Unreleased is empty: nothing to release.');
@@ -179,9 +182,9 @@ function prepare(argv) {
 function main(argv) {
   if (argv[0] !== 'notes') return prepare(argv);
   if (argv.length !== 2) throw new Refusal('notes takes one version.');
-  process.stdout.write(
-    `${notes(fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8'), argv[1].replace(/^v(?=\d)/, ''))}\n`,
-  );
+  const version = argv[1].replace(/^v(?=\d)/, '');
+  if (!parse(version)) throw new Refusal(`"${version}" is not X.Y.Z or X.Y.Z-rc.N.`);
+  process.stdout.write(`${notes(fs.readFileSync(path.join(process.cwd(), 'CHANGELOG.md'), 'utf8'), version)}\n`);
 }
 
 if (require.main === module) {
