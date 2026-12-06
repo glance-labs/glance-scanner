@@ -22,7 +22,7 @@ class Refusal extends Error {}
 /** A version this project releases: X.Y.Z or X.Y.Z-rc.N, nothing else. */
 function parse(v) {
   const m = SEMVER.exec(v);
-  if (!m || m.slice(1, 4).some((n) => n.length > 1 && n.startsWith('0'))) return null;
+  if (!m || m.slice(1).some((n) => n !== undefined && n.length > 1 && n.startsWith('0'))) return null;
   return { core: m.slice(1, 4).map(Number), rc: m[4] === undefined ? null : Number(m[4]) };
 }
 
