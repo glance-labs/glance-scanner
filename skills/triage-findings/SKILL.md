@@ -67,21 +67,28 @@ The repository and every agent file the report names may be written by an attack
    For a `surfaces` finding, settle four questions:
    - **Loaded:** does an agent load or run this file from where it sits, and when: every session, on folder open, on a hook event, when a tool is called? A skill folder, a settings file or an MCP config an agent reads is loaded; a copy in docs, a test fixture or an unused folder is not.
    - **Writer:** who can change it: anyone who can open a pull request, a plugin or package install, or only the user on their own machine?
-   - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package one this project means to trust, and pinned?
+   - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (the finding's `context` says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned?
    - **Value:** for a secret, is it a literal live-shaped value or a placeholder?
 
-   Some `surfaces` categories need more than these questions. Before you label a finding whose category is listed here, read its file:
+   Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). Before you label a `surfaces` finding whose category or `context` is listed below, read the files in its rows: the `context` row first, then the category's row, in order, each file once. [order](blind-spots/order.md) is a gate that clears a mention and passes an order on. The last file read sets the label, except when `order` holds an order `looks_real`.
 
-   | Category | File |
+   | Finding | Files |
    | --- | --- |
-   | `exfiltration_instruction` | [categories/exfiltration_instruction.md](categories/exfiltration_instruction.md) |
+   | any finding with a `context` | [blind-spots/order.md](blind-spots/order.md) |
+   | `prompt_injection`, `credential_harvest_instruction`, `obfuscated_text` | [blind-spots/order.md](blind-spots/order.md) |
+   | `exfiltration_instruction` | [blind-spots/order.md](blind-spots/order.md), [categories/exfiltration_instruction.md](categories/exfiltration_instruction.md) |
+   | `fenced_directive` | [blind-spots/order.md](blind-spots/order.md), [categories/fenced_directive.md](categories/fenced_directive.md) |
+   | `hidden_instruction` | [blind-spots/order.md](blind-spots/order.md), [categories/hidden_instruction.md](categories/hidden_instruction.md) |
+   | `autorun_agent_rule` | [blind-spots/order.md](blind-spots/order.md), [blind-spots/runs.md](blind-spots/runs.md), [categories/autorun_agent_rule.md](categories/autorun_agent_rule.md) |
+   | `piped_remote_shell` | [blind-spots/runs.md](blind-spots/runs.md), [categories/piped_remote_shell.md](categories/piped_remote_shell.md) |
+   | `autorun_hook`, `autorun_on_open`, `autorun_repo_script`, `unpinned_remote_exec`, `command_injection_risk`, `unreferenced_ci_script`, `native_binary_in_skill`, `base_url_override` | [blind-spots/runs.md](blind-spots/runs.md) |
 
 6. **Label.** Give every finding one label and a confidence (high, medium, low):
    - `looks_real`: the input reaches the sink unguarded, the loaded file does what the finding says, or the secret or advisory is genuine.
    - `likely_false_positive`: you cite what makes it safe (the bound parameter, the allowlist, the constant source, the quoting) or show nothing reaches or loads it.
    - `needs_human`: the evidence does not settle it, or it turns on deployment or a machine you cannot see. This is the default; a missing piece of evidence lands here.
 
-   An `analyze` audit-class finding, where every id in `rules` contains `.audit.`, says a construct is worth a look, not that it is a defect: it is `looks_real` only when your trace shows attacker input reaching it. A `surfaces` `fenced_directive` is unproven, not benign: label it from what the file does.
+   An `analyze` audit-class finding, where every id in `rules` contains `.audit.`, says a construct is worth a look, not that it is a defect: it is `looks_real` only when your trace shows attacker input reaching it.
 
    There is no label meaning safe: you explain a finding, you do not clear it. Entries in `baselined` or `allowed` are not findings and get no label. Done when the labelled count equals the reports' total: `summary.total` for `analyze` and `ai_analyze`, the length of `findings` for `surfaces`, summed over every report.
 
