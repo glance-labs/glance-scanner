@@ -47,6 +47,10 @@ takes a version accepts either form.
    If one is missing, fix the CHANGELOG on `main` first. Changes under `tests/` don't ship,
    so they need no entry.
 
+   Open each entry with a bold sentence that says the change on its own: the release page
+   shows only that sentence (see step 3). Prose under a `###` heading that isn't an entry's
+   bold sentence, or a list that opens the heading, stays in the CHANGELOG only.
+
 2. Run **Actions → Prepare Release**, or:
 
    ```
@@ -89,12 +93,17 @@ takes a version accepts either form.
 Create the release on the merged commit, with tag `vX.Y.Z`:
 
 ```
-gh release create vX.Y.Z --target <merged commit on main> --title vX.Y.Z \
-  --notes-file <(npm run -s release:prep -- notes vX.Y.Z)
+gh release create vX.Y.Z --target <merged commit on main> --title vX.Y.Z --notes ''
 ```
 
 Add `--prerelease` for a release candidate. Publishing the release starts `release.yml`.
 A draft release starts nothing until you publish it.
+
+Leave the notes empty: `attach` replaces them, whatever was typed. The page gets
+GitHub's generated list of pull requests and new contributors, then `## Changelog`, which
+is each CHANGELOG entry's bold sentence under its heading, linked to the full section. To
+see it before releasing, run `npm run -s release:prep -- notes vX.Y.Z --summary`.
+GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Commits".
 
 | Job | What it does |
 |---|---|
@@ -102,8 +111,8 @@ A draft release starts nothing until you publish it.
 | `ci` | All of `ci.yml`, on the tag |
 | `deep` | `npm test` on macOS, and the packed tarball installed in an empty folder and run |
 | `gate` | `gate.yml` with `gate: both` and `mode: run`: the `analyze` and `surfaces` regression gates against their pinned corpora |
-| `build` | Needs `ci`, `deep` and `gate`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact |
-| `attach` | Uploads those files to the GitHub release |
+| `build` | Needs `ci`, `deep` and `gate`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact. The CHANGELOG summary, kept as `release-notes` and shown in the run summary |
+| `attach` | Uploads those files to the GitHub release, and writes its notes |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
 
