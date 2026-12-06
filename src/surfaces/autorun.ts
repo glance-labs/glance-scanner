@@ -529,7 +529,7 @@ interface CommandItem {
 /**
  * An argv list as shell text: an entry with a space or an operator in it, or a trailing `\`, stays one word.
  * `$` is left bare on purpose: `${CLAUDE_PLUGIN_ROOT}` in an argument still expands.
- * `\` before a word character is a Windows path separator to `shellWords`, so only one it would consume is doubled.
+ * `\` before a word character is a Windows path separator to `shellPass`, so only one it would consume is doubled.
  */
 function argvText(words: string[]): string {
   return words
