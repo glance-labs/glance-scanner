@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Give a session its own working copy of this repo, so two sessions never share one.
 #   bash tools/session.sh m4-hardening
-# Creates branch <topic> in a sibling worktree, <clone>-<topic>.
+# Creates branch <topic> in a worktree at .worktrees/<topic>, which is gitignored.
 set -euo pipefail
 TOPIC="${1:?usage: session.sh <topic>, e.g. m4-hardening}"
 BASE="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-DIR="$BASE-$TOPIC"
+DIR="$BASE/.worktrees/$TOPIC"
 
 cd "$BASE"
 if [ -n "$(git status --porcelain | grep -v '^??' || true)" ]; then

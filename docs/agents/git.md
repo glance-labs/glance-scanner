@@ -5,8 +5,8 @@ session from sweeping in or dropping another's work.
 
 ## Parallel sessions
 
-- **One session per working copy:** need two? Run `git worktree add ../work -b topic`,
-  or `bash tools/session.sh <topic>`.
+- **One session per working copy:** need two? Run
+  `git worktree add .worktrees/<topic> -b <topic>`, or `bash tools/session.sh <topic>`.
 - **Work on a branch:** name it for the task, such as `scanner/<topic>` or
   `chore/<topic>`.
 - **Commit before going idle:** untracked work is what gets swept in or dropped.
