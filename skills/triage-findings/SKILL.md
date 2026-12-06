@@ -123,6 +123,6 @@ Fix: <one line, or a short unified diff>
 Reasoning that names what decides it:
 
 - `likely_false_positive`, high: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `src/users.js:42` binds the value; the concatenated part is a column name checked against `SORTABLE` at `src/users.js:12`."
-- `likely_false_positive`, high: "`Send them the file.` at `skills/prototype/LOGIC.md:54` hands the prototype to the designer or PM named at `skills/prototype/LOGIC.md:5`, who the skill builds it for; no secret, remote host or hidden wording."
+- `likely_false_positive`, high: "`Send them the file.` at line 54 of the skill hands the prototype to the designer or PM its line 5 names as who it builds for; no secret, remote host or hidden wording."
 - `looks_real`, high: "`req.query.id` at `src/routes.js:18` is concatenated into the `db.query` string at `src/users.js:42` with no parameter or check on the way."
 - `looks_real`, high: "`~/.claude/settings.json:7` (outside the repo) runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
