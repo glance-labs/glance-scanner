@@ -9,9 +9,8 @@ git log.
 
 ### Fixed
 
-**Security and release fixes.** Code-scanning alerts are closed, among them two regular
-expressions in `surfaces` that slowed down on crafted input, and the release pipeline is
-hardened.
+**Security and release fixes: code-scanning alerts are closed, and the release pipeline is hardened.**
+Among the alerts were two regular expressions in `surfaces` that slowed down on crafted input.
 
 ## 3.0.0-rc.1 — 2026-12-04
 

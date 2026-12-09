@@ -63,8 +63,8 @@ takes a version accepts either form.
    and its CHANGELOG section, and nothing is pushed.
 
    The workflow runs `tools/release-prep.js`. It refuses an empty `## Unreleased` for a
-   minor or major release, and a version that isn't greater than both `package.json` and npm's `latest`. It bumps
-   `package.json` and `package-lock.json`, and moves the Unreleased entries under
+   minor or major release, and a version that isn't greater than both `package.json` and
+   npm's `latest`. It bumps `package.json` and `package-lock.json`, and moves the Unreleased entries under
    `## X.Y.Z — <date>`. A release also absorbs the entries of its own release candidates,
    so the CHANGELOG has one section per release. A release that is not an rc also
    writes that version into the supported-versions table in `SECURITY.md`. The

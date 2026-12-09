@@ -114,8 +114,9 @@ function dateEntries(text, version, date) {
   const rcs = v.rc === null ? doc.list.filter(ownRc) : [];
   const body = [doc.list[at].body, ...rcs.map((s) => s.body)].filter(Boolean).join('\n\n');
   // An rc or a patch may ship only fixes too small for an entry; a minor or major says what it adds.
-  if (!body && v.rc === null && v.core[2] === 0) {
-    throw new Refusal(`## Unreleased is empty: a ${v.core[1] === 0 ? 'major' : 'minor'} release needs an entry.`);
+  const [, minor, patch] = v.core;
+  if (!body && v.rc === null && patch === 0) {
+    throw new Refusal(`## Unreleased is empty: a ${minor === 0 ? 'major' : 'minor'} release needs an entry.`);
   }
   const rest = doc.list.filter((s, i) => i !== at && !rcs.includes(s));
   rest.splice(at, 0, { heading: doc.list[at].heading, body: '' }, { heading: `## ${version} — ${date}`, body });

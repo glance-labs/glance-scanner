@@ -36,6 +36,8 @@ Notable changes. Newest first.
 Older entry.
 `;
 
+const EMPTY = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
+
 const SECURITY = `# Security Policy
 
 ## Supported versions
@@ -71,28 +73,23 @@ const versionOf = (dir, f) => JSON.parse(read(dir, f)).version;
 
 console.log('release-prep: a minor or major release with an empty Unreleased is refused, and nothing is written');
 {
-  const empty = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
-  for (const [bump, kind] of [
-    ['minor', 'minor'],
-    ['major', 'major'],
-  ]) {
-    const dir = pkgDir('2.0.1', empty);
+  for (const bump of ['minor', 'major']) {
+    const dir = pkgDir('2.0.1', EMPTY);
     const r = prep(dir, bump, '--npm-latest', '2.0.1', '--date', '2026-11-25');
     ok(`${bump}: exits non-zero`, r.status !== 0, r.stdout + r.stderr);
     ok(
       `${bump}: says Unreleased is empty`,
-      new RegExp(`Unreleased is empty: a ${kind} release`).test(r.stderr),
+      new RegExp(`Unreleased is empty: a ${bump} release`).test(r.stderr),
       r.stderr,
     );
     ok(`${bump}: package.json untouched`, versionOf(dir, 'package.json') === '2.0.1');
-    ok(`${bump}: CHANGELOG untouched`, read(dir, 'CHANGELOG.md') === empty);
+    ok(`${bump}: CHANGELOG untouched`, read(dir, 'CHANGELOG.md') === EMPTY);
   }
 }
 
 console.log('release-prep: a patch with an empty Unreleased is prepared');
 {
-  const empty = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
-  const dir = pkgDir('2.0.1', empty);
+  const dir = pkgDir('2.0.1', EMPTY);
   const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
   ok('exits 0', r.status === 0, r.stdout + r.stderr);
   ok('package.json is 2.0.2', versionOf(dir, 'package.json') === '2.0.2');
@@ -101,8 +98,7 @@ console.log('release-prep: a patch with an empty Unreleased is prepared');
 
 console.log('release-prep: an rc with an empty Unreleased is prepared, under an empty dated heading');
 {
-  const empty = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
-  const dir = pkgDir('3.0.0-rc.1', empty);
+  const dir = pkgDir('3.0.0-rc.1', EMPTY);
   const r = prep(dir, '3.0.0-rc.2', '--npm-latest', '2.0.1', '--date', '2026-12-09');
   ok('exits 0', r.status === 0, r.stdout + r.stderr);
   ok('package.json is 3.0.0-rc.2', versionOf(dir, 'package.json') === '3.0.0-rc.2');
