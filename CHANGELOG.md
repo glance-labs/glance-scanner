@@ -9,6 +9,11 @@ git log.
 
 ## 3.0.0-rc.3 — 2026-12-09
 
+### Fixed
+
+**The README's logo and demo recording show on npm.** They were broken images there,
+because their paths pointed into the repository, not the package.
+
 ## 3.0.0-rc.2 — 2026-12-09
 
 ### Fixed
