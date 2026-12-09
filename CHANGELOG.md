@@ -9,16 +9,6 @@ git log.
 
 ## 3.0.0 — 2026-12-09
 
-### Fixed
-
-**The README's logo and demo recording show on npm.** They were broken images there,
-because their paths pointed into the repository, not the package.
-
-### Fixed
-
-**Security and release fixes: code-scanning alerts are closed, and the release pipeline is hardened.**
-Among the alerts were two regular expressions in `surfaces` that slowed down on crafted input.
-
 ### Breaking
 
 **`analyze` exits 0 when no file has an extension it scans, as `surfaces` does when it finds nothing.**
@@ -277,6 +267,12 @@ security hooks, and before this `surfaces` reported nothing. The exact files and
 `src/surfaces/README.md`.
 
 ### Fixed
+
+**The README's logo and demo recording show on npm.** They were broken images there,
+because their paths pointed into the repository, not the package.
+
+**Security and release fixes: code-scanning alerts are closed, and the release pipeline is hardened.**
+Among the alerts were two regular expressions in `surfaces` that slowed down on crafted input.
 
 **`exfiltration_instruction` no longer fires on two lines that send nothing.**
 - "Action: Copies files, strips `DATABASE_URL` from `docker-compose.yml`, replaces `internal.company.com`
