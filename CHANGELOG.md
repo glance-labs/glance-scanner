@@ -7,21 +7,17 @@ git log.
 
 ## Unreleased
 
-## 3.0.0-rc.3 — 2026-12-09
+## 3.0.0 — 2026-12-09
 
 ### Fixed
 
 **The README's logo and demo recording show on npm.** They were broken images there,
 because their paths pointed into the repository, not the package.
 
-## 3.0.0-rc.2 — 2026-12-09
-
 ### Fixed
 
 **Security and release fixes: code-scanning alerts are closed, and the release pipeline is hardened.**
 Among the alerts were two regular expressions in `surfaces` that slowed down on crafted input.
-
-## 3.0.0-rc.1 — 2026-12-04
 
 ### Breaking
 
