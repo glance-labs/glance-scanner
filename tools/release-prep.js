@@ -95,49 +95,6 @@ const isHeadingOf = (heading, version) => {
   return v !== null && compare(v, version) === 0;
 };
 
-/** A section body cut at its `### ` headings, outside fenced code: the text before the first, then each heading's text. */
-function byHeading(body) {
-  const out = { intro: [], groups: new Map() };
-  let into = out.intro;
-  let fenced = false;
-  for (const line of body.split('\n')) {
-    if (FENCE.test(line)) fenced = !fenced;
-    if (!fenced && /^### /.test(line)) {
-      const h = line.trim();
-      if (!out.groups.has(h)) out.groups.set(h, []);
-      into = out.groups.get(h);
-    } else into.push(line);
-  }
-  const text = (lines) => lines.join('\n').trim();
-  return { intro: text(out.intro), groups: new Map([...out.groups].map(([h, l]) => [h, text(l)])) };
-}
-
-/** The order of the `### ` headings 2.0.0 and 3.0.0-rc.1 use. Any other heading follows them. */
-const HEADING_ORDER = [
-  'Security and privacy',
-  'Breaking',
-  'Finding identity',
-  'Changed',
-  'Added',
-  'Fixed',
-  'Removed',
-  'Documentation',
-  'Internal',
-].map((h) => `### ${h}`);
-
-/** Bodies, newest first, merged into one: one `### ` heading each, the newest entries first under it. */
-function mergeBodies(bodies) {
-  const cut = bodies.filter(Boolean).map(byHeading);
-  const seen = new Set(cut.flatMap((c) => [...c.groups.keys()]));
-  const order = [...HEADING_ORDER.filter((h) => seen.has(h)), ...[...seen].filter((h) => !HEADING_ORDER.includes(h))];
-  const parts = cut.map((c) => c.intro);
-  for (const h of order) {
-    const text = cut.map((c) => c.groups.get(h)).filter(Boolean);
-    parts.push(text.length ? `${h}\n\n${text.join('\n\n')}` : h);
-  }
-  return parts.filter(Boolean).join('\n\n');
-}
-
 /**
  * Moves the Unreleased entries under a dated heading for `version`. A release
  * also takes in its rc sections, so the CHANGELOG keeps one entry per release.
@@ -155,7 +112,9 @@ function dateEntries(text, version, date) {
     return h !== null && h.rc !== null && compare({ core: h.core, rc: null }, v) === 0;
   };
   const rcs = v.rc === null ? doc.list.filter(ownRc) : [];
-  const body = mergeBodies([doc.list[at].body, ...rcs.map((s) => s.body)]);
+  const bodies = [doc.list[at].body, ...rcs.map((s) => s.body)];
+  // Only absorbed rcs repeat headings; a lone body moves as written.
+  const body = rcs.length ? mergeBodies(bodies) : bodies[0];
   // An rc or a patch may ship only fixes too small for an entry; a minor or major says what it adds.
   const [, minor, patch] = v.core;
   if (!body && v.rc === null && patch === 0) {
@@ -193,22 +152,73 @@ const LIST = /^(?:[-*+]|\d+[.)]) /;
 // Bold up to the first `**` outside a code span, so `**/*.js` in backticks doesn't end it.
 const BOLD = /^\*\*((?:`[^`]*`|`(?![^`]*`)|[^*`]|\*(?!\*))+?)\*\*/;
 
+/** Feeds lines one by one; true while inside a fenced block, which only its own marker closes. */
+function fenceTracker() {
+  let fence = null;
+  return (line) => {
+    const mark = FENCE.exec(line)?.[1];
+    if (mark && !fence) fence = mark;
+    else if (mark === fence) fence = null;
+    return fence !== null;
+  };
+}
+
 /** Paragraphs split at blank lines, keeping a fenced code block whole. */
 function blocks(text) {
   const out = [];
   let cur = [];
-  let fence = null;
+  const fenced = fenceTracker();
   for (const line of text.split('\n')) {
-    const mark = FENCE.exec(line)?.[1];
-    if (mark && !fence) fence = mark;
-    else if (mark === fence) fence = null;
-    if (!fence && !line.trim()) {
+    if (!fenced(line) && !line.trim()) {
       if (cur.length) out.push(cur.join('\n'));
       cur = [];
     } else cur.push(line);
   }
   if (cur.length) out.push(cur.join('\n'));
   return out;
+}
+
+/** A section body cut at its `### ` headings, outside fenced code: the text before the first, then each heading's text. */
+function byHeading(body) {
+  const intro = [];
+  const groups = new Map();
+  let current = intro;
+  const fenced = fenceTracker();
+  for (const line of body.split('\n')) {
+    if (!fenced(line) && /^### /.test(line)) {
+      const heading = line.trim();
+      if (!groups.has(heading)) groups.set(heading, []);
+      current = groups.get(heading);
+    } else current.push(line);
+  }
+  const join = (lines) => lines.join('\n').trim();
+  return { intro: join(intro), groups: new Map([...groups].map(([h, lines]) => [h, join(lines)])) };
+}
+
+/** The order of the CHANGELOG's `### ` headings. Any other heading follows them. */
+const HEADING_ORDER = [
+  'Security and privacy',
+  'Breaking',
+  'Finding identity',
+  'Changed',
+  'Added',
+  'Fixed',
+  'Removed',
+  'Documentation',
+  'Internal',
+].map((h) => `### ${h}`);
+
+/** Bodies, newest first, merged into one: one `### ` heading each, the newest entries first under it. */
+function mergeBodies(bodies) {
+  const split = bodies.filter(Boolean).map(byHeading);
+  const seen = new Set(split.flatMap((c) => [...c.groups.keys()]));
+  const order = [...HEADING_ORDER.filter((h) => seen.has(h)), ...[...seen].filter((h) => !HEADING_ORDER.includes(h))];
+  const parts = split.map((c) => c.intro);
+  for (const h of order) {
+    const entries = split.map((c) => c.groups.get(h)).filter(Boolean);
+    parts.push(entries.length ? `${h}\n\n${entries.join('\n\n')}` : h);
+  }
+  return parts.filter(Boolean).join('\n\n');
 }
 
 const oneLine = (s) =>
