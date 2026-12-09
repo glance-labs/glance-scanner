@@ -2,9 +2,9 @@
 
 <h1>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/glance-scanner-logo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/glance-scanner-logo-light.svg">
-  <img src="docs/assets/glance-scanner-logo-light.svg" alt="Glance scanner" width="300">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-light.svg">
+  <img src="https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/glance-scanner-logo-light.svg" alt="Glance scanner" width="300">
 </picture>
 </h1>
 
@@ -54,7 +54,7 @@ instruction hidden in a `display:none` block, an `AGENTS.md` that posts an SSH
 key, and an `.mcp.json` that runs `npx -y`. The recording then runs it again
 with `--evidence`, which adds the matched text under each finding:
 
-![A terminal runs glance-scanner surfaces in a folder named suspicious-project. The report lists two critical findings, a hidden instruction in a skill and an instruction in AGENTS.md that sends data out, then one high piped remote shell and one medium unpinned npx -y, and the run exits 1. It then runs glance-scanner surfaces --evidence, which prints the same findings with the matched text under each: the display:none div, a POST of ~/.ssh to a test host, a curl piped into sh, and the npx server command.](docs/assets/readme-demo.gif)
+![A terminal runs glance-scanner surfaces in a folder named suspicious-project. The report lists two critical findings, a hidden instruction in a skill and an instruction in AGENTS.md that sends data out, then one high piped remote shell and one medium unpinned npx -y, and the run exits 1. It then runs glance-scanner surfaces --evidence, which prints the same findings with the matched text under each: the display:none div, a POST of ~/.ssh to a test host, a curl piped into sh, and the npx server command.](https://raw.githubusercontent.com/glance-labs/glance-scanner/main/docs/assets/readme-demo.gif)
 
 The recording runs this checkout's build, from
 [`docs/assets/readme-demo.tape`](docs/assets/readme-demo.tape). The same
