@@ -66,7 +66,8 @@ takes a version accepts either form.
    minor or major release, and a version that isn't greater than both `package.json` and
    npm's `latest`. It bumps `package.json` and `package-lock.json`, and moves the Unreleased entries under
    `## X.Y.Z — <date>`. A release also absorbs the entries of its own release candidates,
-   so the CHANGELOG has one section per release. A release that is not an rc also
+   so the CHANGELOG has one section per release. Their entries merge under one `###`
+   heading each, newest first. A release that is not an rc also
    writes that version into the supported-versions table in `SECURITY.md`. The
    workflow then pushes `release/vX.Y.Z`, opens a PR for it, and starts CI on the
    branch. The PR body links the run and this file. The diff is the version bump,

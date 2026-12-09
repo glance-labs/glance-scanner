@@ -243,6 +243,76 @@ console.log('release-prep: a release whose only entries are under its rc is not 
   );
 }
 
+console.log('release-prep: a release merges its rc sections by heading, newest entry first');
+{
+  const changelog = `# Changelog
+
+## Unreleased
+
+## 3.0.0-rc.2 — 2026-12-09
+
+### Fixed
+
+**A fix in rc.2.**
+
+## 3.0.0-rc.1 — 2026-12-04
+
+What rc.1 is for.
+
+### Breaking
+
+**A break in rc.1.**
+
+### Fixed
+
+**A fix in rc.1.** With detail
+on two lines.
+
+\`\`\`
+### not a heading
+\`\`\`
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  const dir = pkgDir('3.0.0-rc.2', changelog);
+  const r = prep(dir, 'v3.0.0', '--npm-latest', '2.0.1', '--date', '2026-12-10');
+  ok('exits 0', r.status === 0, r.stdout + r.stderr);
+  const expected = `# Changelog
+
+## Unreleased
+
+## 3.0.0 — 2026-12-10
+
+What rc.1 is for.
+
+### Breaking
+
+**A break in rc.1.**
+
+### Fixed
+
+**A fix in rc.2.**
+
+**A fix in rc.1.** With detail
+on two lines.
+
+\`\`\`
+### not a heading
+\`\`\`
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  ok(
+    'one heading each, rc.1 order, newest entry first, a fenced ### kept',
+    read(dir, 'CHANGELOG.md') === expected,
+    read(dir, 'CHANGELOG.md'),
+  );
+}
+
 console.log('release-prep: sections it does not move keep their text byte for byte');
 {
   const odd = `${CHANGELOG}\n\n## 1.0.0 — 2026-01-01\nNo blank line after the heading.\n\n\n`;
