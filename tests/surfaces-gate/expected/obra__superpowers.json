@@ -32,11 +32,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "2.0.1",
-      "commit": "749d983b963c30576d6cf91ef65982bcb934f163"
+      "version": "3.0.0-rc.2",
+      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
     },
     "engines": {
-      "node": "v24.23.0"
+      "node": "v22.23.5"
     },
     "unpinned": []
   }
