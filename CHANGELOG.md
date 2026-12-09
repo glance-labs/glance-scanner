@@ -7,6 +7,8 @@ git log.
 
 ## Unreleased
 
+## 3.0.0-rc.2 — 2026-12-09
+
 ### Fixed
 
 **Security and release fixes: code-scanning alerts are closed, and the release pipeline is hardened.**
