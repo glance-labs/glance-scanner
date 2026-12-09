@@ -45,7 +45,8 @@ takes a version accepts either form.
 
    Every user-visible change should already be under `## Unreleased` in `CHANGELOG.md`.
    If one is missing, fix the CHANGELOG on `main` first. Changes under `tests/` don't ship,
-   so they need no entry.
+   so they need no entry. An rc or a patch may have no entry at all, when nothing it ships
+   is worth one; its release page then says no user-facing changes are listed.
 
    Open each entry with a bold sentence that says the change on its own: the release page
    shows only that sentence (see step 3). Prose under a `###` heading that isn't an entry's
@@ -61,8 +62,8 @@ takes a version accepts either form.
    `major-rc.1`, `v3.0.0-rc.1`. With `dry-run` set, the run summary shows the new version
    and its CHANGELOG section, and nothing is pushed.
 
-   The workflow runs `tools/release-prep.js`. It refuses an empty `## Unreleased`, and a
-   version that isn't greater than both `package.json` and npm's `latest`. It bumps
+   The workflow runs `tools/release-prep.js`. It refuses an empty `## Unreleased` for a
+   minor or major release, and a version that isn't greater than both `package.json` and npm's `latest`. It bumps
    `package.json` and `package-lock.json`, and moves the Unreleased entries under
    `## X.Y.Z — <date>`. A release also absorbs the entries of its own release candidates,
    so the CHANGELOG has one section per release. A release that is not an rc also
