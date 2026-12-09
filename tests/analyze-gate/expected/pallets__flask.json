@@ -281,11 +281,11 @@
   ],
   "identity": {
     "scanner": {
-      "version": "2.0.1",
-      "commit": "c6c77dca59fea989d7722ed33391bfab8b61ed59"
+      "version": "3.0.0-rc.2",
+      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
     },
     "engines": {
-      "semgrep": "1.187.0",
+      "semgrep": "1.188.0",
       "detect-secrets": "1.5.0",
       "bandit": "bandit 1.9.4",
       "pylint": "pylint 4.1.5",
@@ -295,7 +295,7 @@
     },
     "rulesets": {
       "semgrep p/default": {
-        "sha256": "9c76333af7c9555a45560d8398cf5fa03432d8f86ca4e458eac3686599fd8f1b",
+        "sha256": "f97ec09a5b1878f70d682f47977c67651ca5b8aaba2a114af9c365aec6b1e5b6",
         "rules": 1074
       }
     },

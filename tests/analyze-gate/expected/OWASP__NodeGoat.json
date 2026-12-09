@@ -17,7 +17,7 @@
     },
     "npm audit": {
       "ran": true,
-      "findings": 146
+      "findings": 158
     },
     "pip-audit": {
       "ran": false,
@@ -36,8 +36,8 @@
   },
   "severity": {
     "critical": 43,
-    "high": 78,
-    "medium": 42,
+    "high": 75,
+    "medium": 57,
     "low": 12
   },
   "rules": [
@@ -199,6 +199,14 @@
       "engineSeverity": "low",
       "category": "vulnerable_dependency",
       "severity": "low",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "cli",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
       "count": 1
     },
     {
@@ -403,6 +411,14 @@
     },
     {
       "engine": "npm-audit",
+      "rule": "fs-vacuum",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
       "rule": "fsevents",
       "engineSeverity": "critical",
       "category": "vulnerable_dependency",
@@ -420,9 +436,9 @@
     {
       "engine": "npm-audit",
       "rule": "gaze",
-      "engineSeverity": "high",
+      "engineSeverity": "moderate",
       "category": "vulnerable_dependency",
-      "severity": "high",
+      "severity": "medium",
       "count": 1
     },
     {
@@ -491,6 +507,14 @@
     },
     {
       "engine": "npm-audit",
+      "rule": "grunt-contrib-clean",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
       "rule": "grunt-contrib-jshint",
       "engineSeverity": "high",
       "category": "vulnerable_dependency",
@@ -500,9 +524,9 @@
     {
       "engine": "npm-audit",
       "rule": "grunt-contrib-watch",
-      "engineSeverity": "high",
+      "engineSeverity": "moderate",
       "category": "vulnerable_dependency",
-      "severity": "high",
+      "severity": "medium",
       "count": 1
     },
     {
@@ -603,6 +627,14 @@
     },
     {
       "engine": "npm-audit",
+      "rule": "init-package-json",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
       "rule": "is-my-json-valid",
       "engineSeverity": "moderate",
       "category": "vulnerable_dependency",
@@ -615,6 +647,30 @@
       "engineSeverity": "critical",
       "category": "vulnerable_dependency",
       "severity": "critical",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "istanbul-lib-report",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "istanbul-lib-source-maps",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "js-beautify",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
       "count": 1
     },
     {
@@ -931,6 +987,30 @@
     },
     {
       "engine": "npm-audit",
+      "rule": "read-installed",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "read-package-json",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "read-package-tree",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
       "rule": "readdirp",
       "engineSeverity": "moderate",
       "category": "vulnerable_dependency",
@@ -955,10 +1035,18 @@
     },
     {
       "engine": "npm-audit",
-      "rule": "selenium-webdriver",
-      "engineSeverity": "high",
+      "rule": "rimraf",
+      "engineSeverity": "moderate",
       "category": "vulnerable_dependency",
-      "severity": "high",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "selenium-webdriver",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
       "count": 1
     },
     {
@@ -1015,6 +1103,14 @@
       "engineSeverity": "high",
       "category": "vulnerable_dependency",
       "severity": "high",
+      "count": 1
+    },
+    {
+      "engine": "npm-audit",
+      "rule": "spawn-wrap",
+      "engineSeverity": "moderate",
+      "category": "vulnerable_dependency",
+      "severity": "medium",
       "count": 1
     },
     {
@@ -1295,19 +1391,19 @@
     "semgrep+semgrep+semgrep+semgrep+semgrep+semgrep": 1
   },
   "dedup": {
-    "reported": 184,
-    "unified": 175
+    "reported": 196,
+    "unified": 187
   },
   "incomplete": [
     "bandit did not run: bandit could not scan: .github/workflows/e2e-test.yml: syntax error while parsing AST from file"
   ],
   "identity": {
     "scanner": {
-      "version": "2.0.1",
-      "commit": "c6c77dca59fea989d7722ed33391bfab8b61ed59"
+      "version": "3.0.0-rc.2",
+      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
     },
     "engines": {
-      "semgrep": "1.187.0",
+      "semgrep": "1.188.0",
       "detect-secrets": "1.5.0",
       "bandit": "bandit 1.9.4",
       "pylint": "pylint 4.1.5",
@@ -1317,7 +1413,7 @@
     },
     "rulesets": {
       "semgrep p/default": {
-        "sha256": "9c76333af7c9555a45560d8398cf5fa03432d8f86ca4e458eac3686599fd8f1b",
+        "sha256": "f97ec09a5b1878f70d682f47977c67651ca5b8aaba2a114af9c365aec6b1e5b6",
         "rules": 1074
       }
     },
