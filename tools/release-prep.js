@@ -113,7 +113,11 @@ function dateEntries(text, version, date) {
   };
   const rcs = v.rc === null ? doc.list.filter(ownRc) : [];
   const body = [doc.list[at].body, ...rcs.map((s) => s.body)].filter(Boolean).join('\n\n');
-  if (!body) throw new Refusal('## Unreleased is empty: nothing to release.');
+  // An rc or a patch may ship only fixes too small for an entry; a minor or major says what it adds.
+  const [, minor, patch] = v.core;
+  if (!body && v.rc === null && patch === 0) {
+    throw new Refusal(`## Unreleased is empty: a ${minor === 0 ? 'major' : 'minor'} release needs an entry.`);
+  }
   const rest = doc.list.filter((s, i) => i !== at && !rcs.includes(s));
   rest.splice(at, 0, { heading: doc.list[at].heading, body: '' }, { heading: `## ${version} — ${date}`, body });
   return render({ preamble: doc.preamble, list: rest });
@@ -207,6 +211,9 @@ function summary(text, version, repo) {
     else if (opening && LIST.test(b)) group.items.push(...b.split(/\n(?=(?:[-*+]|\d+[.)]) )/).map(bullet));
     else if (group.heading === null && !FENCE.test(b)) intro.push(oneLine(b));
     opening = false;
+  }
+  if (!intro.length && groups.every((g) => !g.items.length)) {
+    return '## Changelog\n\nNo user-facing changes are listed for this version.\n';
   }
   const parts = ['## Changelog', `Highlights. Each entry's full explanation is in [CHANGELOG.md](${link}).`, ...intro];
   for (const g of groups) {

@@ -7,6 +7,11 @@ git log.
 
 ## Unreleased
 
+### Fixed
+
+**Security and release fixes: code-scanning alerts are closed, and the release pipeline is hardened.**
+Among the alerts were two regular expressions in `surfaces` that slowed down on crafted input.
+
 ## 3.0.0-rc.1 — 2026-12-04
 
 ### Breaking

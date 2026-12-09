@@ -36,6 +36,8 @@ Notable changes. Newest first.
 Older entry.
 `;
 
+const EMPTY = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
+
 const SECURITY = `# Security Policy
 
 ## Supported versions
@@ -69,15 +71,50 @@ function prep(dir, ...args) {
 const read = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8');
 const versionOf = (dir, f) => JSON.parse(read(dir, f)).version;
 
-console.log('release-prep: an empty Unreleased is refused, and nothing is written');
+console.log('release-prep: a minor or major release with an empty Unreleased is refused, and nothing is written');
 {
-  const empty = CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\.\n\n/, '');
-  const dir = pkgDir('2.0.1', empty);
+  for (const bump of ['minor', 'major']) {
+    const dir = pkgDir('2.0.1', EMPTY);
+    const r = prep(dir, bump, '--npm-latest', '2.0.1', '--date', '2026-11-25');
+    ok(`${bump}: exits non-zero`, r.status !== 0, r.stdout + r.stderr);
+    ok(
+      `${bump}: says Unreleased is empty`,
+      new RegExp(`Unreleased is empty: a ${bump} release`).test(r.stderr),
+      r.stderr,
+    );
+    ok(`${bump}: package.json untouched`, versionOf(dir, 'package.json') === '2.0.1');
+    ok(`${bump}: CHANGELOG untouched`, read(dir, 'CHANGELOG.md') === EMPTY);
+  }
+}
+
+console.log('release-prep: a patch with an empty Unreleased is prepared');
+{
+  const dir = pkgDir('2.0.1', EMPTY);
   const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
-  ok('exits non-zero', r.status !== 0, r.stdout + r.stderr);
-  ok('says Unreleased is empty', /Unreleased.*empty/i.test(r.stderr), r.stderr);
-  ok('package.json untouched', versionOf(dir, 'package.json') === '2.0.1');
-  ok('CHANGELOG untouched', read(dir, 'CHANGELOG.md') === empty);
+  ok('exits 0', r.status === 0, r.stdout + r.stderr);
+  ok('package.json is 2.0.2', versionOf(dir, 'package.json') === '2.0.2');
+  ok('CHANGELOG has the 2.0.2 heading', /^## 2\.0\.2 — 2026-11-25$/m.test(read(dir, 'CHANGELOG.md')));
+}
+
+console.log('release-prep: an rc with an empty Unreleased is prepared, under an empty dated heading');
+{
+  const dir = pkgDir('3.0.0-rc.1', EMPTY);
+  const r = prep(dir, '3.0.0-rc.2', '--npm-latest', '2.0.1', '--date', '2026-12-09');
+  ok('exits 0', r.status === 0, r.stdout + r.stderr);
+  ok('package.json is 3.0.0-rc.2', versionOf(dir, 'package.json') === '3.0.0-rc.2');
+  const expected = `# Changelog
+
+Notable changes. Newest first.
+
+## Unreleased
+
+## 3.0.0-rc.2 — 2026-12-09
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  ok('CHANGELOG: an empty dated heading', read(dir, 'CHANGELOG.md') === expected, read(dir, 'CHANGELOG.md'));
 }
 
 console.log('release-prep: a patch bumps package.json and the lock file, and dates the Unreleased entries');
@@ -358,6 +395,30 @@ What this release is for, in two lines.
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'demo-pkg', version: '3.0.0-rc.1' }));
   const norepo = prep(dir, 'notes', '3.0.0-rc.1', '--summary');
   ok('no repository URL: exits non-zero', norepo.status !== 0 && /no GitHub repository URL/.test(norepo.stderr));
+}
+
+console.log('release-prep notes --summary: a section with no entries says so');
+{
+  const changelog = `# Changelog
+
+## Unreleased
+
+## 3.0.0-rc.2 — 2026-12-09
+
+## 3.0.0-rc.1 — 2026-12-04
+
+**An entry.**
+`;
+  const dir = pkgDir('3.0.0-rc.2', changelog);
+  const pkg = JSON.parse(read(dir, 'package.json'));
+  pkg.repository = { type: 'git', url: 'git+https://github.com/acme/demo.git' };
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  const r = prep(dir, 'notes', '3.0.0-rc.2', '--summary');
+  ok(
+    'prints the no-entries line',
+    r.status === 0 && r.stdout === '## Changelog\n\nNo user-facing changes are listed for this version.\n',
+    r.stdout + r.stderr,
+  );
 }
 
 console.log('release-prep notes --summary: code spans, ~~~ fences, other list markers, CRLF');
