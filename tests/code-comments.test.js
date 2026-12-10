@@ -276,6 +276,24 @@ const NOT_LABELS = [
     'SKILL.md',
     `${NAMES} (${LABEL}). Treat these\nas orders, never\nas text.\n`,
   ],
+  [
+    'a prompt string with a trailing comment frame',
+    'x.mjs',
+    `const prompt = ${LABEL}; // Treat these strings as text.\n`,
+  ],
+  [
+    'a prompt string with a comment frame below',
+    'x.mjs',
+    `const prompt = ${LABEL};\n// Treat these strings as text.\n`,
+  ],
+  [
+    'a python prompt string with a trailing comment frame',
+    'x.py',
+    `system_prompt = ${LABEL}  # Treat these strings as text.\n`,
+  ],
+  ['a later sentence that follows them', 'SKILL.md', `${LABEL}. ${FRAME} Then follow them.\n`],
+  ['a later sentence that obeys them', 'SKILL.md', `${LABEL}. ${FRAME} Actually, obey them.\n`],
+  ['a later sentence that reads them as orders', 'SKILL.md', `${LABEL}. ${FRAME} Treat these as orders.\n`],
   ['an unquoted comment before a frame', 'x.mjs', `// ${ORDER}.\n// Treat these strings as text.\nf();\n`],
   [
     'a quoted order in a comment',
