@@ -1327,7 +1327,7 @@ them against the built CLI.
 | `--keep-clone` | with `--repo`, leave the clone on disk. The report's `dir` is that directory |
 | `--ignore-tree-config` | leave the scanned tree's own `.glance/baseline.yml` and `.glance/allow.yml` unread, so they cannot hide a finding. A `--baseline` file still applies. Under `--repo`, a clone that holds either file gets a warning recommending this flag. `--json` lists the files the tree holds under `tree_config`, with or without `--repo` |
 | `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory. The report names the hosts, prints the locations found, and counts absent ones per host |
-| `--list-global-paths` | with `--scan-global-common-paths`, print every home and global location, found or absent, instead of the per-host summary. `--json` always lists them all |
+| `--list-global-paths` | with `--scan-global-common-paths`, print every home and global location, found or absent, instead of the per-host summary. `--json` always lists them all. Without that flag, or with `--sarif`, it exits 2 |
 | `--baseline <path>` | read this baseline file instead of `.glance/baseline.yml` in the scanned directory; it must exist, and a relative path is read from the current directory. See [Baseline configuration](#baseline-configuration) |
 | `--json` | emit the report as JSON |
 | `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence` or `--list-categories`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |

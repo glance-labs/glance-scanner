@@ -1912,8 +1912,8 @@ const sparse = (args) =>
   });
 const sparseText = sparse([]).stdout.split('\n');
 const header = sparseText.find((l) => l.startsWith('  home and global agent paths:'));
-const checkedCount = header ? Number(header.match(/checked (\d+), found (\d+)/)?.[1]) : NaN;
-const foundCount = header ? Number(header.match(/checked (\d+), found (\d+)/)?.[2]) : NaN;
+const checkedCount = header ? Number(header.match(/found \d+ of (\d+) checked/)?.[1]) : NaN;
+const foundCount = header ? Number(header.match(/found (\d+) of \d+ checked/)?.[1]) : NaN;
 const block = sparseText.slice(
   sparseText.indexOf(header),
   sparseText.findIndex((l) => l.startsWith('  policy ')),
@@ -1926,7 +1926,7 @@ check(
   'C24a two found locations print in a handful of lines, named, with no absent path',
   !!header &&
     foundCount === 2 &&
-    block.length <= 8 &&
+    block.length <= 6 &&
     block.includes(`    found   ${path.join(sparseHome, '.claude.json')}`) &&
     block.includes(`    found   ${path.join(sparseHome, '.codex/config.toml')}`) &&
     block.some((l) => l.startsWith('    hosts   ') && l.includes('claude') && l.includes('codex')) &&
@@ -2278,6 +2278,18 @@ for (const flag of ['--dir', '--inventory']) {
   check(
     `C20 an empty ${flag} value is a usage error, not a scan of the current directory`,
     r.status === 2 && r.stdout.indexOf('scanned') === -1,
+    `exit ${r.status} ${r.stderr.trim()}`,
+  );
+}
+
+for (const [label, args] of [
+  ['without --scan-global-common-paths', ['--list-global-paths']],
+  ['with --sarif', ['--scan-global-common-paths', '--list-global-paths', '--sarif']],
+]) {
+  const r = glance(args.concat(['--fail-on', 'none']));
+  check(
+    `C25 --list-global-paths ${label} is a usage error, not a silent no-op`,
+    r.status === 2 && /--list-global-paths/.test(r.stderr) && r.stdout.indexOf('scanned') === -1,
     `exit ${r.status} ${r.stderr.trim()}`,
   );
 }

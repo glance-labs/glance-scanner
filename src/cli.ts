@@ -406,6 +406,9 @@ program
       if (options.listGlobalPaths && !options.scanGlobalCommonPaths) {
         throw new Error('--list-global-paths only applies with --scan-global-common-paths');
       }
+      if (options.listGlobalPaths && options.sarif) {
+        throw new Error('--list-global-paths changes the text report; it cannot be combined with --sarif');
+      }
       // Checked before the clone, so a refused combination costs no network.
       const repoRequest = parseRepoFlags(options);
       if (repoRequest) {
@@ -629,10 +632,9 @@ const GLOBAL_NOT_CHECKED =
   'Add --scan-global-common-paths to include them.';
 
 /**
- * Where this run looked, before what it found: whether it skipped the global
- * locations or walked home, so a clean project is never read as a clean agent
- * setup. Found locations are named; absent ones become a count per host unless
- * `--list-global-paths` asks for every one.
+ * Where this run looked, before what it found, so a clean project is never
+ * read as a clean agent setup. Found locations are named; absent ones become a
+ * count per host unless `--list-global-paths` asks for every one.
  */
 function printDiscovery(d: Discovery, repo?: string, listAllPaths = false): void {
   console.log(`${MARK} agent surfaces`);
@@ -647,9 +649,12 @@ function printDiscovery(d: Discovery, repo?: string, listAllPaths = false): void
   else console.log(`  ${GLOBAL_NOT_CHECKED}`);
 }
 
-function printLocations(label: string, locations: CheckedLocation[], listAll: boolean): void {
-  console.log(`${label}: checked ${locations.length}, found ${locations.filter((c) => c.found).length}`);
-  if (listAll) {
+function printLocations(label: string, locations: CheckedLocation[], listAllPaths: boolean): void {
+  const found = locations.filter((c) => c.found);
+  // Found first: the number a reader should take away is how many there were,
+  // not how long our list is.
+  console.log(`${label}: found ${found.length} of ${locations.length} checked`);
+  if (listAllPaths) {
     for (const c of locations) {
       console.log(`    ${c.found ? 'found  ' : 'absent '} ${escapeControls(c.path)}`);
     }
@@ -659,9 +664,7 @@ function printLocations(label: string, locations: CheckedLocation[], listAll: bo
   // was checked and not only what was missing.
   const hosts = [...new Set(locations.map((c) => c.harness))].sort();
   console.log(`    hosts   ${hosts.join(', ')}`);
-  for (const c of locations.filter((c) => c.found)) {
-    console.log(`    found   ${escapeControls(c.path)}`);
-  }
+  for (const c of found) console.log(`    found   ${escapeControls(c.path)}`);
   const absent = locations.filter((c) => !c.found);
   if (!absent.length) return;
   const perHost = hosts
