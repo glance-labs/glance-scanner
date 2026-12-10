@@ -7,8 +7,8 @@
  * With `scanGlobalCommonPaths` it also checks the named home and global
  * locations in `HARNESS_SURFACES`. It never walks a home directory on its own.
  *
- * A missing directory throws, and each global location is reported present or
- * absent: "I never looked" must not render the same as a clean machine.
+ * A missing directory throws. The global locations are always checked, and the
+ * report says so, so "I never looked" cannot render the same as a clean machine.
  */
 
 import * as fs from 'node:fs';

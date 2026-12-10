@@ -547,7 +547,19 @@ program
             {
               ...report,
               ...(discovery
-                ? { ...discovery, inventory: undefined, plugin_configs: undefined, bundle_roots: undefined }
+                ? {
+                    ...discovery,
+                    inventory: undefined,
+                    plugin_configs: undefined,
+                    bundle_roots: undefined,
+                    // Only the locations that were found: which paths we try is ours.
+                    global_common_paths: discovery.global_common_paths.checked
+                      ? {
+                          checked: true,
+                          locations: discovery.global_common_paths.locations.filter((l) => l.found),
+                        }
+                      : discovery.global_common_paths,
+                  }
                 : {}),
               ...scanned,
               ...(unparsed.length ? { unparsed_configs: unparsed } : {}),

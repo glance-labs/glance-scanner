@@ -1884,7 +1884,7 @@ for (const [label, args, cwd] of [
     text.stdout.split('\n').slice(0, 4).join(' | '),
   );
   check(
-    `C9 with the flag (${label}) JSON lists home paths as checked`,
+    `C9 with the flag (${label}) JSON lists the found home paths`,
     !!rep &&
       rep.global_common_paths.checked === true &&
       rep.global_common_paths.locations.some((l) => l.path === path.join(home, '.claude.json') && l.found),
@@ -1898,8 +1898,7 @@ for (const [label, args, cwd] of [
 }
 
 // C24. The default report names each global location it found, one line each,
-// and does not count the paths it looked for: a path the user never created is
-// not missing. --json still carries every checked path.
+// and does not count the paths it looked for. --json lists the found ones too.
 const sparseHome = tmp('sparse-home');
 writeIn(sparseHome, '.claude.json', '{}');
 writeIn(sparseHome, '.codex/config.toml', '[mcp_servers.x]\ncommand = "node"\n');
@@ -1933,19 +1932,22 @@ const sparseDiscovery = discoverSurfaces({
   scanGlobalCommonPaths: true,
 });
 const checkedPaths = sparseDiscovery.global_common_paths.locations;
+const jsonLocations = sparseJson?.global_common_paths?.locations || [];
 check(
-  'C24b --json still carries every checked path, with no per-path host and no absent count',
+  'C24b --json lists only the two found locations, with no per-path host and no absent path',
   !!sparseJson &&
     checkedPaths.length > 100 &&
-    JSON.stringify(sparseJson.global_common_paths.locations) === JSON.stringify(checkedPaths) &&
-    sparseJson.global_common_paths.locations.every(
+    JSON.stringify(jsonLocations.map((l) => l.path)) ===
+      JSON.stringify([path.join(sparseHome, '.claude.json'), path.join(sparseHome, '.codex/config.toml')]) &&
+    jsonLocations.every(
       (l) =>
+        l.found === true &&
         Object.keys(l)
           .filter((k) => k !== 'skipChildren')
           .sort()
           .join(',') === 'found,kind,path',
     ),
-  sparseJson ? `${sparseJson.global_common_paths.locations.length} vs ${checkedPaths.length} checked` : 'unparseable',
+  `${jsonLocations.length} in JSON, ${checkedPaths.length} checked`,
 );
 
 const credReport = json(glance(['--scan-global-common-paths', '--json', '--evidence', '--fail-on', 'none']));

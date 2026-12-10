@@ -428,17 +428,15 @@ change between releases; don't parse them.
   such as `~/.hermes/sessions/`, except each Claude project's `memory/`
   folder. The transcripts beside that folder are not read. The report says
   the home and global locations were checked and prints each location it
-  found, one line each. A location that held nothing is not called absent: a
-  path the user never created is not missing, and counting it would measure
-  our path list rather than their machine. `--json` still carries every
-  checked path. A file reached both ways is read once.
+  found, one line each. A file reached both ways is read once.
 - **`--inventory` replaces discovery.** The adapter that wrote the inventory
   chose what is in it, so `--inventory` cannot be combined with `--dir` or
   `--scan-global-common-paths` (exit 2), and its report has no `dir` or
   `global_common_paths` field.
 
 Without the flag, `--json` carries `"global_common_paths": {"checked": false}`.
-With it, `{"checked": true, "locations": [{"path", "kind", "found"}, ...]}`.
+With it, `{"checked": true, "locations": [{"path", "kind", "found"}, ...]}`, one
+entry per location that was found.
 Both carry `"dir"`, the absolute directory that was walked, and
 `"dir_is_home"`, which is true when that was the home directory.
 
