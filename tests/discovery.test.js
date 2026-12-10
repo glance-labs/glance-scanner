@@ -1897,6 +1897,59 @@ for (const [label, args, cwd] of [
   );
 }
 
+// C24. The default report must not bury the found locations in absent ones:
+// it names the hosts, prints each found path, and counts absent paths per host.
+// The full list stays behind --list-global-paths and in --json.
+const sparseHome = tmp('sparse-home');
+writeIn(sparseHome, '.claude.json', '{}');
+writeIn(sparseHome, '.codex/config.toml', '[mcp_servers.x]\ncommand = "node"\n');
+const sparseEnv = Object.assign({}, env, { HOME: sparseHome, USERPROFILE: sparseHome });
+const sparse = (args) =>
+  spawnSync('node', [CLI, 'surfaces', '--scan-global-common-paths', ...args, '--fail-on', 'none'], {
+    encoding: 'utf8',
+    cwd: outside,
+    env: sparseEnv,
+  });
+const sparseText = sparse([]).stdout.split('\n');
+const header = sparseText.find((l) => l.startsWith('  home and global agent paths:'));
+const checkedCount = header ? Number(header.match(/checked (\d+), found (\d+)/)?.[1]) : NaN;
+const foundCount = header ? Number(header.match(/checked (\d+), found (\d+)/)?.[2]) : NaN;
+const block = sparseText.slice(
+  sparseText.indexOf(header),
+  sparseText.findIndex((l) => l.startsWith('  policy ')),
+);
+const absentLine = block.find((l) => l.startsWith('    absent  '));
+const perHost = absentLine ? absentLine.slice(absentLine.indexOf(':') + 1) : '';
+const absentTotal = absentLine ? Number(absentLine.match(/absent {2}(\d+):/)?.[1]) : NaN;
+const perHostSum = (perHost.match(/\b\d+\b/g) || []).reduce((n, x) => n + Number(x), 0);
+check(
+  'C24a two found locations print in a handful of lines, named, with no absent path',
+  !!header &&
+    foundCount === 2 &&
+    block.length <= 8 &&
+    block.includes(`    found   ${path.join(sparseHome, '.claude.json')}`) &&
+    block.includes(`    found   ${path.join(sparseHome, '.codex/config.toml')}`) &&
+    block.some((l) => l.startsWith('    hosts   ') && l.includes('claude') && l.includes('codex')) &&
+    !block.some((l) => l.startsWith('    absent  /')),
+  block.join(' | '),
+);
+check(
+  'C24b the per-host absent counts add up to the absent total',
+  !!absentLine && absentTotal === checkedCount - 2 && perHostSum === absentTotal,
+  `${absentTotal} vs ${perHostSum}`,
+);
+const sparseAll = sparse(['--list-global-paths']).stdout.split('\n');
+const listed = sparseAll.filter((l) => /^ {4}(found|absent) /.test(l));
+const listedJson = json(sparse(['--json']));
+check(
+  'C24c --list-global-paths prints every checked path, and --json still carries all of them',
+  listed.length === checkedCount &&
+    !!listedJson &&
+    listedJson.global_common_paths.locations.length === checkedCount &&
+    listedJson.global_common_paths.locations.every((l) => typeof l.harness === 'string'),
+  `${listed.length} listed, ${listedJson?.global_common_paths?.locations?.length} in JSON, ${checkedCount} checked`,
+);
+
 const credReport = json(glance(['--scan-global-common-paths', '--json', '--evidence', '--fail-on', 'none']));
 const credScan = scan(project, home);
 const credOpened = credentialFiles.filter(
