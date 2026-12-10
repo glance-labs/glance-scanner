@@ -7,6 +7,15 @@ git log.
 
 ## Unreleased
 
+### Fixed
+
+**`surfaces --scan-global-common-paths` prints the locations it found instead of every path it looked through.**
+A machine with two found locations printed the 119 that held nothing around them, and the two scrolled
+past in the middle. The report now says the home and global locations were checked, names how many were
+found, and prints each found location on its own line. A location that held nothing is not called
+absent: a path the user never created is not missing. `--json` still carries every checked path. A
+script that read the old `absent` lines must read `--json`.
+
 ## 3.0.0 — 2026-12-09
 
 ### Breaking

@@ -1897,9 +1897,9 @@ for (const [label, args, cwd] of [
   );
 }
 
-// C24. The default report must not bury the found locations in absent ones:
-// it names the hosts, prints each found path, and counts absent paths per host.
-// The full list stays behind --list-global-paths and in --json.
+// C24. The default report names each global location it found, one line each,
+// and does not count the paths it looked for: a path the user never created is
+// not missing. --json still carries every checked path.
 const sparseHome = tmp('sparse-home');
 writeIn(sparseHome, '.claude.json', '{}');
 writeIn(sparseHome, '.codex/config.toml', '[mcp_servers.x]\ncommand = "node"\n');
@@ -1911,43 +1911,41 @@ const sparse = (args) =>
     env: sparseEnv,
   });
 const sparseText = sparse([]).stdout.split('\n');
-const header = sparseText.find((l) => l.startsWith('  home and global agent paths:'));
-const checkedCount = header ? Number(header.match(/found \d+ of (\d+) checked/)?.[1]) : NaN;
-const foundCount = header ? Number(header.match(/found (\d+) of \d+ checked/)?.[1]) : NaN;
-const block = sparseText.slice(
-  sparseText.indexOf(header),
-  sparseText.findIndex((l) => l.startsWith('  policy ')),
-);
-const absentLine = block.find((l) => l.startsWith('    absent  '));
-const perHost = absentLine ? absentLine.slice(absentLine.indexOf(':') + 1) : '';
-const absentTotal = absentLine ? Number(absentLine.match(/absent {2}(\d+):/)?.[1]) : NaN;
-const perHostSum = (perHost.match(/\b\d+\b/g) || []).reduce((n, x) => n + Number(x), 0);
+const blockStart = sparseText.findIndex((l) => l.startsWith('  home and global agent paths:'));
+const blockEnd = sparseText.findIndex((l) => l.startsWith('  policy '));
+const block = blockStart === -1 || blockEnd === -1 ? [] : sparseText.slice(blockStart, blockEnd);
 check(
-  'C24a two found locations print in a handful of lines, named, with no absent path',
-  !!header &&
-    foundCount === 2 &&
-    block.length <= 6 &&
-    block.includes(`    found   ${path.join(sparseHome, '.claude.json')}`) &&
-    block.includes(`    found   ${path.join(sparseHome, '.codex/config.toml')}`) &&
-    block.some((l) => l.startsWith('    hosts   ') && l.includes('claude') && l.includes('codex')) &&
-    !block.some((l) => l.startsWith('    absent  /')),
+  'C24a two found locations print as the checked line and one found line each, and no path list or count',
+  JSON.stringify(block) ===
+    JSON.stringify([
+      '  home and global agent paths: checked; found 2',
+      `    found   ${path.join(sparseHome, '.claude.json')}`,
+      `    found   ${path.join(sparseHome, '.codex/config.toml')}`,
+    ]),
   block.join(' | '),
 );
+const sparseJson = json(sparse(['--json']));
+const sparseDiscovery = discoverSurfaces({
+  dir: outside,
+  home: sparseHome,
+  env: sparseEnv,
+  platform: process.platform,
+  scanGlobalCommonPaths: true,
+});
+const checkedPaths = sparseDiscovery.global_common_paths.locations;
 check(
-  'C24b the per-host absent counts add up to the absent total',
-  !!absentLine && absentTotal === checkedCount - 2 && perHostSum === absentTotal,
-  `${absentTotal} vs ${perHostSum}`,
-);
-const sparseAll = sparse(['--list-global-paths']).stdout.split('\n');
-const listed = sparseAll.filter((l) => /^ {4}(found|absent) /.test(l));
-const listedJson = json(sparse(['--json']));
-check(
-  'C24c --list-global-paths prints every checked path, and --json still carries all of them',
-  listed.length === checkedCount &&
-    !!listedJson &&
-    listedJson.global_common_paths.locations.length === checkedCount &&
-    listedJson.global_common_paths.locations.every((l) => typeof l.harness === 'string'),
-  `${listed.length} listed, ${listedJson?.global_common_paths?.locations?.length} in JSON, ${checkedCount} checked`,
+  'C24b --json still carries every checked path, with no per-path host and no absent count',
+  !!sparseJson &&
+    checkedPaths.length > 100 &&
+    JSON.stringify(sparseJson.global_common_paths.locations) === JSON.stringify(checkedPaths) &&
+    sparseJson.global_common_paths.locations.every(
+      (l) =>
+        Object.keys(l)
+          .filter((k) => k !== 'skipChildren')
+          .sort()
+          .join(',') === 'found,kind,path',
+    ),
+  sparseJson ? `${sparseJson.global_common_paths.locations.length} vs ${checkedPaths.length} checked` : 'unparseable',
 );
 
 const credReport = json(glance(['--scan-global-common-paths', '--json', '--evidence', '--fail-on', 'none']));
@@ -2278,18 +2276,6 @@ for (const flag of ['--dir', '--inventory']) {
   check(
     `C20 an empty ${flag} value is a usage error, not a scan of the current directory`,
     r.status === 2 && r.stdout.indexOf('scanned') === -1,
-    `exit ${r.status} ${r.stderr.trim()}`,
-  );
-}
-
-for (const [label, args] of [
-  ['without --scan-global-common-paths', ['--list-global-paths']],
-  ['with --sarif', ['--scan-global-common-paths', '--list-global-paths', '--sarif']],
-]) {
-  const r = glance(args.concat(['--fail-on', 'none']));
-  check(
-    `C25 --list-global-paths ${label} is a usage error, not a silent no-op`,
-    r.status === 2 && /--list-global-paths/.test(r.stderr) && r.stdout.indexOf('scanned') === -1,
     `exit ${r.status} ${r.stderr.trim()}`,
   );
 }
