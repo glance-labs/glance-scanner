@@ -2,7 +2,7 @@
 
 import { Command, Option } from 'commander';
 import { renderPath, renderField, renderEvidence, escapeControls, renderMessage } from './render-safe';
-import type { CheckedLocation, Discovery } from './surfaces';
+import type { Discovery } from './surfaces';
 import type { Inventory, ScannedTarget, SurfaceReport, TreeConfig } from './surfaces/types';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -333,10 +333,6 @@ program
     '--scan-global-common-paths',
     'Also check the named home and global agent locations (~/.claude.json, ~/.claude/skills, Claude Desktop config, ...). Never walks the home directory',
   )
-  .option(
-    '--list-global-paths',
-    'With --scan-global-common-paths, print every home and global location, found or absent. The default names the hosts and the found locations, and counts absent ones per host',
-  )
   .option('--json', 'Emit the report as JSON')
   .option('--sarif', SARIF_HELP)
   .option('--sarif-category <id>', SARIF_CATEGORY_HELP)
@@ -402,12 +398,6 @@ program
       // directory would scan something the person did not name.
       if (dirFlag === '' || options.inventory === '' || options.baseline === '') {
         throw new Error('--dir, --inventory and --baseline need a path; got an empty value');
-      }
-      if (options.listGlobalPaths && !options.scanGlobalCommonPaths) {
-        throw new Error('--list-global-paths only applies with --scan-global-common-paths');
-      }
-      if (options.listGlobalPaths && options.sarif) {
-        throw new Error('--list-global-paths changes the text report; it cannot be combined with --sarif');
       }
       // Checked before the clone, so a refused combination costs no network.
       const repoRequest = parseRepoFlags(options);
@@ -572,7 +562,7 @@ program
         // Say where we looked BEFORE saying what we found. A clean report from
         // a scanner that checked nothing looks exactly like a clean machine,
         // and absence reported is the only thing that separates them.
-        if (discovery) printDiscovery(discovery, clone?.repo, !!options.listGlobalPaths);
+        if (discovery) printDiscovery(discovery, clone?.repo);
         let noFindings = 'nothing to report.';
         if (incomplete) {
           // Name everything that went unchecked, across the files of each reason.
@@ -632,11 +622,11 @@ const GLOBAL_NOT_CHECKED =
   'Add --scan-global-common-paths to include them.';
 
 /**
- * Where this run looked, before what it found, so a clean project is never
- * read as a clean agent setup. Found locations are named; absent ones become a
- * count per host unless `--list-global-paths` asks for every one.
+ * Where this run looked, before what it found: whether it skipped the global
+ * locations or walked home, so a clean project is never read as a clean agent
+ * setup. With the flag, absent locations are listed too.
  */
-function printDiscovery(d: Discovery, repo?: string, listAllPaths = false): void {
+function printDiscovery(d: Discovery, repo?: string): void {
   console.log(`${MARK} agent surfaces`);
   console.log(`  dir ${escapeControls(d.dir)}`);
   if (repo) console.log(`  repo ${escapeControls(repo)}`);
@@ -645,34 +635,15 @@ function printDiscovery(d: Discovery, repo?: string, listAllPaths = false): void
     console.log('  To check only the paths an agent loads, run from a project with --scan-global-common-paths.');
   }
   const g = d.global_common_paths;
-  if (g.checked) printLocations('  home and global agent paths', g.locations, listAllPaths);
+  if (g.checked) printLocations('  home and global agent paths', g.locations);
   else console.log(`  ${GLOBAL_NOT_CHECKED}`);
 }
 
-function printLocations(label: string, locations: CheckedLocation[], listAllPaths: boolean): void {
-  const found = locations.filter((c) => c.found);
-  // Found first: the number a reader should take away is how many there were,
-  // not how long our list is.
-  console.log(`${label}: found ${found.length} of ${locations.length} checked`);
-  if (listAllPaths) {
-    for (const c of locations) {
-      console.log(`    ${c.found ? 'found  ' : 'absent '} ${escapeControls(c.path)}`);
-    }
-    return;
+function printLocations(label: string, locations: Array<{ path: string; found: boolean }>): void {
+  console.log(`${label}: checked ${locations.length}, found ${locations.filter((c) => c.found).length}`);
+  for (const c of locations) {
+    console.log(`    ${c.found ? 'found  ' : 'absent '} ${escapeControls(c.path)}`);
   }
-  // A host with no absent location still appears here, so the line says what
-  // was checked and not only what was missing.
-  const hosts = [...new Set(locations.map((c) => c.harness))].sort();
-  console.log(`    hosts   ${hosts.join(', ')}`);
-  for (const c of found) console.log(`    found   ${escapeControls(c.path)}`);
-  const absent = locations.filter((c) => !c.found);
-  if (!absent.length) return;
-  const perHost = hosts
-    .map((host) => [host, absent.filter((c) => c.harness === host).length] as const)
-    .filter(([, n]) => n > 0)
-    .map(([host, n]) => `${host} ${n}`)
-    .join(', ');
-  console.log(`    absent  ${absent.length}: ${perHost}`);
 }
 
 /**

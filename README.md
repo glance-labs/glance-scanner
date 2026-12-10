@@ -426,18 +426,16 @@ change between releases; don't parse them.
   directory scan, never instead of it. The flag doesn't walk the home
   directory. It never enters folders that hold transcripts or sessions,
   such as `~/.hermes/sessions/`, except each Claude project's `memory/`
-  folder. The transcripts beside that folder are not read. The report names
-  the hosts it checked and prints each location it found; the locations it
-  did not find are counted per host. `--list-global-paths` prints every
-  location, found or absent, and `--json` always carries all of them. A file
-  reached both ways is read once.
+  folder. The transcripts beside that folder are not read. Every location
+  is printed, found or absent, and a file reached both ways is
+  read once.
 - **`--inventory` replaces discovery.** The adapter that wrote the inventory
   chose what is in it, so `--inventory` cannot be combined with `--dir` or
   `--scan-global-common-paths` (exit 2), and its report has no `dir` or
   `global_common_paths` field.
 
 Without the flag, `--json` carries `"global_common_paths": {"checked": false}`.
-With it, `{"checked": true, "locations": [{"path", "kind", "harness", "found"}, ...]}`.
+With it, `{"checked": true, "locations": [{"path", "kind", "found"}, ...]}`.
 Both carry `"dir"`, the absolute directory that was walked, and
 `"dir_is_home"`, which is true when that was the home directory.
 
@@ -1326,8 +1324,7 @@ them against the built CLI.
 | `--repo <url>` | clone an `https://` or `git@host:path` repository, walk the clone as `--dir` would, and delete it unless `--keep-clone`. The clone is the same as `analyze --repo`'s. Not with `--dir` or `--inventory` |
 | `--keep-clone` | with `--repo`, leave the clone on disk. The report's `dir` is that directory |
 | `--ignore-tree-config` | leave the scanned tree's own `.glance/baseline.yml` and `.glance/allow.yml` unread, so they cannot hide a finding. A `--baseline` file still applies. Under `--repo`, a clone that holds either file gets a warning recommending this flag. `--json` lists the files the tree holds under `tree_config`, with or without `--repo` |
-| `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory. The report names the hosts, prints the locations found, and counts absent ones per host |
-| `--list-global-paths` | with `--scan-global-common-paths`, print every home and global location, found or absent, instead of the per-host summary. `--json` always lists them all. Without that flag, or with `--sarif`, it exits 2 |
+| `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory |
 | `--baseline <path>` | read this baseline file instead of `.glance/baseline.yml` in the scanned directory; it must exist, and a relative path is read from the current directory. See [Baseline configuration](#baseline-configuration) |
 | `--json` | emit the report as JSON |
 | `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence` or `--list-categories`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |

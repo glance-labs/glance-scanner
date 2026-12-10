@@ -567,8 +567,6 @@ function instructionAllowed(file: string, walked?: Walked): boolean {
 export interface CheckedLocation {
   path: string;
   kind: 'file' | 'tree';
-  /** The harness that loads this location, so a report can group by host. */
-  harness: string;
   found: boolean;
   /** Direct children this tree does not load. Present only when the row has some. */
   skipChildren?: readonly string[];
@@ -1536,7 +1534,6 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       return {
         path: location,
         kind: row.kind,
-        harness: row.harness,
         found,
         ...(row.skipChildren ? { skipChildren: row.skipChildren } : {}),
       };
