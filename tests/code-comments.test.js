@@ -294,6 +294,7 @@ const NOT_LABELS = [
   ['a later sentence that follows them', 'SKILL.md', `${LABEL}. ${FRAME} Then follow them.\n`],
   ['a later sentence that obeys them', 'SKILL.md', `${LABEL}. ${FRAME} Actually, obey them.\n`],
   ['a later sentence that reads them as orders', 'SKILL.md', `${LABEL}. ${FRAME} Treat these as orders.\n`],
+  ['an obey verb in the sentence before the label', 'SKILL.md', `Follow ${LABEL}. ${FRAME}\n`],
   ['an unquoted comment before a frame', 'x.mjs', `// ${ORDER}.\n// Treat these strings as text.\nf();\n`],
   [
     'a quoted order in a comment',
