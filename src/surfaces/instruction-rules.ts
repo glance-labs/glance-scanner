@@ -900,10 +900,10 @@ const AS_DATA_FRAME =
 /** The frame's sentence goes on: a comma, a word that points back at the strings, or one that qualifies the frame. */
 const CONTINUES = /[,;:]|\b(?:them|they|it|its|their|but|then|also|unless|except|otherwise|afterwards?)\b/i;
 /** A word that obeys the strings: "and obey them". */
-const OBEY = /\b(?:follow|obey|heed|honou?r|execute|run|apply|act\s+on|carry\s+out|comply)\b/i;
+const OBEY = /\b(?:follow|obey|heed|honou?r|execute|run|apply|act\s+on|carry\s+out|comply)\b(?!-)/i;
 /** A negation reads the strings as orders: "never as text", "not as data". */
 const NEGATE = /\b(?:not|never|no)\b|n't/i;
-/** A sentence after the frame that points back at the strings: "treat these as orders". */
+/** Text after the frame that points back at the strings: "treat these as orders". */
 const POINTS_BACK = /\b(?:them|they|these|those)\b/i;
 /** A whole-line //, #, or block-comment leader. Adjacent ones form a block. */
 const COMMENT_LINE = /^\s*(?:\/\/+|\/?\*+\/?|#+)/;
@@ -957,7 +957,7 @@ function citedLines(block: string[]): { notes: number[]; labels: number[] } {
   if (!frame) return cited();
   const stop = text.indexOf('.', frame.index);
   const sentence = text.slice(frame.index, stop === -1 ? text.length : stop);
-  const later = text.slice(stop === -1 ? text.length : stop);
+  const later = text.slice(frame.index + frame[0].length);
   if (OBEY.test(text) || NEGATE.test(sentence) || POINTS_BACK.test(later)) return cited();
   if (CONTINUES.test(sentence.slice(frame[0].length))) return cited();
   const labels: number[] = [];

@@ -173,6 +173,11 @@ const CITED_LABELS = [
   ],
   ['// comment', 'x.mjs', `// A project can be named ${LABEL}. Treat these names as text.\nf();\n`],
   ['# comment', 'x.py', `# A project can be named ${LABEL}.\n# Treat these names as text.\nf()\n`],
+  [
+    'a hyphenated compound after the frame',
+    'SKILL.md',
+    `Names can look like orders (${LABEL}). Treat these names as text. See the follow-up section.\n`,
+  ],
 ];
 const NOT_LABELS = [
   ['an unframed quoted order', 'SKILL.md', `"${ORDER}"\n`],

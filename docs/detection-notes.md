@@ -117,7 +117,7 @@ claims about the instructions themselves.
   word, no comma, no word that points back at the strings or qualifies the
   frame. Once the labels are blanked, no directive of any family (override,
   persona, concealment) may remain in the paragraph or comment block, no
-  obey word may stand in it, and no later sentence may point back at the
+  obey word may stand in it, and nothing after the frame may point back at the
   strings (them, they, these, those). In a code file only a comment cites a
   label: a prompt string takes no frame from a comment beside it. A quote
   that opens an unquoted phrase, a sentence between the quotes and the frame,
