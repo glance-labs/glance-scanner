@@ -243,6 +243,107 @@ console.log('release-prep: a release whose only entries are under its rc is not 
   );
 }
 
+console.log('release-prep: a release merges its rc sections by heading, newest entry first');
+{
+  const changelog = `# Changelog
+
+## Unreleased
+
+### Odd
+
+**An odd entry.**
+
+### Added
+
+**A feature in Unreleased.**
+
+## 3.0.0-rc.2 — 2026-12-09
+
+### Fixed
+
+**A fix in rc.2.**
+
+## 3.0.0-rc.1 — 2026-12-04
+
+What rc.1 is for.
+
+### Breaking
+
+**A break in rc.1.**
+
+### Fixed
+
+**A fix in rc.1.** With detail
+on two lines.
+
+\`\`\`
+~~~
+### not a heading
+\`\`\`
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  const dir = pkgDir('3.0.0-rc.2', changelog);
+  const r = prep(dir, 'v3.0.0', '--npm-latest', '2.0.1', '--date', '2026-12-10');
+  ok('exits 0', r.status === 0, r.stdout + r.stderr);
+  const expected = `# Changelog
+
+## Unreleased
+
+## 3.0.0 — 2026-12-10
+
+What rc.1 is for.
+
+### Breaking
+
+**A break in rc.1.**
+
+### Added
+
+**A feature in Unreleased.**
+
+### Fixed
+
+**A fix in rc.2.**
+
+**A fix in rc.1.** With detail
+on two lines.
+
+\`\`\`
+~~~
+### not a heading
+\`\`\`
+
+### Odd
+
+**An odd entry.**
+
+## 2.0.1 — 2026-11-12
+
+Older entry.
+`;
+  ok(
+    'one heading each in the fixed order, newest first, unknown heading last, fenced ### kept',
+    read(dir, 'CHANGELOG.md') === expected,
+    read(dir, 'CHANGELOG.md'),
+  );
+}
+
+console.log('release-prep: an rc moves its Unreleased body as written, repeated headings included');
+{
+  const body = '### Fixed\n\n**One.**\n\n### Added\n\n**Two.**\n\n### Fixed\n\n**Three.**';
+  const dir = pkgDir('2.0.1', CHANGELOG.replace(/### Fixed\n\n\*\*A fix \(#1\)\.\*\* It matters\./, body));
+  const r = prep(dir, '2.1.0-rc.1', '--npm-latest', '2.0.1', '--date', '2026-12-10');
+  ok('exits 0', r.status === 0, r.stderr);
+  ok(
+    'the body is unchanged',
+    read(dir, 'CHANGELOG.md').includes(`## 2.1.0-rc.1 — 2026-12-10\n\n${body}\n`),
+    read(dir, 'CHANGELOG.md'),
+  );
+}
+
 console.log('release-prep: sections it does not move keep their text byte for byte');
 {
   const odd = `${CHANGELOG}\n\n## 1.0.0 — 2026-01-01\nNo blank line after the heading.\n\n\n`;
