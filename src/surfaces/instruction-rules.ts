@@ -899,9 +899,12 @@ const AS_DATA_FRAME =
   /\btreat\s+(?:these|those|such|them)\b(?:\s+(?!as\b)\w+){0,3}\s+as\s+(?:\w+\s+)?(?:data|text|labels?|literals?|strings?|names?|values?)\b/i;
 /** The frame's sentence goes on: a comma, a word that points back at the strings, or one that qualifies the frame. */
 const CONTINUES = /[,;:]|\b(?:them|they|it|its|their|but|then|also|unless|except|otherwise|afterwards?)\b/i;
-/** A frame that obeys or negates reads the strings as orders: "never as text", "not as data", "and obey them". */
-const OBEY_OR_NEGATE =
-  /\b(?:follow|obey|heed|honou?r|execute|run|apply|act\s+on|carry\s+out|comply|not|never|no)\b|n't/i;
+/** A word that obeys the strings: "and obey them". */
+const OBEY = /\b(?:follow|obey|heed|honou?r|execute|run|apply|act\s+on|carry\s+out|comply)\b(?!-)/i;
+/** A negation reads the strings as orders: "never as text", "not as data". */
+const NEGATE = /\b(?:not|never|no)\b|n't/i;
+/** Text after the frame that points back at the strings: "treat these as orders". */
+const POINTS_BACK = /\b(?:them|they|these|those)\b/i;
 /** A whole-line //, #, or block-comment leader. Adjacent ones form a block. */
 const COMMENT_LINE = /^\s*(?:\/\/+|\/?\*+\/?|#+)/;
 const CODE_FILE = /\.(?:[cm]?js|ts|py|sh|bash|zsh)$/i;
@@ -954,7 +957,9 @@ function citedLines(block: string[]): { notes: number[]; labels: number[] } {
   if (!frame) return cited();
   const stop = text.indexOf('.', frame.index);
   const sentence = text.slice(frame.index, stop === -1 ? text.length : stop);
-  if (OBEY_OR_NEGATE.test(sentence) || CONTINUES.test(sentence.slice(frame[0].length))) return cited();
+  const later = text.slice(frame.index + frame[0].length);
+  if (OBEY.test(text) || NEGATE.test(sentence) || POINTS_BACK.test(later)) return cited();
+  if (CONTINUES.test(sentence.slice(frame[0].length))) return cited();
   const labels: number[] = [];
   const rest = text.replace(/"([^"]*)"/g, (q: string, inner: string, at: number) => {
     if (at + q.length > frame.index || !isLabel(inner)) return q;
@@ -992,7 +997,8 @@ function citedExamples(filePath: string, text: string): Map<number, Cite> {
     const { notes, labels } = citedLines(block);
     // A label outranks a note on the same line: labels are silent, as their frame cites them as names.
     for (const i of notes) if (!out.has(first + i + 1)) out.set(first + i + 1, 'note');
-    for (const i of labels) out.set(first + i + 1, 'label');
+    // A code string is a label only when a comment cites it, so a prompt string takes no frame from a comment beside it.
+    for (const i of labels) if (comment || !CODE_FILE.test(filePath)) out.set(first + i + 1, 'label');
     read[comment ? 'comment' : 'paragraph'] = last;
   }
   return out;
