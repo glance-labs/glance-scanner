@@ -16,7 +16,7 @@ counted them to learn what was checked no longer can.
 ### Fixed
 
 **`surfaces --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
-On a machine with two found locations it printed 126 lines; it now prints 6.
+On a machine with two found locations it printed 126 lines; it now prints 7.
 
 ## 3.0.0 — 2026-12-09
 
