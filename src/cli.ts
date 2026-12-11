@@ -2,7 +2,7 @@
 
 import { Command, Option } from 'commander';
 import { renderPath, renderField, renderEvidence, escapeControls, renderMessage } from './render-safe';
-import type { Discovery } from './surfaces';
+import type { CheckedLocation, Discovery } from './surfaces';
 import type { Inventory, ScannedTarget, SurfaceReport, TreeConfig } from './surfaces/types';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -547,7 +547,19 @@ program
             {
               ...report,
               ...(discovery
-                ? { ...discovery, inventory: undefined, plugin_configs: undefined, bundle_roots: undefined }
+                ? {
+                    ...discovery,
+                    inventory: undefined,
+                    plugin_configs: undefined,
+                    bundle_roots: undefined,
+                    // Only the locations that were found: which paths we try is ours.
+                    global_common_paths: discovery.global_common_paths.checked
+                      ? {
+                          checked: true,
+                          locations: discovery.global_common_paths.locations.filter((l) => l.found),
+                        }
+                      : discovery.global_common_paths,
+                  }
                 : {}),
               ...scanned,
               ...(unparsed.length ? { unparsed_configs: unparsed } : {}),
@@ -622,9 +634,9 @@ const GLOBAL_NOT_CHECKED =
   'Add --scan-global-common-paths to include them.';
 
 /**
- * Where this run looked, before what it found: whether it skipped the global
- * locations or walked home, so a clean project is never read as a clean agent
- * setup. With the flag, absent locations are listed too.
+ * Where this run looked, before what it found, so a clean project is never
+ * read as a clean agent setup. Each location found is named; the paths that
+ * held nothing are not counted, because the user may never have made them.
  */
 function printDiscovery(d: Discovery, repo?: string): void {
   console.log(`${MARK} agent surfaces`);
@@ -639,11 +651,10 @@ function printDiscovery(d: Discovery, repo?: string): void {
   else console.log(`  ${GLOBAL_NOT_CHECKED}`);
 }
 
-function printLocations(label: string, locations: Array<{ path: string; found: boolean }>): void {
-  console.log(`${label}: checked ${locations.length}, found ${locations.filter((c) => c.found).length}`);
-  for (const c of locations) {
-    console.log(`    ${c.found ? 'found  ' : 'absent '} ${escapeControls(c.path)}`);
-  }
+function printLocations(label: string, locations: CheckedLocation[]): void {
+  const found = locations.filter((c) => c.found);
+  console.log(`${label}: checked; found ${found.length}`);
+  for (const c of found) console.log(`    found   ${escapeControls(c.path)}`);
 }
 
 /**

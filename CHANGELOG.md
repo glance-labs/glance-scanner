@@ -7,6 +7,16 @@ git log.
 
 ## Unreleased
 
+### Breaking
+
+**`surfaces --json` lists only the home and global locations that were found.**
+`global_common_paths.locations` used to hold every path the run checked, found or not. A script that
+counted them to learn what was checked no longer can.
+
+### Fixed
+
+**`surfaces --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
+
 ## 3.0.0 — 2026-12-09
 
 ### Breaking

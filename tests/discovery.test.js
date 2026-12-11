@@ -1884,7 +1884,7 @@ for (const [label, args, cwd] of [
     text.stdout.split('\n').slice(0, 4).join(' | '),
   );
   check(
-    `C9 with the flag (${label}) JSON lists home paths as checked`,
+    `C9 with the flag (${label}) JSON lists the found home paths`,
     !!rep &&
       rep.global_common_paths.checked === true &&
       rep.global_common_paths.locations.some((l) => l.path === path.join(home, '.claude.json') && l.found),
@@ -1896,6 +1896,59 @@ for (const [label, args, cwd] of [
     `${fp.length} finding path(s)`,
   );
 }
+
+// C24. The default report names each global location it found, one line each,
+// and does not count the paths it looked for. --json lists the found ones too.
+const sparseHome = tmp('sparse-home');
+writeIn(sparseHome, '.claude.json', '{}');
+writeIn(sparseHome, '.codex/config.toml', '[mcp_servers.x]\ncommand = "node"\n');
+const sparseEnv = Object.assign({}, env, { HOME: sparseHome, USERPROFILE: sparseHome });
+const sparse = (args) =>
+  spawnSync('node', [CLI, 'surfaces', '--scan-global-common-paths', ...args, '--fail-on', 'none'], {
+    encoding: 'utf8',
+    cwd: outside,
+    env: sparseEnv,
+  });
+const sparseText = sparse([]).stdout.split('\n');
+const blockStart = sparseText.findIndex((l) => l.startsWith('  home and global agent paths:'));
+const blockEnd = sparseText.findIndex((l) => l.startsWith('  policy '));
+const block = blockStart === -1 || blockEnd === -1 ? [] : sparseText.slice(blockStart, blockEnd);
+check(
+  'C24a two found locations print as the checked line and one found line each, and no path list or count',
+  JSON.stringify(block) ===
+    JSON.stringify([
+      '  home and global agent paths: checked; found 2',
+      `    found   ${path.join(sparseHome, '.claude.json')}`,
+      `    found   ${path.join(sparseHome, '.codex/config.toml')}`,
+    ]),
+  block.join(' | '),
+);
+const sparseJson = json(sparse(['--json']));
+const sparseDiscovery = discoverSurfaces({
+  dir: outside,
+  home: sparseHome,
+  env: sparseEnv,
+  platform: process.platform,
+  scanGlobalCommonPaths: true,
+});
+const checkedPaths = sparseDiscovery.global_common_paths.locations;
+const jsonLocations = sparseJson?.global_common_paths?.locations || [];
+check(
+  'C24b --json lists only the two found locations, with no per-path host and no absent path',
+  !!sparseJson &&
+    checkedPaths.length > 100 &&
+    JSON.stringify(jsonLocations.map((l) => l.path)) ===
+      JSON.stringify([path.join(sparseHome, '.claude.json'), path.join(sparseHome, '.codex/config.toml')]) &&
+    jsonLocations.every(
+      (l) =>
+        l.found === true &&
+        Object.keys(l)
+          .filter((k) => k !== 'skipChildren')
+          .sort()
+          .join(',') === 'found,kind,path',
+    ),
+  `${jsonLocations.length} in JSON, ${checkedPaths.length} checked`,
+);
 
 const credReport = json(glance(['--scan-global-common-paths', '--json', '--evidence', '--fail-on', 'none']));
 const credScan = scan(project, home);
