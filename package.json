@@ -50,7 +50,7 @@
   },
   "homepage": "https://github.com/glance-labs/glance-scanner#readme",
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.6",
     "@types/sarif": "^2.1.7",
     "ts-node": "^10.9.2",
