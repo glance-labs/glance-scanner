@@ -276,6 +276,10 @@ async function engineIdentity() {
  */
 function checkLabels(labels, result) {
   const caps = Object.entries(labels.at_most || {});
+  if (!caps.length) throw new Error('at_most caps no severity, so it checks nothing');
+  for (const [sev, max] of caps) {
+    if (!(sev in result.severity) || !Number.isInteger(max) || max < 0) throw new Error(`at_most ${sev}: ${max}`);
+  }
   const broken = caps
     .filter(([sev, max]) => result.severity[sev] > max)
     .map(([sev, max]) => line('label broken', `our severity ${sev}: count ${result.severity[sev]}, at most ${max}`));

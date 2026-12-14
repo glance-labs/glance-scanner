@@ -305,6 +305,9 @@ test('an analyze label caps a severity count, and a count above it is broken', (
   assert.deepStrictEqual(checkLabels(labels, result(3)).broken, [
     '  label broken       our severity critical: count 3, at most 0',
   ]);
+  for (const at_most of [undefined, {}, { critical: 'none' }, { critical: -1 }, { severe: 0 }]) {
+    assert.throws(() => checkLabels({ at_most }, result(0)), /at_most/);
+  }
 });
 
 test('every analyze labels file is for a corpus pin and caps a known severity', () => {

@@ -2,7 +2,7 @@
 /**
  * The `surfaces` regression gate: runs `surfaces` on the repositories pinned in
  * the gate's own corpus, tests/surfaces-gate/corpus.json, and diffs a reduced
- * result with tests/surfaces-gate/expected/, and with a person's labels in
+ * result with tests/surfaces-gate/expected/, and checks a person's labels in
  * tests/surfaces-gate/labels/ where a repo has them. docs/gates/README.md
  * holds the procedure, the shapes and the diff lines; tools/gate.js holds the
  * run itself.

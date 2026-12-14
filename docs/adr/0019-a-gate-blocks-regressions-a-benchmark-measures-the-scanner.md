@@ -6,7 +6,7 @@ A gate run compares the scanner with two references, and they fail it differentl
 - **A broken label** always fails the gate, even when the recorded result matches: a true positive gone or changed, a downgrade lost, a count over its cap.
 - **A mismatch with the labels**, such as a false positive still reported or a finding no label covers, never fails the gate by itself, however severe. It is the scanner's known distance from ground truth, printed with the score. If it gets worse, for example a false positive raised to `high`, the run fails on it as a difference. A repo gated on its labels alone has no recorded result, so there only a broken label fails.
 
-A **benchmark** measures the scanner against labels, its precision and its recall, and never blocks a change. The surfaces gate's labels are the only copy: a false-positive benchmark run carries them into its own labels, and its `check` fails where the two disagree.
+A **benchmark** measures the scanner against labels, its precision and its recall, and never blocks a change. The surfaces gate's labels are the one place a label is set: a false-positive benchmark run carries them into its own labels, and its `check` fails where the two disagree.
 
 ## Considered options
 

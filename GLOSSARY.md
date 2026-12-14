@@ -184,8 +184,8 @@ benchmark scores the same labels (ADR 0019).
 
 **Labelled corpus**:
 A fixed set of cases a person chose to measure the scanner, held to recorded
-results, **labels** or both, such as the gate corpora, Set G or the known false positives. Its scope changes
-only by human decision (ADR 0018).
+results, **labels** or both, such as the gate corpora, Set G or the known
+false positives. Its scope changes only by human decision (ADR 0018).
 
 **Label**:
 A person's ruling on what the scanner should report on one case of a
@@ -224,13 +224,14 @@ downgrade lost, or a count over its cap. It is a regression, so it fails the
 
 **Difference**:
 A place a gate run differs from its **recorded result**. It may be a
-regression or an improvement, and either one fails the **gate** until the code is
-fixed or a person re-records the result.
+regression or an improvement, and either one fails the **gate** until the code
+is fixed or a person re-records the result.
 _Avoid_: mismatch, which is against **labels**
 
 **Mismatch**:
 A disagreement between a run and its **labels** that is not a **broken
-label**: a false positive still reported, or a finding no label covers. It
-may be severe, but a **gate** only prints it. If it gets worse, the gate fails
-on it as a **difference**.
+label**: a false positive still reported, or, once a repo is fully labelled,
+a finding no label covers. It may be severe, but a **gate** only prints it. If
+it gets worse, the gate fails on it as a **difference**, where the repo has a
+**recorded result**.
 _Avoid_: difference, which is against the **recorded result**

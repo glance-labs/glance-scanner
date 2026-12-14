@@ -150,8 +150,8 @@ A `surfaces` false positive still reported, and with `complete: true` a
 finding no label names, print `false positive` and `unlabelled` lines. These
 are **mismatches** with the labels, not **differences** from `expected/`: they
 never change the exit code, however severe. One that gets worse fails the run
-as a difference (ADR 0019). With `complete: true`, `npm test` also fails until every
-finding in `expected/` is labelled.
+as a difference (ADR 0019). With `complete: true`, `npm test` also fails until
+every finding in `expected/` is labelled.
 
 The labels use the
 [false-positive benchmark's](../benchmarks/false-positives/README.md#labels)
@@ -427,7 +427,7 @@ type Severity = 'critical' | 'high' | 'medium' | 'info';
 interface SurfacesCorpus {
   version: number;
   pinned: string; // the day the pins were taken, YYYY-MM-DD
-  repos: { repo: string; url: string; branch: string; commit: Sha; group: Group }[];
+  repos: { repo: string; url: string; branch: string; commit: Sha; group: Group; labels_only?: boolean }[];
 }
 type Group = 'skill-collection' | 'security-docs' | 'agent-tool';
 
