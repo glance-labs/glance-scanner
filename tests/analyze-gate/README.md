@@ -124,14 +124,14 @@ the diff with `expected/`. A label that no longer holds prints a
 the run scored against the labels. A repo without labels is gated on
 `expected/` alone.
 
+**Example** (made-up output, with the diff's count lines left out):
+
 ```
 affaan-m/ECC: 1 difference, 1 label broken, 3 s
   finding changed    991c41ba: prompt_injection, severity info -> high, context quoted_negation -> none
   label broken       991c41ba: downgraded-ok negation-proximity, prompt_injection, severity info, context quoted_negation -> prompt_injection, severity high, context none
   labels: 12 of 12 true positives held, 10 of 11 downgraded-ok held, 0 of 0 false positives still reported, 0 unlabelled
 ```
-
-The lines are made up to show each kind, and the diff's count lines are left out.
 
 **`surfaces`** labels findings by id, with the labels of the
 [false-positive benchmark](../../docs/benchmarks/false-positives/README.md#labels):
@@ -267,6 +267,8 @@ A difference prints one line per change, per repo. Every number is labelled
 `count` or `severity`. Severities in lower case are ours; upper case or the
 engine's own words are the engine's. Each value reads recorded `->` this run.
 
+**Example** (made-up output):
+
 ```
 pallets/flask: 4 differences, 112 s
   count changed      bandit B101, bandit severity LOW, our severity low, our category bandit: count 1048 -> 1046
@@ -276,7 +278,7 @@ pallets/flask: 4 differences, 112 s
 identity: bandit bandit 1.9.4 -> bandit 1.9.5; semgrep p/default unchanged; read live: pip-audit advisories
 ```
 
-The lines are made up to show each kind. Rows are paired by the first three
+Rows are paired by the first three
 parts of the key: engine, rule and engine severity.
 
 - **`severity changed`, `category changed`:** a pair whose only change is our
@@ -403,6 +405,8 @@ id. The result keeps no path of a finding.
 
 ### Reading a `surfaces` difference
 
+**Example** (made-up output):
+
 ```
 cline/cline: 3 differences, 2 s
   count changed      fenced_directive, severity medium, context none: count 4 -> 3
@@ -411,8 +415,7 @@ cline/cline: 3 differences, 2 s
 identity: unchanged
 ```
 
-The lines are made up to show each kind. Each value reads recorded `->` this
-run.
+Each value reads recorded `->` this run.
 
 - **`count changed`, `rule added`, `rule gone`:** a row, keyed on category,
   severity and context, whose count moved, or that is in only one result.
