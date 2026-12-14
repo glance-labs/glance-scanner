@@ -205,8 +205,9 @@ _Avoid_: benchmark
 
 **Benchmark**:
 A measurement of the scanner on a **labelled corpus**, scored against its
-**labels**: its false-positive rate, its recall, or both. It never blocks a
-change. The false-positive benchmark measures the first.
+**labels**: its precision, its recall, or both. It never blocks a change.
+The false-positive benchmark measures precision, and counts false positives
+per scan.
 _Avoid_: gate
 
 **Beta gate**:
