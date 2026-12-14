@@ -150,7 +150,7 @@ line (ADR 0019). With `complete: true`, `npm test` also fails until every
 finding in `expected/` is labelled.
 
 The labels use the
-[false-positive benchmark's](../../docs/benchmarks/false-positives/README.md#labels)
+[false-positive benchmark's](../benchmarks/false-positives/README.md#labels)
 values. A benchmark run copies them (`by: carried`, `from: surfaces-gate`),
 and its `check` fails where they disagree. An optional `class`, such as `negation-proximity`,
 names the check behind a label in its `label broken` line.
@@ -201,8 +201,8 @@ registry.npmjs.org for npm audit. `surfaces` needs github.com only.
 ## Files
 
 ```
+docs/gates/README.md               this page, for both gates
 tests/analyze-gate/
-  README.md                        this page
   corpus.json                      the pins
   expected/<owner>__<name>.json    one recorded result per repo, written by `update`
   labels/<owner>__<name>.json      a person's labels, for the repos that have them
@@ -364,7 +364,7 @@ a reason can come from a scanned tree, so each line goes through
 ### The `surfaces` corpus
 
 The surfaces gate corpus,
-[tests/surfaces-gate/corpus.json](../surfaces-gate/corpus.json), is the gate's
+[tests/surfaces-gate/corpus.json](../../tests/surfaces-gate/corpus.json), is the gate's
 own. It is a hard, varied set, not a false-positive set, and it is not
 the false-positive benchmark's corpus: the two share repos but not pins, and
 neither result says anything about the other. A pin changes only with

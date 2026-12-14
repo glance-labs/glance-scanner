@@ -199,7 +199,7 @@ npm publish --tag latest --access public
 
 `prepublishOnly` runs `npm run build`, the full `npm test`, and `npm run
 check-dist:release`. The workflow isn't there to cover the rest, so also run the suite on
-macOS, and run the regression gates ([their procedure](tests/analyze-gate/README.md#procedure)).
+macOS, and run the regression gates ([their procedure](docs/gates/README.md#procedure)).
 
 Then check the package from an empty folder, not from the repo, where a local `dist/` can
 hide a broken package:

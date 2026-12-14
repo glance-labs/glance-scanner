@@ -76,7 +76,7 @@ never fails the build.
 
 The `analyze` and `surfaces` gates run the scanner on pinned public
 repositories and fail when a result changes; when to run them, and how, is in
-[tests/analyze-gate/README.md](tests/analyze-gate/README.md#procedure).
+[docs/gates/README.md](docs/gates/README.md#procedure).
 
 ## Commits and pull request titles
 

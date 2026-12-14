@@ -3,7 +3,7 @@
  * The `surfaces` regression gate: runs `surfaces` on the repositories pinned in
  * the gate's own corpus, tests/surfaces-gate/corpus.json, and diffs a reduced
  * result with tests/surfaces-gate/expected/, and with a person's labels in
- * tests/surfaces-gate/labels/ where a repo has them. tests/analyze-gate/README.md holds the
+ * tests/surfaces-gate/labels/ where a repo has them. docs/gates/README.md holds the
  * procedure, the shapes and the diff lines; tools/gate.js holds the run itself.
  *
  *   node tools/surfaces-gate.js run    [--repo <owner/name>] [--work <dir>]
@@ -113,7 +113,7 @@ function diffExpected(before, after) {
   return out;
 }
 
-/** This run against a person's labels: `broken` fails the gate, `mismatches` never do. tests/analyze-gate/README.md#labels. */
+/** This run against a person's labels: `broken` fails the gate, `mismatches` never do. docs/gates/README.md#labels. */
 function checkLabels(labels, result) {
   const now = new Map(result.findings.map((f) => [f.id, f]));
   const tally = {

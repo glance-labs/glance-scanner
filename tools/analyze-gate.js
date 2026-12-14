@@ -2,7 +2,7 @@
 /**
  * The `analyze` regression gate: runs `analyze` with the live engines on the
  * repositories pinned in tests/analyze-gate/corpus.json and diffs a reduced
- * result with tests/analyze-gate/expected/. tests/analyze-gate/README.md holds
+ * result with tests/analyze-gate/expected/. docs/gates/README.md holds
  * the shapes, the diff lines and what a result never keeps; tools/gate.js
  * holds the run itself.
  *

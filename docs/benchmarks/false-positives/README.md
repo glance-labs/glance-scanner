@@ -28,7 +28,7 @@ A label carries forward. `add` copies the label of each id the previous run
 saw, when its category, severity and context are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
 pins. An id no earlier run labelled takes its label from the
-[surfaces gate's labels](../../../tests/analyze-gate/README.md#labels) for
+[surfaces gate's labels](../../gates/README.md#labels) for
 that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
 new labels in its first run.
@@ -165,6 +165,6 @@ as it is; a correction is a new run.
 
 `results.json` follows [results.schema.json](results.schema.json). A finding
 has the fields of a
-[surfaces gate label](../../../tests/analyze-gate/README.md#surfaces-shapes),
+[surfaces gate label](../../gates/README.md#surfaces-shapes),
 without `class`. Reports are taken without `--evidence`, so
 no matched text from a scanned repo is committed.

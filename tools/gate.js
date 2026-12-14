@@ -4,7 +4,7 @@
  * update modes, the labels a person set, and the exit codes.
  * tools/analyze-gate.js and tools/surfaces-gate.js each add what their command
  * reports, how two results differ and what a label asserts.
- * tests/analyze-gate/README.md is the procedure for both.
+ * docs/gates/README.md is the procedure for both.
  *
  * Exit 0 same, 1 different or a label broken, 2 could not run.
  */
