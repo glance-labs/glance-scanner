@@ -2,15 +2,15 @@
 /**
  * The `analyze` regression gate: runs `analyze` with the live engines on the
  * repositories pinned in tests/analyze-gate/corpus.json and diffs a reduced
- * result with tests/analyze-gate/expected/. docs/gates/README.md holds
- * the shapes, the diff lines and what a result never keeps; tools/gate.js
- * holds the run itself.
+ * result with tests/analyze-gate/expected/, and checks the caps in
+ * tests/analyze-gate/labels/ where a repo has them. docs/gates/README.md
+ * holds the shapes and diff lines; tools/gate.js holds the run itself.
  *
  *   node tools/analyze-gate.js run    [--repo <owner/name>] [--work <dir>]
  *   node tools/analyze-gate.js update [--repo <owner/name>] [--work <dir>]
  *
- * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the network and the
- * engines, so it stays out of `npm test`.
+ * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the
+ * network and the engines, so it stays out of `npm test`.
  */
 const crypto = require('node:crypto');
 const path = require('node:path');

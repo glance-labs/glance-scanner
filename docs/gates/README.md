@@ -142,6 +142,10 @@ What breaks a label:
 - **`analyze`:** it keeps no finding ids, so `at_most` caps the count per
   severity. A count over its cap is broken.
 
+A label records what the scanner gets right today, so it holds when written.
+A finding reported too high is a `false-positive`; one reported too low, or
+missed, is a known gap and a `todo` (ADR 0016), not a label.
+
 A `surfaces` false positive still reported, and with `complete: true` a
 finding no label names, print `false positive` and `unlabelled` lines. These
 are **mismatches** with the labels, not **differences** from `expected/`: they
@@ -166,8 +170,8 @@ working:
    categories, severities and contexts are in `expected/`; paths and lines in
    `<work>/<owner>__<name>.report.json`. The benchmark's newest run may
    already label many of them, since an id carries across pins.
-2. **Run the gate.** A `label broken` line means the label or the scanner is
-   wrong; a person decides which.
+2. **Run the gate.** While a label is new, a `label broken` line can mean the
+   label is wrong rather than the scanner; a person decides which.
 3. **Finish.** Set `complete: true` once every finding is labelled.
 
 The gate refuses labels made for another pin, so a pull request that moves a
@@ -191,7 +195,9 @@ The gate exits 2 when:
 - a clone in `<work>` is off its pin or has changes,
 - `dist/` does not match `src/`, or was built from uncommitted source,
 - the scan printed no JSON report,
-- `expected/` has no file for the repo, on `run`,
+- `expected/` has no file for the repo, on `run`, unless it is `labels_only`,
+- a labels file is malformed or made for another pin, or a `labels_only`
+  repo has none,
 - the command asks for `--evidence` or `--verbose`, which print the code
   around each finding.
 

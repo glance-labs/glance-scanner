@@ -177,13 +177,14 @@ _Avoid_: baseline (which names reviewed findings)
 
 ## Measuring the scanner
 
-A **gate** and a **benchmark** read the same **labels**. A labelled gate repo
-is in both: the gate fails on a **broken label**, and prints its
-**mismatches** as benchmark data that never fail it (ADR 0019).
+A **gate** and a **benchmark** read the same **labels**. A surfaces gate repo
+with labels, also pinned in the benchmark, is in both: the gate fails on a
+**broken label** and prints its **mismatches**, which never fail it, and the
+benchmark scores the same labels (ADR 0019).
 
 **Labelled corpus**:
-A fixed set of cases a person chose and labelled to measure the scanner, such
-as the gate corpora, Set G or the known false positives. Its scope changes
+A fixed set of cases a person chose to measure the scanner, held to recorded
+results, **labels** or both, such as the gate corpora, Set G or the known false positives. Its scope changes
 only by human decision (ADR 0018).
 
 **Label**:
@@ -223,8 +224,8 @@ downgrade lost, or a count over its cap. It is a regression, so it fails the
 
 **Difference**:
 A place a gate run differs from its **recorded result**. It may be a
-regression or an improvement, and either one fails the **gate** until a
-person re-records the result.
+regression or an improvement, and either one fails the **gate** until the code is
+fixed or a person re-records the result.
 _Avoid_: mismatch, which is against **labels**
 
 **Mismatch**:

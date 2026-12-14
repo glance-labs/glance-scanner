@@ -3,14 +3,15 @@
  * The `surfaces` regression gate: runs `surfaces` on the repositories pinned in
  * the gate's own corpus, tests/surfaces-gate/corpus.json, and diffs a reduced
  * result with tests/surfaces-gate/expected/, and with a person's labels in
- * tests/surfaces-gate/labels/ where a repo has them. docs/gates/README.md holds the
- * procedure, the shapes and the diff lines; tools/gate.js holds the run itself.
+ * tests/surfaces-gate/labels/ where a repo has them. docs/gates/README.md
+ * holds the procedure, the shapes and the diff lines; tools/gate.js holds the
+ * run itself.
  *
  *   node tools/surfaces-gate.js run    [--repo <owner/name>] [--work <dir>]
  *   node tools/surfaces-gate.js update [--repo <owner/name>] [--work <dir>]
  *
- * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the network for the pins,
- * so it stays out of `npm test`.
+ * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the
+ * network for the pins, so it stays out of `npm test`.
  */
 const path = require('node:path');
 const gate = require('./gate.js');
