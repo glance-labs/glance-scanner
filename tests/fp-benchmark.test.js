@@ -908,9 +908,17 @@ function addAll(t, runDir, reports) {
       byId.aaaa0001.label === 'true-positive' &&
       byId.aaaa0001.by === 'carried' &&
       byId.aaaa0001.from === 'surfaces-gate' &&
-      byId.aaaa0002.label === null,
+      byId.aaaa0002.label === null &&
+      /acme\/one: 2 findings, 0 carried from no earlier run, 1 from the surfaces gate's labels, 1 to label/.test(
+        outs[0].out,
+      ),
     outs.map((o) => o.out).join('\n') + JSON.stringify(byId),
   );
+  // aaaa0002 moved from high to medium since the gate labelled it, so its label is the run's own.
+  edit(runDir, (d) => {
+    const f = d.repos[0].findings.find((x) => x.id === 'aaaa0002');
+    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'needs_human', agent_label: null });
+  });
   labelAll(runDir);
   const agree = run(t, ['check', '--run', runDir]);
   edit(runDir, (d) => {
@@ -919,7 +927,7 @@ function addAll(t, runDir, reports) {
   });
   const disagree = run(t, ['check', '--run', runDir]);
   ok(
-    'FB53 check passes a run that agrees with the surfaces gate labels, and names the id of one that does not',
+    'FB53 check passes a run that agrees with the gate labels on unchanged findings, and names an id that does not',
     agree.status === 0 &&
       disagree.status === 1 &&
       /acme\/one aaaa0001: labelled false-positive, but the surfaces gate labels it true-positive/.test(disagree.out),

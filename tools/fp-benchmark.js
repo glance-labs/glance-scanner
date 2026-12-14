@@ -203,11 +203,16 @@ function gateLabels(repo) {
 function carryGate(entry) {
   const labels = gateLabels(entry.repo);
   for (const f of entry.findings) {
-    const l = labels.get(f.id);
-    if (f.label || !l || l.severity !== f.severity || l.category !== f.category) continue;
-    if ((l.context || null) !== (f.context || null)) continue;
-    Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM });
+    const l = sameGateLabel(labels, f);
+    if (!f.label && l) Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM });
   }
+}
+
+/** The gate's label for a finding the scanner still reports as labelled; a changed one needs a fresh label. */
+function sameGateLabel(labels, f) {
+  const l = labels.get(f.id);
+  if (!l || l.severity !== f.severity || l.category !== f.category) return null;
+  return (l.context || null) === (f.context || null) ? l : null;
 }
 
 function add() {
@@ -244,6 +249,7 @@ function add() {
     findings: normalize(report, roots),
   };
   const { name: prevName } = carry(r, entry);
+  const fromRuns = entry.findings.filter((f) => f.label).length;
   carryGate(entry);
 
   const results = fs.existsSync(r.file)
@@ -263,8 +269,9 @@ function add() {
     .sort((a, b) => order(a) - order(b) || (a.repo < b.repo ? -1 : 1));
   writeJson(r.file, results);
   const open = entry.findings.filter((f) => !f.label).length;
+  const fromGate = entry.findings.length - open - fromRuns;
   console.log(
-    `${repo}: ${entry.findings.length} findings, ${entry.findings.length - open} carried from ${prevName || 'no earlier run'}, ${open} to label${entry.complete ? '' : ' (incomplete scan)'}`,
+    `${repo}: ${entry.findings.length} findings, ${fromRuns} carried from ${prevName || 'no earlier run'}${fromGate ? `, ${fromGate} from the surfaces gate's labels` : ''}, ${open} to label${entry.complete ? '' : ' (incomplete scan)'}`,
   );
 }
 
@@ -349,9 +356,11 @@ function problems(r, results) {
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
       if (f.label === 'downgraded-ok' && !(f.severity === 'info' && f.context))
         out.push(`${at(f)}: downgraded-ok is only for an info finding with a context`);
-      const g = gated.get(f.id);
+      const g = sameGateLabel(gated, f);
       if (g && g.label !== f.label)
-        out.push(`${at(f)}: labelled ${escapeControls(f.label)}, but the surfaces gate labels it ${g.label}`);
+        out.push(
+          `${at(f)}: labelled ${escapeControls(f.label)}, but the surfaces gate labels it ${escapeControls(g.label)}`,
+        );
       if (f.by === 'carried') {
         if (!earlier.has(f.from) && !(f.from === GATE_FROM && g))
           out.push(`${at(f)}: carried from ${escapeControls(f.from)}, which is not an earlier run`);

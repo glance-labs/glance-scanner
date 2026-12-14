@@ -248,9 +248,9 @@ function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
   const recorded = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   writeResult(path.join(work, `${slug(entry.repo)}.result.json`), now);
   // A label holds whatever expected/ says, so a re-record can never accept a broken one.
-  const checked = labels ? spec.checkLabels(labels, result) : { broken: [], mismatches: [], score: null };
+  const checked = labels ? checkLabels(spec, labels, result) : { broken: [], mismatches: [], score: null };
   let different = false;
-  const brokenNote = checked.broken.length ? `, ${checked.broken.length} label${s(checked.broken)} broken` : '';
+  const brokenNote = checked.broken.length ? `, ${checked.broken.length} label${plural(checked.broken)} broken` : '';
   if (mode === 'update') {
     if (checked.broken.length) {
       say(`${entry.repo}: not recorded${brokenNote}, ${seconds} s`);
@@ -262,7 +262,9 @@ function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
     if (!recorded) throw new CouldNotRun(`no recorded result at ${path.relative(ROOT, file)}; run update`);
     const { identity: _ignored, ...expected } = recorded;
     const lines = spec.diff(expected, result);
-    say(`${entry.repo}: ${lines.length ? `${lines.length} difference${s(lines)}` : 'same'}${brokenNote}, ${seconds} s`);
+    say(
+      `${entry.repo}: ${lines.length ? `${lines.length} difference${plural(lines)}` : 'same'}${brokenNote}, ${seconds} s`,
+    );
     for (const l of lines) say(l);
     different = lines.length > 0;
   }
@@ -272,8 +274,17 @@ function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
   return different || checked.broken.length ? 1 : 0;
 }
 
-function s(list) {
+function plural(list) {
   return list.length === 1 ? '' : 's';
+}
+
+/** A malformed labels file stops its repo, not the whole gate. */
+function checkLabels(spec, labels, result) {
+  try {
+    return spec.checkLabels(labels, result);
+  } catch (e) {
+    throw new CouldNotRun(`labels for ${labels.repo}: ${e.message}`);
+  }
 }
 
 /**

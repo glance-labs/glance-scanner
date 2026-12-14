@@ -176,6 +176,11 @@ working throughout:
 3. **Finish.** When every finding in `expected/` is labelled, set
    `complete: true`.
 
+A labels file names the pin it was made for, and the gate refuses to run a
+repo whose labels are for another pin. The pull request that moves a labelled
+repo's pin also updates its labels' `commit` and re-checks each label: an id
+keys on content, so most carry over unchanged.
+
 **`analyze`** keeps no finding ids, so its labels cap counts: `at_most` maps
 our severity to the most findings allowed. A count above its cap is broken.
 

@@ -435,11 +435,19 @@ test('with labels, run fails on a broken label even when expected/ matches, and 
 
   writeLabels({ ...labels, commit: 'd'.repeat(40) });
   assert.strictEqual((await runGate(['run', work], over)).code, 2);
+
+  writeLabels({ ...labels, findings: [{ ...hook, label: 'maybe' }] });
+  const bad = await runGate(['run', work], over);
+  assert.strictEqual(bad.code, 2);
+  assert.ok(
+    bad.lines.some((l) => l.startsWith('acme/agents: could not run: labels for acme/agents: ')),
+    bad.lines.join('\n'),
+  );
 });
 
 test('every labels file is for a corpus pin, names every recorded finding, and holds on expected/', () => {
   const corpus = JSON.parse(fs.readFileSync(corpusFile, 'utf8'));
-  const files = fs.existsSync(labelsDir) ? fs.readdirSync(labelsDir) : [];
+  const files = fs.readdirSync(labelsDir);
   assert.ok(files.length, 'no repo is labelled');
   for (const name of files) {
     const labels = JSON.parse(fs.readFileSync(path.join(labelsDir, name), 'utf8'));
