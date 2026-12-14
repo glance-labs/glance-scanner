@@ -9,7 +9,7 @@
  *   node tools/surfaces-gate.js run    [--repo <owner/name>] [--work <dir>]
  *   node tools/surfaces-gate.js update [--repo <owner/name>] [--work <dir>]
  *
- * Exit 0 same, 1 different, 2 could not run. Needs the network for the pins,
+ * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the network for the pins,
  * so it stays out of `npm test`.
  */
 const path = require('node:path');

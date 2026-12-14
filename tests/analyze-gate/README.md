@@ -148,9 +148,11 @@ The lines are made up to show each kind, and the diff's count lines are left out
   every finding in `expected/`, so a new finding is labelled in the pull
   request that records it. With `complete: false`, they are only counted.
 
-`false positive` and `unlabelled` lines never change the exit code. They are
-the gap between what the scanner does and what it should do, which the
-`labels:` line sums up.
+`false positive` and `unlabelled` lines are **mismatches**, the gap between
+what the scanner does and what it should do, which the `labels:` line sums up.
+A mismatch can be severe, but it never changes the exit code until it worsens
+into a `label broken` line. A **difference** is against `expected/`, and always
+fails the run; a mismatch is against the labels (GLOSSARY.md, ADR 0019).
 
 `class` is optional: the reason within a label, such as `negation-proximity`,
 named in a `label broken` line so a reader knows which check to look at.
@@ -377,7 +379,7 @@ a reason can come from a scanned tree, so each line goes through
 
 The surfaces gate corpus,
 [tests/surfaces-gate/corpus.json](../surfaces-gate/corpus.json), is the gate's
-own. It is a hard, varied baseline, not a false-positive set, and it is not
+own. It is a hard, varied set, not a false-positive set, and it is not
 the false-positive benchmark's corpus: the two share repos but not pins, and
 neither result says anything about the other. A pin changes only with
 `version` raised and `update` run in the same pull request. The gate runs
