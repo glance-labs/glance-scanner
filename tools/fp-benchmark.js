@@ -334,7 +334,7 @@ function problems(r, results) {
   if (!results.repos.length) out.push('no repo scanned in this run');
   out.push(...published(r, results));
   // A repo the corpus gained after this run's version was never this run's to scan.
-  for (const pin of r.corpus.repos.filter((p) => (p.since || 1) <= results.corpus_version)) {
+  for (const pin of r.corpus.repos.filter((p) => !p.since || p.since <= results.corpus_version)) {
     const got = results.repos.find((x) => x.repo === pin.repo);
     if (!got) out.push(`${pin.repo}: not scanned in this run`);
     else if (got.commit !== pin.commit)
