@@ -86,11 +86,9 @@ function inventories() {
 }
 
 /**
- * The ECC pin, when `tools/surfaces-gate.js` has cloned it into `.corpus-cache`.
- * Never cloned here: the suite runs offline. Absent is a loud skip counted on
- * the final line; present but undiscoverable is a failure, so a corpus that
- * stopped parsing never passes as one never cloned. `GLANCE_DIFF_CORPUS`
- * points elsewhere, so `diff-summary.test.js` can exercise all three states.
+ * The ECC clone in `.corpus-cache`, never cloned here: absent is a loud skip, unreadable a
+ * failure, so a corpus that stopped parsing never passes as one never cloned.
+ * `GLANCE_DIFF_CORPUS` lets `diff-summary.test.js` exercise all three states.
  */
 function pinnedCorpus() {
   const checkout = process.env.GLANCE_DIFF_CORPUS

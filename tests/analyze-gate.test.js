@@ -315,6 +315,7 @@ test('every analyze labels file is for a corpus pin and caps a known severity', 
     const pin = corpus.repos.find((r) => r.repo === labels.repo);
     assert.ok(pin && pin.commit === labels.commit && name === `${pin.repo.replace('/', '__')}.json`, name);
     assert.ok(labels.note, `${name}: say why`);
+    assert.ok(Object.keys(labels.at_most || {}).length, `${name}: cap at least one severity, or it checks nothing`);
     for (const [sev, max] of Object.entries(labels.at_most)) {
       assert.ok(['critical', 'high', 'medium', 'low'].includes(sev) && Number.isInteger(max) && max >= 0, name);
     }

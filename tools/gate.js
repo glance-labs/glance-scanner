@@ -6,7 +6,7 @@
  * reports, how two results differ and what a label asserts.
  * tests/analyze-gate/README.md is the procedure for both.
  *
- * Exit 0 same, 1 different, 2 could not run.
+ * Exit 0 same, 1 different or a label broken, 2 could not run.
  */
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
