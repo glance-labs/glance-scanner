@@ -278,7 +278,8 @@ function checkLabels(labels, result) {
   const caps = Object.entries(labels.at_most || {});
   if (!caps.length) throw new Error('at_most caps no severity, so it checks nothing');
   for (const [sev, max] of caps) {
-    if (!(sev in result.severity) || !Number.isInteger(max) || max < 0) throw new Error(`at_most ${sev}: ${max}`);
+    if (!Object.hasOwn(result.severity, sev) || !Number.isInteger(max) || max < 0)
+      throw new Error(`at_most ${sev}: ${max} is not a whole number at or above 0 for one of our severities`);
   }
   const broken = caps
     .filter(([sev, max]) => result.severity[sev] > max)
