@@ -292,3 +292,32 @@ test('the analyze corpus runs NodeGoat without its vendored chart folder', () =>
   const nodegoat = corpus.repos.find((r) => r.repo === 'OWASP/NodeGoat');
   assert.deepStrictEqual(nodegoat.extra_args, ['--exclude', 'app/assets/vendor/chart']);
 });
+
+test('an analyze label caps a severity count, and a count above it is broken', () => {
+  const { checkLabels } = require('../tools/analyze-gate.js');
+  const labels = { at_most: { critical: 0 } };
+  const result = (critical) => ({ severity: { critical, high: 4, medium: 9, low: 1 } });
+  assert.deepStrictEqual(checkLabels(labels, result(0)), {
+    broken: [],
+    mismatches: [],
+    score: 'labels: critical 0 of at most 0',
+  });
+  assert.deepStrictEqual(checkLabels(labels, result(3)).broken, [
+    '  label broken       our severity critical: count 3, at most 0',
+  ]);
+  for (const at_most of [undefined, {}, { critical: 'none' }, { critical: -1 }, { severe: 0 }, { constructor: 0 }]) {
+    assert.throws(() => checkLabels({ at_most }, result(0)), /at_most/);
+  }
+});
+
+test('every analyze labels file is for a corpus pin and caps a known severity', () => {
+  const { labelsDir, corpusFile, checkLabels } = require('../tools/analyze-gate.js');
+  const corpus = JSON.parse(fs.readFileSync(corpusFile, 'utf8'));
+  for (const name of fs.readdirSync(labelsDir)) {
+    const labels = JSON.parse(fs.readFileSync(path.join(labelsDir, name), 'utf8'));
+    const pin = corpus.repos.find((r) => r.repo === labels.repo);
+    assert.ok(pin && pin.commit === labels.commit && name === `${pin.repo.replace('/', '__')}.json`, name);
+    assert.ok(labels.note, `${name}: say why`);
+    checkLabels(labels, { severity: { critical: 0, high: 0, medium: 0, low: 0 } });
+  }
+});

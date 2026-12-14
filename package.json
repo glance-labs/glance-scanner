@@ -27,7 +27,6 @@
     "lint:fix": "biome check --write .",
     "lint:comments": "node tools/comment-length.js",
     "prepublishOnly": "npm run build && npm test && npm run check-dist:release",
-    "corpus:external": "node tools/external-corpus.js",
     "release:prep": "node tools/release-prep.js"
   },
   "repository": {

@@ -4,5 +4,4 @@
 *.json text eol=lf
 # Fixtures are scan inputs: keep their bytes exactly as committed.
 **/fixtures/** -text
-tests/external/** -text
 *.fixture -text

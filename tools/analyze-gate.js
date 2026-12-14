@@ -2,15 +2,15 @@
 /**
  * The `analyze` regression gate: runs `analyze` with the live engines on the
  * repositories pinned in tests/analyze-gate/corpus.json and diffs a reduced
- * result with tests/analyze-gate/expected/. tests/analyze-gate/README.md holds
- * the shapes, the diff lines and what a result never keeps; tools/gate.js
- * holds the run itself.
+ * result with tests/analyze-gate/expected/, and checks the caps in
+ * tests/analyze-gate/labels/ where a repo has them. docs/gates/README.md
+ * holds the shapes and diff lines; tools/gate.js holds the run itself.
  *
  *   node tools/analyze-gate.js run    [--repo <owner/name>] [--work <dir>]
  *   node tools/analyze-gate.js update [--repo <owner/name>] [--work <dir>]
  *
- * Exit 0 same, 1 different, 2 could not run. Needs the network and the
- * engines, so it stays out of `npm test`.
+ * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the
+ * network and the engines, so it stays out of `npm test`.
  */
 const crypto = require('node:crypto');
 const path = require('node:path');
@@ -269,14 +269,35 @@ async function engineIdentity() {
   return { engines, rulesets: await rulesetIdentity() };
 }
 
+/**
+ * This run against a person's labels: `at_most` caps a severity's count, such as
+ * no critical on a repo whose secrets are all synthetic. `analyze` keeps no
+ * finding ids, so its labels are on counts.
+ */
+function checkLabels(labels, result) {
+  const caps = Object.entries(labels.at_most || {});
+  if (!caps.length) throw new Error('at_most caps no severity, so it checks nothing');
+  for (const [sev, max] of caps) {
+    if (!Object.hasOwn(result.severity, sev) || !Number.isInteger(max) || max < 0)
+      throw new Error(`at_most ${sev}: ${max} is not a whole number at or above 0 for one of our severities`);
+  }
+  const broken = caps
+    .filter(([sev, max]) => result.severity[sev] > max)
+    .map(([sev, max]) => line('label broken', `our severity ${sev}: count ${result.severity[sev]}, at most ${max}`));
+  const score = `labels: ${caps.map(([sev, max]) => `${sev} ${result.severity[sev]} of at most ${max}`).join(', ')}`;
+  return { broken, mismatches: [], score };
+}
+
 const SPEC = {
   name: 'analyze-gate',
   corpusFile: path.join(GATE, 'corpus.json'),
   expectedDir: path.join(GATE, 'expected'),
+  labelsDir: path.join(GATE, 'labels'),
   command: (corpus) => corpus.command,
   engines: engineIdentity,
   reduce: reduceReport,
   diff: diffExpected,
+  checkLabels,
   countFindings: (result) => result.dedup.unified,
   unpinned: (result) =>
     Object.keys(UNPINNED)
@@ -288,6 +309,17 @@ function parseArgs(argv) {
   return gate.parseArgs(argv, 'usage: node tools/analyze-gate.js run|update [--repo <owner/name>] [--work <dir>]');
 }
 
-module.exports = { reduceReport, diffExpected, identityLine, versionsLine, normalisePath, parseArgs };
+module.exports = {
+  reduceReport,
+  diffExpected,
+  checkLabels,
+  identityLine,
+  versionsLine,
+  normalisePath,
+  parseArgs,
+  corpusFile: SPEC.corpusFile,
+  expectedDir: SPEC.expectedDir,
+  labelsDir: SPEC.labelsDir,
+};
 
 if (require.main === module) gate.cli(SPEC);

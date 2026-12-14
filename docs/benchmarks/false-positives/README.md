@@ -21,12 +21,17 @@ Every finding in a run ends with one final `label`:
 
 `by` records who set it: `agent` (the first pass, not yet confirmed),
 `human` (a person decided or confirmed it) or `carried` (copied from the
-earlier run named in `from`).
+earlier run named in `from`, or from the surfaces gate's labels when `from`
+is `surfaces-gate`).
 
 A label carries forward. `add` copies the label of each id the previous run
 saw, when its category, severity and context are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
-pins.
+pins. An id no earlier run labelled takes its label from the
+[surfaces gate's labels](../../gates/README.md#labels) for
+that repo, on the same terms, and `check` fails on any label that disagrees
+with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
+new labels in its first run.
 
 ### First pass
 
@@ -159,7 +164,7 @@ as it is; a correction is a new run.
 ```
 
 `results.json` follows [results.schema.json](results.schema.json). A finding
-has the fields of
-[tests/external/ecc.expected.json](../../../tests/external/ecc.expected.json),
-with `label` in place of `class`. Reports are taken without `--evidence`, so
+has the fields of a
+[surfaces gate label](../../gates/README.md#surfaces-shapes),
+without `class`. Reports are taken without `--evidence`, so
 no matched text from a scanned repo is committed.

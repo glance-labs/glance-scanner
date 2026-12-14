@@ -2,14 +2,16 @@
 /**
  * The `surfaces` regression gate: runs `surfaces` on the repositories pinned in
  * the gate's own corpus, tests/surfaces-gate/corpus.json, and diffs a reduced
- * result with tests/surfaces-gate/expected/. tests/analyze-gate/README.md holds the
- * procedure, the shapes and the diff lines; tools/gate.js holds the run itself.
+ * result with tests/surfaces-gate/expected/, and checks a person's labels in
+ * tests/surfaces-gate/labels/ where a repo has them. docs/gates/README.md
+ * holds the procedure, the shapes and the diff lines; tools/gate.js holds the
+ * run itself.
  *
  *   node tools/surfaces-gate.js run    [--repo <owner/name>] [--work <dir>]
  *   node tools/surfaces-gate.js update [--repo <owner/name>] [--work <dir>]
  *
- * Exit 0 same, 1 different, 2 could not run. Needs the network for the pins,
- * so it stays out of `npm test`.
+ * Exit 0 same, 1 different or a label broken, 2 could not run. Needs the
+ * network for the pins, so it stays out of `npm test`.
  */
 const path = require('node:path');
 const gate = require('./gate.js');
@@ -112,10 +114,46 @@ function diffExpected(before, after) {
   return out;
 }
 
+/** This run against a person's labels: `broken` fails the gate, `mismatches` never do. docs/gates/README.md#labels. */
+function checkLabels(labels, result) {
+  const now = new Map(result.findings.map((f) => [f.id, f]));
+  const tally = {
+    'true-positive': { held: 0, total: 0 },
+    'downgraded-ok': { held: 0, total: 0 },
+    'false-positive': { held: 0, total: 0 },
+  };
+  const broken = [];
+  const mismatches = [];
+  for (const l of labels.findings) {
+    if (!tally[l.label]) throw new Error(`${l.id}: label ${l.label} is not one of ${Object.keys(tally).join(', ')}`);
+    const found = now.get(l.id);
+    const labelled = { ...l, context: l.context || 'none' };
+    const held = l.label === 'false-positive' ? Boolean(found) : Boolean(found) && key(found) === key(labelled);
+    tally[l.label].held += held ? 1 : 0;
+    tally[l.label].total++;
+    if (l.label === 'false-positive') {
+      if (found) mismatches.push(line('false positive', `${l.id}: ${describe(found)}`));
+      continue;
+    }
+    if (held) continue;
+    const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
+    broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${found ? describe(found) : 'gone'}`));
+  }
+  const ids = new Set(labels.findings.map((l) => l.id));
+  const unlabelled = result.findings.filter((f) => !ids.has(f.id));
+  // Partial labels are a repo part way through labelling: its unlabelled findings are expected.
+  if (labels.complete) mismatches.push(...unlabelled.map((f) => line('unlabelled', `${f.id}: ${describe(f)}`)));
+  const [tp, ok, fp] = Object.values(tally).map((t) => `${t.held} of ${t.total}`);
+  const which = labels.complete ? 'labels' : 'labels (partial)';
+  const score = `${which}: ${tp} true positives held, ${ok} downgraded-ok held, ${fp} false positives still reported, ${unlabelled.length} unlabelled`;
+  return { broken, mismatches, score };
+}
+
 const SPEC = {
   name: 'surfaces-gate',
   corpusFile: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'corpus.json'),
   expectedDir: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'expected'),
+  labelsDir: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'labels'),
   command: () => COMMAND,
   // `surfaces` applies ~/.glance/allow.yml; analyze's engines need the real home.
   emptyHome: true,
@@ -123,6 +161,7 @@ const SPEC = {
   engines: async () => ({ engines: { node: process.version } }),
   reduce: reduceReport,
   diff: diffExpected,
+  checkLabels,
   countFindings: (result) => result.findings.length,
   unpinned: () => [],
 };
@@ -132,6 +171,14 @@ function main(argv, say, over = {}) {
   return gate.runGate({ ...SPEC, ...over }, argv, say);
 }
 
-module.exports = { reduceReport, diffExpected, main, corpusFile: SPEC.corpusFile, expectedDir: SPEC.expectedDir };
+module.exports = {
+  reduceReport,
+  diffExpected,
+  checkLabels,
+  main,
+  corpusFile: SPEC.corpusFile,
+  expectedDir: SPEC.expectedDir,
+  labelsDir: SPEC.labelsDir,
+};
 
 if (require.main === module) gate.cli(SPEC);

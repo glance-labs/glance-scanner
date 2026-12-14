@@ -79,7 +79,7 @@ Benchmark false positives: for `surfaces`, follow
 false-positive benchmark.
 
 Run or update the `analyze` or `surfaces` regression gate: follow
-`tests/analyze-gate/README.md#procedure`.
+`docs/gates/README.md#procedure`.
 
 ### Domain docs
 

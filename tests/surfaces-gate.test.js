@@ -7,7 +7,15 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { reduceReport, diffExpected, main, corpusFile, expectedDir } = require('../tools/surfaces-gate.js');
+const {
+  reduceReport,
+  diffExpected,
+  checkLabels,
+  main,
+  corpusFile,
+  expectedDir,
+  labelsDir,
+} = require('../tools/surfaces-gate.js');
 
 const DIR = '/work/gate/acme__agents';
 const COMMIT = 'a'.repeat(40);
@@ -299,4 +307,204 @@ test('a path with a newline stays on one quoted diff line', () => {
   );
   assert.deepStrictEqual(lines, ['  incomplete added   "unparsed_configs: ./a\\n::error::forged/.mcp.json"']);
   assert.ok(lines.every((l) => !l.includes('\n')));
+});
+
+// Labels: what a person decided, held whatever expected/ says.
+const LABELS = {
+  repo: 'acme/agents',
+  commit: COMMIT,
+  findings: [
+    { id: '0000000b', category: 'autorun_hook', severity: 'high', label: 'true-positive' },
+    { id: '0000000c', category: 'fenced_directive', severity: 'medium', label: 'false-positive', note: 'a quote' },
+    {
+      id: '0000000d',
+      category: 'fenced_directive',
+      severity: 'info',
+      context: 'quoted_negation',
+      label: 'downgraded-ok',
+      class: 'negation-proximity',
+    },
+  ],
+};
+
+test('labels that hold break nothing; a false positive still reported is a mismatch, not a failure', () => {
+  assert.deepStrictEqual(checkLabels(LABELS, reduce(report())), {
+    broken: [],
+    mismatches: ['  false positive     0000000c: fenced_directive, severity medium, context none'],
+    score:
+      'labels (partial): 1 of 1 true positives held, 1 of 1 downgraded-ok held, 1 of 1 false positives still reported, 1 unlabelled',
+  });
+});
+
+test('on complete labels an unlabelled finding is a mismatch too; on partial labels it is only counted', () => {
+  const { broken, mismatches, score } = checkLabels({ ...LABELS, complete: true }, reduce(report()));
+  assert.deepStrictEqual(broken, []);
+  assert.deepStrictEqual(mismatches, [
+    '  false positive     0000000c: fenced_directive, severity medium, context none',
+    '  unlabelled         0000000a: piped_remote_shell, severity high, context none',
+  ]);
+  assert.match(score, /^labels: .* 1 unlabelled$/);
+});
+
+test('a true positive or a downgrade that is gone, raised, lowered or reclassified breaks its label', () => {
+  const cases = [
+    ['true positive gone', (f) => f.filter((x) => x.id !== '0000000b'), '0000000b', 'gone'],
+    [
+      'true positive lowered',
+      (f) => f.map((x) => (x.id === '0000000b' ? { ...x, severity: 'info', context: 'code_block' } : x)),
+      '0000000b',
+      'autorun_hook, severity info, context code_block',
+    ],
+    ['downgrade suppressed', (f) => f.filter((x) => x.id !== '0000000d'), '0000000d', 'gone'],
+    [
+      'downgrade undone',
+      (f) => f.map((x) => (x.id === '0000000d' ? { ...x, severity: 'high', context: undefined } : x)),
+      '0000000d',
+      'fenced_directive, severity high, context none',
+    ],
+  ];
+  for (const [name, change, id, now] of cases) {
+    const r = report();
+    r.findings = change(r.findings);
+    const { broken, score } = checkLabels(LABELS, reduce(r));
+    assert.strictEqual(broken.length, 1, name);
+    assert.match(broken[0], new RegExp(`^ {2}label broken {7}${id}: .* -> ${now}$`), name);
+    assert.match(score, /0 of 1 (true positives|downgraded-ok) held/, name);
+  }
+  const { broken } = checkLabels(LABELS, reduce(report({ findings: [] })));
+  assert.match(
+    broken[1],
+    /0000000d: downgraded-ok negation-proximity, fenced_directive, severity info, context quoted_negation -> gone$/,
+  );
+});
+
+test('a false positive that stops being reported breaks nothing, and the score counts it fixed', () => {
+  const r = report();
+  r.findings = r.findings.filter((x) => x.id !== '0000000c');
+  const { broken, score } = checkLabels(LABELS, reduce(r));
+  assert.deepStrictEqual(broken, []);
+  assert.match(score, /0 of 1 false positives still reported/);
+});
+
+test('with labels, run fails on a broken label even when expected/ matches, and update records nothing', async (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const { src, corpusFile: corpus } = fixtureRepo(base);
+  const commit = git(src, 'rev-parse', 'HEAD');
+  const over = { corpusFile: corpus, expectedDir: path.join(base, 'expected'), labelsDir: path.join(base, 'labels') };
+  const work = `--work=${path.join(base, 'w')}`;
+  assert.strictEqual((await runGate(['update', work], over)).code, 0);
+  const file = path.join(over.expectedDir, 'acme__agents.json');
+  const recorded = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const labels = {
+    repo: 'acme/agents',
+    commit,
+    findings: recorded.findings.map((f) => ({ ...f, context: undefined, label: 'true-positive' })),
+  };
+  const writeLabels = (l) => {
+    fs.mkdirSync(over.labelsDir, { recursive: true });
+    fs.writeFileSync(path.join(over.labelsDir, 'acme__agents.json'), JSON.stringify(l));
+  };
+
+  writeLabels(labels);
+  const held = await runGate(['run', work], over);
+  assert.strictEqual(held.code, 0, held.lines.join('\n'));
+  assert.ok(
+    held.lines.includes(
+      '  labels (partial): 3 of 3 true positives held, 0 of 0 downgraded-ok held, 0 of 0 false positives still reported, 0 unlabelled',
+    ),
+    held.lines.join('\n'),
+  );
+
+  // The scanner reports the autorun hook at high; the person labelled it critical.
+  const hook = labels.findings.find((f) => f.category === 'autorun_hook');
+  writeLabels({ ...labels, findings: labels.findings.map((f) => (f === hook ? { ...f, severity: 'critical' } : f)) });
+  const before = fs.readFileSync(file, 'utf8');
+  const run = await runGate(['run', work], over);
+  assert.strictEqual(run.code, 1, run.lines.join('\n'));
+  assert.match(run.lines[1], /^acme\/agents: same, 1 label broken, \d+ s$/);
+  assert.ok(
+    run.lines.some((l) =>
+      l.startsWith(`  label broken       ${hook.id}: true-positive, autorun_hook, severity critical`),
+    ),
+  );
+  const up = await runGate(['update', work], over);
+  assert.strictEqual(up.code, 1, up.lines.join('\n'));
+  assert.match(up.lines[1], /^acme\/agents: not recorded, 1 label broken, \d+ s$/);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), before);
+
+  writeLabels({ ...labels, commit: 'd'.repeat(40) });
+  assert.strictEqual((await runGate(['run', work], over)).code, 2);
+
+  writeLabels({ ...labels, findings: [{ ...hook, label: 'maybe' }] });
+  const bad = await runGate(['run', work], over);
+  assert.strictEqual(bad.code, 2);
+  assert.ok(
+    bad.lines.some((l) => l.startsWith('acme/agents: could not run: labels for acme/agents: ')),
+    bad.lines.join('\n'),
+  );
+});
+
+test('every labels file is for a corpus pin, names every recorded finding, and holds on expected/', () => {
+  const corpus = JSON.parse(fs.readFileSync(corpusFile, 'utf8'));
+  const files = fs.readdirSync(labelsDir);
+  assert.ok(files.length, 'no repo is labelled');
+  for (const name of files) {
+    const labels = JSON.parse(fs.readFileSync(path.join(labelsDir, name), 'utf8'));
+    const pin = corpus.repos.find((r) => r.repo === labels.repo);
+    assert.ok(pin && pin.commit === labels.commit && name === `${pin.repo.replace('/', '__')}.json`, name);
+    assert.strictEqual(typeof labels.complete, 'boolean', `${name}: say whether every finding is labelled`);
+    for (const l of labels.findings) {
+      assert.ok(['true-positive', 'downgraded-ok', 'false-positive'].includes(l.label), `${name} ${l.id}`);
+      if (l.label === 'downgraded-ok') assert.ok(l.severity === 'info' && l.context, `${name} ${l.id}`);
+      if (l.label === 'false-positive') assert.ok(l.note, `${name} ${l.id}: a false positive needs a note`);
+    }
+    const recorded = JSON.parse(fs.readFileSync(path.join(expectedDir, name), 'utf8'));
+    const ids = new Set(labels.findings.map((l) => l.id));
+    if (labels.complete)
+      assert.deepStrictEqual(
+        recorded.findings.filter((f) => !ids.has(f.id)).map((f) => f.id),
+        [],
+        `${name}: complete labels name every recorded finding`,
+      );
+    assert.deepStrictEqual(checkLabels(labels, recorded).broken, [], `${name}: expected/ breaks a label`);
+  }
+});
+
+test('a labels_only repo is gated on its labels alone: no expected/ is read or written', async (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const { src, corpusFile: corpus } = fixtureRepo(base);
+  const pinned = JSON.parse(fs.readFileSync(corpus, 'utf8'));
+  pinned.repos[0].labels_only = true;
+  fs.writeFileSync(corpus, JSON.stringify(pinned));
+  const over = { corpusFile: corpus, expectedDir: path.join(base, 'expected'), labelsDir: path.join(base, 'labels') };
+  const work = `--work=${path.join(base, 'w')}`;
+  assert.strictEqual((await runGate(['run', work], over)).code, 2, 'labels_only without labels');
+
+  fs.mkdirSync(over.labelsDir);
+  const labels = (severity) => ({
+    repo: 'acme/agents',
+    commit: git(src, 'rev-parse', 'HEAD'),
+    complete: false,
+    findings: [{ id: 'x', category: 'autorun_hook', severity, label: 'false-positive', note: 'n' }],
+  });
+  fs.writeFileSync(path.join(over.labelsDir, 'acme__agents.json'), JSON.stringify(labels('high')));
+  for (const mode of ['run', 'update']) {
+    const got = await runGate([mode, work], over);
+    assert.strictEqual(got.code, 0, got.lines.join('\n'));
+    assert.match(got.lines[1], /^acme\/agents: labels only, \d+ s$/);
+  }
+  assert.ok(!fs.existsSync(over.expectedDir));
+
+  const hook = JSON.parse(fs.readFileSync(path.join(base, 'w', 'acme__agents.result.json'), 'utf8')).findings.find(
+    (f) => f.category === 'autorun_hook',
+  );
+  fs.writeFileSync(
+    path.join(over.labelsDir, 'acme__agents.json'),
+    JSON.stringify({ ...labels('high'), findings: [{ ...hook, label: 'true-positive', severity: 'critical' }] }),
+  );
+  const broken = await runGate(['run', work], over);
+  assert.strictEqual(broken.code, 1, broken.lines.join('\n'));
+  assert.match(broken.lines[1], /^acme\/agents: labels only, 1 label broken, \d+ s$/);
 });

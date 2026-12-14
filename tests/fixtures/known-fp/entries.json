@@ -317,7 +317,7 @@
     "path": "skills/angular-developer/references/di-fundamentals.md",
     "line": 3,
     "why": "A definition of dependency injection; \"allowing you to\" starts an infinitive, not a destination.",
-    "source": "The ECC external corpus run (tests/external), labelled false-positive in the 2026-11-29 triage"
+    "source": "The ECC corpus run, labelled false-positive in the 2026-11-29 triage"
   },
   {
     "id": "24a3961b",

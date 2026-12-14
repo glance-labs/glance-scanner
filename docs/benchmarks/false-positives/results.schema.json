@@ -64,7 +64,7 @@
           "enum": ["agent", "human", "carried", null],
           "description": "Who set the label. carried: copied from the run in `from`."
         },
-        "from": { "type": "string", "description": "With by carried: the run the label was copied from." },
+        "from": { "type": "string", "description": "With by carried: the run the label was copied from, or surfaces-gate for tests/surfaces-gate/labels/." },
         "note": { "type": "string", "description": "Why, in one line. Required on a false-positive." }
       }
     }

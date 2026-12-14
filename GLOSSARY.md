@@ -174,3 +174,64 @@ _Avoid_: expected behaviour, expected results
 The lowest **Severity** a **Known gap** still reports at, so the finding cannot
 drop to silence while the gap waits for its fix.
 _Avoid_: baseline (which names reviewed findings)
+
+## Measuring the scanner
+
+A **gate** and a **benchmark** read the same **labels**. A surfaces gate repo
+with labels, also pinned in the benchmark, is in both: the gate fails on a
+**broken label** and prints its **mismatches**, which never fail it, and the
+benchmark scores the same labels (ADR 0019).
+
+**Labelled corpus**:
+A fixed set of cases a person chose to measure the scanner, held to recorded
+results, **labels** or both, such as the gate corpora, Set G or the known
+false positives. Its scope changes only by human decision (ADR 0018).
+
+**Label**:
+A person's ruling on what the scanner should report on one case of a
+**labelled corpus**: a finding is a true positive, a false positive or
+downgraded-ok, or a count stays at or under a cap. A label is ground truth; a
+**recorded result** is not.
+_Avoid_: expected (alone)
+
+**Recorded result**:
+What the scanner reported on one gate repo when a person last accepted a run.
+It says what the scanner did, not what it should do.
+_Avoid_: baseline (which names reviewed findings), ground truth, snapshot
+
+**Gate**:
+A yes-or-no check that blocks a change on a **labelled corpus** when a run
+has a **difference** from its **recorded result** or a **broken label**. A
+repo gated on its labels alone has no recorded result. The surfaces gate and
+the analyze gate are gates.
+_Avoid_: benchmark
+
+**Benchmark**:
+A measurement of the scanner on a **labelled corpus**, scored against its
+**labels**: its precision, its recall, or both. It never blocks a change.
+The false-positive benchmark measures precision, and counts false positives
+per scan.
+_Avoid_: gate
+
+**Beta gate**:
+The false-positive **benchmark**'s target: at most 1 false positive per scan.
+Despite its name it is not a **gate**, because missing it fails no check.
+
+**Broken label**:
+A **label** a run no longer satisfies: a true positive gone or changed, a
+downgrade lost, or a count over its cap. It is a regression, so it fails the
+**gate** even when the **recorded result** matches.
+
+**Difference**:
+A place a gate run differs from its **recorded result**. It may be a
+regression or an improvement, and either one fails the **gate** until the code
+is fixed or a person re-records the result.
+_Avoid_: mismatch, which is against **labels**
+
+**Mismatch**:
+A disagreement between a run and its **labels** that is not a **broken
+label**: a false positive still reported, or, once a repo is fully labelled,
+a finding no label covers. It may be severe, but a **gate** only prints it. If
+it gets worse, the gate fails on it as a **difference**, where the repo has a
+**recorded result**.
+_Avoid_: difference, which is against the **recorded result**

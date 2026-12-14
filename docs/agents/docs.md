@@ -14,6 +14,7 @@ else rather than copying it.
 | `GLOSSARY.md` | What a term means, free of implementation | When a term is resolved |
 | `docs/adr/` | One hard-to-reverse decision, why, and what it rejected | Decision: superseded, never edited. Wording: in place |
 | `docs/agents/` | How an agent works in this repo | When the workflow does |
+| `docs/gates/` | How the regression gates are run, read and labelled | With the gate tooling |
 | `docs/benchmarks/` | How each benchmark is run, and one dated directory of results per run | The method with the scanner; a merged run never |
 | `skills/<name>/SKILL.md` | A skill a user's agent runs on the scanner's output, installed with `npx skills add` | With the report format |
 | `CHANGELOG.md` | What a release changed for users. No issue or PR refs (`owner/repo#N` or bare `#N`) | The maintainer's; leave it alone |

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "pinned": "2026-11-18",
   "repos": [
     {
@@ -120,6 +120,13 @@
       "branch": "main",
       "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
       "gate": true
+    },
+    {
+      "repo": "affaan-m/ECC",
+      "url": "https://github.com/affaan-m/ECC.git",
+      "branch": "main",
+      "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+      "gate": false
     }
   ]
 }

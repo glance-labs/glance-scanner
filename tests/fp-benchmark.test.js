@@ -76,11 +76,12 @@ function tree(tag, { dirty = false, unmerged = false } = {}) {
   if (unmerged) git(scanner, 'commit', '-q', '--allow-empty', '-m', 'proposal');
   const sha = git(scanner, 'rev-parse', 'HEAD');
   fs.writeFileSync(path.join(scanner, 'dist', '.provenance.json'), JSON.stringify({ commit: sha, dirty }));
-  return { fp, scanner, sha };
+  return { fp, scanner, sha, gateLabels: path.join(base, 'gate-labels') };
 }
 
 function run(t, args) {
   const r = spawnSync(process.execPath, [SCRIPT, ...args, '--scanner', t.scanner], {
+    env: { ...process.env, GLANCE_GATE_LABELS: t.gateLabels },
     encoding: 'utf8',
     timeout: 60000,
   });
@@ -870,6 +871,68 @@ function addAll(t, runDir, reports) {
       `${bad.status} ${bad.out}`,
     );
   }
+}
+
+// FB52-FB53: the surfaces gate's labels seed a run, and a run that disagrees with them fails check.
+{
+  const t = tree('gate-labels');
+  fs.mkdirSync(t.gateLabels);
+  fs.writeFileSync(
+    path.join(t.gateLabels, 'acme__one.json'),
+    JSON.stringify({
+      repo: 'acme/one',
+      commit: A.sha,
+      findings: [
+        { id: 'aaaa0001', path: 'SKILL.md', category: 'prompt_injection', severity: 'high', label: 'true-positive' },
+        { id: 'aaaa0002', path: 'b.md', category: 'prompt_injection', severity: 'high', label: 'true-positive' },
+      ],
+    }),
+  );
+  const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
+  const outs = addAll(t, runDir, [
+    [
+      'acme/one',
+      A.dir,
+      surfacesReport(A.dir, [
+        sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'SKILL.md', 3),
+        sf(A.dir, 'aaaa0002', 'prompt_injection', 'medium', 'b.md', 1),
+      ]),
+    ],
+    ['acme/two', B.dir, surfacesReport(B.dir, [])],
+    ['acme/apart', T.dir, surfacesReport(T.dir, [])],
+  ]);
+  const byId = Object.fromEntries(repoOf(runDir, 'acme/one').findings.map((f) => [f.id, f]));
+  ok(
+    'FB52 add takes a label from the surfaces gate for an unchanged finding, and not for a changed one',
+    outs.every((o) => o.status === 0) &&
+      byId.aaaa0001.label === 'true-positive' &&
+      byId.aaaa0001.by === 'carried' &&
+      byId.aaaa0001.from === 'surfaces-gate' &&
+      byId.aaaa0002.label === null &&
+      /acme\/one: 2 findings, 0 carried from no earlier run, 1 from the surfaces gate's labels, 1 to label/.test(
+        outs[0].out,
+      ),
+    outs.map((o) => o.out).join('\n') + JSON.stringify(byId),
+  );
+  // aaaa0002 moved from high to medium since the gate labelled it, so its label is the run's own.
+  edit(runDir, (d) => {
+    const f = d.repos[0].findings.find((x) => x.id === 'aaaa0002');
+    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'needs_human', agent_label: null });
+  });
+  labelAll(runDir);
+  const agree = run(t, ['check', '--run', runDir]);
+  edit(runDir, (d) => {
+    const f = d.repos[0].findings.find((x) => x.id === 'aaaa0001');
+    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'needs_human', agent_label: null });
+  });
+  const disagree = run(t, ['check', '--run', runDir]);
+  ok(
+    'FB53 check passes a run that agrees with the gate labels on unchanged findings, and names an id that does not',
+    agree.status === 0 &&
+      disagree.status === 1 &&
+      /acme\/one aaaa0001: labelled false-positive, but the surfaces gate labels it true-positive/.test(disagree.out),
+    `${agree.status} ${agree.out}\n${disagree.status} ${disagree.out}`,
+  );
 }
 
 if (failures) {

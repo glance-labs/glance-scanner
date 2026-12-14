@@ -1,4 +1,4 @@
-# The regression gates (tests/analyze-gate/README.md). On demand, or called by
+# The regression gates (docs/gates/README.md). On demand, or called by
 # another workflow before a release; never on push: they need the network, and
 # analyze the live engines.
 name: Regression Gate

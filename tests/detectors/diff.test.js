@@ -3,7 +3,7 @@
 /**
  * The byte-identity harness. `GLANCE_DETECTORS=modular` is a second way to
  * express the shipped detectors and must not change what they find. Every
- * fixture, and the pinned external corpus when checked out, runs through both
+ * fixture, and the ECC pin when checked out, runs through both
  * paths; the finding sets must match in ids, categories, severities, lines,
  * evidence and contexts. Every category is compared, not only migrated ones.
  *
@@ -86,16 +86,14 @@ function inventories() {
 }
 
 /**
- * The pinned external corpus, when `tools/external-corpus.js` has cloned it.
- * Never cloned here: the suite runs offline. Absent is a loud skip counted on
- * the final line; present but undiscoverable is a failure, so a corpus that
- * stopped parsing never passes as one never cloned. `GLANCE_DIFF_CORPUS`
- * points elsewhere, so `diff-summary.test.js` can exercise all three states.
+ * The ECC clone in `.corpus-cache`, never cloned here: absent is a loud skip, unreadable a
+ * failure, so a corpus that stopped parsing never passes as one never cloned.
+ * `GLANCE_DIFF_CORPUS` lets `diff-summary.test.js` exercise all three states.
  */
 function pinnedCorpus() {
   const checkout = process.env.GLANCE_DIFF_CORPUS
     ? path.resolve(process.env.GLANCE_DIFF_CORPUS)
-    : path.join(ROOT, '.corpus-cache', 'ecc');
+    : path.join(ROOT, '.corpus-cache', 'affaan-m__ECC');
   // lstat, not existsSync: a dangling symlink is a checkout that broke, and
   // existsSync follows the link and would call it absent.
   try {
@@ -247,7 +245,9 @@ async function main() {
     skip += corpusPolicies.length;
     skipReasons.push('pinned corpus absent');
     console.log(`  SKIP  pinned corpus, both policies: no checkout at ${rel}`);
-    console.log('        run `node tools/external-corpus.js` once, with network, to add it.');
+    console.log(
+      '        run `node tools/surfaces-gate.js run --repo affaan-m/ECC --work .corpus-cache` once, with network, to add it.',
+    );
   }
 
   // ── the control ──────────────────────────────────────────────────────────
