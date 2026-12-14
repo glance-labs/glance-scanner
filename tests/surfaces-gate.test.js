@@ -348,9 +348,9 @@ test('floor: a true positive reported too low is a known gap until fixed, and br
   assert.deepStrictEqual(today.mismatches, [
     '  known gap          0000000b: autorun_hook, severity high, context none, should be critical',
   ]);
-  assert.deepStrictEqual(checkLabels(gap, at('critical')).broken, [
-    '  label broken       0000000b: known gap closed, drop floor medium',
-  ]);
+  const closed = checkLabels(gap, at('critical'));
+  assert.deepStrictEqual(closed.broken, ['  label broken       0000000b: known gap closed, drop floor medium']);
+  assert.match(closed.score, /0 of 1 true positives held/);
   const fixed = { ...gap, findings: [{ ...LABELS.findings[0], severity: 'critical' }] };
   assert.deepStrictEqual(checkLabels(fixed, at('critical')), { ...today, mismatches: [] });
   assert.strictEqual(checkLabels(gap, at('info')).broken.length, 1);

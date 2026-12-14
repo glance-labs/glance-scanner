@@ -139,8 +139,11 @@ function checkLabels(labels, result) {
       key({ ...found, severity: l.severity }) === key(labelled) &&
       rank(found.severity) >= rank(l.floor) &&
       rank(found.severity) < rank(l.severity);
-    const held =
+    const matched =
       l.label === 'false-positive' ? Boolean(found) : gap || (Boolean(found) && key(found) === key(labelled));
+    // A closed gap breaks, as a passing todo fails the run (ADR 0020): its fix drops `floor`.
+    const closed = matched && Boolean(l.floor) && !gap;
+    const held = matched && !closed;
     tally[l.label].held += held ? 1 : 0;
     tally[l.label].total++;
     if (l.label === 'false-positive') {
@@ -148,9 +151,8 @@ function checkLabels(labels, result) {
       continue;
     }
     if (gap) mismatches.push(line('known gap', `${l.id}: ${describe(found)}, should be ${l.severity}`));
-    // A closed gap breaks, as a passing todo fails the run (ADR 0020): its fix drops `floor`.
-    if (held && l.floor && !gap) broken.push(line('label broken', `${l.id}: known gap closed, drop floor ${l.floor}`));
-    if (held) continue;
+    if (closed) broken.push(line('label broken', `${l.id}: known gap closed, drop floor ${l.floor}`));
+    if (matched) continue;
     const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
     broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${found ? describe(found) : 'gone'}`));
   }
