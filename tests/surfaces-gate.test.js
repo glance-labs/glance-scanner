@@ -336,6 +336,20 @@ test('labels that hold break nothing; a false positive still reported is a misma
   });
 });
 
+test('should_be: a true positive at the wrong severity holds and prints a mismatch, and its fix holds too', () => {
+  const ruled = { ...LABELS, findings: [{ ...LABELS.findings[0], should_be: 'critical' }] };
+  const before = checkLabels(ruled, reduce(report()));
+  assert.deepStrictEqual(before.broken, []);
+  assert.deepStrictEqual(before.mismatches, [
+    '  wrong severity     0000000b: autorun_hook, severity high, context none, should be critical',
+  ]);
+  const fixed = reduce(report());
+  fixed.findings = fixed.findings.map((f) => (f.id === '0000000b' ? { ...f, severity: 'critical' } : f));
+  assert.deepStrictEqual(checkLabels(ruled, fixed), { ...before, mismatches: [] });
+  const onFp = { ...LABELS, findings: [{ ...LABELS.findings[1], should_be: 'info' }] };
+  assert.throws(() => checkLabels(onFp, reduce(report())), /should_be is for a true-positive/);
+});
+
 test('on complete labels an unlabelled finding is a mismatch too; on partial labels it is only counted', () => {
   const { broken, mismatches, score } = checkLabels({ ...LABELS, complete: true }, reduce(report()));
   assert.deepStrictEqual(broken, []);

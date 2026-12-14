@@ -230,8 +230,9 @@ _Avoid_: mismatch, which is against **labels**
 
 **Mismatch**:
 A disagreement between a run and its **labels** that is not a **broken
-label**: a false positive still reported, or, once a repo is fully labelled,
-a finding no label covers. It may be severe, but a **gate** only prints it. If
-it gets worse, the gate fails on it as a **difference**, where the repo has a
-**recorded result**.
+label**: a false positive still reported, a real finding at a severity a
+person ruled wrong, or, once a repo is fully labelled, a finding no label
+covers. It may be severe, but a **gate** only prints it. If it gets worse,
+the gate fails on it as a **difference**, where the repo has a **recorded
+result**.
 _Avoid_: difference, which is against the **recorded result**

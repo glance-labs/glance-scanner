@@ -128,13 +128,19 @@ function checkLabels(labels, result) {
     if (!tally[l.label]) throw new Error(`${l.id}: label ${l.label} is not one of ${Object.keys(tally).join(', ')}`);
     const found = now.get(l.id);
     const labelled = { ...l, context: l.context || 'none' };
-    const held = l.label === 'false-positive' ? Boolean(found) : Boolean(found) && key(found) === key(labelled);
+    if (l.should_be && l.label !== 'true-positive') throw new Error(`${l.id}: should_be is for a true-positive`);
+    // A fix that reaches should_be still holds the label, so the fix doesn't break the gate.
+    const ruled = l.should_be ? [labelled, { ...labelled, severity: l.should_be }] : [labelled];
+    const held =
+      l.label === 'false-positive' ? Boolean(found) : Boolean(found) && ruled.some((r) => key(found) === key(r));
     tally[l.label].held += held ? 1 : 0;
     tally[l.label].total++;
     if (l.label === 'false-positive') {
       if (found) mismatches.push(line('false positive', `${l.id}: ${describe(found)}`));
       continue;
     }
+    if (held && l.should_be && found.severity !== l.should_be)
+      mismatches.push(line('wrong severity', `${l.id}: ${describe(found)}, should be ${l.should_be}`));
     if (held) continue;
     const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
     broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${found ? describe(found) : 'gone'}`));

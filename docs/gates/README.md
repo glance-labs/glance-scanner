@@ -142,12 +142,15 @@ What breaks a label:
 - **`analyze`:** it keeps no finding ids, so `at_most` caps the count per
   severity. A count over its cap is broken.
 
-A label records what the scanner gets right today, so it holds when written.
-A finding reported too high is a `false-positive`; one reported too low, or
-missed, is a known gap and a `todo` (ADR 0016), not a label.
+A label holds when written. A finding reported too high is a
+`false-positive`. A real finding at the wrong severity is a `true-positive` at
+the severity reported, with `should_be` naming the right one: it prints a
+`wrong severity` line until the scanner reports `should_be`, and holds at
+either. A missed finding is a known gap and a `todo` (ADR 0016), not a label.
 
-A `surfaces` false positive still reported, and with `complete: true` a
-finding no label names, print `false positive` and `unlabelled` lines. These
+A `surfaces` false positive still reported, a `should_be` not yet reached,
+and with `complete: true` a finding no label names, print `false positive`,
+`wrong severity` and `unlabelled` lines. These
 are **mismatches** with the labels, not **differences** from `expected/`: they
 never change the exit code, however severe. One that gets worse fails the run
 as a difference (ADR 0019). With `complete: true`, `npm test` also fails until
@@ -452,6 +455,7 @@ interface SurfacesLabels {
     context?: string;                  // absent is "none"
     label: 'true-positive' | 'downgraded-ok' | 'false-positive';
     class?: string;                    // the reason within the label, such as "negation-proximity"
+    should_be?: Severity;              // a true-positive's right severity, when the scanner's differs
     note?: string;                     // why; required on a false-positive
   }[];                                 // sorted by id
 }
