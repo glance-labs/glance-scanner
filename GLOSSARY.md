@@ -174,3 +174,52 @@ _Avoid_: expected behaviour, expected results
 The lowest **Severity** a **Known gap** still reports at, so the finding cannot
 drop to silence while the gap waits for its fix.
 _Avoid_: baseline (which names reviewed findings)
+
+## Measuring the scanner
+
+A **gate** and a **benchmark** read the same **labels**. A labelled gate repo
+is in both: the gate fails on a **broken label**, and prints its
+**mismatches** as benchmark data that never fail it (ADR 0019).
+
+**Labelled corpus**:
+A fixed set of cases a person chose and labelled to measure the scanner, such
+as the gate corpora, Set G or the known false positives. Its scope changes
+only by human decision (ADR 0018).
+
+**Label**:
+A person's ruling on what the scanner should report on one case of a
+**labelled corpus**: a finding is a true positive, a false positive or
+downgraded-ok, or a count stays at or under a cap. A label is ground truth; a
+**recorded result** is not.
+_Avoid_: expected (alone)
+
+**Recorded result**:
+What the scanner reported on one gate repo when a person last accepted a run.
+It says what the scanner did, not what it should do.
+_Avoid_: baseline (which names reviewed findings), ground truth, snapshot
+
+**Gate**:
+A yes-or-no check that blocks a change when the scanner regresses on a
+**labelled corpus**: a result differs from its **recorded result**, or a
+**label** no longer holds. The surfaces gate and the analyze gate are gates.
+_Avoid_: benchmark
+
+**Benchmark**:
+A measurement of how accurate the scanner is on a **labelled corpus**, given
+as a score against its **labels**. It never blocks a change. The
+false-positive benchmark is one.
+_Avoid_: gate
+
+**Beta gate**:
+The false-positive **benchmark**'s target: at most 1 false positive per scan.
+Despite its name it is not a **gate**, because missing it fails no check.
+
+**Broken label**:
+A **label** a run no longer satisfies: a true positive gone or changed, a
+downgrade lost, or a count over its cap. It is a regression, so it fails the
+**gate** even when the **recorded result** matches.
+
+**Mismatch**:
+A disagreement between a run and its **labels** that is not a **broken
+label**: a false positive still reported, or a finding no label covers. A
+**gate** prints it and does not fail on it.
