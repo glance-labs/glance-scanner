@@ -199,9 +199,8 @@ It says what the scanner did, not what it should do.
 _Avoid_: baseline (which names reviewed findings), ground truth, snapshot
 
 **Gate**:
-A yes-or-no check that blocks a change when the scanner regresses on a
-**labelled corpus**: a result differs from its **recorded result**, or a
-**label** no longer holds. The surfaces gate and the analyze gate are gates.
+A yes-or-no check that blocks a change on a **labelled corpus** when a run
+has a **difference** from its **recorded result** or a **broken label**. The surfaces gate and the analyze gate are gates.
 _Avoid_: benchmark
 
 **Benchmark**:
@@ -219,7 +218,15 @@ A **label** a run no longer satisfies: a true positive gone or changed, a
 downgrade lost, or a count over its cap. It is a regression, so it fails the
 **gate** even when the **recorded result** matches.
 
+**Difference**:
+A place a gate run differs from its **recorded result**. It may be a
+regression or an improvement, and either one fails the **gate** until a
+person re-records the result.
+_Avoid_: mismatch, which is against **labels**
+
 **Mismatch**:
 A disagreement between a run and its **labels** that is not a **broken
-label**: a false positive still reported, or a finding no label covers. A
-**gate** prints it and does not fail on it.
+label**: a false positive still reported, or a finding no label covers. It
+may be severe, but a **gate** only prints it; it fails the gate once it
+worsens into a broken label.
+_Avoid_: difference, which is against the **recorded result**
