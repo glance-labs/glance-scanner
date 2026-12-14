@@ -200,7 +200,9 @@ _Avoid_: baseline (which names reviewed findings), ground truth, snapshot
 
 **Gate**:
 A yes-or-no check that blocks a change on a **labelled corpus** when a run
-has a **difference** from its **recorded result** or a **broken label**. The surfaces gate and the analyze gate are gates.
+has a **difference** from its **recorded result** or a **broken label**. A
+repo gated on its labels alone has no recorded result. The surfaces gate and
+the analyze gate are gates.
 _Avoid_: benchmark
 
 **Benchmark**:
@@ -228,6 +230,6 @@ _Avoid_: mismatch, which is against **labels**
 **Mismatch**:
 A disagreement between a run and its **labels** that is not a **broken
 label**: a false positive still reported, or a finding no label covers. It
-may be severe, but a **gate** only prints it; it fails the gate once it
-worsens into a broken label.
+may be severe, but a **gate** only prints it. If it gets worse, the gate fails
+on it as a **difference**.
 _Avoid_: difference, which is against the **recorded result**

@@ -145,15 +145,16 @@ What breaks a label:
 A `surfaces` false positive still reported, and with `complete: true` a
 finding no label names, print `false positive` and `unlabelled` lines. These
 are **mismatches** with the labels, not **differences** from `expected/`: they
-never change the exit code, however severe, until one becomes a `label broken`
-line (ADR 0019). With `complete: true`, `npm test` also fails until every
+never change the exit code, however severe. One that gets worse fails the run
+as a difference (ADR 0019). With `complete: true`, `npm test` also fails until every
 finding in `expected/` is labelled.
 
 The labels use the
 [false-positive benchmark's](../benchmarks/false-positives/README.md#labels)
 values. A benchmark run copies them (`by: carried`, `from: surfaces-gate`),
-and its `check` fails where they disagree. An optional `class`, such as `negation-proximity`,
-names the check behind a label in its `label broken` line.
+and its `check` fails where they disagree. An optional `class`, such as
+`negation-proximity`, names the check behind a label in its `label broken`
+line.
 
 ### Labelling a repo
 
