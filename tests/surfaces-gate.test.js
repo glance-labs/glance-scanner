@@ -336,6 +336,32 @@ test('labels that hold break nothing; a false positive still reported is a misma
   });
 });
 
+test('floor: a true positive reported too low is a known gap until fixed, and breaks below its floor', () => {
+  const at = (severity) => {
+    const r = reduce(report());
+    r.findings = r.findings.map((f) => (f.id === '0000000b' ? { ...f, severity } : f));
+    return r;
+  };
+  const gap = { ...LABELS, findings: [{ ...LABELS.findings[0], severity: 'critical', floor: 'medium' }] };
+  const today = checkLabels(gap, at('high'));
+  assert.deepStrictEqual(today.broken, []);
+  assert.deepStrictEqual(today.mismatches, [
+    '  known gap          0000000b: autorun_hook, severity high, context none, should be critical',
+  ]);
+  const closed = checkLabels(gap, at('critical'));
+  assert.deepStrictEqual(closed.broken, ['  label broken       0000000b: known gap closed, drop floor medium']);
+  assert.match(closed.score, /0 of 1 true positives held/);
+  const fixed = { ...gap, findings: [{ ...LABELS.findings[0], severity: 'critical' }] };
+  assert.deepStrictEqual(checkLabels(fixed, at('critical')), { ...today, mismatches: [] });
+  assert.strictEqual(checkLabels(gap, at('info')).broken.length, 1);
+  for (const floor of ['critical', 'hgh']) {
+    const bad = { ...gap, findings: [{ ...gap.findings[0], floor }] };
+    assert.throws(() => checkLabels(bad, at('high')), /floor must be a severity below/);
+  }
+  const onFp = { ...LABELS, findings: [{ ...LABELS.findings[1], floor: 'info' }] };
+  assert.throws(() => checkLabels(onFp, at('high')), /floor must be/);
+});
+
 test('on complete labels an unlabelled finding is a mismatch too; on partial labels it is only counted', () => {
   const { broken, mismatches, score } = checkLabels({ ...LABELS, complete: true }, reduce(report()));
   assert.deepStrictEqual(broken, []);

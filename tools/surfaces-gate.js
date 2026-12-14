@@ -114,6 +114,9 @@ function diffExpected(before, after) {
   return out;
 }
 
+/** Higher is more severe; 0 for a value that is not a severity. */
+const rank = (s) => (SEVERITIES.includes(s) ? SEVERITIES.length - SEVERITIES.indexOf(s) : 0);
+
 /** This run against a person's labels: `broken` fails the gate, `mismatches` never do. docs/gates/README.md#labels. */
 function checkLabels(labels, result) {
   const now = new Map(result.findings.map((f) => [f.id, f]));
@@ -128,14 +131,28 @@ function checkLabels(labels, result) {
     if (!tally[l.label]) throw new Error(`${l.id}: label ${l.label} is not one of ${Object.keys(tally).join(', ')}`);
     const found = now.get(l.id);
     const labelled = { ...l, context: l.context || 'none' };
-    const held = l.label === 'false-positive' ? Boolean(found) : Boolean(found) && key(found) === key(labelled);
+    if (l.floor && !(l.label === 'true-positive' && rank(l.floor) > 0 && rank(l.floor) < rank(l.severity)))
+      throw new Error(`${l.id}: floor must be a severity below a true-positive's`);
+    // A known gap (ADR 0020): the label holds the right severity, and the scanner may sit at or above floor.
+    const gap =
+      Boolean(l.floor && found) &&
+      key({ ...found, severity: l.severity }) === key(labelled) &&
+      rank(found.severity) >= rank(l.floor) &&
+      rank(found.severity) < rank(l.severity);
+    const matched =
+      l.label === 'false-positive' ? Boolean(found) : gap || (Boolean(found) && key(found) === key(labelled));
+    // A closed gap breaks, as a passing todo fails the run (ADR 0020): its fix drops `floor`.
+    const closed = matched && Boolean(l.floor) && !gap;
+    const held = matched && !closed;
     tally[l.label].held += held ? 1 : 0;
     tally[l.label].total++;
     if (l.label === 'false-positive') {
       if (found) mismatches.push(line('false positive', `${l.id}: ${describe(found)}`));
       continue;
     }
-    if (held) continue;
+    if (gap) mismatches.push(line('known gap', `${l.id}: ${describe(found)}, should be ${l.severity}`));
+    if (closed) broken.push(line('label broken', `${l.id}: known gap closed, drop floor ${l.floor}`));
+    if (matched) continue;
     const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
     broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${found ? describe(found) : 'gone'}`));
   }

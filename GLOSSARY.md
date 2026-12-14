@@ -167,7 +167,7 @@ traffic. `--offline` starts none of them.
 **Known gap**:
 A case where the scanner is wrong today and the correct result is agreed, such
 as an accepted false positive or a miss, held as a temporary compromise
-(ADR 0016).
+(ADR 0016, and ADR 0020 in a gate label).
 _Avoid_: expected behaviour, expected results
 
 **Severity Floor**:
@@ -219,8 +219,9 @@ Despite its name it is not a **gate**, because missing it fails no check.
 
 **Broken label**:
 A **label** a run no longer satisfies: a true positive gone or changed, a
-downgrade lost, or a count over its cap. It is a regression, so it fails the
-**gate** even when the **recorded result** matches.
+downgrade lost, a count over its cap, or a **known gap** below its
+**severity floor** or closed. It fails the **gate** even when the **recorded
+result** matches.
 
 **Difference**:
 A place a gate run differs from its **recorded result**. It may be a
@@ -230,8 +231,9 @@ _Avoid_: mismatch, which is against **labels**
 
 **Mismatch**:
 A disagreement between a run and its **labels** that is not a **broken
-label**: a false positive still reported, or, once a repo is fully labelled,
-a finding no label covers. It may be severe, but a **gate** only prints it. If
-it gets worse, the gate fails on it as a **difference**, where the repo has a
-**recorded result**.
+label**: a false positive still reported, a **known gap** still below the
+severity a person ruled, or, once a repo is fully labelled, a finding no label
+covers. It may be severe, but a **gate** only prints it. If it gets worse,
+the gate fails on it as a **difference**, where the repo has a **recorded
+result**.
 _Avoid_: difference, which is against the **recorded result**
