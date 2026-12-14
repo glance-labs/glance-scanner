@@ -205,9 +205,9 @@ A yes-or-no check that blocks a change when the scanner regresses on a
 _Avoid_: benchmark
 
 **Benchmark**:
-A measurement of how accurate the scanner is on a **labelled corpus**, given
-as a score against its **labels**. It never blocks a change. The
-false-positive benchmark is one.
+A measurement of the scanner on a **labelled corpus**, scored against its
+**labels**: its false-positive rate, its recall, or both. It never blocks a
+change. The false-positive benchmark measures the first.
 _Avoid_: gate
 
 **Beta gate**:

@@ -1,6 +1,6 @@
-# A gate blocks regressions, a benchmark measures accuracy, and both read one set of labels
+# A gate blocks regressions, a benchmark measures false positives and recall, and both read one set of labels
 
-A **gate** fails a change on two things only: a result that differs from its recorded result, and a broken label. Everything else a label shows, a false positive still reported or a finding no label covers, is a **mismatch**: the gate prints it with a score and does not fail on it. A **benchmark** measures accuracy against labels and never blocks a change. Labels live once, next to the gate (`tests/<gate>-gate/labels/`), and the false-positive benchmark copies them and fails `check` when its own labels disagree.
+A **gate** fails a change on two things only: a result that differs from its recorded result, and a broken label. Everything else a label shows, a false positive still reported or a finding no label covers, is a **mismatch**: the gate prints it with a score and does not fail on it. A **benchmark** measures the scanner against labels, its false-positive rate and its recall, and never blocks a change. Labels live once, next to the gate (`tests/<gate>-gate/labels/`), and the false-positive benchmark copies them and fails `check` when its own labels disagree.
 
 So labelling a gate repo only adds checks. A repo moves from unlabelled, to partly labelled, to fully labelled without the gate failing on anything it passed before; only the score gets more accurate.
 
