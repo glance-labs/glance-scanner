@@ -219,8 +219,8 @@ Despite its name it is not a **gate**, because missing it fails no check.
 
 **Broken label**:
 A **label** a run no longer satisfies: a true positive gone or changed, a
-downgrade lost, or a count over its cap. It is a regression, so it fails the
-**gate** even when the **recorded result** matches.
+downgrade lost, a count over its cap, or a **known gap** below its floor or
+closed. It fails the **gate** even when the **recorded result** matches.
 
 **Difference**:
 A place a gate run differs from its **recorded result**. It may be a

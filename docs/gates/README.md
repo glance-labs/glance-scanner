@@ -142,27 +142,28 @@ What breaks a label:
 - **`analyze`:** it keeps no finding ids, so `at_most` caps the count per
   severity. A count over its cap is broken.
 
-A label holds when written. A finding reported too high is a
-`false-positive`. A real finding reported too low is a known gap (ADR 0016):
-a `true-positive` at the right severity, with `floor` at the severity reported
-today. It prints a `known gap` line while the scanner reports from `floor` up
-to the right severity, holds once it reaches it, and breaks below `floor`. A
+A label holds when written. A finding reported too high is a `false-positive`.
+A real finding reported too low is a known gap (ADR 0016): a `true-positive`
+at the right severity, with `floor` at the severity reported today. It prints
+a `known gap` line while the scanner reports from `floor` up to the right
+severity, and breaks below `floor`. Once the scanner reaches it, the label
+breaks until the fix drops `floor`, as a passing `todo` fails the run. A
 missed finding is a known gap and a `todo`, not a label.
 
 A `surfaces` false positive still reported, a known gap still open, and with
 `complete: true` a finding no label names, print `false positive`, `known gap`
-and `unlabelled` lines. These
-are **mismatches** with the labels, not **differences** from `expected/`: they
-never change the exit code, however severe. One that gets worse fails the run
-as a difference (ADR 0019). With `complete: true`, `npm test` also fails until
-every finding in `expected/` is labelled.
+and `unlabelled` lines. These are **mismatches** with the labels, not
+**differences** from `expected/`: they never change the exit code, however
+severe. One that gets worse fails the run as a difference (ADR 0019). With
+`complete: true`, `npm test` also fails until every finding in `expected/` is
+labelled.
 
-The labels use the
-[false-positive benchmark's](../benchmarks/false-positives/README.md#labels)
-values. A benchmark run copies them (`by: carried`, `from: surfaces-gate`),
-and its `check` fails where they disagree. An optional `class`, such as
-`negation-proximity`, names the check behind a label in its `label broken`
-line.
+The labels use the [false-positive
+benchmark's](../benchmarks/false-positives/README.md#labels) values. A
+benchmark run copies them (`by: carried`, `from: surfaces-gate`), except a
+known gap still open, and its `check` fails where they disagree. An optional
+`class`, such as `negation-proximity`, names the check behind a label in its
+`label broken` line.
 
 ### Labelling a repo
 

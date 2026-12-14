@@ -148,6 +148,8 @@ function checkLabels(labels, result) {
       continue;
     }
     if (gap) mismatches.push(line('known gap', `${l.id}: ${describe(found)}, should be ${l.severity}`));
+    // A closed gap breaks, as a passing todo fails the run (ADR 0016): its fix drops `floor`.
+    if (held && l.floor && !gap) broken.push(line('label broken', `${l.id}: known gap closed, drop floor ${l.floor}`));
     if (held) continue;
     const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
     broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${found ? describe(found) : 'gone'}`));
