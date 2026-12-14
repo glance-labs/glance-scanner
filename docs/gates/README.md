@@ -143,12 +143,13 @@ What breaks a label:
   severity. A count over its cap is broken.
 
 A label holds when written. A finding reported too high is a `false-positive`.
-A real finding reported too low is a known gap (ADR 0016): a `true-positive`
-at the right severity, with `floor` at the severity reported today. It prints
-a `known gap` line while the scanner reports from `floor` up to the right
-severity, and breaks below `floor`. Once the scanner reaches it, the label
-breaks until the fix drops `floor`, as a passing `todo` fails the run. A
-missed finding is a known gap and a `todo`, not a label.
+A real finding reported too low is a known gap (ADR 0016, ADR 0020): a
+`true-positive` at the right severity, with `floor` at the severity reported
+today. It prints a `known gap` line while the scanner reports from `floor` up
+to the right severity, and breaks below `floor`. Once the scanner reaches it,
+the label breaks until the fix drops `floor`, as a passing `todo` fails the
+run: drop `floor`, then `update`. A missed finding is a known gap and a
+`todo`, not a label.
 
 A `surfaces` false positive still reported, a known gap still open, and with
 `complete: true` a finding no label names, print `false positive`, `known gap`

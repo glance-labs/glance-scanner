@@ -133,7 +133,7 @@ function checkLabels(labels, result) {
     const labelled = { ...l, context: l.context || 'none' };
     if (l.floor && !(l.label === 'true-positive' && rank(l.floor) > 0 && rank(l.floor) < rank(l.severity)))
       throw new Error(`${l.id}: floor must be a severity below a true-positive's`);
-    // A known gap (ADR 0016): the label holds the right severity, and the scanner may sit at or above floor.
+    // A known gap (ADR 0020): the label holds the right severity, and the scanner may sit at or above floor.
     const gap =
       Boolean(l.floor && found) &&
       key({ ...found, severity: l.severity }) === key(labelled) &&
@@ -148,7 +148,7 @@ function checkLabels(labels, result) {
       continue;
     }
     if (gap) mismatches.push(line('known gap', `${l.id}: ${describe(found)}, should be ${l.severity}`));
-    // A closed gap breaks, as a passing todo fails the run (ADR 0016): its fix drops `floor`.
+    // A closed gap breaks, as a passing todo fails the run (ADR 0020): its fix drops `floor`.
     if (held && l.floor && !gap) broken.push(line('label broken', `${l.id}: known gap closed, drop floor ${l.floor}`));
     if (held) continue;
     const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
