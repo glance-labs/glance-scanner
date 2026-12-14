@@ -1,0 +1,6 @@
+{
+  "repo": "affaan-m/ECC",
+  "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+  "at_most": { "critical": 0 },
+  "note": "Every secret in ECC's test files is a synthetic placeholder; the test-secret check reports them below critical."
+}

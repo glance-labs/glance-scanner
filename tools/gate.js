@@ -1,9 +1,10 @@
 /**
  * What the regression gates share: the corpus, each clone at its pin, the
  * `ran with:` and identity lines, recorded results in expected/, the run and
- * update modes, and the exit codes. tools/analyze-gate.js and
- * tools/surfaces-gate.js each add what their command reports and how two
- * results differ. tests/analyze-gate/README.md is the procedure for both.
+ * update modes, the labels a person set, and the exit codes.
+ * tools/analyze-gate.js and tools/surfaces-gate.js each add what their command
+ * reports, how two results differ and what a label asserts.
+ * tests/analyze-gate/README.md is the procedure for both.
  *
  * Exit 0 same, 1 different, 2 could not run.
  */
@@ -219,9 +220,25 @@ function writeResult(file, result) {
   fs.writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
 }
 
-/** One repo through the gate: 0 same or recorded, 1 different; throws CouldNotRun. */
+/** A repo's labels, or null when a person has not labelled it; refused when they are for another pin. */
+function loadLabels(spec, entry) {
+  const file = path.join(spec.labelsDir, `${slug(entry.repo)}.json`);
+  if (!fs.existsSync(file)) return null;
+  let labels;
+  try {
+    labels = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new CouldNotRun(`${path.relative(ROOT, file)}: ${e.message}`);
+  }
+  if (labels.repo !== entry.repo || labels.commit !== entry.commit)
+    throw new CouldNotRun(`${path.relative(ROOT, file)} labels ${labels.repo} at ${labels.commit}, not the pin`);
+  return labels;
+}
+
+/** One repo through the gate: 0 same or recorded, 1 different or a label broken; throws CouldNotRun. */
 function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
   const file = path.join(spec.expectedDir, `${slug(entry.repo)}.json`);
+  const labels = loadLabels(spec, entry);
   const dir = checkout(entry, work);
   const started = Date.now();
   const report = scan(repoArgs(args, entry), entry, dir, work, spec.emptyHome);
@@ -230,20 +247,33 @@ function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
   const now = { ...result, identity: { ...identity, unpinned: spec.unpinned(result) } };
   const recorded = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   writeResult(path.join(work, `${slug(entry.repo)}.result.json`), now);
+  // A label holds whatever expected/ says, so a re-record can never accept a broken one.
+  const checked = labels ? spec.checkLabels(labels, result) : { broken: [], mismatches: [], score: null };
+  let different = false;
+  const brokenNote = checked.broken.length ? `, ${checked.broken.length} label${s(checked.broken)} broken` : '';
   if (mode === 'update') {
-    writeResult(file, now);
-    say(`${entry.repo}: recorded, ${spec.countFindings(result)} findings, ${seconds} s`);
-    say(identityLine(recorded?.identity, now.identity));
-    return 0;
+    if (checked.broken.length) {
+      say(`${entry.repo}: not recorded${brokenNote}, ${seconds} s`);
+    } else {
+      writeResult(file, now);
+      say(`${entry.repo}: recorded, ${spec.countFindings(result)} findings, ${seconds} s`);
+    }
+  } else {
+    if (!recorded) throw new CouldNotRun(`no recorded result at ${path.relative(ROOT, file)}; run update`);
+    const { identity: _ignored, ...expected } = recorded;
+    const lines = spec.diff(expected, result);
+    say(`${entry.repo}: ${lines.length ? `${lines.length} difference${s(lines)}` : 'same'}${brokenNote}, ${seconds} s`);
+    for (const l of lines) say(l);
+    different = lines.length > 0;
   }
-  if (!recorded) throw new CouldNotRun(`no recorded result at ${path.relative(ROOT, file)}; run update`);
-  const { identity: _ignored, ...expected } = recorded;
-  const lines = spec.diff(expected, result);
-  const plural = lines.length === 1 ? '' : 's';
-  say(`${entry.repo}: ${lines.length ? `${lines.length} difference${plural}` : 'same'}, ${seconds} s`);
-  for (const l of lines) say(l);
-  say(identityLine(recorded.identity, now.identity));
-  return lines.length ? 1 : 0;
+  for (const l of [...checked.broken, ...checked.mismatches]) say(l);
+  if (checked.score) say(`  ${checked.score}`);
+  say(identityLine(recorded?.identity, now.identity));
+  return different || checked.broken.length ? 1 : 0;
+}
+
+function s(list) {
+  return list.length === 1 ? '' : 's';
 }
 
 /**
@@ -321,6 +351,7 @@ module.exports = {
   checkout,
   scan,
   scannerIdentity,
+  loadLabels,
   runGate,
   cli,
 };

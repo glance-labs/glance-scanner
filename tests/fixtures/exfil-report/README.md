@@ -29,7 +29,7 @@ it caps an unclear destination below the label's severity.
 
 Short excerpts, quoted for testing, from public repositories at the commits
 pinned in `docs/benchmarks/false-positives/corpus.json`, and for
-`affaan-m__ECC`, the pin in `tests/external/`. Each remains under
+`affaan-m__ECC`, the pin in `tests/surfaces-gate/corpus.json`. Each remains under
 its repository's licence and copyright; sources and licence texts are in
 [`THIRD_PARTY_NOTICES.md`](../../../THIRD_PARTY_NOTICES.md).
 

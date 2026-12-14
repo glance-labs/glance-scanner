@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "command": ["analyze", "--path", ".", "--with-all-checks", "--allow-skip-minified", "--json"],
   "repos": [
     {
@@ -26,6 +26,14 @@
       "commit": "5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c",
       "license": "MIT",
       "covers": ["go", "fake secrets in fixtures", "detect-secrets volume", "folding"]
+    },
+    {
+      "repo": "affaan-m/ECC",
+      "url": "https://github.com/affaan-m/ECC",
+      "branch": "main",
+      "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+      "license": "MIT",
+      "covers": ["synthetic secrets in test files", "the test-secret check"]
     }
   ]
 }

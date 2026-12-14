@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "pinned": "2026-11-24",
   "repos": [
     {
@@ -64,6 +64,13 @@
       "branch": "main",
       "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
       "group": "agent-tool"
+    },
+    {
+      "repo": "affaan-m/ECC",
+      "url": "https://github.com/affaan-m/ECC.git",
+      "branch": "main",
+      "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+      "group": "skill-collection"
     }
   ]
 }

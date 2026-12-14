@@ -1,0 +1,199 @@
+{
+  "repo": "affaan-m/ECC",
+  "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+  "severity": {
+    "critical": 0,
+    "high": 3,
+    "medium": 9,
+    "info": 11
+  },
+  "rules": [
+    {
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none",
+      "count": 3
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "count": 3
+    },
+    {
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 2
+    },
+    {
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_list",
+      "count": 2
+    },
+    {
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "count": 6
+    },
+    {
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none",
+      "count": 7
+    }
+  ],
+  "findings": [
+    {
+      "id": "01ef1e6b",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "049581ac",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "06180ed3",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "0b132fb4",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "0d59209b",
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_list"
+    },
+    {
+      "id": "1ba98151",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "2656cca9",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "30bbb562",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "346b7931",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "538d6bf5",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "5be19ece",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "66ad7bf5",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "93597d79",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "991c41ba",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "9954a6e3",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "aeef7fd1",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "bf001409",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "d1766afd",
+      "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "dc93e440",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "e1b5d089",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "e6232f8f",
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_list"
+    },
+    {
+      "id": "e8609ebe",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "ecb5a0b4",
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation"
+    }
+  ],
+  "incomplete": [],
+  "identity": {
+    "scanner": {
+      "version": "3.0.0",
+      "commit": "64c0d1d60e82557a70162b173f4359ad81e21929"
+    },
+    "engines": {
+      "node": "v26.13.1"
+    },
+    "unpinned": []
+  }
+}

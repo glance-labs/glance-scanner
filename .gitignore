@@ -32,5 +32,5 @@ guard/
 __pycache__/
 *.pyc
 
-# External regression corpus checkout (tools/external-corpus.js)
+# Gate clones kept for tests/detectors/diff.test.js (surfaces-gate --work .corpus-cache)
 .corpus-cache/

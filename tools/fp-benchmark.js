@@ -32,6 +32,9 @@ const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
 const AGENT_LABELS = { likely_false_positive: ['false-positive', 'downgraded-ok'], looks_real: ['true-positive'] };
 // A person's exfiltration_instruction labels, which the fixture tests also read.
 const HUMAN_LABELS = path.join(ROOT, 'tests/fixtures/exfil-report/labels.jsonl');
+// The surfaces gate's labels: a run carries them and must agree with them. The tests point it elsewhere.
+const GATE_LABELS = process.env.GLANCE_GATE_LABELS || path.join(ROOT, 'tests/surfaces-gate/labels');
+const GATE_FROM = 'surfaces-gate';
 
 // Ids and categories come from the scanned tree's report: escaped
 // for the terminal, and whitelisted for the Markdown GitHub renders.
@@ -189,6 +192,24 @@ function carry(r, entry) {
   return { name: null, old: null };
 }
 
+/** The surfaces gate's labels for a repo, by id; empty when the gate has none. */
+function gateLabels(repo) {
+  const file = path.join(GATE_LABELS, rawName(repo));
+  if (!fs.existsSync(file)) return new Map();
+  return new Map(readJson(file, `gate labels for ${repo}`).findings.map((l) => [l.id, l]));
+}
+
+/** Labels for ids no earlier run labelled, from the gate's, where the finding is unchanged. */
+function carryGate(entry) {
+  const labels = gateLabels(entry.repo);
+  for (const f of entry.findings) {
+    const l = labels.get(f.id);
+    if (f.label || !l || l.severity !== f.severity || l.category !== f.category) continue;
+    if ((l.context || null) !== (f.context || null)) continue;
+    Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM });
+  }
+}
+
 function add() {
   const r = openRun();
   const repo = arg('--repo');
@@ -223,6 +244,7 @@ function add() {
     findings: normalize(report, roots),
   };
   const { name: prevName } = carry(r, entry);
+  carryGate(entry);
 
   const results = fs.existsSync(r.file)
     ? readJson(r.file, 'results.json')
@@ -312,6 +334,7 @@ function problems(r, results) {
   }
   for (const repo of results.repos) {
     const at = (f) => `${repo.repo} ${escapeControls(f.id)}`;
+    const gated = gateLabels(repo.repo);
     if (!fs.existsSync(path.join(r.run, repo.raw))) out.push(`${repo.repo}: raw report ${repo.raw} is missing`);
     for (const f of repo.findings) {
       if (!f.label) {
@@ -326,8 +349,11 @@ function problems(r, results) {
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
       if (f.label === 'downgraded-ok' && !(f.severity === 'info' && f.context))
         out.push(`${at(f)}: downgraded-ok is only for an info finding with a context`);
+      const g = gated.get(f.id);
+      if (g && g.label !== f.label)
+        out.push(`${at(f)}: labelled ${escapeControls(f.label)}, but the surfaces gate labels it ${g.label}`);
       if (f.by === 'carried') {
-        if (!earlier.has(f.from))
+        if (!earlier.has(f.from) && !(f.from === GATE_FROM && g))
           out.push(`${at(f)}: carried from ${escapeControls(f.from)}, which is not an earlier run`);
         continue;
       }
@@ -416,7 +442,7 @@ function report() {
     '',
     `- **Scanner:** glance-scanner ${field(res.scanner.version)} at \`${field(res.scanner.commit).slice(0, 7)}\`.`,
     `- **Command:** \`${res.command}\`, at each pin in [corpus.json](../../corpus.json) version ${res.corpus_version}.`,
-    `- **Labels:** ${count((f) => f.by === 'human')} set by a person, ${count((f) => f.by === 'agent')} by the agent, ${count((f) => f.by === 'carried')} carried from earlier runs; ${overturned(fresh)} of the agent's labels overturned by a person.`,
+    `- **Labels:** ${count((f) => f.by === 'human')} set by a person, ${count((f) => f.by === 'agent')} by the agent, ${count((f) => f.by === 'carried')} carried from earlier runs or the surfaces gate's labels; ${overturned(fresh)} of the agent's labels overturned by a person.`,
     `- **Previous run:** ${prevName || 'none'}.`,
     '',
     '## Beta gate: at most 1 false positive per scan',

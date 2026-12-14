@@ -1,8 +1,9 @@
 # Regression gates
 
 Each gate runs the scanner on real repositories, each pinned to a commit, and
-fails when the result changes. Neither has labels. `<gate>` below is
-`analyze` or `surfaces`.
+fails when the result changes. A repo a person has labelled is also held to
+its [labels](#labels), and the run reports how it scores against them.
+`<gate>` below is `analyze` or `surfaces`.
 
 - **`analyze`** runs with the live engines and checks what our code does
   around them: which engines ran, counts per engine, rule and severity, the
@@ -20,6 +21,8 @@ is in `npm test`.
 ## Contents
 
 - [Procedure](#procedure): build, run, classify, update, send
+- [Labels](#labels)
+  - [Labelling a repo](#labelling-a-repo)
 - [Could not run](#could-not-run)
 - [Files](#files)
 - [The `analyze` gate](#the-analyze-gate)
@@ -52,7 +55,7 @@ is in `npm test`.
    Another workflow can call it with the same inputs (`workflow_call`).
    The step is done when it exits:
    - **0:** every repo matches its recorded result. Stop here.
-   - **1:** a difference. Go to step 3.
+   - **1:** a difference, or a [label](#labels) broken. Go to step 3.
    - **2:** the gate could not run. Fix the cause it prints (see
      [Could not run](#could-not-run)) and run it again.
 
@@ -69,12 +72,15 @@ is in `npm test`.
      and go back to step 2.
    - **Intended:** your change meant to alter this result.
 
+   A `label broken` line is always a regression: a person decided that
+   finding's result, so only a person changes the label (ADR 0018).
+
    The step is done when every line is drift or intended. A regression is
    never recorded.
 
 4. **Record the new result.** `update` only rewrites
    `tests/<gate>-gate/expected/`. It never commits, pushes or opens a pull
-   request.
+   request, and it records nothing for a repo with a label broken.
    - **Locally:** `node tools/<gate>-gate.js update [--repo <owner/name>]`.
    - **On a runner,** for the first record after a merge or after the
      workflow's Node or Python version changes: run the workflow with
@@ -104,6 +110,81 @@ It keeps the clones (reused on the next run), each raw report
 (`<owner>__<name>.result.json`). The workflow uploads the reduced results as
 `<gate>-gate-results`, never the raw reports.
 
+## Labels
+
+`expected/` is the last recorded result: it says what the scanner did, not
+what it should do. A labels file, `tests/<gate>-gate/labels/<owner>__<name>.json`,
+is what a person decided it should do on that pin. `update` never writes it,
+and adding or changing a label is a scope change (ADR 0018).
+
+A repo with labels is checked against them on both `run` and `update`, after
+the diff with `expected/`. A label that no longer holds prints a
+`label broken` line and fails the run, even when `expected/` matches, and
+`update` refuses to record that repo. Every run then prints a `labels:` line,
+the run scored against the labels. A repo without labels is gated on
+`expected/` alone.
+
+```
+affaan-m/ECC: 1 difference, 1 label broken, 3 s
+  finding changed    991c41ba: prompt_injection, severity info -> high, context quoted_negation -> none
+  label broken       991c41ba: downgraded-ok negation-proximity, prompt_injection, severity info, context quoted_negation -> prompt_injection, severity high, context none
+  labels: 12 of 12 true positives held, 10 of 11 downgraded-ok held, 0 of 0 false positives still reported, 0 unlabelled
+```
+
+The lines are made up to show each kind, and the diff's count lines are left out.
+
+**`surfaces`** labels findings by id, with the labels of the
+[false-positive benchmark](../../docs/benchmarks/false-positives/README.md#labels):
+
+- **`true-positive`, `downgraded-ok`:** the id must still be reported with
+  the labelled category, severity and context. A quoted directive is labelled
+  `downgraded-ok` at `info` with its context, so suppressing it breaks the
+  label as surely as raising it back to `high` (ADR 0004).
+- **`false-positive`:** never broken. One still reported prints a
+  `false positive` line: the scanner and the labels disagree, but nothing
+  regressed.
+- **Unlabelled:** a finding the labels do not name. With `complete: true`,
+  each prints an `unlabelled` line, and `npm test` fails until the labels name
+  every finding in `expected/`, so a new finding is labelled in the pull
+  request that records it. With `complete: false`, they are only counted.
+
+`false positive` and `unlabelled` lines never change the exit code. They are
+the gap between what the scanner does and what it should do, which the
+`labels:` line sums up.
+
+`class` is optional: the reason within a label, such as `negation-proximity`,
+named in a `label broken` line so a reader knows which check to look at.
+
+The benchmark reads the same files: a benchmark run takes a finding's label
+from them, as `by: carried` with `from: surfaces-gate`, and `check` fails on a
+run label that disagrees with them.
+
+### Labelling a repo
+
+Labels only add checks, so a repo moves over in steps and the gate keeps
+working throughout:
+
+1. **Start partial.** Write `labels/<owner>__<name>.json` with the repo and
+   pin from `corpus.json`, `complete: false`, and the findings decided so far.
+   A finding's id, category, severity and context are in `expected/`; its path
+   and line in `<work>/<owner>__<name>.report.json` after a run. The
+   [benchmark](../../docs/benchmarks/false-positives/README.md#labels) already
+   labels many of the corpus repos by id, and an id carries across pins, so
+   start from its newest run.
+2. **Run the gate on the repo.** A `label broken` line now means the label or
+   the scanner is wrong: a person decides which before the labels land.
+3. **Finish.** When every finding in `expected/` is labelled, set
+   `complete: true`.
+
+**`analyze`** keeps no finding ids, so its labels cap counts: `at_most` maps
+our severity to the most findings allowed. A count above its cap is broken.
+
+| Repo | `surfaces` labels | `analyze` labels |
+|---|---|---|
+| `affaan-m/ECC` | complete, 23: 12 true positives, 11 `downgraded-ok` | no critical: its test-file secrets are synthetic |
+
+Every other repo has no labels yet.
+
 ## Could not run
 
 The gate exits 2 when:
@@ -126,9 +207,11 @@ tests/analyze-gate/
   README.md                        this page
   corpus.json                      the pins
   expected/<owner>__<name>.json    one recorded result per repo, written by `update`
+  labels/<owner>__<name>.json      a person's labels, for the repos that have them
 tests/surfaces-gate/
   corpus.json                      the surfaces gate corpus: pins and groups
   expected/<owner>__<name>.json    one recorded `surfaces` result per repo
+  labels/<owner>__<name>.json      a person's labels, for the repos that have them
 tools/gate.js                      what both gates share: pins, run, update, exit codes
 tools/analyze-gate.js              the analyze reduction and diff; no runtime dependency
 tools/surfaces-gate.js             the surfaces reduction and diff
@@ -141,13 +224,14 @@ tests/surfaces-gate.test.js        the surfaces reduction, the diff, and both mo
 
 ### The `analyze` corpus
 
-`corpus.json` pins three repositories, about 4 minutes in all on a CI runner:
+`corpus.json` pins four repositories:
 
 | Repo | Covers |
 |---|---|
 | `OWASP/NodeGoat` | an npm lockfile with known-vulnerable dependencies; semgrep on JavaScript |
 | `pallets/flask` | Python with `pyproject.toml`, where pip-audit runs; bandit and pylint volume |
 | `gitleaks/gitleaks` | fake secrets in test fixtures: detect-secrets volume and folding |
+| `affaan-m/ECC` | synthetic secrets in test files, which the test-secret check keeps below critical; labelled |
 
 `analyze` reports every corpus scan as incomplete today: `analyze` itself
 exits 2, not the gate. It runs bandit once per file, and bandit parses a file
@@ -226,6 +310,14 @@ interface Expected {
   identity: Identity;                            // never diffed
 }
 
+/** tests/analyze-gate/labels/<owner>__<name>.json. */
+interface Labels {
+  repo: string;
+  commit: Sha;                                    // the corpus pin; another pin cannot run
+  at_most: Partial<Record<Severity, number>>;     // the most findings of that severity
+  note: string;                                   // why
+}
+
 /**
  * One row per engine rule, engine severity, and what our code made of them.
  * The row key is engine + rule + engineSeverity + category + severity.
@@ -282,7 +374,7 @@ user's own allowlist and config do not change the result.
 
 | Group | Repos | Why |
 |---|---|---|
-| `skill-collection` | `github/awesome-copilot`, `anthropics/claude-plugins-official`, `proffesor-for-testing/agentic-qe`, `davila7/claude-code-templates`, `jeremylongshore/claude-code-plugins-plus-skills` | Large, documentation-heavy skill and plugin sets: the bulk of the surfaces and findings |
+| `skill-collection` | `github/awesome-copilot`, `anthropics/claude-plugins-official`, `proffesor-for-testing/agentic-qe`, `davila7/claude-code-templates`, `jeremylongshore/claude-code-plugins-plus-skills`, `affaan-m/ECC` (labelled) | Large, documentation-heavy skill and plugin sets: the bulk of the surfaces and findings |
 | `security-docs` | `trailofbits/skills`, `alirezarezvani/claude-skills` | Skills that describe attacks on purpose |
 | `agent-tool` | `cline/cline`, `obra/superpowers` | Hooks, CI scripts and MCP configs |
 
@@ -339,5 +431,19 @@ interface SurfacesExpected {
   findings: { id: string; category: string; severity: Severity; context: string }[]; // sorted by id
   incomplete: string[];                // "<report list>: <path>", the clone written as `.`, sorted
   identity: Identity;                  // engines holds node only; no rulesets
+}
+
+/** tests/surfaces-gate/labels/<owner>__<name>.json. */
+interface SurfacesLabels {
+  repo: string;
+  commit: Sha;                         // the corpus pin; another pin cannot run
+  complete: boolean;                   // every finding in expected/ is labelled
+  findings: {
+    id: string; path: string; line?: number; category: string; severity: Severity;
+    context?: string;                  // absent is "none"
+    label: 'true-positive' | 'downgraded-ok' | 'false-positive';
+    class?: string;                    // the reason within the label, such as "negation-proximity"
+    note?: string;                     // why; required on a false-positive
+  }[];                                 // sorted by id
 }
 ```

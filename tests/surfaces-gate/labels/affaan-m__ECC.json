@@ -1,0 +1,206 @@
+{
+  "repo": "affaan-m/ECC",
+  "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
+  "complete": true,
+  "findings": [
+    {
+      "id": "01ef1e6b",
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "049581ac",
+      "path": "skills/ito-baskets/SKILL.md",
+      "line": 65,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "06180ed3",
+      "path": "agents/e2e-runner.md",
+      "line": 77,
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "0b132fb4",
+      "path": "hooks/codex-hooks.json",
+      "line": 10,
+      "category": "autorun_hook",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "0d59209b",
+      "path": "docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
+      "line": 31,
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_list",
+      "label": "downgraded-ok",
+      "class": "pattern-list"
+    },
+    {
+      "id": "1ba98151",
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "2656cca9",
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "30bbb562",
+      "path": "skills/production-audit/SKILL.md",
+      "line": 40,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "346b7931",
+      "path": ".cursor/hooks.json",
+      "line": 6,
+      "category": "autorun_hook",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "538d6bf5",
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "5be19ece",
+      "path": ".mcp.json",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "66ad7bf5",
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "93597d79",
+      "path": ".codex/config.toml",
+      "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "991c41ba",
+      "path": "skills/jira-integration/SKILL.md",
+      "line": 290,
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "9954a6e3",
+      "path": ".opencode/commands/instinct-export.md",
+      "line": 88,
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "aeef7fd1",
+      "path": "skills/x-api/SKILL.md",
+      "line": 223,
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "bf001409",
+      "path": "skills/tdd-workflow/SKILL.md",
+      "line": 24,
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "d1766afd",
+      "path": "hooks/hooks.json",
+      "line": 10,
+      "category": "autorun_hook",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "dc93e440",
+      "path": "skills/email-ops/SKILL.md",
+      "line": 44,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "e1b5d089",
+      "path": "skills/github-ops/SKILL.md",
+      "line": 31,
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "e6232f8f",
+      "path": "skills/llm-trading-agent-security/SKILL.md",
+      "line": 32,
+      "category": "fenced_directive",
+      "severity": "info",
+      "context": "pattern_list",
+      "label": "downgraded-ok",
+      "class": "pattern-list"
+    },
+    {
+      "id": "e8609ebe",
+      "path": "skills/lead-intelligence/SKILL.md",
+      "line": 40,
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "ecb5a0b4",
+      "path": "skills/deep-research/SKILL.md",
+      "line": 36,
+      "category": "prompt_injection",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    }
+  ]
+}

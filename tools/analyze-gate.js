@@ -269,14 +269,30 @@ async function engineIdentity() {
   return { engines, rulesets: await rulesetIdentity() };
 }
 
+/**
+ * This run against a person's labels: `at_most` caps a severity's count, such as
+ * no critical on a repo whose secrets are all synthetic. `analyze` keeps no
+ * finding ids, so its labels are on counts.
+ */
+function checkLabels(labels, result) {
+  const caps = Object.entries(labels.at_most || {});
+  const broken = caps
+    .filter(([sev, max]) => result.severity[sev] > max)
+    .map(([sev, max]) => line('label broken', `our severity ${sev}: count ${result.severity[sev]}, at most ${max}`));
+  const score = `labels: ${caps.map(([sev, max]) => `${sev} ${result.severity[sev]} of at most ${max}`).join(', ')}`;
+  return { broken, mismatches: [], score };
+}
+
 const SPEC = {
   name: 'analyze-gate',
   corpusFile: path.join(GATE, 'corpus.json'),
   expectedDir: path.join(GATE, 'expected'),
+  labelsDir: path.join(GATE, 'labels'),
   command: (corpus) => corpus.command,
   engines: engineIdentity,
   reduce: reduceReport,
   diff: diffExpected,
+  checkLabels,
   countFindings: (result) => result.dedup.unified,
   unpinned: (result) =>
     Object.keys(UNPINNED)
@@ -288,6 +304,17 @@ function parseArgs(argv) {
   return gate.parseArgs(argv, 'usage: node tools/analyze-gate.js run|update [--repo <owner/name>] [--work <dir>]');
 }
 
-module.exports = { reduceReport, diffExpected, identityLine, versionsLine, normalisePath, parseArgs };
+module.exports = {
+  reduceReport,
+  diffExpected,
+  checkLabels,
+  identityLine,
+  versionsLine,
+  normalisePath,
+  parseArgs,
+  corpusFile: SPEC.corpusFile,
+  expectedDir: SPEC.expectedDir,
+  labelsDir: SPEC.labelsDir,
+};
 
 if (require.main === module) gate.cli(SPEC);

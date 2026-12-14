@@ -2,7 +2,8 @@
 /**
  * The `surfaces` regression gate: runs `surfaces` on the repositories pinned in
  * the gate's own corpus, tests/surfaces-gate/corpus.json, and diffs a reduced
- * result with tests/surfaces-gate/expected/. tests/analyze-gate/README.md holds the
+ * result with tests/surfaces-gate/expected/, and with a person's labels in
+ * tests/surfaces-gate/labels/ where a repo has them. tests/analyze-gate/README.md holds the
  * procedure, the shapes and the diff lines; tools/gate.js holds the run itself.
  *
  *   node tools/surfaces-gate.js run    [--repo <owner/name>] [--work <dir>]
@@ -112,10 +113,47 @@ function diffExpected(before, after) {
   return out;
 }
 
+/**
+ * This run against a person's labels. A true-positive or downgraded-ok label must
+ * still be reported with its category, severity and context; a false-positive may
+ * go. `broken` fails the gate. `mismatches` are where the scanner and the labels
+ * still disagree without a regression: a false positive still reported, and on
+ * `complete` labels a finding nobody labelled. `score` sums it up.
+ */
+function checkLabels(labels, result) {
+  const now = new Map(result.findings.map((f) => [f.id, f]));
+  const want = { 'true-positive': [0, 0], 'downgraded-ok': [0, 0], 'false-positive': [0, 0] };
+  const broken = [];
+  const mismatches = [];
+  for (const l of labels.findings) {
+    const n = now.get(l.id);
+    const labelled = { ...l, context: l.context || 'none' };
+    const held = l.label === 'false-positive' ? Boolean(n) : Boolean(n) && key(n) === key(labelled);
+    want[l.label][0] += held ? 1 : 0;
+    want[l.label][1]++;
+    if (l.label === 'false-positive') {
+      if (n) mismatches.push(line('false positive', `${l.id}: ${describe(n)}`));
+      continue;
+    }
+    if (held) continue;
+    const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
+    broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${n ? describe(n) : 'gone'}`));
+  }
+  const ids = new Set(labels.findings.map((l) => l.id));
+  const unlabelled = result.findings.filter((f) => !ids.has(f.id));
+  // Partial labels are a repo part way through labelling: its unlabelled findings are expected.
+  if (labels.complete) mismatches.push(...unlabelled.map((f) => line('unlabelled', `${f.id}: ${describe(f)}`)));
+  const [tp, ok, fp] = Object.values(want).map(([a, b]) => `${a} of ${b}`);
+  const which = labels.complete ? 'labels' : 'labels (partial)';
+  const score = `${which}: ${tp} true positives held, ${ok} downgraded-ok held, ${fp} false positives still reported, ${unlabelled.length} unlabelled`;
+  return { broken, mismatches, score };
+}
+
 const SPEC = {
   name: 'surfaces-gate',
   corpusFile: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'corpus.json'),
   expectedDir: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'expected'),
+  labelsDir: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'labels'),
   command: () => COMMAND,
   // `surfaces` applies ~/.glance/allow.yml; analyze's engines need the real home.
   emptyHome: true,
@@ -123,6 +161,7 @@ const SPEC = {
   engines: async () => ({ engines: { node: process.version } }),
   reduce: reduceReport,
   diff: diffExpected,
+  checkLabels,
   countFindings: (result) => result.findings.length,
   unpinned: () => [],
 };
@@ -132,6 +171,14 @@ function main(argv, say, over = {}) {
   return gate.runGate({ ...SPEC, ...over }, argv, say);
 }
 
-module.exports = { reduceReport, diffExpected, main, corpusFile: SPEC.corpusFile, expectedDir: SPEC.expectedDir };
+module.exports = {
+  reduceReport,
+  diffExpected,
+  checkLabels,
+  main,
+  corpusFile: SPEC.corpusFile,
+  expectedDir: SPEC.expectedDir,
+  labelsDir: SPEC.labelsDir,
+};
 
 if (require.main === module) gate.cli(SPEC);

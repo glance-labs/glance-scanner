@@ -2,7 +2,7 @@
 
 A **labelled corpus** is a fixed set of cases a person chose and labelled to measure the scanner. Its value is that it stays the same set: a result is comparable across runs only while the cases are. Today's examples:
 - Set G (`tests/fixtures/set-g/` and `tests/set-g.test.js`);
-- the surfaces and analyze gate corpora (the pinned repos under `tests/surfaces-gate/` and `tests/analyze-gate/`);
+- the surfaces and analyze gate corpora (the pinned repos under `tests/surfaces-gate/` and `tests/analyze-gate/`), and the labels in their `labels/`;
 - the exfiltration report labels (`tests/fixtures/exfil-report/labels.jsonl`);
 - the known false positives (`tests/fixtures/known-fp/entries.json`).
 

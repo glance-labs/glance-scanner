@@ -2,7 +2,7 @@
 /**
  * The detector diff summary must not
  * read greener than the run behind it. Each case runs the real harness in a
- * child process, pointed through GLANCE_DIFF_CORPUS, so `.corpus-cache/ecc`
+ * child process, pointed through GLANCE_DIFF_CORPUS, so `.corpus-cache/affaan-m__ECC`
  * is never touched.
  *
  * Positive: a present corpus runs every case and reports 0 skipped.
