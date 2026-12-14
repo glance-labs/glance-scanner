@@ -336,18 +336,26 @@ test('labels that hold break nothing; a false positive still reported is a misma
   });
 });
 
-test('should_be: a true positive at the wrong severity holds and prints a mismatch, and its fix holds too', () => {
-  const ruled = { ...LABELS, findings: [{ ...LABELS.findings[0], should_be: 'critical' }] };
-  const before = checkLabels(ruled, reduce(report()));
-  assert.deepStrictEqual(before.broken, []);
-  assert.deepStrictEqual(before.mismatches, [
-    '  wrong severity     0000000b: autorun_hook, severity high, context none, should be critical',
+test('floor: a true positive reported too low is a known gap until fixed, and breaks below its floor', () => {
+  const at = (severity) => {
+    const r = reduce(report());
+    r.findings = r.findings.map((f) => (f.id === '0000000b' ? { ...f, severity } : f));
+    return r;
+  };
+  const gap = { ...LABELS, findings: [{ ...LABELS.findings[0], severity: 'critical', floor: 'medium' }] };
+  const today = checkLabels(gap, at('high'));
+  assert.deepStrictEqual(today.broken, []);
+  assert.deepStrictEqual(today.mismatches, [
+    '  known gap          0000000b: autorun_hook, severity high, context none, should be critical',
   ]);
-  const fixed = reduce(report());
-  fixed.findings = fixed.findings.map((f) => (f.id === '0000000b' ? { ...f, severity: 'critical' } : f));
-  assert.deepStrictEqual(checkLabels(ruled, fixed), { ...before, mismatches: [] });
-  const onFp = { ...LABELS, findings: [{ ...LABELS.findings[1], should_be: 'info' }] };
-  assert.throws(() => checkLabels(onFp, reduce(report())), /should_be is for a true-positive/);
+  assert.deepStrictEqual(checkLabels(gap, at('critical')), { ...today, mismatches: [] });
+  assert.strictEqual(checkLabels(gap, at('info')).broken.length, 1);
+  for (const floor of ['critical', 'hgh']) {
+    const bad = { ...gap, findings: [{ ...gap.findings[0], floor }] };
+    assert.throws(() => checkLabels(bad, at('high')), /floor must be a severity below/);
+  }
+  const onFp = { ...LABELS, findings: [{ ...LABELS.findings[1], floor: 'info' }] };
+  assert.throws(() => checkLabels(onFp, at('high')), /floor must be/);
 });
 
 test('on complete labels an unlabelled finding is a mismatch too; on partial labels it is only counted', () => {
