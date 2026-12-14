@@ -333,7 +333,8 @@ function problems(r, results) {
     out.push(`the scanner was built from ${String(results.scanner.commit).slice(0, 7)}, which is not on origin/main`);
   if (!results.repos.length) out.push('no repo scanned in this run');
   out.push(...published(r, results));
-  for (const pin of r.corpus.repos) {
+  // A repo the corpus gained after this run's version was never this run's to scan.
+  for (const pin of r.corpus.repos.filter((p) => !p.since || p.since <= results.corpus_version)) {
     const got = results.repos.find((x) => x.repo === pin.repo);
     if (!got) out.push(`${pin.repo}: not scanned in this run`);
     else if (got.commit !== pin.commit)

@@ -11,7 +11,8 @@ files. It lists each repo, its URL, branch and pinned commit, and `gate`:
 whether it counts for the beta gate.
 
 A pin changes only between runs, with `version` raised; a run records the
-version it used.
+version it used. A repo added later carries `since`, the version it joined,
+so `check` does not ask an older run for it.
 
 ## Steps
 
