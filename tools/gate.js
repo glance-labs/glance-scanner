@@ -239,6 +239,7 @@ function loadLabels(spec, entry) {
 function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
   const file = path.join(spec.expectedDir, `${slug(entry.repo)}.json`);
   const labels = loadLabels(spec, entry);
+  if (entry.labels_only && !labels) throw new CouldNotRun('labels_only needs a labels file');
   const dir = checkout(entry, work);
   const started = Date.now();
   const report = scan(repoArgs(args, entry), entry, dir, work, spec.emptyHome);
@@ -251,7 +252,10 @@ function gateRepo(entry, { spec, mode, args, work, identity, tmpRoots, say }) {
   const checked = labels ? checkLabels(spec, labels, result) : { broken: [], mismatches: [], score: null };
   let different = false;
   const brokenNote = checked.broken.length ? `, ${checked.broken.length} label${plural(checked.broken)} broken` : '';
-  if (mode === 'update') {
+  if (entry.labels_only) {
+    // Its full result is not stable enough to diff, so the labels are the whole gate.
+    say(`${entry.repo}: labels only${brokenNote}, ${seconds} s`);
+  } else if (mode === 'update') {
     if (checked.broken.length) {
       say(`${entry.repo}: not recorded${brokenNote}, ${seconds} s`);
     } else {

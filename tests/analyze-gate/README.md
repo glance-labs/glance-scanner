@@ -184,6 +184,13 @@ keys on content, so most carry over unchanged.
 **`analyze`** keeps no finding ids, so its labels cap counts: `at_most` maps
 our severity to the most findings allowed. A count above its cap is broken.
 
+**`labels_only`:** a corpus entry with `labels_only: true` is gated on its
+labels alone. It has no `expected/` file: `run` and `update` scan, check the
+labels and print `labels only`. Use it where the full result moves between
+identical runs. ECC's `analyze` result does: semgrep's count for one
+path-traversal rule moved by 2 between two runs of the same build, while the
+critical count, which is what its label is about, held at 0.
+
 | Repo | `surfaces` labels | `analyze` labels |
 |---|---|---|
 | `affaan-m/ECC` | complete, 23: 12 true positives, 11 `downgraded-ok` | no critical: its test-file secrets are synthetic |
@@ -236,7 +243,7 @@ tests/surfaces-gate.test.js        the surfaces reduction, the diff, and both mo
 | `OWASP/NodeGoat` | an npm lockfile with known-vulnerable dependencies; semgrep on JavaScript |
 | `pallets/flask` | Python with `pyproject.toml`, where pip-audit runs; bandit and pylint volume |
 | `gitleaks/gitleaks` | fake secrets in test fixtures: detect-secrets volume and folding |
-| `affaan-m/ECC` | synthetic secrets in test files, which the test-secret check keeps below critical; labelled |
+| `affaan-m/ECC` | synthetic secrets in test files, which the test-secret check keeps below critical; `labels_only`, about 8 minutes |
 
 `analyze` reports every corpus scan as incomplete today: `analyze` itself
 exits 2, not the gate. It runs bandit once per file, and bandit parses a file
@@ -299,6 +306,7 @@ interface Corpus {
   repos: {
     repo: string; url: string; branch: string; commit: Sha; license: string; covers: string[];
     extra_args?: string[]; // added to `command` for this repo alone
+    labels_only?: boolean; // gated on labels/ alone, with no expected/ file
   }[];
 }
 

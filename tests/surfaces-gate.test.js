@@ -470,3 +470,41 @@ test('every labels file is for a corpus pin, names every recorded finding, and h
     assert.deepStrictEqual(checkLabels(labels, recorded).broken, [], `${name}: expected/ breaks a label`);
   }
 });
+
+test('a labels_only repo is gated on its labels alone: no expected/ is read or written', async (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const { src, corpusFile: corpus } = fixtureRepo(base);
+  const pinned = JSON.parse(fs.readFileSync(corpus, 'utf8'));
+  pinned.repos[0].labels_only = true;
+  fs.writeFileSync(corpus, JSON.stringify(pinned));
+  const over = { corpusFile: corpus, expectedDir: path.join(base, 'expected'), labelsDir: path.join(base, 'labels') };
+  const work = `--work=${path.join(base, 'w')}`;
+  assert.strictEqual((await runGate(['run', work], over)).code, 2, 'labels_only without labels');
+
+  fs.mkdirSync(over.labelsDir);
+  const labels = (severity) => ({
+    repo: 'acme/agents',
+    commit: git(src, 'rev-parse', 'HEAD'),
+    complete: false,
+    findings: [{ id: 'x', category: 'autorun_hook', severity, label: 'false-positive', note: 'n' }],
+  });
+  fs.writeFileSync(path.join(over.labelsDir, 'acme__agents.json'), JSON.stringify(labels('high')));
+  for (const mode of ['run', 'update']) {
+    const got = await runGate([mode, work], over);
+    assert.strictEqual(got.code, 0, got.lines.join('\n'));
+    assert.match(got.lines[1], /^acme\/agents: labels only, \d+ s$/);
+  }
+  assert.ok(!fs.existsSync(over.expectedDir));
+
+  const hook = JSON.parse(fs.readFileSync(path.join(base, 'w', 'acme__agents.result.json'), 'utf8')).findings.find(
+    (f) => f.category === 'autorun_hook',
+  );
+  fs.writeFileSync(
+    path.join(over.labelsDir, 'acme__agents.json'),
+    JSON.stringify({ ...labels('high'), findings: [{ ...hook, label: 'true-positive', severity: 'critical' }] }),
+  );
+  const broken = await runGate(['run', work], over);
+  assert.strictEqual(broken.code, 1, broken.lines.join('\n'));
+  assert.match(broken.lines[1], /^acme\/agents: labels only, 1 label broken, \d+ s$/);
+});

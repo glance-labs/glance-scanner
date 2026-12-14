@@ -33,7 +33,8 @@
       "branch": "main",
       "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
       "license": "MIT",
-      "covers": ["synthetic secrets in test files", "the test-secret check"]
+      "covers": ["synthetic secrets in test files", "the test-secret check"],
+      "labels_only": true
     }
   ]
 }
