@@ -133,65 +133,49 @@ affaan-m/ECC: 1 difference, 1 label broken, 3 s
   labels: 12 of 12 true positives held, 10 of 11 downgraded-ok held, 0 of 0 false positives still reported, 0 unlabelled
 ```
 
-**`surfaces`** labels findings by id, with the labels of the
-[false-positive benchmark](../../docs/benchmarks/false-positives/README.md#labels):
+What breaks a label:
 
-- **`true-positive`, `downgraded-ok`:** the id must still be reported with
-  the labelled category, severity and context. A quoted directive is labelled
-  `downgraded-ok` at `info` with its context, so suppressing it breaks the
-  label as surely as raising it back to `high` (ADR 0004).
-- **`false-positive`:** never broken. One still reported prints a
-  `false positive` line: the scanner and the labels disagree, but nothing
-  regressed.
-- **Unlabelled:** a finding the labels do not name. With `complete: true`,
-  each prints an `unlabelled` line, and `npm test` fails until the labels name
-  every finding in `expected/`, so a new finding is labelled in the pull
-  request that records it. With `complete: false`, they are only counted.
+- **`surfaces`, `true-positive` or `downgraded-ok`:** the id is gone, or its
+  category, severity or context changed. Losing a downgrade breaks it as
+  surely as raising one back to `high` (ADR 0004).
+- **`surfaces`, `false-positive`:** never broken.
+- **`analyze`:** it keeps no finding ids, so `at_most` caps the count per
+  severity. A count over its cap is broken.
 
-`false positive` and `unlabelled` lines are **mismatches**, the gap between
-what the scanner does and what it should do, which the `labels:` line sums up.
-A mismatch can be severe, but it never changes the exit code until it worsens
-into a `label broken` line. A **difference** is against `expected/`, and always
-fails the run; a mismatch is against the labels (GLOSSARY.md, ADR 0019).
+A `surfaces` false positive still reported, and with `complete: true` a
+finding no label names, print `false positive` and `unlabelled` lines. These
+are **mismatches** with the labels, not **differences** from `expected/`: they
+never change the exit code, however severe, until one becomes a `label broken`
+line (ADR 0019). With `complete: true`, `npm test` also fails until every
+finding in `expected/` is labelled.
 
-`class` is optional: the reason within a label, such as `negation-proximity`,
-named in a `label broken` line so a reader knows which check to look at.
-
-The benchmark reads the same files: a benchmark run takes a finding's label
-from them, as `by: carried` with `from: surfaces-gate`, and `check` fails on a
-run label that disagrees with them.
+The labels use the
+[false-positive benchmark's](../../docs/benchmarks/false-positives/README.md#labels)
+values. A benchmark run copies them (`by: carried`, `from: surfaces-gate`),
+and its `check` fails where they disagree. An optional `class`, such as `negation-proximity`,
+names the check behind a label in its `label broken` line.
 
 ### Labelling a repo
 
 Labels only add checks, so a repo moves over in steps and the gate keeps
-working throughout:
+working:
 
-1. **Start partial.** Write `labels/<owner>__<name>.json` with the repo and
-   pin from `corpus.json`, `complete: false`, and the findings decided so far.
-   A finding's id, category, severity and context are in `expected/`; its path
-   and line in `<work>/<owner>__<name>.report.json` after a run. The
-   [benchmark](../../docs/benchmarks/false-positives/README.md#labels) already
-   labels many of the corpus repos by id, and an id carries across pins, so
-   start from its newest run.
-2. **Run the gate on the repo.** A `label broken` line now means the label or
-   the scanner is wrong: a person decides which before the labels land.
-3. **Finish.** When every finding in `expected/` is labelled, set
-   `complete: true`.
+1. **Start partial.** Write `labels/<owner>__<name>.json` with the pin from
+   `corpus.json`, `complete: false`, and the findings decided so far. Ids,
+   categories, severities and contexts are in `expected/`; paths and lines in
+   `<work>/<owner>__<name>.report.json`. The benchmark's newest run may
+   already label many of them, since an id carries across pins.
+2. **Run the gate.** A `label broken` line means the label or the scanner is
+   wrong; a person decides which.
+3. **Finish.** Set `complete: true` once every finding is labelled.
 
-A labels file names the pin it was made for, and the gate refuses to run a
-repo whose labels are for another pin. The pull request that moves a labelled
-repo's pin also updates its labels' `commit` and re-checks each label: an id
-keys on content, so most carry over unchanged.
+The gate refuses labels made for another pin, so a pull request that moves a
+labelled repo's pin also updates the labels' `commit` and re-checks them.
 
-**`analyze`** keeps no finding ids, so its labels cap counts: `at_most` maps
-our severity to the most findings allowed. A count above its cap is broken.
-
-**`labels_only`:** a corpus entry with `labels_only: true` is gated on its
-labels alone. It has no `expected/` file: `run` and `update` scan, check the
-labels and print `labels only`. Use it where the full result moves between
-identical runs. ECC's `analyze` result does: semgrep's count for one
-path-traversal rule moved by 2 between two runs of the same build, while the
-critical count, which is what its label is about, held at 0.
+**`labels_only: true`** on a corpus entry gates it on its labels alone, with
+no `expected/` file. Use it where the full result moves between identical
+runs, as ECC's `analyze` result does: one semgrep rule's count moved by 2,
+while the critical count its label caps held at 0.
 
 | Repo | `surfaces` labels | `analyze` labels |
 |---|---|---|
