@@ -126,7 +126,8 @@
       "url": "https://github.com/affaan-m/ECC.git",
       "branch": "main",
       "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
-      "gate": false
+      "gate": false,
+      "since": 3
     }
   ]
 }

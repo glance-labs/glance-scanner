@@ -423,6 +423,23 @@ function addAll(t, runDir, reports) {
   );
 }
 
+// FB54: a repo the corpus gained after a run's version is not asked of that run.
+{
+  const t = tree('since');
+  const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
+  addAll(t, runDir, [['acme/one', A.dir, surfacesReport(A.dir, [])]]);
+  const corpusPath = path.join(t.fp, 'corpus.json');
+  const corpus = readJson(corpusPath);
+  for (const pin of corpus.repos) if (pin.repo === 'acme/apart') pin.since = 4;
+  fs.writeFileSync(corpusPath, JSON.stringify({ ...corpus, version: 4 }));
+  const r = run(t, ['check', '--run', runDir]);
+  ok(
+    'FB54 check asks a run only for the repos its corpus version had',
+    r.status === 1 && r.out.includes('acme/two: not scanned') && !r.out.includes('acme/apart'),
+    `${r.status} ${r.out}`,
+  );
+}
+
 // FB17: a build from uncommitted source cannot quote a number.
 {
   const t = tree('dirty', { dirty: true });
