@@ -105,6 +105,14 @@ const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
 ok('LICENSE is the MIT license', license.startsWith('MIT License'));
 const boundary = spawnSync('bash', [path.join(ROOT, 'tools', 'boundary-check.sh'), ROOT], { encoding: 'utf8' });
 ok('no guard product or other private material is tracked in this repo', boundary.status === 0, boundary.stdout);
+const releaseYml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+ok(
+  'release.yml stages the publish with provenance by trusted publishing, and stores no npm token',
+  /npm stage publish [^\n]*--provenance/.test(releaseYml) &&
+    /id-token: write/.test(releaseYml) &&
+    !/NPM_TOKEN|NODE_AUTH_TOKEN/.test(releaseYml),
+);
+ok('the README says how to check a release with npm audit signatures', /npm audit signatures/.test(readme));
 ok('the published package files do not include a guard', !(pkg.files || []).some((f) => /guard/i.test(f)));
 const { PIP_AUDIT_TIMEOUT_MS } = require('../dist/tools-orchestrator');
 ok('pip-audit is given two minutes', PIP_AUDIT_TIMEOUT_MS === 120000 && /two minutes/.test(readme));
