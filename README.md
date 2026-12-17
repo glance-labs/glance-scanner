@@ -1559,6 +1559,33 @@ each depends on the mode you ran in. See the two sections above.
 Major changes in each version are in the [CHANGELOG](CHANGELOG.md) and in
 [GitHub Releases](https://github.com/glance-labs/glance-scanner/releases).
 
+### Check that a release is the code in this repository
+
+Each release from 3.0.0 on is built and published by the
+[release workflow](.github/workflows/release.yml) on GitHub Actions, not on
+anyone's laptop. npm signs a provenance statement for it: the repository, the
+tag, the commit and the workflow that built the package. No npm token is
+stored in the repository. A person must still approve each publish on npm.
+
+To check the copy you installed:
+
+```bash
+npm install glance-scanner
+npm audit signatures
+```
+
+It checks every package you installed, and ends with counts such as
+`12 packages have verified registry signatures` and
+`3 packages have verified attestations`. `glance-scanner` is one of the
+attested packages. A signature or attestation that does not verify makes the
+command fail. To see the source of `glance-scanner` itself, open its npm page:
+"Provenance" links the commit and the workflow run. Follow the commit to read
+the exact source that was built. Each GitHub release
+also carries the tarball, an SBOM and `SHA256SUMS`, so you can compare the
+file npm serves with the file CI built.
+
+Versions before 3.0.0 were published by hand and have no provenance.
+
 The version number is not a statement about maturity. Glance is early. It
 covers one agent host at runtime, the guard is in early access, and the
 command line will keep changing. Pin an exact version if that matters to you.
