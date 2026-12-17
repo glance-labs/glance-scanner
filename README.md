@@ -1574,9 +1574,13 @@ npm install glance-scanner
 npm audit signatures
 ```
 
-It reports a verified registry signature and a verified attestation for
-`glance-scanner`. The npm page shows the same link under "Provenance". Follow
-the commit there to read the exact source that was built. Each GitHub release
+It checks every package you installed, and ends with counts such as
+`12 packages have verified registry signatures` and
+`3 packages have verified attestations`. `glance-scanner` is one of the
+attested packages. A signature or attestation that does not verify makes the
+command fail. To see the source of `glance-scanner` itself, open its npm page:
+"Provenance" links the commit and the workflow run. Follow the commit to read
+the exact source that was built. Each GitHub release
 also carries the tarball, an SBOM and `SHA256SUMS`, so you can compare the
 file npm serves with the file CI built.
 
