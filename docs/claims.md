@@ -13,7 +13,6 @@ tool's own promise. The line in the report is how the tools were started.
 | --- | --- |
 | The scanner in this repository is MIT licensed | `tests/readme-claims.test.js` reads `LICENSE` |
 | Glance guard is not in this package or this tree | `tests/readme-claims.test.js` checks `git ls-files` and `package.json` `files`. `bash hooks/pre-push` refuses a tracked guard path |
-| A release is published by `.github/workflows/release.yml` with npm provenance, by trusted publishing with no stored npm token, and an npm owner approves it | `tests/readme-claims.test.js` reads `release.yml` |
 | The CLI version is the version in `package.json` | `tests/readme-claims.test.js` runs `node dist/cli.js --version` |
 | `--offline` prints `Network: none.` | `tests/offline.test.js` |
 | semgrep is started with `--config=p/default` and `--metrics=off` on every run, including when `~/.semgrep` already exists, and the version check stays on | `tests/offline.test.js` |
