@@ -255,8 +255,8 @@ jobs:
             grep "$FULL" generated.md | sed "s/$FULL/**Commits**: /" || true
           } | cat -s > body.md
           gh release edit "$TAG" --repo "$REPO" --notes-file body.md
-      # No --clobber: a file people may have downloaded is never replaced (RELEASING.md). So a
-      # re-run stops here if the files are already up, and the notes go first to be written anyway.
+      # No --clobber: a file people may have downloaded is never replaced (RELEASING.md). A re-run
+      # stops here if the files are already up, so the notes step comes first and still runs.
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}

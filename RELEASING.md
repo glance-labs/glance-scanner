@@ -162,6 +162,10 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
 - **`verify` ran out of time:** approve the staged publish, then **Re-run failed jobs**.
 - **A flaky job, or a network error:** **Re-run failed jobs**. If it then passes, delete
   the "Not published to npm" line from the release notes.
+- **`attach` failed after uploading some files:** a re-run stops at the upload, because
+  those files are already on the release, and `publish` waits on `attach`. Delete the files
+  that run uploaded, with `gh release delete-asset vX.Y.Z <file>`, then **Re-run failed
+  jobs**. The re-run uploads the same build's files, so nobody gets a different file.
 - **`validate` failed:** the tag, the version files or the CHANGELOG disagree. Delete the
   release and its tag, fix `main` through a PR, and publish the release again.
 - **A test or gate found a real problem:** nothing reached npm. Delete the release and its
