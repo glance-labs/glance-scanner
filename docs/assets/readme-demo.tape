@@ -9,9 +9,11 @@ Require git
 
 Set Shell bash
 Set FontFamily "JetBrains Mono"
-Set FontSize 14
-Set Width 1408
-Set Height 408
+# No extra letter spacing, so the report's 142-column line stays on one row at this size.
+Set FontSize 16
+Set LetterSpacing 0
+Set Width 1440
+Set Height 460
 Set Padding 24
 Set Framerate 12
 Set TypingSpeed 55ms
@@ -32,7 +34,7 @@ Sleep 300ms
 Show
 
 Sleep 500ms
-Type "glance-scanner surfaces"
+Type "glance-scanner scan"
 Sleep 400ms
 Enter
 Sleep 2.5s
@@ -44,7 +46,7 @@ Sleep 3.5s
 Type "clear"
 Enter
 Sleep 300ms
-Type "glance-scanner surfaces --evidence"
+Type "glance-scanner scan --evidence"
 Sleep 400ms
 Enter
 Sleep 2.8s
