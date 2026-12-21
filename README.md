@@ -374,7 +374,8 @@ skills run on whatever model your agent uses.
 An agent loads MCP server definitions as configuration and skill files as instruction.
 `scan` reads both, with its own rules. It starts no external tool and never
 uses the network, except `git clone` under `--repo`. Source code is not an
-agent surface, and `scan` does not read it.
+agent surface, and `scan` does not read it: run [code scanners](#code-scanners)
+for that.
 
 ```bash
 glance-scanner scan                                   # the current directory
