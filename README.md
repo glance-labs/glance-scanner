@@ -36,7 +36,7 @@ early access and is not in this package.
 **Contents**
 
 - **Start:** [Try it](#try-it-in-one-line) · [What it checks](#what-it-checks) · [Check a skill](#check-a-skill-before-you-install-it) · [Scan a new repository](#scan-a-new-repository-before-you-start-developing) · [CI and pre-commit](#run-it-in-ci-and-before-each-commit) · [Triage with your agent](#triage-a-report-with-your-agent) · [Allow a reviewed finding](#allow-a-reviewed-finding)
-- **Scans:** [Agent surfaces](#scanning-agent-surfaces) · [Coverage matrix](#agent-coverage-matrix) · [GitHub code scanning](#upload-to-github-code-scanning) · [Jenkins, SonarQube, JFrog](docs/integrations/README.md)
+- **Scans:** [Agent surfaces](#scanning-agent-surfaces) · [Coverage matrix](#agent-coverage-matrix) · [GitHub code scanning](#upload-to-github-code-scanning) · [Other CI and platforms](docs/integrations/README.md)
 - **Reference:** [Benchmarks](#benchmarks) · [Network](#what-reaches-the-network) · [Every flag](#every-flag) · [Configuration](#configuration) · [Exit codes](#exit-codes) · [Code scanners](#code-scanners)
 - **Project:** [Releases](#releases) · [Building from source](#building-from-source) · [Report a bug](#report-a-bug-or-a-false-positive) · [License](#license-and-scope)
 
