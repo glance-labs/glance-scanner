@@ -55,10 +55,13 @@ exit "$code"
 The predicate is the scanner's own JSON report: JFrog takes any JSON file and
 reads none of it, so SARIF gains nothing here. The JSON report also records
 the scanner version, the policy, the scan time and the findings a baseline
-allowed. The predicate type is a URL-style name for the kind of evidence, not
-a page. JFrog's pages list none for this report, so the URL above is our
-choice; the `1` is the report's `schema` field. Use one your organisation
-agrees on and keep it stable. For an
+allowed. The predicate type is a URL-style name for the kind of evidence. JFrog lists
+sample types and none for this report, and its
+[REST example](https://docs.jfrog.com/governance/docs/create-evidence-using-rest-apis)
+uses a custom one. The URL above follows in-toto's
+[TypeURI](https://github.com/in-toto/attestation/blob/main/spec/v1/field_types.md)
+rules: a name under a namespace its owner controls, with a version, which need
+not resolve to a page. The `1` is the report's `schema` field. For an
 artifact, replace the two build flags with `--subject-repo-path <repo/path>`.
 Flags are from
 [Create Evidence CLI](https://docs.jfrog.com/governance/docs/create-evidence-cli).
@@ -78,6 +81,6 @@ Flags are from
   imports it, such as [SonarQube](sonarqube.md), [Jenkins](jenkins.md) or
   [GitHub code scanning](../../README.md#upload-to-github-code-scanning).
 - **Not verified here:** the commands follow JFrog's pages and were not run
-  against a JFrog instance. Whether a custom predicate type is restricted is
-  not stated on those pages.
+  against a JFrog instance. JFrog's pages do not say how a custom
+  predicate type is shown, or that one is refused.
 - **No matched text:** the report names the rule, file and line only.
