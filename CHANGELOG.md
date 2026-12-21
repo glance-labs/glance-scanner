@@ -18,8 +18,8 @@ counted them to learn what was checked no longer can.
 **`surfaces --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
 
 **`surfaces --repo --sarif` writes paths relative to the repository when the temp directory is a symlink.**
-On macOS, where it is one by default, each result carried a `file://` path into the deleted clone, so
-GitHub code scanning could not place the alert on a file.
+On macOS, where it is one by default, each result carried a `file://` path into the temporary clone
+instead of a path in the repository.
 
 ## 3.0.0 — 2026-12-09
 

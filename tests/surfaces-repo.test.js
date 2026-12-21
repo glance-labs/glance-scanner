@@ -186,7 +186,7 @@ ok(
   `exit ${sarif.status}\n${JSON.stringify(uris)}\n${sarif.err}`,
 );
 
-// os.tmpdir() is behind a symlink on macOS, and the walk reports real paths.
+// os.tmpdir() is behind a symlink on macOS: findings keep that spelling, and the SARIF root is the real path.
 if (process.platform !== 'win32') {
   const tmpLink = path.join(work, 'tmp-link');
   fs.symlinkSync(tmp, tmpLink);
