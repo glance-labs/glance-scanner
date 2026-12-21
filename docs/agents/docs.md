@@ -46,9 +46,13 @@ the change. When in doubt, leave it out.
 | A fix for a bug they could hit | A dependency bump with no effect on them |
 
 - **Four groups, in this order:** `### Breaking`, `### Added`, `### Changed`,
-  `### Fixed`. Add the heading when it is missing, and add no other group.
-  `Breaking` is for a change that makes the user do something, a removal
-  included.
+  `### Fixed`. Add the heading when it is missing. `Breaking` is for a change
+  that makes the user do something, a removal included.
+- **`### Finding identity` is the one other group:** add it after
+  `### Breaking` when a SARIF rule id is removed, renamed or split, or the
+  default category, the driver name or a fingerprint input changes
+  (`docs/adr/0013-finding-identity-is-a-public-contract.md`). Its entry names
+  every affected id, so it may run past four lines of detail.
 - **An entry is a paragraph that opens with a bold headline:** one sentence that
   stands alone, because the release page shows only the headlines. Then at most
   four lines of detail: what the user sees now, and what to do about it.
