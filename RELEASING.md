@@ -115,7 +115,7 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | `deep` | `npm test` on macOS, and the packed tarball installed in an empty folder and run |
 | `gate` | `gate.yml` with `gate: both` and `mode: run`: the `analyze` and `surfaces` regression gates against their pinned corpora |
 | `build` | Needs `ci`, `deep` and `gate`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact. The CHANGELOG summary, kept as `release-notes` and shown in the run summary |
-| `attach` | Uploads those files to the GitHub release, and writes its notes |
+| `attach` | Writes the GitHub release's notes, then uploads those files to it |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
 
@@ -162,6 +162,10 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
 - **`verify` ran out of time:** approve the staged publish, then **Re-run failed jobs**.
 - **A flaky job, or a network error:** **Re-run failed jobs**. If it then passes, delete
   the "Not published to npm" line from the release notes.
+- **`attach` failed after uploading some files:** a re-run stops at the upload, because
+  those files are already on the release, and `publish` waits on `attach`. Delete the files
+  that run uploaded, with `gh release delete-asset vX.Y.Z <file>`, then **Re-run failed
+  jobs**. The re-run uploads the same build's files, so nobody gets a different file.
 - **`validate` failed:** the tag, the version files or the CHANGELOG disagree. Delete the
   release and its tag, fix `main` through a PR, and publish the release again.
 - **A test or gate found a real problem:** nothing reached npm. Delete the release and its
@@ -169,6 +173,11 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
   release again on the new commit.
 - **The staged package is wrong:** run `npm stage reject <stage-id>`. A version that
   reached npm can't be reused, so release the fix as the next patch.
+
+Never replace a file on a release that people may have downloaded. Release the next
+version instead. npm enforces the same rule: a published version can be deprecated, but
+never replaced. So `attach` uploads without replacing, and a re-run fails at the upload if
+the files are already there.
 
 ## 6. Manual fallback
 
