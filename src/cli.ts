@@ -385,7 +385,8 @@ const scan = program
               baselineLabel: baseline.label,
               globalCommonPathsChecked: !!discovery?.global_common_paths.checked,
             },
-            sarifContext(sarifCategory, clone?.dir ?? process.cwd(), dirFlag),
+            // The clone sits under os.tmpdir(), which is behind a symlink on macOS.
+            sarifContext(sarifCategory, clone?.dir ?? process.cwd(), dirFlag, clone?.dir),
           ),
         );
       } else if (options.json) {
