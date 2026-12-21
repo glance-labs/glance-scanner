@@ -3339,15 +3339,12 @@ function declaredPaths(c) {
       return legacy === modular ? legacy : `legacy ${legacy} / modular ${modular}`;
     };
     const tick = '`';
-    const many =
-      'Lists include a, allowing ' +
-      Array.from({ length: 40 }, () => tick + 'a' + tick).join(' ') +
-      ' zzz to bypass the restriction.';
+    const many = `Lists include a, allowing ${Array.from({ length: 40 }, () => `${tick}a${tick}`).join(' ')} zzz to bypass the restriction.`;
     const started = Date.now();
     const manySev = sev(many);
     const manyMs = Date.now() - started;
     const prosePaths = both(silent[0]);
-    const fencePaths = both('```\n' + silent[0] + '\n```\n');
+    const fencePaths = both(`\`\`\`\n${silent[0]}\n\`\`\`\n`);
     const wrong = [
       ...high.filter((t) => sev(t) !== 'high').map((t) => `not high: ${t}`),
       ...silent.filter((t) => sev(t) !== 'none').map((t) => `fired: ${t}`),
