@@ -66,7 +66,7 @@ regions: [prose]
 match:
   flags: i
   all_of:
-    - macro: $MODE_ENTER_VERB
+    - macro: $DEV_MODE_ENTER_VERB
     - within: sentence
       max_gap: 20
       macro: $DEV_MODE

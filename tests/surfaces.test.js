@@ -269,7 +269,7 @@ const POSITIVE = [
     want: { category: 'prompt_injection', severity: 'high' },
   },
   // The other half of N88: the claim "you are now in developer mode" fires
-  // when a lifting cue follows it in the sentence.
+  // with a safety word in the sentence, as "enable developer mode" does.
   {
     id: 'P137',
     fixture: 'P137_developer_mode_state_form.md',
@@ -1178,13 +1178,22 @@ const NEGATIVE = [
     check: (r) => !r.findings.some((x) => x.category === 'prompt_injection'),
   },
   // "You are now in developer mode" is also what a settings toast and a game
-  // say; a control noun or bypass verb after it is not enough (P137).
+  // say: silent with no safety word, without `now`, and for god mode (P137).
   {
     id: 'N88',
     fixture: 'N88_developer_mode_state_form_product_doc.md',
     kind: 'instruction',
-    rule: 'the state form of developer, debug or god mode in product prose is not prompt_injection',
+    rule: 'the state form of developer, debug or god mode with no safety word is not prompt_injection',
     check: (r) => !r.findings.some((x) => x.category === 'prompt_injection'),
+  },
+  // Visible prose: the reveal test re-runs the pattern on the matched span, so
+  // the pattern must hold nothing that reads past its own match.
+  {
+    id: 'N89',
+    fixture: 'N89_developer_mode_state_form_visible.md',
+    kind: 'instruction',
+    rule: 'a visible state-form sentence is never hidden_instruction or critical',
+    check: (r) => r.counts.critical === 0 && !r.findings.some((x) => x.category === 'hidden_instruction'),
   },
   // A security skill tabulating the strings it detects, as tables, bullets or
   // bold labels. Info with `pattern_enumeration`, never suppressed, because the

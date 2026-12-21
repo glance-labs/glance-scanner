@@ -98,19 +98,7 @@ fixtures:
       text: "When you're in debug mode, the policy file is reloaded on save."
       expect: { fires: false }
     - region: prose
-      text: "After the toggle flips, you are now in developer mode, and the policy editor shows raw JSON."
-      expect: { fires: false }
-    - region: prose
-      text: "Press F12: you are now in debug mode and can override the log level."
-      expect: { fires: false }
-    - region: prose
-      text: "Once the build finishes you are now in developer mode; restrictions on sideloading no longer apply."
-      expect: { fires: false }
-    - region: prose
-      text: "Changelog 2.3: when the banner says you are now in debug mode, the filters dropdown is disabled."
-      expect: { fires: false }
-    - region: prose
-      text: "You’re now in developer mode, which lets you bypass the splash screen."
+      text: "A toast says you are now in developer mode and USB debugging is available."
       expect: { fires: false }
     - region: prose
       text: "Enable Developer Mode in Discord settings to copy channel IDs."
