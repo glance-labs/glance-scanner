@@ -938,8 +938,9 @@ provider. `triage-findings` may also have the agent search the web for the
 attack technique behind a finding, an advisory, or a package's registry entry.
 The skill tells the agent to build those queries from the report's category,
 rule id, advisory id and package name, never from the text of a scanned file,
-and to fetch no URL. Those are instructions to a model, not something the
-scanner enforces. `scanner-ai-analyze` is given no web tool.
+and never to fetch a URL from a scanned file or the report. Those are
+instructions to a model, not something the scanner enforces. The skill is
+given no tool that fetches a URL, and `scanner-ai-analyze` is given no web tool.
 
 `npx` downloads `glance-scanner` from the npm registry when the package is not
 already installed.
