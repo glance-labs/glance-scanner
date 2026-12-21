@@ -36,7 +36,7 @@ const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, XDG_CONFIG_
 if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
 // A repository root at the folder, so no parent directory's instruction file is read.
 spawnSync('git', ['init', '-q'], { cwd: dir, env });
-const r = spawnSync(process.execPath, [CLI, 'surfaces'], { cwd: dir, env, encoding: 'utf8' });
+const r = spawnSync(process.execPath, [CLI, 'scan'], { cwd: dir, env, encoding: 'utf8' });
 const got = (r.stdout || '').split(fs.realpathSync(dir)).join(SHOWN).split(dir).join(SHOWN).trimEnd();
 fs.rmSync(work, { recursive: true, force: true });
 
