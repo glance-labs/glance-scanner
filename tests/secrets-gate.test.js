@@ -31,12 +31,13 @@ function ok(name, cond, detail) {
   }
 }
 // Four equal characters in a row mark filler by design (about 1 in 12,000 for
-// base62), so a token meant to look real is drawn again until it has none.
+// base62), and so does a placeholder word such as "todo" (isFillerToken's list).
+// A token meant to look real is drawn again until it has neither.
 const rand = (alpha, n) => {
   for (;;) {
     let s = '';
     for (let i = 0; i < n; i++) s += alpha[crypto.randomInt(alpha.length)];
-    if (!/(.)\1{3,}/.test(s)) return s;
+    if (!/(.)\1{3,}|your|example|placeholder|redacted|changeme|dummy|sample|todo|fixme/i.test(s)) return s;
   }
 };
 const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
