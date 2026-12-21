@@ -6,7 +6,7 @@ The exit-code contract of `scan` (`src/exit-code.ts`):
 |---|---|
 | 0 | clean |
 | 1 | findings at or above `--fail-on` |
-| 2 | the scan was incomplete, or a tool failed |
+| 2 | the scan was incomplete, or the command failed |
 
 Code 2 takes precedence over code 1.
 

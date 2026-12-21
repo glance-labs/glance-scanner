@@ -1093,7 +1093,7 @@ One contract for `scan`:
 | --- | --- |
 | 0 | scan complete, nothing at or above `--fail-on` |
 | 1 | findings at or above `--fail-on` |
-| 2 | scan incomplete, usage error, or tool error |
+| 2 | scan incomplete, usage error, or a failed `git clone` |
 
 `--fail-on <critical|high|medium|low|none>` sets the threshold and defaults to
 `high`, so high and critical findings fail a run. A surfaces report has no

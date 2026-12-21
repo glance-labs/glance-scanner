@@ -30,14 +30,15 @@ const program = new Command();
 const FAIL_ON_HELP = 'Lowest severity that exits 1: critical, high, medium, low, or none';
 const SARIF_HELP =
   'Emit the report as one SARIF 2.1.0 log on stdout, for GitHub code scanning. Never carries matched text';
-const SARIF_CATEGORY_HELP = 'With --sarif, the run category (automationDetails.id); default glance-scanner/<command>/';
+const sarifCategoryHelp = (report: string) =>
+  `With --sarif, the run category (automationDetails.id); default glance-scanner/${report}/`;
 const IGNORE_TREE_CONFIG_HELP =
   "Leave the scanned tree's own .glance/baseline.yml and .glance/allow.yml unread, so they cannot hide a finding. A --baseline file still applies";
 const EXIT_CODES_HELP = `
 Exit codes:
   0  scan complete, nothing at or above --fail-on
   1  findings at or above --fail-on
-  2  scan incomplete or tool error (wins over 1; --allow-incomplete opts out)`;
+  2  scan incomplete, or an error (wins over 1; --allow-incomplete opts out)`;
 
 interface SarifFlags {
   sarif?: boolean;
@@ -182,7 +183,7 @@ const scan = program
   )
   .option('--json', 'Emit the report as JSON')
   .option('--sarif', SARIF_HELP)
-  .option('--sarif-category <id>', SARIF_CATEGORY_HELP)
+  .option('--sarif-category <id>', sarifCategoryHelp('surfaces'))
   .option('--evidence', 'Include matched text on each finding. Off by default: the caller is sometimes an LLM prompt.')
   .option(
     '--include-memory-evidence',
@@ -684,7 +685,7 @@ program
     '--sarif',
     `${SARIF_HELP}. Model findings vary between runs, so code scanning alerts may open and close from one run to the next`,
   )
-  .option('--sarif-category <id>', SARIF_CATEGORY_HELP)
+  .option('--sarif-category <id>', sarifCategoryHelp('ai_analyze'))
   .action((options: { report: string; sarif?: boolean; sarifCategory?: string }) => {
     const { checkReport } = require('./ai-analyze-check');
     let input: unknown;

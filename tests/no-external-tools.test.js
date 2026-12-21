@@ -75,6 +75,27 @@ ok(
   `exit ${dirRun.status}\n${dirRun.err}\n${dirRun.calls}`,
 );
 
+// --permission refuses child processes; the tripwire exits 97 on any connect or lookup.
+const sealed = spawnSync(
+  process.execPath,
+  [
+    '--permission',
+    '--allow-fs-read=*',
+    '--require',
+    path.join(__dirname, 'helpers', 'net-tripwire.js'),
+    CLI,
+    'scan',
+    project,
+    '--json',
+  ],
+  { encoding: 'utf8' },
+);
+ok(
+  'scan runs with no child process or network allowed',
+  sealed.status === 0 && /"total_scanned": 1/.test(sealed.stdout),
+  sealed.stderr,
+);
+
 // An inventory may still list code files: they are accepted, named, and not read.
 const inventory = path.join(work, 'inventory.json');
 const writeInventory = (codeFiles) =>

@@ -13,7 +13,7 @@ packet.
 | The scanner in this repository is MIT licensed | `tests/readme-claims.test.js` reads `LICENSE` |
 | Glance guard is not in this package or this tree | `tests/readme-claims.test.js` checks `git ls-files` and `package.json` `files`. `bash hooks/pre-push` refuses a tracked guard path |
 | The CLI version is the version in `package.json` | `tests/readme-claims.test.js` runs `node dist/cli.js --version` |
-| `scan` starts no external tool and never uses the network, whatever the scanned directory holds, except `git clone` under `--repo` | `tests/no-external-tools.test.js` and `tests/surfaces-repo.test.js` |
+| `scan` starts no external tool and never uses the network, whatever the scanned directory holds, except `git clone` under `--repo` | `tests/no-external-tools.test.js` runs it under `node --permission`, which refuses child processes, with `tests/helpers/net-tripwire.js`. `tests/surfaces-repo.test.js` covers `--repo` |
 | An inventory's `code_files` are never read, and a `note:` on stderr says so | `tests/no-external-tools.test.js` |
 | `scan` takes the directory as an argument or with `--dir`, and naming it both ways exits 2. `surfaces` is the old name and runs the same scan. `analyze` and `install-tools` are unknown commands. `glance-scanner` with no command prints help and exits 2 | `tests/cli-commands.test.js` |
 | A plugin the directory walk finds, by an agent's manifest or hook file, gives the same findings as the same files installed or in the agent's own folder, and a `.mcp.json`, `commands/` folder or Laravel Voyager `hooks/hooks.json` does not make one | `tests/plugin-parity.test.js` |
@@ -36,7 +36,7 @@ packet.
 | A planted config in the scanned tree is ignored and named, and there is no `off` policy | `tests/surfaces.test.js` |
 | `--json` then carries `global_common_paths.checked: false`, and with the flag `checked: true` | `tests/discovery.test.js` |
 | The default global scan says the locations were checked and prints each one it found, and `--json` lists the same found locations | `tests/discovery.test.js` (C24a and C24b) |
-| `scan` and `scan .` are the same scan | `tests/discovery.test.js` and `tests/cli-commands.test.js` |
+| `scan` and `scan --dir .` are the same scan | `tests/discovery.test.js` and `tests/cli-commands.test.js` |
 | `--inventory` cannot be combined with a directory or `--scan-global-common-paths` | `tests/discovery.test.js` |
 | The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus dash, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
 | The path examples under What it reads are files the walk reads | `tests/discovery.test.js` |

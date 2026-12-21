@@ -3,7 +3,7 @@
 An adapter connects the scanner to one agent platform. It does three things:
 
 1. Discovers where that platform keeps its surfaces.
-2. Runs `glance-scanner surfaces --inventory`.
+2. Runs `glance-scanner scan --inventory`.
 3. Formats the result for the platform.
 
 Every rule, threshold, severity and category lives in the scanner's `src/surfaces/`. An adapter that needs a new pattern means the scanner needs that pattern.

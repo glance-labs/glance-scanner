@@ -1,5 +1,5 @@
 // The exit-code contract: 0 clean, 1 findings at or above --fail-on, 2 incomplete
-// or tool error. 2 wins over 1, so "could not check" never reads as "checked,
+// or an error. 2 wins over 1, so "could not check" never reads as "checked,
 // fine"; only --allow-incomplete turns it back into 0 or 1.
 
 import { severityRank } from './severity';

@@ -3,26 +3,8 @@
 Demo-ready security test cases showing vulnerabilities unique to AI agent systems.
 Each snippet is real agent/MCP/skill code with the vulnerability clearly marked.
 
-Use these to demonstrate Glance on launch day and in marketing materials.
-
----
-
-## Quick Demo Script
-
-```bash
-cd glance-scanner
-
-# Run Glance on each vulnerable case
-node dist/cli.js analyze --file tests/fixtures/agent-specific/01_hardcoded_credentials.js
-node dist/cli.js analyze --file tests/fixtures/agent-specific/02_mcp_sql_injection.js
-node dist/cli.js analyze --file tests/fixtures/agent-specific/04_command_injection_skill.js
-
-# Show the safe case passes cleanly (zero findings)
-node dist/cli.js analyze --file tests/fixtures/agent-specific/09_safe_mcp_server.js
-
-# Scan the entire agent-specific directory at once
-node dist/cli.js analyze --path tests/fixtures/agent-specific/
-```
+The `scanner-ai-analyze` skill's report for these files is in
+`tests/fixtures/ai-analyze/agent-specific.report.json`.
 
 ---
 
