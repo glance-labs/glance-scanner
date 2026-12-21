@@ -4,10 +4,9 @@ Run the scan as a job and keep the SARIF report as a job artifact.
 
 **CircleCI has no documented way to show SARIF findings.** Its test results
 view reads JUnit XML only
-([Collect test data](https://circleci.com/docs/guides/test/collect-test-data/)),
-and we found no SARIF import in its documentation. The report is a file to
-download, or to send on to a platform that imports it, such as
-[SonarQube](sonarqube.md).
+([Collect test data](https://circleci.com/docs/guides/test/collect-test-data/)).
+The report is a file to download, or to send on to a platform that imports
+it, such as [SonarQube](sonarqube.md).
 
 ## What you get
 
@@ -36,7 +35,7 @@ jobs:
       - checkout
       - run:
           name: Glance scan
-          command: npx --yes glance-scanner@<version> scan . --sarif > glance-scanner.sarif
+          command: npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif
       - store_artifacts:
           path: glance-scanner.sarif
           when: always
@@ -47,7 +46,7 @@ workflows:
       - glance-scan
 ```
 
-Replace `<version>` with a released version. After a step fails, no further
+After a step fails, no further
 steps run unless they set `when: always` or `when: on_fail`; the default is
 `on_success`. So `when: always` on `store_artifacts` keeps the report when the
 scan step fails, and the job still ends with the scan's result. Step keys are
@@ -69,7 +68,7 @@ scan, replace the `command`:
 ```yaml
           command: |
             code=0
-            npx --yes glance-scanner@<version> scan . --sarif > glance-scanner.sarif || code=$?
+            npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif || code=$?
             # 1 = findings: pass. 2 = incomplete scan: fail.
             [ "$code" -le 1 ] || exit "$code"
 ```

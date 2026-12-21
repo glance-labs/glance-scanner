@@ -1,8 +1,7 @@
 # JFrog Xray
 
-**Xray has no documented way to import a SARIF report from another tool.** We
-found no upload endpoint, CLI command or UI for it in JFrog's documentation,
-so this guide has no recipe that makes scanner findings appear as Xray
+**Xray has no documented way to import a SARIF report from another tool.**
+Therefore, this guide has no recipe that makes scanner findings appear as Xray
 violations. In JFrog's tools SARIF is an output format: `jf scan` can print it.
 
 What Xray does take in, and why neither fits:
@@ -15,7 +14,7 @@ What Xray does take in, and why neither fits:
   versions. A finding in an `AGENTS.md` or an MCP config has no component id
   or version, so do not map findings onto it.
 
-## The nearest option: attach the report as evidence
+## What we can do: attach the report as evidence
 
 The JFrog Platform can store a signed attestation on a build or an artifact,
 with [Evidence](https://docs.jfrog.com/governance/docs/evidence-management).
@@ -38,14 +37,14 @@ not describe Xray reading evidence that came from another tool.
 ### Commands
 
 ```bash
-npx --yes glance-scanner@<version> scan . --sarif > glance-scanner.sarif
+npx --yes glance-scanner@4 scan . --json > glance-scanner.json
 code=$?
 # 2 = incomplete scan: do not attest a partial report.
 [ "$code" -le 1 ] || exit "$code"
 
 jf evd create \
-  --predicate glance-scanner.sarif \
-  --predicate-type https://docs.oasis-open.org/sarif/sarif/v2.1.0/ \
+  --predicate glance-scanner.json \
+  --predicate-type https://github.com/glance-labs/glance-scanner/report/v1 \
   --build-name "$JFROG_CLI_BUILD_NAME" \
   --build-number "$JFROG_CLI_BUILD_NUMBER" \
   --key "$EVIDENCE_KEY_PATH" \
@@ -53,10 +52,13 @@ jf evd create \
 exit "$code"
 ```
 
-The predicate is the SARIF report itself: JFrog takes any JSON file. The
-predicate type is a URL-style name for the kind of evidence. JFrog's pages
-give examples and do not list a type for SARIF, so the URL above is our
-choice; use one your organisation agrees on and keep it stable. For an
+The predicate is the scanner's own JSON report: JFrog takes any JSON file and
+reads none of it, so SARIF gains nothing here. The JSON report also records
+the scanner version, the policy, the scan time and the findings a baseline
+allowed. The predicate type is a URL-style name for the kind of evidence, not
+a page. JFrog's pages list none for this report, so the URL above is our
+choice; the `1` is the report's `schema` field. Use one your organisation
+agrees on and keep it stable. For an
 artifact, replace the two build flags with `--subject-repo-path <repo/path>`.
 Flags are from
 [Create Evidence CLI](https://docs.jfrog.com/governance/docs/create-evidence-cli).
@@ -72,7 +74,7 @@ Flags are from
 ## Known limits
 
 - **No findings in Xray:** no violations, no watches, no Xray reports. To
-  triage findings in a UI, send the same SARIF file to a platform that
+  triage findings in a UI, send a `--sarif` report to a platform that
   imports it, such as [SonarQube](sonarqube.md), [Jenkins](jenkins.md) or
   [GitHub code scanning](../../README.md#upload-to-github-code-scanning).
 - **Not verified here:** the commands follow JFrog's pages and were not run

@@ -28,7 +28,7 @@ glance-scan:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - npx --yes glance-scanner@<version> scan . --sarif > glance-scanner.sarif
+    - npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif
   allow_failure:
     exit_codes: 1
   artifacts:
@@ -38,7 +38,7 @@ glance-scan:
     expire_in: 1 week
 ```
 
-Replace `<version>` with a released version. `artifacts:when: always` keeps
+`artifacts:when: always` keeps
 the report when the job fails; the default uploads on success only. Keywords
 are from the [CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/).
 
@@ -51,7 +51,7 @@ above, and delete `allow_failure`:
 
 ```yaml
   script:
-    - npx --yes glance-scanner@<version> scan . --sarif > glance-scanner.sarif || code=$?
+    - npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif || code=$?
     # 2 = incomplete scan: fail the job, so a partial report is not ingested.
     - if [ "${code:-0}" -ge 2 ]; then exit "$code"; fi
   artifacts:
