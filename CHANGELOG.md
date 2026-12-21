@@ -19,8 +19,7 @@ counted them to learn what was checked no longer can.
 
 **`surfaces --repo --sarif` writes paths relative to the repository when the temp directory is a symlink.**
 On macOS, where it is one by default, each result carried a `file://` path into the deleted clone, so
-GitHub code scanning could not place the alert on a file. Alerts uploaded from such a run are closed
-by the next upload and reopened at the right path.
+GitHub code scanning could not place the alert on a file.
 
 ## 3.0.0 — 2026-12-09
 
