@@ -19,8 +19,8 @@ it: `--file`, `--path`, `--offline`, `--with-secrets`, `--verify-secrets`, `--wi
 may still list `code_files`: `scan --inventory` accepts the key, never reads it, and says so on stderr.
 Its `project_dir` key is no longer read by anything.
 
-**The `install-tools` command is removed,** with its `--semgrep`, `--secrets`, `--bandit`, `--linting`
-and `--dependencies` flags. It installed the tools `analyze` ran.
+**The `install-tools` command is removed.** Its `--semgrep`, `--secrets`, `--bandit`, `--linting` and
+`--dependencies` flags go with it. It installed the tools `analyze` ran.
 
 **`surfaces` is now `scan`, and the bare `glance-scanner` command prints help and exits 2.**
 `glance-scanner scan [dir]` takes the directory as an argument; `--dir` still works, and every other
@@ -28,7 +28,7 @@ flag is unchanged. `surfaces` still runs the same scan, with the same flags, and
 `--help`. The report, its JSON, the SARIF rule ids (`surfaces/<category>`) and the default
 `--sarif-category` (`glance-scanner/surfaces/`) keep their names, so open code scanning alerts stay open.
 
-**`ai-analyze-check --sarif` results no longer carry the `glance/audit` property,** which was always
+**`ai-analyze-check --sarif` results no longer carry the `glance/audit` property.** It was always
 `false` for them.
 
 **`scan --json` lists only the home and global locations that were found.**
