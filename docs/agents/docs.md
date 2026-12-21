@@ -44,7 +44,7 @@ the change. When in doubt, leave it out.
 | Different text in a report, in `--json` or in SARIF | A comment, an ADR, agent docs |
 | A fix for a bug they could hit | A dependency bump with no effect on them |
 
-- **Four groups, in this order:** `### Breaking`, `### Added`, `### Changed`,
+- **Four groups, in this order:** `### Breaking`, `### Changed`, `### Added`,
   `### Fixed`. Add the heading when it is missing. `Breaking` is for a change
   that makes the user do something, a removal included.
 - **`### Finding identity` is the one other group:** add it after
