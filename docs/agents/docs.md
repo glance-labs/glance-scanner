@@ -13,6 +13,7 @@ else rather than copying it.
 | `GLOSSARY.md` | What a term means, free of implementation | When a term is resolved |
 | `docs/adr/` | One hard-to-reverse decision, why, and what it rejected | Decision: superseded, never edited. Wording: in place |
 | `docs/agents/` | How an agent works in this repo | When the workflow does |
+| `docs/integrations/` | How to run the scan in a CI system other than GitHub Actions, and send its report to another platform. Each vendor fact links the vendor page it came from | With the CLI, and with the vendor |
 | `docs/gates/` | How the regression gates are run, read and labelled | With the gate tooling |
 | `docs/benchmarks/` | How each benchmark is run, and one dated directory of results per run | The method with the scanner; a merged run never |
 | `skills/<name>/SKILL.md` | A skill a user's agent runs on the scanner's output, installed with `npx skills add` | With the report format |
