@@ -10,7 +10,6 @@ else rather than copying it.
 | `CONTRIBUTING.md` | How to build, test and send a change | With the tooling |
 | `docs/DETECTORS.md` | How to write a detector rule | With the rule format |
 | `docs/detection-notes.md` | Why each surface rule is shaped as it is: the false positive a constraint prevents, rejected alternatives, measurements, and known misses | With the rules |
-| `docs/tool-contracts.md` | How each wrapped tool is started, and which upstream code each claim was checked against | When a wrapped tool upgrades |
 | `GLOSSARY.md` | What a term means, free of implementation | When a term is resolved |
 | `docs/adr/` | One hard-to-reverse decision, why, and what it rejected | Decision: superseded, never edited. Wording: in place |
 | `docs/agents/` | How an agent works in this repo | When the workflow does |
@@ -26,7 +25,7 @@ else rather than copying it.
   `docs/agents/` page. A claim added there gets its row in `docs/claims.md`.
 - **A detail that only explains code goes in a comment beside it:** not in an
   ADR, the glossary or the README. When the why outgrows 3 lines, the evidence
-  and alternatives go in `docs/detection-notes.md` or `docs/tool-contracts.md`,
+  and alternatives go in `docs/detection-notes.md`,
   and the comment points there.
 
 ## The changelog
@@ -46,9 +45,14 @@ the change. When in doubt, leave it out.
 | A fix for a bug they could hit | A dependency bump with no effect on them |
 
 - **Four groups, in this order:** `### Breaking`, `### Added`, `### Changed`,
-  `### Fixed`. Add the heading when it is missing, and add no other group.
-  `Breaking` is for a change that makes the user do something, a removal
-  included.
+  `### Fixed`. Add the heading when it is missing. `Breaking` is for a change
+  that makes the user do something, a removal included.
+- **`### Finding identity` is the one other group:** add it after
+  `### Breaking` for an identity change, as
+  `docs/adr/0013-finding-identity-is-a-public-contract.md` defines one: a SARIF
+  rule id removed, renamed or split, or a change to the default category, the
+  driver name or a fingerprint input, among others. Its entry names every
+  affected id, so it may run past four lines of detail.
 - **An entry is a paragraph that opens with a bold headline:** one sentence that
   stands alone, because the release page shows only the headlines. Then at most
   four lines of detail: what the user sees now, and what to do about it.

@@ -1,16 +1,16 @@
 # Agent surfaces
 
 ```
-glance-scanner surfaces --inventory <path.json> --json
-glance-scanner surfaces [--dir <dir>] [--scan-global-common-paths] --json
-glance-scanner surfaces ... --evidence
-glance-scanner surfaces ... --policy strict|balanced
+glance-scanner scan --inventory <path.json> --json
+glance-scanner scan [dir] [--scan-global-common-paths] --json
+glance-scanner scan ... --evidence
+glance-scanner scan ... --policy strict|balanced
 ```
 
 An **agent surface** is a file an agent reads as instruction or configuration
 rather than as code: an MCP server entry, a skill or prompt markdown file, or
 a settings file.
-`npm audit` reads neither. semgrep reads neither. They are a distinct scan
+A code scanner or a dependency audit reads neither. They are a distinct scan
 target, and they are the same on every host, so they live in the shipped CLI
 and every platform adapter gets them for free.
 
@@ -19,7 +19,7 @@ inventory; this consumes it.
 
 It reads agent surfaces only. It starts no external tool, never uses the
 network and has no rules for source code. Source code, a plugin's included, is
-`glance-scanner analyze`'s job.
+not scanned.
 
 ## Inventory schema
 
@@ -33,15 +33,11 @@ network and has no rules for source code. Source code, a plugin's included, is
   ],
   "instruction_files": [{"path": "skills/x/SKILL.md"}],
   "config_files": [".claude/settings.json"],
-  "code_files": [{"path": "plugins/y/plugin.py"}],
-  "project_dir": "plugins/y"
+  "code_files": [{"path": "plugins/y/plugin.py"}]
 }
 ```
 
-`glance-scanner analyze --inventory` reads the same file. It scans
-`code_files`, runs the dependency engines in `project_dir` (else the first code
-file's directory), and does not read the surface entries. Paths are read
-relative to the current directory.
+Paths are read relative to the current directory.
 
 `config_files`, when present, are parsed MCP and settings configs. `surfaces`
 reads them for the settings rules even when `mcp_servers` is empty. An
@@ -66,8 +62,8 @@ is `info` with the `test_fixture` context under `balanced`; `credential_leak`
 and a finding already at `info` are left as they are. Discovery sets it; an
 inventory without it gets no downgrade.
 
-`surfaces` accepts `code_files` and never reads them, so one inventory serves
-both commands. Those files are not scanned, and `total_scanned` does not count
+`scan` accepts `code_files` and never reads them, so an adapter that still
+lists them needs no change. Those files are not scanned, and `total_scanned` does not count
 them. When the list is not empty, stderr says so in one `note:` line with the
 count.
 
@@ -112,7 +108,7 @@ fires on a project that pinned its servers.
 
 ## Rules: instruction files
 
-These are instruction-file rules, not code rules. semgrep is never run on them.
+These are instruction-file rules, not code rules. No code scanner is run on them.
 
 | Category | Severity | Fires on |
 |---|---|---|

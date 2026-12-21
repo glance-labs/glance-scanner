@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * `surfaces --repo` clones with
- * `analyze`'s code. Real git clones local fixture repositories: git's
+ * `scan --repo`. Real git clones local fixture repositories: git's
  * `url.<base>.insteadOf` maps each allow-listed https URL onto a file:// one.
  */
 const path = require('node:path');
@@ -164,7 +163,7 @@ ok(
 
 const notAllowed = surfaces(['--repo', `file://${path.join(work, 'fixture')}`]);
 ok(
-  '--repo refuses a URL outside the allow-list, as analyze does',
+  '--repo refuses a URL outside the allow-list',
   notAllowed.status === 2 && /--repo must be an https:\/\/ URL/.test(notAllowed.err) && clones().length === 0,
   `exit ${notAllowed.status}\n${notAllowed.err}`,
 );
@@ -224,9 +223,6 @@ const TREE_CONFIG = ['.glance/baseline.yml', '.glance/allow.yml'];
 const WARNING_LINE =
   'warning: the clone holds its own Glance configuration (.glance/baseline.yml, .glance/allow.yml), which can hide findings. Run again with --ignore-tree-config to see every finding.';
 const WARNING = { test: (err) => err.split('\n').includes(WARNING_LINE) };
-const ANALYZE_WARNING_LINE =
-  'warning: the clone holds its own Glance configuration (.glance/baseline.yml, .glance/allow.yml). analyze does not read it, but surfaces would, and it can hide surfaces findings: scan it with surfaces --ignore-tree-config.';
-const ANALYZE_WARNING = { test: (err) => err.split('\n').includes(ANALYZE_WARNING_LINE) };
 
 const obeyed = surfaces(['--repo', URL_PLANTED, '--json']);
 ok(
@@ -392,37 +388,6 @@ async function posixOnly() {
     JSON.stringify(calls[0]),
   );
 
-  console.log('\nanalyze and the tree config\n');
-  // Stub tools only, so no engine reaches the network; the run's exit is not the point here.
-  const stubbed = { PATH: [bin, path.dirname(process.execPath), '/usr/bin', '/bin'].join(path.delimiter) };
-  const analyzed = run(['analyze', '--repo', URL_PLANTED, '--json'], stubbed);
-  let analyzedReport = null;
-  try {
-    analyzedReport = JSON.parse(analyzed.out);
-  } catch {}
-  ok(
-    'analyze --repo warns, truthfully for analyze, when the clone holds its own Glance configuration',
-    ANALYZE_WARNING.test(analyzed.err) && !WARNING.test(analyzed.err),
-    `exit ${analyzed.status}\n${analyzed.err}`,
-  );
-  ok(
-    'analyze --json records the tree config',
-    JSON.stringify(analyzedReport?.tree_config) === JSON.stringify({ files: TREE_CONFIG, ignored: false }),
-    analyzed.out.slice(0, 600),
-  );
-  const analyzeIgnored = run(['analyze', '--repo', URL_PLANTED, '--json', '--ignore-tree-config'], stubbed);
-  let analyzeIgnoredReport = null;
-  try {
-    analyzeIgnoredReport = JSON.parse(analyzeIgnored.out);
-  } catch {}
-  ok(
-    'analyze accepts --ignore-tree-config: no warning, and tree_config says ignored',
-    !/unknown option/.test(analyzeIgnored.err) &&
-      !ANALYZE_WARNING.test(analyzeIgnored.err) &&
-      JSON.stringify(analyzeIgnoredReport?.tree_config) === JSON.stringify({ files: TREE_CONFIG, ignored: true }),
-    `exit ${analyzeIgnored.status}\n${analyzeIgnored.err}`,
-  );
-
   console.log('\nA signal during the clone\n');
   // This git writes the clone and its pid, then waits 60s to be interrupted.
   const slow = path.join(work, 'bin-slow');
@@ -444,7 +409,8 @@ async function posixOnly() {
   );
   const slowPath = [slow, path.dirname(process.execPath), '/usr/bin', '/bin'].join(path.delimiter);
   const EXIT = { SIGINT: 130, SIGTERM: 143 };
-  for (const command of ['surfaces', 'analyze']) {
+  // Both names: the old one hands its arguments to `scan` in the same process.
+  for (const command of ['scan', 'surfaces']) {
     const ctrlC = await interrupted([command, '--repo', URL_OK, '--json'], 'group', 'SIGINT');
     ok(
       `${command} --repo: Ctrl-C during the clone stops git, deletes the clone and exits 130`,

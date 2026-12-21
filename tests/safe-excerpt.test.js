@@ -138,10 +138,14 @@ ok(
   shell.status === 2 && /must be a finding id/.test(shell.stderr),
   shell.stderr,
 );
-const analyzeLike = path.join(dir, 'analyze.json');
-fs.writeFileSync(analyzeLike, JSON.stringify({ summary: { total: 0 }, findings: [] }));
-const a = run(['safe-excerpt', '--report', analyzeLike, '--id', 'deadbeef00']);
-ok('E9  an analyze report is refused', a.status === 2 && /not a surfaces --json report/.test(a.stderr), a.stderr);
+const otherReport = path.join(dir, 'other.json');
+fs.writeFileSync(otherReport, JSON.stringify({ summary: { total: 0 }, findings: [] }));
+const a = run(['safe-excerpt', '--report', otherReport, '--id', 'deadbeef00']);
+ok(
+  'E9  a report in another schema is refused',
+  a.status === 2 && /not a surfaces --json report/.test(a.stderr),
+  a.stderr,
+);
 
 if (process.platform !== 'win32') {
   const dev = path.join(dir, 'dev.json');

@@ -7,34 +7,20 @@ import type { Inventory, ScannedTarget, SurfaceReport, TreeConfig } from './surf
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { dotenvSetsNodeOptions } from './dotenv-safe';
-import type { ToolFinding } from './tools-orchestrator';
-import {
-  type EngineRun,
-  type NetworkContact,
-  failedEngines,
-  NO_PYTHON_FILES_REASON,
-  networkContacts,
-  networkLine,
-} from './engine-run';
-import { type FindingsReport, FindingsDeduplicator } from './deduplicator';
 import { MARK } from './brand';
-import { nothingFoundToScan, verdictLine, actionFor, isAuditClass, type Frame } from './verdict';
-import { analyzeReportDir, relativiseFindings } from './finding-paths';
-import { displayAllowedRepoUrl, openRepoClone, parseRepoFlags, type RepoClone, releaseClone } from './allowed-repo-url';
-import { loadDenylist } from './package-denylist';
-import { DEFAULT_FAIL_ON, EXIT_INCOMPLETE, exitCodeFor, incompleteScanReasons, parseFailOn } from './exit-code';
+import { nothingFoundToScan } from './verdict';
+import { openRepoClone, parseRepoFlags, type RepoClone, releaseClone } from './allowed-repo-url';
+import { DEFAULT_FAIL_ON, EXIT_INCOMPLETE, exitCodeFor, parseFailOn } from './exit-code';
 import {
   DEFAULT_BASELINE_PATH,
   QUOTED_CONTEXT_LABEL,
   UNRECOGNIZED_CONFIG,
   UNSCANNED_DIR,
   UNSCANNED_FILE,
-  couldNotList,
   type FindingContext,
 } from './surfaces/types';
 import { toSarif, serializeSarif, SARIF_CATEGORY_RE, type SarifContext, type UnparsedKind } from './sarif';
-import { readInventory, codeTarget } from './inventory';
+import { readInventory } from './inventory';
 import { performance } from 'node:perf_hooks';
 import { createVerboseLog } from './verbose';
 import { cloneTreeConfigWarning, resolveTreeConfig } from './tree-config';
@@ -44,22 +30,15 @@ const program = new Command();
 const FAIL_ON_HELP = 'Lowest severity that exits 1: critical, high, medium, low, or none';
 const SARIF_HELP =
   'Emit the report as one SARIF 2.1.0 log on stdout, for GitHub code scanning. Never carries matched text';
-const SARIF_CATEGORY_HELP = 'With --sarif, the run category (automationDetails.id); default glance-scanner/<command>/';
-const UNSAFE_ENABLE_PIP_HELP =
-  'With --with-dependencies, let pip-audit install requirements files with pip, so packages with no wheel are built and audited too. Building them runs code the scanned tree chooses';
-const ALLOW_NPMRC_REGISTRY_HELP =
-  "Let npm audit use a registry the scanned directory's .npmrc sets, and send the dependency list there. Without it, npm audit does not run when the .npmrc sets one";
-const UNSAFE_ENABLE_PYLINT_HOOKS_HELP =
-  "With --with-linting, let pylint run the init-hook and load-plugins the scanned project's pylint config sets. They run code from the scanned tree. Without it, pylint does not run when either is set";
-const UNSAFE_ENABLE_PIP_WARNING =
-  'warning: --unsafe-enable-pip: pip-audit installs the requirements with pip, which can run code the scanned tree chooses';
+const sarifCategoryHelp = (report: string) =>
+  `With --sarif, the run category (automationDetails.id); default glance-scanner/${report}/`;
 const IGNORE_TREE_CONFIG_HELP =
   "Leave the scanned tree's own .glance/baseline.yml and .glance/allow.yml unread, so they cannot hide a finding. A --baseline file still applies";
 const EXIT_CODES_HELP = `
 Exit codes:
   0  scan complete, nothing at or above --fail-on
   1  findings at or above --fail-on
-  2  scan incomplete or tool error (wins over 1; --allow-incomplete opts out)`;
+  2  scan incomplete, or an error (wins over 1; --allow-incomplete opts out)`;
 
 interface SarifFlags {
   sarif?: boolean;
@@ -75,7 +54,7 @@ interface SarifFlags {
  * stamp, or undefined without `--sarif`. `--evidence` is refused, not ignored:
  * SARIF has no evidence channel.
  */
-function sarifCategoryFor(command: 'surfaces' | 'analyze' | 'ai_analyze', options: SarifFlags): string | undefined {
+function sarifCategoryFor(command: 'surfaces' | 'ai_analyze', options: SarifFlags): string | undefined {
   if (options.sarifCategory !== undefined && !options.sarif) throw new Error('--sarif-category needs --sarif');
   if (!options.sarif) return undefined;
   if (options.json) throw new Error('--sarif and --json are two output formats; pick one');
@@ -139,23 +118,16 @@ function writeSarif(log: ReturnType<typeof toSarif>): boolean {
 
 const VERSION: string = require('../package.json').version;
 
-/**
- * Human-facing progress output, silenced by `--json`: anything a machine
- * consumes goes to stdout alone; anything a person reads goes through here.
- */
-let quietHumanOutput = false;
-function say(msg = ''): void {
-  if (!quietHumanOutput) console.log(msg);
-}
-
 // Commander exits 1 on a rejected command line, which reads as a finding. Exit 2
 // instead; `--help` and `--version` (exit code 0) fall through to commander.
 // Set before any subcommand is declared: commander copies it to each one.
 program
   .name('glance-scanner')
-  .description('Security scanner for AI agents. Static analysis by default (semgrep + npm audit), no API key needed.')
+  .description(
+    'Security scanner for AI agents: scans MCP server configs, skills and other instruction files. No API key needed.',
+  )
   .version(require('../package.json').version)
-  .option('-v, --verbose', 'Show scan progress on stderr. On analyze, also print the code around each finding')
+  .option('-v, --verbose', 'Show scan progress on stderr')
   .configureHelp({ showGlobalOptions: true })
   .showHelpAfterError()
   .exitOverride((err) => {
@@ -180,148 +152,24 @@ function exitAfterFlush(code: number): never {
   return undefined as never;
 }
 
-// ── detector command ───────────────────────────────────────────
+// ── scan command ───────────────────────────────────────────────
 //
-// `lint` answers "would the loader take this package"; `test` answers "does it
-// do what it says". Not behind GLANCE_DETECTORS, so a contributor can lint a
-// package before turning the engine on.
-const detector = program.command('detector').description('Detector package tooling: lint and test a rule package');
-
-detector
-  .command('lint <path>')
-  .description('Validate a detector package against the manifest and rule schemas and the engine limits')
-  .action((target: string) => {
-    const { lint } = require('./detectors/lint');
-    const res = lint(target);
-    for (const line of res.lines) console.log(line);
-    if (!res.ok) exitAfterFlush(1);
-  });
-
-detector
-  .command('test <path>')
-  .description("Run a package's inline fixtures, and the gate that every rule fires on >=1 tp and is silent on >=1 fp")
-  .action((target: string) => {
-    const { test } = require('./detectors/lint');
-    const res = test(target);
-    for (const line of res.lines) console.log(line);
-    if (!res.ok) exitAfterFlush(1);
-  });
-
-detector
-  .command('list')
-  .description('Print the loaded detector packages, with tier, version and lineage, as JSON')
-  .action(() => {
-    const { discover, describe } = require('./detectors/loader');
-    console.log(JSON.stringify(describe(discover()), null, 2));
-  });
-
-// ── safe-excerpt command ───────────────────────────────────────
-//
-// For an agent triaging a surfaces report: the finding is named by id, so a
-// hostile path never reaches the agent's shell, and its lines arrive fenced.
-program
-  .command('safe-excerpt')
-  .description(
-    "Print a surfaces finding's lines inside a fenced block, with hidden characters made visible, for an agent to triage",
-  )
-  .requiredOption('--report <file>', 'A surfaces --json report')
-  .requiredOption('--id <id>', "The finding's id in that report")
-  .option('--before <n>', 'Lines shown before the finding', '5')
-  .option('--after <n>', 'Lines shown after the finding', '5')
-  .option('--whole', 'Show the whole file')
-  .action((options: { report: string; id: string; before: string; after: string; whole?: boolean }) => {
-    const { excerpt } = require('./safe-excerpt');
-    let reportText: string;
-    try {
-      reportText = fs.readFileSync(options.report, 'utf8');
-    } catch {
-      console.error('safe-excerpt: cannot read the report');
-      exitAfterFlush(2);
-    }
-    const count = (v: string) => (/^\d+$/.test(v) ? Number(v) : NaN);
-    const res = excerpt(reportText, options.id, {
-      before: count(options.before),
-      after: count(options.after),
-      whole: !!options.whole,
-    });
-    for (const line of res.lines) (res.ok ? console.log : console.error)(line);
-    if (!res.ok) exitAfterFlush(2);
-  });
-
-// ── ai-analyze-check command ───────────────────────────────────
-//
-// For the agent running the experimental scanner-ai-analyze skill: the
-// skill writes analyze's JSON schema; this checks it and, with --sarif, converts it.
-program
-  .command('ai-analyze-check')
-  .description(
-    'Experimental: check that a scanner-ai-analyze report matches the analyze --json schema; with --sarif, print it as SARIF',
-  )
-  .requiredOption('--report <file>', 'The JSON report the skill wrote')
-  .option(
-    '--sarif',
-    `${SARIF_HELP}. Model findings vary between runs, so code scanning alerts may open and close from one run to the next`,
-  )
-  .option('--sarif-category <id>', SARIF_CATEGORY_HELP)
-  .action((options: { report: string; sarif?: boolean; sarifCategory?: string }) => {
-    const { checkReport } = require('./ai-analyze-check');
-    let input: unknown;
-    let sarifCategory: string | undefined;
-    try {
-      sarifCategory = sarifCategoryFor('ai_analyze', options);
-      input = JSON.parse(fs.readFileSync(options.report, 'utf8'));
-    } catch (err) {
-      console.error(`ai-analyze-check: ${renderMessage(err)}`);
-      return exitAfterFlush(2);
-    }
-    const checked = checkReport(input);
-    if (!checked.ok) {
-      for (const e of checked.errors) console.error(`ai-analyze-check: ${e}`);
-      return exitAfterFlush(2);
-    }
-    const { report } = checked;
-    if (sarifCategory === undefined) {
-      console.error(
-        `ai-analyze-check: the report matches the analyze --json schema (${report.findings.length} findings)`,
-      );
-      return;
-    }
-    // As analyze's exit 2: an uploaded partial run closes the alerts it did not look for.
-    if (report.incomplete.length) {
-      console.error('ai-analyze-check: --sarif refuses a report whose incomplete is not empty');
-      return exitAfterFlush(2);
-    }
-    const cut = writeSarif(
-      toSarif(
-        {
-          command: 'ai_analyze',
-          findings: report.findings,
-          engines: report.engines,
-          incompleteReasons: report.incomplete,
-          skippedDirs: report.skipped_dirs,
-        },
-        sarifContext(sarifCategory, report.dir),
-      ),
-    );
-    if (cut) process.exitCode = EXIT_INCOMPLETE;
-  });
-
-// ── surfaces command ───────────────────────────────────────────
-//
-// MCP server entries and skill files are read by the agent as configuration and
-// instruction, and neither npm audit nor semgrep reads them. They are the same
-// on every host, so every platform adapter gets this from the shipped CLI.
-program
-  .command('surfaces')
+// An agent reads MCP server entries and skill files as configuration and instruction.
+// They are the same on every host, so every platform adapter gets this from the shipped CLI.
+const scan = program
+  .command('scan [dir]')
   .description('Scan agent surfaces: MCP server configs, skills and other instruction files')
   .option(
     '--inventory <path>',
     'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo or --scan-global-common-paths',
   )
-  .option('--dir <dir>', 'Directory to walk for agent surfaces (default: the current directory)')
+  .option(
+    '--dir <dir>',
+    'The same as the [dir] argument: the directory to walk for agent surfaces (default: the current directory)',
+  )
   .option(
     '--repo <url>',
-    'Remote Git repository URL (https:// or git@host:path; clones to a temp dir and walks it, as analyze --repo). Not with --dir or --inventory. The clone is deleted unless --keep-clone',
+    'Remote Git repository URL (https:// or git@host:path; clones to a temp dir and walks it). Not with --dir or --inventory. The clone is deleted unless --keep-clone',
   )
   .option('--keep-clone', 'With --repo, leave the clone on disk. The report dir is that directory')
   .option('--ignore-tree-config', IGNORE_TREE_CONFIG_HELP)
@@ -335,7 +183,7 @@ program
   )
   .option('--json', 'Emit the report as JSON')
   .option('--sarif', SARIF_HELP)
-  .option('--sarif-category <id>', SARIF_CATEGORY_HELP)
+  .option('--sarif-category <id>', sarifCategoryHelp('surfaces'))
   .option('--evidence', 'Include matched text on each finding. Off by default: the caller is sometimes an LLM prompt.')
   .option(
     '--include-memory-evidence',
@@ -357,12 +205,16 @@ program
   )
   .addOption(new Option('--root <dir>').hideHelp())
   .addHelpText('after', EXIT_CODES_HELP)
-  .action(async (options) => {
+  .action(async (dirArg: string | undefined, options) => {
     const startedAt = performance.now();
     const verboseLog = createVerboseLog(!!program.opts().verbose);
     let clone: RepoClone | null = null;
     let failed = false;
     try {
+      if (dirArg !== undefined) {
+        if (options.dir !== undefined) throw new Error('name the directory once: as the argument or with --dir');
+        options.dir = dirArg;
+      }
       if (options.root !== undefined) {
         console.error("error: unknown option '--root'");
         console.error('hint: --root is now --dir');
@@ -422,7 +274,7 @@ program
         ignored: !!options.ignoreTreeConfig,
       });
       // A cloned repository is someone else's, so its own config can hide what it holds.
-      const treeWarning = clone && cloneTreeConfigWarning(treeConfig, 'surfaces');
+      const treeWarning = clone && cloneTreeConfigWarning(treeConfig);
       if (treeWarning) console.error(treeWarning);
       const baseline = loadBaseline(path.resolve(scannedDir), options.baseline, treeConfig);
 
@@ -474,18 +326,18 @@ program
         unlisted: unlistedInto(unlistedDirs),
       });
       if (discovery && unlistedDirs.size) discovery.unscanned_dirs = [...unlistedDirs].sort();
-      // An inventory may list source files for analyze; surfaces never reads
+      // An inventory may list source files; the scan never reads
       // them. Say so, or a clean report could read as covering them.
       const codeFiles = inv && Array.isArray(inv.code_files) ? inv.code_files.length : 0;
       if (codeFiles > 0) {
         console.error(
           `note: the inventory lists ${codeFiles} code file${codeFiles === 1 ? '' : 's'}; ` +
-            'surfaces does not scan source code, only `glance-scanner analyze` does.',
+            'glance-scanner does not scan source code.',
         );
       }
 
-      // A config that was present and still not JSON was not scanned. Same
-      // contract as analyze: say so, exit 2, and do not present a clean result.
+      // A config that was present and still not JSON was not scanned.
+      // Say so, exit 2, and do not present a clean result.
       // `--allow-incomplete` keeps the report and exits on findings alone.
       const unparsed: string[] = inv?.unparsed_configs || [];
       const pluginConfigs = new Set((discovery?.plugin_configs || []).map((c) => c.path));
@@ -596,7 +448,7 @@ program
               : []),
           ].join(' ');
         } else if (discovery && report.total_scanned === 0) {
-          noFindings = nothingFoundToScan('agent configuration', {
+          noFindings = nothingFoundToScan({
             repo: !!clone,
             alsoGlobal: discovery.global_common_paths.checked,
           });
@@ -622,6 +474,18 @@ program
     }
     if (failed) exitAfterFlush(2);
   });
+
+// The old name of `scan`. Hidden, and it hands its arguments to `scan` unread.
+// shortcut: a `--` is lost on the way, so a directory named like an option needs --dir= here.
+const surfaces = program
+  .command('surfaces', { hidden: true })
+  .helpOption(false)
+  .allowUnknownOption()
+  .allowExcessArguments()
+  .action(async (_options, command: Command) => {
+    await scan.parseAsync(command.args, { from: 'user' });
+  });
+surfaces.outputHelp = (context) => scan.outputHelp(context);
 
 function parseMaxFileMb(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -729,582 +593,6 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
   }
 }
 
-// ── install-tools command ──────────────────────────────────────────────────
-program
-  .command('install-tools')
-  .description('Install missing security tools (semgrep, detect-secrets, bandit, pylint, pip-audit)')
-  .option('--semgrep', 'Install only semgrep (powers the default no-API-key scan)')
-  .option('--secrets', 'Install only detect-secrets')
-  .option('--bandit', 'Install only bandit')
-  .option('--linting', 'Install only pylint')
-  .option('--dependencies', 'Install only pip-audit')
-  .action(async (options) => {
-    try {
-      const { ToolsOrchestrator } = require('./tools-orchestrator') as typeof import('./tools-orchestrator');
-      const orchestrator = new ToolsOrchestrator();
-
-      const selected: string[] = [];
-      if (options.semgrep) selected.push('semgrep');
-      if (options.secrets) selected.push('detect-secrets');
-      if (options.bandit) selected.push('bandit');
-      if (options.linting) selected.push('pylint');
-      if (options.dependencies) selected.push('pip-audit');
-      const tools = selected.length > 0 ? selected : undefined;
-
-      console.log('🔧 Checking installed tools...\n');
-      const result = orchestrator.installTools(tools);
-
-      if (result.alreadyPresent.length > 0) {
-        console.log(`  ✓ Already installed: ${result.alreadyPresent.join(', ')}`);
-      }
-      if (result.installed.length > 0) {
-        console.log(`  ✓ Installed: ${result.installed.join(', ')}`);
-      }
-      if (result.failed.length > 0) {
-        console.log(`  ✗ Failed: ${result.failed.join(', ')}`);
-        // Never "Try: <the command that just failed>". Print the cause.
-        for (const line of result.advice) console.log(`    ${line}`);
-      }
-
-      console.log('');
-      if (result.failed.length === 0) {
-        console.log('✅ All tools ready. Run: glance-scanner analyze --file app.py --with-all-checks');
-      }
-    } catch (error) {
-      console.error('Error:', renderMessage(error));
-      exitAfterFlush(1);
-    }
-  });
-
-// ── analyze command ────────────────────────────────────────────────────────
-program
-  .command('analyze')
-  .description('Analyze code for security vulnerabilities')
-  .option('--file <path>', 'Path to a single file')
-  .option(
-    '--path <dir>',
-    'Directory to scan recursively (default: the current directory, when no other target is given)',
-  )
-  .option(
-    '--repo <url>',
-    'Remote Git repository URL (https:// or git@host:path; clones to a temp dir and scans it). The clone is deleted unless --keep-clone',
-  )
-  .option('--keep-clone', 'With --repo, leave the clone on disk. The report dir is that directory')
-  .option(
-    '--ignore-tree-config',
-    "Leave the scanned tree's own .glance/baseline.yml and .glance/allow.yml unread. analyze reads neither today; under --repo a clone that holds one gets a warning",
-  )
-  .option(
-    '--inventory <path>',
-    'Scan the code_files of an inventory JSON, the file surfaces --inventory reads. npm audit, pip-audit and the denylist read its project_dir, else the directory of the first code file',
-  )
-  .option('--with-secrets', 'Add detect-secrets scan')
-  .option('--verify-secrets', 'Let detect-secrets send found secrets to their provider to check they are live')
-  .option(
-    '--offline',
-    'Start no tool that uses the network: semgrep runs only the rules shipped here, npm audit and pip-audit are skipped',
-  )
-  .option('--with-bandit', 'Add bandit security scan')
-  .option('--with-linting', 'Add pylint scan')
-  .option('--with-dependencies', 'Add pip-audit for vulnerable deps')
-  .option('--unsafe-enable-pip', UNSAFE_ENABLE_PIP_HELP)
-  .option('--allow-npmrc-registry', ALLOW_NPMRC_REGISTRY_HELP)
-  .option('--unsafe-enable-pylint-hooks', UNSAFE_ENABLE_PYLINT_HOOKS_HELP)
-  .option('--with-all-checks', 'Run all 4 OSS tools')
-  .option('--json', 'Output as JSON report')
-  .option('--sarif', SARIF_HELP)
-  .option('--sarif-category <id>', SARIF_CATEGORY_HELP)
-  .option(
-    '--denylist <file>',
-    'Extra known-malicious npm names or globs, JSON {"entries":[{"pattern","source"}]}, added to the shipped list',
-  )
-  .option(
-    '--exclude <glob>',
-    'Skip directories whose name or root-relative path matches this glob (.vscode, .v*, **/build); repeatable. .git and node_modules are always skipped',
-    (value: string, previous: string[]) => [...previous, value],
-    [] as string[],
-  )
-  .option('--fail-on <level>', FAIL_ON_HELP, DEFAULT_FAIL_ON)
-  .option('--allow-incomplete', 'Do not exit 2 when part of the scan did not happen; exit on findings alone')
-  .option('--allow-skip-minified', 'Count *.min.js files left out of semgrep as a complete scan; they are still named')
-  .addHelpText('after', EXIT_CODES_HELP)
-  .action(async (options) => {
-    // Loaded here and in install-tools, not at the top, so other commands start without the engines.
-    const { StaticAnalyzer } = require('./static-analyzer') as typeof import('./static-analyzer');
-    const { ToolsOrchestrator } = require('./tools-orchestrator') as typeof import('./tools-orchestrator');
-    let clone: RepoClone | null = null;
-    let failed = false;
-    // Declared outside the try, so a run that fails can still say which tools
-    // had used the network. `otherContacts` is the clone.
-    const otherContacts: NetworkContact[] = [];
-    let engineRuns: EngineRun[] = [];
-    let verboseLog = createVerboseLog(false);
-    const startedAt = performance.now();
-    try {
-      verboseLog = createVerboseLog(!!program.opts().verbose);
-      const sarifCategory = sarifCategoryFor('analyze', options);
-      const machineOutput = !!options.json || sarifCategory !== undefined;
-      quietHumanOutput = machineOutput;
-      const failOn = parseFailOn(options.failOn);
-      // Reject a hostile --repo before any scan setup or git spawn.
-      const repoRequest = parseRepoFlags(options);
-      const repoUrl = repoRequest?.url ?? null;
-
-      // An inventory names its own files. Refuse a second source of files
-      // before a clone or any tool starts, as surfaces refuses --dir with it.
-      const fromInventory = options.inventory !== undefined;
-      // An empty value is an unset shell variable, not a request for the cwd.
-      if (options.file === '' || options.path === '')
-        throw new Error('--file and --path need a path; got an empty value');
-      // No target is `--path .`, as `surfaces` with no `--dir` is `--dir .`.
-      if (!repoUrl && !fromInventory && options.file === undefined && options.path === undefined) options.path = '.';
-      if (fromInventory) {
-        if (options.inventory === '') throw new Error('--inventory needs a path; got an empty value');
-        const otherSources: Array<[string, unknown]> = [
-          ['--file', options.file],
-          ['--path', options.path],
-          ['--repo', options.repo],
-        ];
-        for (const [flag, set] of otherSources) {
-          if (set !== undefined)
-            throw new Error(`--inventory names the files to scan; it cannot be combined with ${flag}`);
-        }
-      }
-
-      // A flag that needs the network contradicts --offline. Refuse before a
-      // clone or any tool starts, so neither flag silently loses.
-      const offline = Boolean(options.offline);
-      if (offline) {
-        const needsNetwork: Array<[string, unknown, string]> = [
-          ['--repo', options.repo, 'which clones over the network'],
-          ['--verify-secrets', options.verifySecrets, 'which sends found secrets to their provider'],
-        ];
-        for (const [flag, set, why] of needsNetwork) {
-          if (set) throw new Error(`--offline cannot be combined with ${flag}, ${why}`);
-        }
-      }
-
-      // Only pip-audit reads it. A flag that changes nothing is refused, as
-      // --sarif-category is without --sarif, so the user does not believe
-      // they audited what they did not.
-      const withPipAudit = Boolean(options.withDependencies || options.withAllChecks);
-      if (options.unsafeEnablePip && !withPipAudit) {
-        throw new Error('--unsafe-enable-pip needs --with-dependencies or --with-all-checks, which start pip-audit');
-      }
-      if (options.unsafeEnablePylintHooks && !(options.withLinting || options.withAllChecks)) {
-        throw new Error('--unsafe-enable-pylint-hooks needs --with-linting or --with-all-checks, which start pylint');
-      }
-      // stderr under --json and --sarif too: it is about what ran, not the report.
-      // --offline skips pip-audit, so nothing is installed and there is nothing to warn about.
-      if (options.unsafeEnablePip && !offline) console.error(UNSAFE_ENABLE_PIP_WARNING);
-
-      const staticAnalyzer = new StaticAnalyzer(new ToolsOrchestrator(verboseLog));
-
-      const orchestrator = new ToolsOrchestrator(verboseLog);
-      const deduplicator = new FindingsDeduplicator();
-
-      const usingTools =
-        options.withSecrets ||
-        options.withBandit ||
-        options.withLinting ||
-        options.withDependencies ||
-        options.withAllChecks;
-      if (usingTools) {
-        const availability = orchestrator.checkToolAvailability();
-        const missing = availability.filter((t) => !t.installed);
-        if (missing.length > 0) {
-          say('⚠️  Some tools are not installed:');
-          for (const t of missing) {
-            say(`   → ${t.name}`);
-          }
-          say('   Run: glance-scanner install-tools\n');
-        }
-      }
-
-      // Who is reading, from the invocation: see `Frame` in verdict.ts.
-      const frame: Frame = repoUrl ? 'adopter' : 'author';
-
-      let files: string[] = [];
-      const skippedByFilter = new Map<string, number>();
-      const skippedDirs: string[] = [];
-      const unlisted: UnlistedDir[] = [];
-      const exclude: string[] = (options.exclude || []).map((g: string) => path.posix.normalize(g));
-      if (exclude.length && typeof path.matchesGlob !== 'function') {
-        console.error(`--exclude needs Node 22.5 or later (path.matchesGlob); this is Node ${process.versions.node}.`);
-        process.exit(2);
-      }
-      let scanDir: string = '';
-
-      // --repo flag: clone to a unique temp dir, scan, clean up.
-      // URL allow-list and argv-only git (no shell): see src/allowed-repo-url.ts.
-      if (repoRequest) {
-        const shown = escapeControls(displayAllowedRepoUrl(repoRequest.url));
-        say(`📦 Cloning ${shown}...`);
-        otherContacts.push({ tool: 'git clone', to: shown });
-        clone = await openRepoClone(repoRequest);
-        const repoDir = clone.dir;
-        files = getFilesRecursive(repoDir, {
-          root: repoDir,
-          exclude,
-          skippedExtensions: skippedByFilter,
-          skippedDirs,
-          unlisted,
-        });
-        scanDir = repoDir;
-        say(`   ${files.length} files found.`);
-        if (files.length === 0) for (const line of describeSkipped(skippedByFilter)) say(line);
-        say('');
-      } else if (fromInventory) {
-        // The inventory's code_files are this command's part of it; its
-        // mcp_servers and instruction_files are surfaces', and are not read here.
-        const target = codeTarget(readInventory(options.inventory));
-        files = target.files;
-        scanDir = target.projectDir ?? '';
-      } else if (options.file) {
-        files = [options.file];
-        scanDir = path.dirname(options.file);
-      } else {
-        files = getFilesRecursive(options.path, {
-          root: options.path,
-          exclude,
-          skippedExtensions: skippedByFilter,
-          skippedDirs,
-          unlisted,
-        });
-        scanDir = options.path;
-      }
-
-      // One rule with surfaces for which tree files count. An inventory names files, not a tree.
-      const treeConfig =
-        fromInventory || !scanDir
-          ? null
-          : resolveTreeConfig(scanDir, { walked: true, ignored: !!options.ignoreTreeConfig });
-      const treeWarning = clone && treeConfig && cloneTreeConfigWarning(treeConfig, 'analyze');
-      if (treeWarning) console.error(treeWarning);
-
-      if (files.length === 0 && options.path) for (const line of describeSkipped(skippedByFilter)) say(line);
-      for (const line of describeSkippedDirs(skippedDirs)) say(line);
-      for (const line of describeUnlistedDirs(unlisted)) say(line);
-      for (const file of files) verboseLog('file discovered', { path: path.resolve(file) });
-      // A .env that sets NODE_OPTIONS can make any Node tool that loads it run
-      // code. This process never loads it (dotenv-safe.ts), so npm audit runs
-      // without it; the user is told, and the value is not printed.
-      for (const envFile of [...new Set([scanDir, '.'].filter(Boolean).map((d) => path.resolve(d, '.env')))]) {
-        if (dotenvSetsNodeOptions(envFile)) {
-          console.error(
-            `warning: ${renderPath(envFile)} sets NODE_OPTIONS; glance-scanner does not load it, and npm audit runs without it`,
-          );
-        }
-      }
-      say(`Scanning ${files.length} file(s)...\n`);
-
-      let allToolFindings: ToolFinding[] = [];
-
-      // Static engines run once over the whole scan, not per file: semgrep pays
-      // ~2.5s of startup per run, and npm audit is a property of a directory.
-      {
-        const { findings: staticFindings, engines } = await staticAnalyzer.scan(files, scanDir, {
-          disposableTree: Boolean(repoUrl),
-          denylist: loadDenylist(options.denylist),
-          offline,
-          allowNpmrcRegistry: Boolean(options.allowNpmrcRegistry),
-        });
-        allToolFindings.push(...staticFindings);
-        engineRuns = engines;
-
-        // The banner names the mode actually running.
-        say('Static analysis (no API key).');
-        for (const line of StaticAnalyzer.describe(engines)) say(line);
-        say('');
-
-        // A warning here means part of the scan did not happen. It goes to
-        // stderr as well, because a warning that only ever appears above a
-        // report is a warning that gets scrolled past.
-        for (const e of engines) {
-          for (const w of e.warnings || []) console.error(`warning: ${e.name}: ${w}`);
-          if (!e.ran && /scanned 0 of/.test(e.reason || '')) console.error(`warning: ${e.name}: ${e.reason}`);
-        }
-
-        if (!engines.some((e) => e.ran)) {
-          // Nothing was available. Say so plainly and stop. There is no
-          // fallback to fabricated output.
-          if (files.length === 0 && fromInventory) {
-            say(
-              scanDir
-                ? 'The inventory lists no code files, and nothing in its project directory applied.'
-                : 'The inventory lists no code files, so nothing was scanned.',
-            );
-          } else if (files.length === 0) {
-            // No input, not no engine. The closing verdict says so once,
-            // in the words surfaces uses; the extension list above says why.
-          } else if (engines.some((e) => e.left_out?.length)) {
-            // semgrep is installed; it was given nothing. "Install one" would be wrong.
-            say('semgrep left out every file on purpose (*.min.js), so nothing was scanned.');
-          } else if (failedEngines(engines).length) {
-            // Installed and failed, online or offline: "install one" or "--offline
-            // left nothing" would be the wrong cause.
-            say('No engine completed a scan, so nothing was scanned. Each engine line above says why.');
-          } else if (offline) {
-            say('--offline left no engine with anything to check, so nothing was scanned.');
-          } else {
-            say('No static analysis engine is available, so nothing was scanned.');
-            say('  Install one: glance-scanner install-tools --semgrep');
-          }
-        }
-      }
-
-      for (const file of files) {
-        if (!fs.existsSync(file)) continue;
-
-        // Tool-based scans (always available)
-        const toolOptions = {
-          withSecrets: options.withSecrets || options.withAllChecks,
-          verifySecrets: Boolean(options.verifySecrets),
-          withBandit: options.withBandit || options.withAllChecks,
-          withLinting: options.withLinting || options.withAllChecks,
-          withDependencies: options.withDependencies || options.withAllChecks,
-          enablePylintHooks: Boolean(options.unsafeEnablePylintHooks),
-        };
-
-        if (Object.values(toolOptions).some((v) => v)) {
-          const toolResult = await orchestrator.runAllTools(file, scanDir, toolOptions);
-          allToolFindings.push(...toolResult.findings);
-          for (const run of toolResult.engines) absorbEngineRun(engineRuns, run);
-        }
-      }
-
-      // pip-audit is a property of the scanned directory, not of each file.
-      if (options.withDependencies || options.withAllChecks) {
-        const pip = await orchestrator.runPipAudit(scanDir, { offline, enablePip: Boolean(options.unsafeEnablePip) });
-        allToolFindings.push(...pip.findings);
-        absorbEngineRun(engineRuns, pip.run);
-      }
-
-      // --with-linting on a tree with no .py files is not applicable, like
-      // npm audit with no package.json. Name it rather than omitting the line.
-      if ((options.withLinting || options.withAllChecks) && !engineRuns.some((e) => e.name === 'pylint')) {
-        absorbEngineRun(engineRuns, { name: 'pylint', ran: false, reason: NO_PYTHON_FILES_REASON, findings: 0 });
-      }
-
-      const optionalEngines = engineRuns.filter((e) => OPTIONAL_TOOL_ENGINES.has(e.name));
-      if (optionalEngines.length) {
-        for (const line of StaticAnalyzer.describe(optionalEngines)) say(line);
-        say('');
-      }
-      // On stderr too, as for the default engines above: a part of the scan
-      // that did not happen must not scroll past in the report alone.
-      for (const e of optionalEngines) {
-        for (const w of e.warnings || []) console.error(`warning: ${e.name}: ${w}`);
-      }
-
-      // Deduplicate and generate report. Paths are relativised before dedup: the
-      // dedup key holds the path, and two runs of one repo must agree.
-      if (repoUrl && scanDir) {
-        allToolFindings = relativiseFindings(allToolFindings, scanDir);
-      }
-      // `dir` is the base relative paths resolve against, as in a surfaces
-      // report, and the root of each id. `--inventory` names no directory, so
-      // its paths and ids stay as written.
-      const reportDir = fromInventory ? undefined : analyzeReportDir(scanDir);
-      const unifiedFindings = deduplicator.deduplicate(allToolFindings, reportDir);
-
-      const report = deduplicator.generateReport(unifiedFindings);
-
-      const where: { dir?: string; repo?: string } = reportDir
-        ? { dir: reportDir, ...(clone ? { repo: clone.repo } : {}) }
-        : {};
-
-      // A directory the walk could not list hid whatever it held.
-      const incompleteReasons = [
-        ...unlisted.map((u) => couldNotList(u.dir, u.error)),
-        ...incompleteScanReasons(engineRuns, { allowLeftOut: !!options.allowSkipMinified }),
-      ];
-      const network = [...otherContacts, ...networkContacts(engineRuns)];
-      let cut = false;
-      if (sarifCategory !== undefined) {
-        cut = writeSarif(
-          toSarif(
-            {
-              command: 'analyze',
-              findings: report.findings,
-              engines: engineRuns,
-              incompleteReasons,
-              skippedDirs,
-              filesScanned: files.length,
-              scannedNothing: files.length === 0 && !fromInventory,
-            },
-            sarifContext(sarifCategory, repoUrl ? scanDir : process.cwd(), options.path, scanDir),
-          ),
-        );
-      } else if (options.json) {
-        // `engines` lets a machine consumer tell a clean scan from one that did not
-        // happen; `incomplete` holds the `scan incomplete:` reasons, empty when complete.
-        console.log(
-          deduplicator.generateJSON({
-            ...report,
-            ...where,
-            incomplete: incompleteReasons,
-            engines: engineRuns,
-            skipped_dirs: skippedDirs,
-            unscanned_dirs: unlisted.map((u) => u.relative),
-            ...(treeConfig?.files.length ? { tree_config: treeConfig } : {}),
-            network,
-          }),
-        );
-      } else {
-        printUnifiedReport(
-          report,
-          program.opts().verbose ? files : [],
-          frame,
-          engineRuns,
-          files.length,
-          fromInventory ? { projectDir: !!scanDir } : undefined,
-          where,
-          unlisted.length,
-          !!options.allowSkipMinified,
-        );
-        console.log(`\n${networkLine(network)}`);
-      }
-
-      for (const reason of incompleteReasons) console.error(`scan incomplete: ${reason}`);
-      // The network line is the last line of every run. Under a machine format
-      // stdout is the report, so it goes to stderr, where `scan incomplete:` goes.
-      if (machineOutput) console.error(networkLine(network));
-      process.exitCode = exitCodeFor({
-        severities: report.findings.map((f) => f.severity),
-        failOn,
-        incomplete: incompleteReasons.length > 0 || cut,
-        allowIncomplete: !!options.allowIncomplete,
-      });
-    } catch (error) {
-      failed = true;
-      console.error('Error:', renderMessage(error));
-      // A run that fails after a tool used the network still says so.
-      const contacted = [...otherContacts, ...networkContacts(engineRuns)];
-      if (contacted.length) console.error(networkLine(contacted));
-    } finally {
-      // Delete a --repo clone after the report, including when analyze throws
-      // after git succeeded. process.exit inside catch would skip this, so the
-      // catch only sets the flag and exitAfterFlush runs after finally.
-      if (clone) releaseClone(clone, (line) => console.error(line));
-      verboseLog('scan complete', { total_ms: Math.round(performance.now() - startedAt) });
-    }
-    if (failed) exitAfterFlush(EXIT_INCOMPLETE);
-  });
-
-const OPTIONAL_TOOL_ENGINES = new Set(['detect-secrets', 'bandit', 'pylint', 'pip-audit']);
-
-/** Fold a per-file --with-* run into the engine list, one entry per tool. */
-function absorbEngineRun(engines: EngineRun[], run: EngineRun): void {
-  const i = engines.findIndex((e) => e.name === run.name);
-  if (i === -1) {
-    engines.push(run);
-    return;
-  }
-  const prev = engines[i];
-  // One warning per engine, not one per file it ran on.
-  const warnings = [...new Set([...(prev.warnings || []), ...(run.warnings || [])])];
-  const ms = (prev.ms || 0) + (run.ms || 0);
-  const skippedFiles = [...(prev.skipped_files || []), ...(run.skipped_files || [])];
-  const incompleteFiles = [...(prev.incomplete_files || []), ...(run.incomplete_files || [])];
-  engines[i] = {
-    name: run.name,
-    ran: prev.ran && run.ran,
-    reason: prev.ran ? run.reason : prev.reason,
-    findings: prev.findings + run.findings,
-    ms: ms || undefined,
-    warnings: warnings.length ? warnings : undefined,
-    skipped_files: skippedFiles.length ? skippedFiles : undefined,
-    incomplete_files: incompleteFiles.length ? incompleteFiles : undefined,
-    network: prev.network || run.network,
-  };
-}
-
-// The extensions `analyze` reads. One list, so the filter and the message that
-// explains the filter cannot drift apart.
-const SCAN_EXTENSIONS = [
-  '.js',
-  '.mjs',
-  '.cjs',
-  '.ts',
-  '.jsx',
-  '.tsx',
-  '.py',
-  '.java',
-  '.go',
-  '.sh',
-  '.rb',
-  '.php',
-  '.yaml',
-  '.yml',
-  '.json',
-  '.xml',
-];
-
-// Always skipped, and not listed in the report. Every other dot-folder is
-// scanned, because auto-run files live in .github, .vscode and the harness
-// directories. `--exclude` skips more.
-const ALWAYS_EXCLUDED_DIRS = ['.git', 'node_modules'];
-
-interface FileWalk {
-  root: string;
-  exclude: string[];
-  skippedExtensions?: Map<string, number>;
-  skippedDirs: string[];
-  unlisted: UnlistedDir[];
-}
-
-/** A directory the walk could not list: `relative` to the root for --json, `dir` and `error` for the reason. */
-interface UnlistedDir {
-  dir: string;
-  relative: string;
-  error: unknown;
-}
-
-// Each --exclude is a glob (Node's path.matchesGlob), normalized so `./.vscode` works,
-// and tried against the directory's name, its root-relative path, and that path with a
-// trailing slash: `.vscode`, `.vscode/`, `.v*`, `fixtures/sub`, `**/build`.
-function isExcludedDir(walk: FileWalk, name: string, relative: string): boolean {
-  const rel = relative.split(path.sep).join('/');
-  return walk.exclude.some((g) => [name, rel, `${rel}/`].some((p) => path.matchesGlob(p, g)));
-}
-
-function getFilesRecursive(dir: string, walk: FileWalk): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const files: string[] = [];
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch (error) {
-    // Skip it and scan the rest; the caller names it and the scan is incomplete.
-    walk.unlisted.push({ dir, relative: path.relative(walk.root, dir) || '.', error });
-    return [];
-  }
-
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (ALWAYS_EXCLUDED_DIRS.includes(entry.name)) continue;
-      const relative = path.relative(walk.root, full);
-      if (isExcludedDir(walk, entry.name, relative)) walk.skippedDirs.push(relative);
-      else files.push(...getFilesRecursive(full, walk));
-    } else if (SCAN_EXTENSIONS.includes(path.extname(entry.name))) {
-      files.push(full);
-    } else if (walk.skippedExtensions) {
-      const ext = path.extname(entry.name);
-      walk.skippedExtensions.set(ext, (walk.skippedExtensions.get(ext) || 0) + 1);
-    }
-  }
-
-  return files;
-}
-
-/** One line naming the directories the walk did not enter; names come from the tree. */
-function describeSkippedDirs(skippedDirs: string[]): string[] {
-  if (skippedDirs.length === 0) return [];
-  return [`   Skipped directories: ${namePaths(skippedDirs)}`];
-}
-
 /** Up to eight paths from the tree, escaped, then a count of the rest. */
 function namePaths(paths: string[]): string {
   const more = paths.length > 8 ? `, and ${paths.length - 8} more` : '';
@@ -1316,153 +604,128 @@ function namePaths(paths: string[]): string {
   );
 }
 
-/** One line naming the directories the walk could not list; names come from the tree. */
-function describeUnlistedDirs(unlisted: UnlistedDir[]): string[] {
-  if (unlisted.length === 0) return [];
-  return [`   Could not list: ${namePaths(unlisted.map((u) => u.relative))}`];
-}
+// ── detector command ───────────────────────────────────────────
+//
+// `lint` answers "would the loader take this package"; `test` answers "does it
+// do what it says". Not behind GLANCE_DETECTORS, so a contributor can lint a
+// package before turning the engine on.
+const detector = program.command('detector').description('Detector package tooling: lint and test a rule package');
 
-/**
- * Says what the extension filter skipped, only when nothing matched, where
- * "0 files" looks like a broken install. Extensions come from the tree: renderField.
- */
-function describeSkipped(skipped: Map<string, number>): string[] {
-  const total = [...skipped.values()].reduce((a, b) => a + b, 0);
-  if (total === 0) return ['   The directory has no files outside the skipped directories.'];
-  const ranked = [...skipped.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-  // Empty key = no extension. That label is ours; only real extensions come
-  // from the tree and need the escape.
-  const shown = ranked.slice(0, 6).map(([ext, n]) => `${n} ${ext === '' ? '(no extension)' : renderField(ext, 24)}`);
-  const more = ranked.length > 6 ? `, and ${ranked.length - 6} more kinds` : '';
-  return [
-    `   0 of ${total} files matched. Skipped: ${shown.join(', ')}${more}.`,
-    `   Scanned extensions: ${SCAN_EXTENSIONS.join(' ')}`,
-  ];
-}
+detector
+  .command('lint <path>')
+  .description('Validate a detector package against the manifest and rule schemas and the engine limits')
+  .action((target: string) => {
+    const { lint } = require('./detectors/lint');
+    const res = lint(target);
+    for (const line of res.lines) console.log(line);
+    if (!res.ok) exitAfterFlush(1);
+  });
 
-function printCodeContext(filePath: string, line: number, scannedFiles: string[], contextLines: number = 4): void {
-  // Resolve file: if "unknown", try to find the right file from scanned files
-  let resolvedPath = filePath;
-  if (filePath === 'unknown' && scannedFiles.length > 0) {
-    if (scannedFiles.length === 1) {
-      resolvedPath = scannedFiles[0];
+detector
+  .command('test <path>')
+  .description("Run a package's inline fixtures, and the gate that every rule fires on >=1 tp and is silent on >=1 fp")
+  .action((target: string) => {
+    const { test } = require('./detectors/lint');
+    const res = test(target);
+    for (const line of res.lines) console.log(line);
+    if (!res.ok) exitAfterFlush(1);
+  });
+
+detector
+  .command('list')
+  .description('Print the loaded detector packages, with tier, version and lineage, as JSON')
+  .action(() => {
+    const { discover, describe } = require('./detectors/loader');
+    console.log(JSON.stringify(describe(discover()), null, 2));
+  });
+
+// ── safe-excerpt command ───────────────────────────────────────
+//
+// For an agent triaging a surfaces report: the finding is named by id, so a
+// hostile path never reaches the agent's shell, and its lines arrive fenced.
+program
+  .command('safe-excerpt')
+  .description(
+    "Print a surfaces finding's lines inside a fenced block, with hidden characters made visible, for an agent to triage",
+  )
+  .requiredOption('--report <file>', 'A surfaces --json report')
+  .requiredOption('--id <id>', "The finding's id in that report")
+  .option('--before <n>', 'Lines shown before the finding', '5')
+  .option('--after <n>', 'Lines shown after the finding', '5')
+  .option('--whole', 'Show the whole file')
+  .action((options: { report: string; id: string; before: string; after: string; whole?: boolean }) => {
+    const { excerpt } = require('./safe-excerpt');
+    let reportText: string;
+    try {
+      reportText = fs.readFileSync(options.report, 'utf8');
+    } catch {
+      console.error('safe-excerpt: cannot read the report');
+      exitAfterFlush(2);
     }
-  }
+    const count = (v: string) => (/^\d+$/.test(v) ? Number(v) : NaN);
+    const res = excerpt(reportText, options.id, {
+      before: count(options.before),
+      after: count(options.after),
+      whole: !!options.whole,
+    });
+    for (const line of res.lines) (res.ok ? console.log : console.error)(line);
+    if (!res.ok) exitAfterFlush(2);
+  });
 
-  try {
-    const code = fs.readFileSync(resolvedPath, 'utf-8');
-    const lines = code.split('\n');
-    const start = Math.max(0, line - contextLines - 1);
-    const end = Math.min(lines.length, line + contextLines);
-
-    if (line < 1 || line > lines.length) return;
-
-    const pad = String(end).length;
-
-    for (let i = start; i < end; i++) {
-      const lineNum = i + 1;
-      const marker = lineNum === line ? '>' : ' ';
-      const gutter = String(lineNum).padStart(pad);
-      // A raw source line from the file under report: escaped, not quoted,
-      // because the gutter already marks where the line begins.
-      console.log(`   ${marker} ${gutter} | ${escapeControls(lines[i])}`);
+// ── ai-analyze-check command ───────────────────────────────────
+//
+// For the agent running the experimental scanner-ai-analyze skill: the
+// skill writes its report as JSON; this checks it and, with --sarif, converts it.
+program
+  .command('ai-analyze-check')
+  .description(
+    'Experimental: check that a scanner-ai-analyze report matches its schema; with --sarif, print it as SARIF',
+  )
+  .requiredOption('--report <file>', 'The JSON report the skill wrote')
+  .option(
+    '--sarif',
+    `${SARIF_HELP}. Model findings vary between runs, so code scanning alerts may open and close from one run to the next`,
+  )
+  .option('--sarif-category <id>', sarifCategoryHelp('ai_analyze'))
+  .action((options: { report: string; sarif?: boolean; sarifCategory?: string }) => {
+    const { checkReport } = require('./ai-analyze-check');
+    let input: unknown;
+    let sarifCategory: string | undefined;
+    try {
+      sarifCategory = sarifCategoryFor('ai_analyze', options);
+      input = JSON.parse(fs.readFileSync(options.report, 'utf8'));
+    } catch (err) {
+      console.error(`ai-analyze-check: ${renderMessage(err)}`);
+      return exitAfterFlush(2);
     }
-    console.log('');
-  } catch {
-    // File not readable — skip context
-  }
-}
-
-function printUnifiedReport(
-  report: FindingsReport,
-  verboseFiles: string[] = [],
-  frame: Frame = 'author',
-  engines: EngineRun[] = [],
-  fileCount = 0,
-  inventory?: { projectDir: boolean },
-  where?: { dir?: string; repo?: string },
-  unlistedDirs = 0,
-  allowLeftOut = false,
-) {
-  const { summary, findings } = report;
-
-  console.log(`\n=== ${MARK} GLANCE SECURITY REPORT ===\n`);
-  // Same fact as the JSON `dir` / `repo`, before the verdict, as surfaces
-  // prints its directory before what it found. The path is the one the user
-  // named, or the cwd, so it is escaped the same way as a surfaces `dir`.
-  if (where?.dir) console.log(`dir ${escapeControls(where.dir)}`);
-  if (where?.repo) console.log(`repo ${escapeControls(where.repo)}`);
-  if (where?.dir || where?.repo) console.log('');
-
-  // The verdict first, before any counts (see verdict.ts). Built from integers
-  // and fixed strings, so not renderField.
-  console.log(`${verdictLine(findings, engines, frame, fileCount, inventory, unlistedDirs, allowLeftOut)}\n`);
-
-  console.log(`📊 Summary:`);
-  console.log(`  Total Issues: ${summary.total}`);
-  console.log(`  Critical: ${summary.critical}`);
-  console.log(`  High: ${summary.high}`);
-  console.log(`  Medium: ${summary.medium}`);
-  console.log(`  Low: ${summary.low}`);
-  console.log(`  Tools: ${summary.tools_covered.join(', ')}\n`);
-
-  if (findings.length === 0) {
-    // No "✓ clean" line here. The verdict above already said what ran and what
-    // it does not cover, and a tick beside it would undo that.
-    return;
-  }
-
-  console.log(`📋 Findings (${findings.length}):\n`);
-
-  for (const finding of findings) {
-    const severityEmoji: Record<string, string> = {
-      CRITICAL: '🔴',
-      HIGH: '🟠',
-      MEDIUM: '🟡',
-      LOW: '🔵',
-    };
-
-    // An audit-class rule reports a construct worth looking at, not a defect
-    // it has established. Tagged inline so the severity is never read alone.
-    const auditTag = isAuditClass(finding) ? ' [audit]' : '';
-    console.log(
-      `${severityEmoji[finding.severity]} [${renderField(finding.severity)}]${auditTag} ${renderPath(finding.file, finding.line)}`,
+    const checked = checkReport(input);
+    if (!checked.ok) {
+      for (const e of checked.errors) console.error(`ai-analyze-check: ${e}`);
+      return exitAfterFlush(2);
+    }
+    const { report } = checked;
+    if (sarifCategory === undefined) {
+      console.error(`ai-analyze-check: the report matches the schema (${report.findings.length} findings)`);
+      return;
+    }
+    // An uploaded partial run closes the alerts it did not look for.
+    if (report.incomplete.length) {
+      console.error('ai-analyze-check: --sarif refuses a report whose incomplete is not empty');
+      return exitAfterFlush(2);
+    }
+    const cut = writeSarif(
+      toSarif(
+        {
+          command: 'ai_analyze',
+          findings: report.findings,
+          engines: report.engines,
+          incompleteReasons: report.incomplete,
+          skippedDirs: report.skipped_dirs,
+        },
+        sarifContext(sarifCategory, report.dir),
+      ),
     );
-    // More than one category at one line means the rules disagree about what
-    // the problem IS, not that one of them is noise. Both get named.
-    const others = (finding.categories || []).filter((c) => c !== finding.category);
-    console.log(
-      `   Category: ${renderField(finding.category)}${others.length ? ` (also: ${others.map((c: string) => renderField(c)).join(', ')})` : ''}`,
-    );
-    // A tool's message quotes the offending source line, so it is attacker
-    // text with a vendor's wrapper around it.
-    console.log(`   Message: ${escapeControls(finding.message)}`);
-    console.log(`   Tools: ${finding.tools.map((x: string) => renderField(x)).join(', ')}`);
-    // Every rule that fired here. With collapsing on file+line, this is the
-    // only place the count of contributing rules is visible.
-    if (finding.rules?.length) {
-      console.log(`   Rules: ${finding.rules.map((r: string) => renderField(r, 80)).join(', ')}`);
-    }
-    // One sentence on what to do, derived from the rule class. Absent when the
-    // rule does not support one: see actionFor.
-    // actionFor renders the tree values it quotes; escaping again would double it.
-    const action = actionFor(finding);
-    if (action) console.log(`   Action: ${action}`);
-
-    // Verbose mode: show code context around the finding
-    if (verboseFiles.length > 0 && finding.line && finding.file) {
-      let filePath = finding.file;
-      // If the finding file path is relative, try to resolve against verboseFiles
-      if (!path.isAbsolute(filePath)) {
-        // Try to find the file in the scanned files list
-        const match = verboseFiles.find((f) => f.endsWith(filePath) || f.endsWith(finding.file));
-        if (match) filePath = match;
-      }
-      printCodeContext(filePath, finding.line, verboseFiles);
-    }
-
-    console.log();
-  }
-}
+    if (cut) process.exitCode = EXIT_INCOMPLETE;
+  });
 
 program.parse();

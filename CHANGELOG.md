@@ -9,13 +9,44 @@ git log.
 
 ### Breaking
 
-**`surfaces --json` lists only the home and global locations that were found.**
+**The `analyze` command is removed: the scanner no longer scans source code or dependencies.**
+Use a code scanner of your choice instead. The `analyze` flags are gone: `--file`, `--path`, `--offline`,
+`--exclude`, `--denylist`, `--verify-secrets`, `--allow-npmrc-registry`, `--allow-skip-minified` and every
+`--with-*` and `--unsafe-enable-*` flag. So are the semgrep rule in `rules/`, the `Network:` line and
+`analyze --json`. An inventory may still list `code_files`: `scan --inventory` accepts it and never reads it.
+
+**The `install-tools` command is removed.** Its `--semgrep`, `--secrets`, `--bandit`, `--linting` and
+`--dependencies` flags go with it. It installed the tools `analyze` ran.
+
+**`surfaces` is now `scan`, and the bare `glance-scanner` command prints help and exits 2.**
+`glance-scanner scan [dir]` takes the directory as an argument; `--dir` still works, and every other
+flag is unchanged. `surfaces` still runs the same scan, with the same flags, and is no longer listed in
+`--help`. The report, its JSON, the SARIF rule ids (`surfaces/<category>`) and the default
+`--sarif-category` (`glance-scanner/surfaces/`) keep their names, so open code scanning alerts stay open.
+
+**`ai-analyze-check --sarif` results no longer carry the `glance/audit` property.** It was always
+`false` for them.
+
+**`scan --json` lists only the home and global locations that were found.**
 `global_common_paths.locations` used to hold every path the run checked, found or not. A script that
 counted them to learn what was checked no longer can.
 
+### Finding identity
+
+**Every `analyze` SARIF rule id is retired, with no replacement.** GitHub closes the code scanning
+alerts under them on the next upload to the same category, or leaves them open if nothing uploads to
+`glance-scanner/analyze/` again; close those by hand. The ids are `analyze/bandit`,
+`analyze/command_injection`, `analyze/csrf`, `analyze/detect-secrets`, `analyze/hardcoded_config`,
+`analyze/hardcoded_secrets`, `analyze/information_disclosure`, `analyze/insecure_deserialization`,
+`analyze/insecure_random`, `analyze/known_malicious_package`, `analyze/missing_auth`,
+`analyze/path_traversal`, `analyze/pip-audit`, `analyze/pylint`, `analyze/sql_injection`,
+`analyze/ssrf`, `analyze/unvalidated_redirect`, `analyze/vulnerable_dependency`, `analyze/weak_crypto`,
+`analyze/xss` and `analyze/xxe_attack`. `analyze/unsafe_pickle`, retired earlier, now has no replacement
+either. The `surfaces/...` and `ai_analyze/...` ids are unchanged.
+
 ### Fixed
 
-**`surfaces --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
+**`scan --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
 
 **`surfaces --repo --sarif` writes paths relative to the repository when the temp directory is a symlink.**
 On macOS, where it is one by default, each result carried a `file://` path into the temporary clone

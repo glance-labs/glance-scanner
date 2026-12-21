@@ -170,9 +170,8 @@ const NEWLINES =
 }
 
 // ---- R5: the sites a grep cannot see -----------------------------------------
-// tools/render-safety.js matches a fixed list of expressions, and the raw
-// source line under --verbose arrives as `lines[i]`, which no list can name.
-// Asserted at the helper, since the analyze path needs external tools.
+// tools/render-safety.js matches a fixed list of expressions, which cannot name
+// every value. Asserted at the helper.
 {
   const rs = require(path.join(__dirname, '..', 'dist', 'render-safe.js'));
 
@@ -185,15 +184,6 @@ const NEWLINES =
     'R5 model reasoning carries no line separator or bidi override',
     !rendered.includes('\u2028') && !rendered.includes('\u202e'),
     'U+2028 and U+202E escaped',
-  );
-
-  // A source line under --verbose is the same class as evidence, at nine lines
-  // per finding.
-  const sourceLine = `  const x = 1;${ESC}[2K\u200b`;
-  check(
-    'R5 a source line printed as context is escaped',
-    !rs.escapeControls(sourceLine).includes(ESC) && !rs.escapeControls(sourceLine).includes('\u200b'),
-    'terminal control and zero-width both neutralised',
   );
 
   // finding.line goes through renderPath, never concatenated after it.
@@ -210,15 +200,15 @@ const NEWLINES =
 }
 
 // ---- R6: an error message names a hostile path -----------------------------
-// `analyze` stops on a directory it cannot list, and the error quotes its
-// name. chmod does not stop root, so the case is skipped there.
+// `scan` names a directory it cannot list, with the error. chmod does not
+// stop root, so the case is skipped there.
 if (process.platform !== 'win32' && process.getuid() !== 0) {
   const root = tmpDir('render-safe-eacces');
   const locked = path.join(root, `d${ESC}[31mRED`);
   fs.mkdirSync(locked);
   fs.chmodSync(locked, 0o000);
   try {
-    const p = spawnSync('node', [CLI, 'analyze', '--path', root, '--offline'], { encoding: 'utf8' });
+    const p = spawnSync('node', [CLI, 'scan', root], { encoding: 'utf8' });
     const out = (p.stdout || '') + (p.stderr || '');
     check(
       'R6 an EACCES error names the directory without a raw escape byte',

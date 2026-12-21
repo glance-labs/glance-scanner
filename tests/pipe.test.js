@@ -17,19 +17,6 @@ const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 
 const CLI = path.join(__dirname, '..', 'dist', 'cli.js');
-// analyze runs the semgrep stub, which gives each of the 30 fixture files 16 findings.
-// The claim is about the pipe, so it needs a large report, not real detection or the p/default download.
-const STUB_ENV = {
-  PATH: `${path.join(__dirname, 'helpers', 'semgrep-stub')}${path.delimiter}${process.env.PATH}`,
-  STUB_SEMGREP_RESULTS: JSON.stringify(
-    Array.from({ length: 30 * 16 }, (_, i) => ({
-      check_id: `stub.rule${i % 5}`,
-      file: i % 30,
-      line: Math.floor(i / 30) + 1,
-    })),
-  ),
-};
-
 // One pipe buffer. Output at exactly this size is the signature of the bug,
 // not of a small fixture, and the two are reported differently below.
 const PIPE_BUFFER = 65536;
@@ -67,7 +54,7 @@ function have(bin) {
 
 // --------------------------------------------------------------- fixtures
 
-function surfacesFixture(dir) {
+function scanFixture(dir, command = 'scan') {
   const files = [];
   for (let i = 0; i < 300; i++) {
     const fp = path.join(dir, `p${i}.md`);
@@ -84,34 +71,7 @@ function surfacesFixture(dir) {
     JSON.stringify({ schema: 1, mcp_servers: [], instruction_files: files, code_files: [] }),
     'utf8',
   );
-  return ['surfaces', '--inventory', inv, '--json', '--policy', 'strict'];
-}
-
-function analyzeFixture(dir) {
-  // Real-looking code, but the semgrep stub's findings (STUB_ENV) set the report size.
-  const tpl = [
-    "const express = require('express');",
-    "const { exec } = require('child_process');",
-    "const fs = require('fs');",
-    'const app = express();',
-    'const API_KEY = "sk_live_51H8xQ2eZvKYlo2CNN AbCdEfGhIjKlMnOpQrStUvWxYz0123";',
-    "app.get('/uNN', (req, res) => {",
-    '  const q = "SELECT * FROM users WHERE id = " + req.params.id;',
-    '  db.query(q, (e, r) => res.send("<div>" + req.query.name + "</div>"));',
-    '});',
-    "app.get('/fNN', (req, res) => {",
-    '  fs.readFile("/data/" + req.query.path, (e, d) => res.send(d));',
-    '});',
-    "app.post('/rNN', (req, res) => {",
-    '  exec("convert " + req.body.file + " out.png", (e) => res.end());',
-    '});',
-    'module.exports = app;',
-    '',
-  ].join('\n');
-  for (let i = 0; i < 30; i++) {
-    fs.writeFileSync(path.join(dir, `a${i}.js`), tpl.replace(/NN/g, String(i)), 'utf8');
-  }
-  return ['analyze', '--path', dir, '--json'];
+  return [command, '--inventory', inv, '--json', '--policy', 'strict'];
 }
 
 function aiAnalyzeFixture(dir) {
@@ -148,32 +108,20 @@ function aiAnalyzeFixture(dir) {
 
 const CASES = [
   {
-    name: 'surfaces --json',
-    command: 'surfaces',
-    build: surfacesFixture,
+    name: 'scan --json',
+    command: 'scan',
+    build: scanFixture,
     // No external dependency: the surfaces engine is entirely in this package.
     needs: null,
   },
-  {
-    name: 'analyze --json',
-    command: 'analyze',
-    build: analyzeFixture,
-    env: STUB_ENV,
-    needs: null,
-  },
+  // The hidden old name hands its arguments to `scan`, so it is not in --help.
+  { name: 'surfaces --json', command: 'surfaces', build: (dir) => scanFixture(dir, 'surfaces'), needs: null },
   // SARIF goes through the same write-then-return path; a log is larger per
   // finding than the JSON report, so the same fixtures cross the buffer.
   {
-    name: 'surfaces --sarif',
-    command: 'surfaces',
-    build: (dir) => surfacesFixture(dir).map((a) => (a === '--json' ? '--sarif' : a)),
-    needs: null,
-  },
-  {
-    name: 'analyze --sarif',
-    command: 'analyze',
-    build: (dir) => analyzeFixture(dir).map((a) => (a === '--json' ? '--sarif' : a)),
-    env: STUB_ENV,
+    name: 'scan --sarif',
+    command: 'scan',
+    build: (dir) => scanFixture(dir).map((a) => (a === '--json' ? '--sarif' : a)),
     needs: null,
   },
   { name: 'ai-analyze-check --sarif', command: 'ai-analyze-check', build: aiAnalyzeFixture, needs: null },
@@ -182,9 +130,6 @@ const CASES = [
 // Commands that do not write a report to stdout. Each needs a reason, and the
 // reason has to be about the output, not about convenience.
 const EXEMPT = {
-  'install-tools':
-    'writes progress lines, not a report, and installs software as a side ' +
-    'effect, so it is not run by a test suite',
   help: 'commander builtin; output is a fixed help screen well under one buffer',
   'safe-excerpt':
     'prints one file of at most 4 MB, not a report. On success it returns ' +
@@ -218,7 +163,6 @@ for (const c of CASES) {
     const proc = spawnSync(process.execPath, [CLI].concat(argv), {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, ...c.env },
     });
 
     const bytes = Buffer.byteLength(proc.stdout || '', 'utf8');

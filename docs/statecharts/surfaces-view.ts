@@ -1,4 +1,4 @@
-export const title = "glance-scanner surfaces: flags to exit code";
+export const title = "glance-scanner scan: flags to exit code";
 export const state = (v: any) => {
   switch (v.phase) {
     case "flags": return "Reading the flags";
@@ -23,7 +23,7 @@ export const step = (a: string, f: any, t: any) => {
   switch (a) {
     case "BadValue": return "an unknown option, an option with no value, a missing required option or argument, an unknown command, no command, detector with no subcommand or a bad one, extra arguments, help bogus, a bad --policy or --fail-on value, an empty path, --inventory with --dir, an --inventory that will not read or is not schema 1, a --dir that is not a directory, or --sarif with --json, --evidence or --list-categories";
     case "ListCategories": return "--list-categories";
-    case "Collect": return "read --inventory, or walk --dir (default: the current directory)";
+    case "Collect": return "read --inventory, or walk the directory (default: the current directory)";
     case "AllRead": return "every surface reads and parses";
     case "ConfigUnparsed": return UNPARSED;
     // A config that did not parse is the state either way; one arrow says so.

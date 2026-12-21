@@ -1,5 +1,5 @@
 /**
- * Rules for instruction files (SKILL.md and friends). semgrep never runs on them.
+ * Rules for instruction files (SKILL.md and friends).
  *
  * Instruction rules read prose only: `maskCode` blanks fenced and inline code
  * first. A fence renders verbatim to a human, so an attack quoted in one is

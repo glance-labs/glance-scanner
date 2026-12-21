@@ -48,19 +48,3 @@ try {
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }
-
-// A tool's output never reaches the log, only its size. The child builds the
-// canary at runtime, so it appears in no logged argument either.
-(async () => {
-  const { ToolsOrchestrator } = require('../dist/tools-orchestrator');
-  const logged = [];
-  const tools = new ToolsOrchestrator((event, details) => logged.push(`${event} ${JSON.stringify(details)}`));
-  const run = await tools.runCmd(process.execPath, ['-e', 'console.log("tool-" + "canary")']);
-  assert.ok(run.output.includes('tool-canary'), 'the tool printed the canary');
-  assert.ok(!logged.join('\n').includes('tool-canary'), 'verbose never echoes tool output');
-  assert.match(logged.join('\n'), /exit .*"stdout_bytes":[1-9]/);
-  console.log("verbose logs a tool's output size, never its output");
-})().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});

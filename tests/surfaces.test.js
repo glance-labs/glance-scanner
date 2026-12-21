@@ -2657,8 +2657,8 @@ function declaredPaths(c) {
     console.log('  FAIL  fingerprints differ between identical runs');
   }
 
-  // Source code is analyze's job. An inventory may list code_files, so
-  // one inventory serves both commands, and surfaces never reads them: a file
+  // The scanner reads no source code. An inventory may still list code_files,
+  // and the scan never reads them: a file
   // listed there is not scanned, even when it holds a surface finding.
   {
     const withCode = await scanSurfaces(

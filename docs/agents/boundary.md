@@ -46,7 +46,7 @@ MCP configs and skill files, and how it shows a finding to its own agent. The
 rules below still apply to any consumer of the scanner.
 
 - **No detection logic:** an adapter discovers paths, runs
-  `glance-scanner surfaces`, and formats the result. Every rule, threshold and
+  `glance-scanner scan`, and formats the result. Every rule, threshold and
   severity stays in `src/surfaces/`, which is already public and MIT.
 - **No guard material:** no detector, judge, sanitizer or corpus case, whether
   imported, vendored or copied. Blocking is the guard's job. An adapter that

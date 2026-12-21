@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Removes leftover glance-* entries from the OS temp folder: the ones test runs
-// or `analyze --repo` left behind. Only entries owned by the current user and
+// or `scan --repo` left behind. Only entries owned by the current user and
 // untouched for --min-age minutes (default 60) go, so a run that is still
 // going, here or in another checkout, keeps its folders.
 //

@@ -60,22 +60,17 @@ In scope: anything where scanning untrusted input harms the person running the
 scanner, or where it breaks a promise the README makes. For example:
 
 - code from a scanned file, skill, MCP config, or `--repo` clone gets executed
-  (for instance `npm` lifecycle scripts, which we run with `--ignore-scripts`)
 - the scanner writes to, or reads outside of, what you pointed it at (path
   traversal, following a symlink, a `--repo` clone escaping its temp folder)
 - a secret it found, or one from your environment, leaks into its output,
-  logs, or a network request, beyond what `--evidence`,
-  `--verify-secrets`, and `--with-dependencies` document
+  logs, or a network request, beyond what `--evidence` documents
 - matched text from a finding appears without `--evidence`, so a payload is
   quoted into the agent that called the scanner
 - data leaves your machine beyond what the README documents under "What
-  reaches the network". By default, semgrep fetches its rules from
-  semgrep.dev, and when the scanned directory has a `package.json` and a
-  `package-lock.json` or `npm-shrinkwrap.json`, `npm audit --json` sends
-  the dependency list to npm's advisory database. `--with-dependencies`
-  and `--verify-secrets` send more
-- a vulnerability in our install or release path (`install-tools`, the npm
-  package, CI workflows)
+  reaches the network". The scanner starts no external tool, and only
+  `--repo` uses the network, to run `git clone`
+- a vulnerability in our install or release path (the npm package, CI
+  workflows)
 
 Out of scope, but please open a normal issue:
 
@@ -86,9 +81,8 @@ Out of scope, but please open a normal issue:
   real-world attack, report it privately through the advisory form above.
   Maintainers decide whether it stays private. Any other gap goes into a
   normal public issue.
-- vulnerabilities in semgrep, detect-secrets, bandit, pip-audit, or other
-  tools we call; report those upstream. Tell us if our use of a tool makes it
-  worse.
+- vulnerabilities in `git` or in a package we depend on; report those
+  upstream. Tell us if our use of one makes it worse.
 - findings that need an attacker who can already change your machine, your
   `PATH`, or the scanner's own install
 - denial of service from deliberately huge or deeply nested input, unless it
