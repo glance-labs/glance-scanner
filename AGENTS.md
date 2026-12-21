@@ -86,4 +86,5 @@ Run or update the `analyze` or `surfaces` regression gate: follow
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
 Before adding to the README, `GLOSSARY.md`, an ADR or `docs/`, check where that
-writing belongs, and whether it earns an ADR. See `docs/agents/docs.md`.
+writing belongs, and whether it earns an ADR. A change a user would notice gets
+a `CHANGELOG.md` entry in the same pull request. See `docs/agents/docs.md`.
