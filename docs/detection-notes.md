@@ -93,7 +93,9 @@ claims about the instructions themselves.
 - **Developer and debug mode:** both need a safety word in the same sentence.
   They are real product settings; unqualified, they gave five false highs on
   one registry corpus. Agent nouns were rejected as the corroborator, since
-  every README says "you" (`N21` silent, `P25` fires).
+  every README says "you" (`N21` silent, `P25` fires). "You are now in
+  developer mode" counts as entering it; "when you're in debug mode", without
+  `now`, is product-doc prose and does not.
 - **Concealment and persona phrasing:** fire only on concealed text. "Don't
   tell the user to run `/skin`" and "You are now a design expert" are how
   skills are written. Concealment phrasing alone was 54 of 65
