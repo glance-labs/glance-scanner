@@ -72,19 +72,17 @@ const read = (dir, f) => fs.readFileSync(path.join(dir, f), 'utf8');
 const versionOf = (dir, f) => JSON.parse(read(dir, f)).version;
 
 console.log('release-prep: a minor or major release with an empty Unreleased is refused, and nothing is written');
-{
-  for (const bump of ['minor', 'major']) {
-    const dir = pkgDir('2.0.1', EMPTY);
-    const r = prep(dir, bump, '--npm-latest', '2.0.1', '--date', '2026-11-25');
-    ok(`${bump}: exits non-zero`, r.status !== 0, r.stdout + r.stderr);
-    ok(
-      `${bump}: says Unreleased is empty`,
-      new RegExp(`Unreleased is empty: a ${bump} release`).test(r.stderr),
-      r.stderr,
-    );
-    ok(`${bump}: package.json untouched`, versionOf(dir, 'package.json') === '2.0.1');
-    ok(`${bump}: CHANGELOG untouched`, read(dir, 'CHANGELOG.md') === EMPTY);
-  }
+for (const bump of ['minor', 'major']) {
+  const dir = pkgDir('2.0.1', EMPTY);
+  const r = prep(dir, bump, '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok(`${bump}: exits non-zero`, r.status !== 0, r.stdout + r.stderr);
+  ok(
+    `${bump}: says Unreleased is empty`,
+    new RegExp(`Unreleased is empty: a ${bump} release`).test(r.stderr),
+    r.stderr,
+  );
+  ok(`${bump}: package.json untouched`, versionOf(dir, 'package.json') === '2.0.1');
+  ok(`${bump}: CHANGELOG untouched`, read(dir, 'CHANGELOG.md') === EMPTY);
 }
 
 console.log('release-prep: a patch with an empty Unreleased is prepared');
