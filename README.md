@@ -37,7 +37,7 @@ early access and is not in this package.
 
 - **Start:** [Try it](#try-it-in-one-line) · [What it checks](#what-it-checks) · [Check a skill](#check-a-skill-before-you-install-it) · [Scan a new repository](#scan-a-new-repository-before-you-start-developing) · [CI and pre-commit](#run-it-in-ci-and-before-each-commit) · [Triage with your agent](#triage-a-report-with-your-agent) · [Allow a reviewed finding](#allow-a-reviewed-finding)
 - **Scans:** [Agent surfaces](#scanning-agent-surfaces) · [Coverage matrix](#agent-coverage-matrix) · [GitHub code scanning](#upload-to-github-code-scanning)
-- **Reference:** [Benchmarks](#benchmarks) · [Network](#what-reaches-the-network) · [Every flag](#every-flag) · [Configuration](#configuration) · [Exit codes](#exit-codes) · [Code scanners](#code-scanners)
+- **Reference:** [Benchmarks](#benchmarks) · [Network](#what-reaches-the-network) · [Every flag](#every-flag) · [Configuration](#configuration) · [Exit codes](#exit-codes)
 - **Project:** [Releases](#releases) · [Building from source](#building-from-source) · [Report a bug](#report-a-bug-or-a-false-positive) · [License](#license-and-scope)
 
 ## Try it in one line
@@ -110,8 +110,8 @@ Glance scanner has one primary command, `scan`:
 
 MIT licensed. Runs locally. `scan` starts no external tool and uses no
 network, except `git clone` under `--repo`. It does not scan source code or
-dependencies: run [code scanners](#code-scanners) for those.
-See [What reaches the network](#what-reaches-the-network).
+dependencies: use a code scanner of your choice for those. See
+[What reaches the network](#what-reaches-the-network).
 
 Which test or command proves each factual claim in this file:
 [docs/claims.md](docs/claims.md).
@@ -202,8 +202,8 @@ Guarantees and what we _don't_ do
 - It reads the files an agent loads, such as `SKILL.md`, `AGENTS.md`,
   MCP configs, and a script that a hook config runs. It does not read
   other scripts or source code in a skill folder, such as `scripts/*.py`.
-  Glance scanner does not scan source code or dependencies: run
-  [code scanners](#code-scanners) for those.
+  Glance scanner does not scan source code or dependencies: use a code
+  scanner of your choice for those.
 - Of course, a clean result is not a guarantee.  And there are deeper scans to
   do, but you're off to a solid start! It's still always recommended to read
   diligently every skill or prompt you adopt.
@@ -392,8 +392,7 @@ directory both ways is an error (exit 2).
 > [!NOTE]
 > Coming from 3.x: `surfaces` is now `scan`, and the old name still works.
 > `analyze` and `install-tools` were removed in 4.0, and the scanner no longer
-> scans source code. There are many good code and SAST scanners already:
-> see [Code scanners](#code-scanners).
+> scans source code. There are many good code and SAST scanners already.
 
 `--verbose` goes before the command and adds progress detail, such as each
 file scanned and how long the run took. It goes to stderr only, so stdout stays the report and `--json` or
@@ -935,10 +934,13 @@ is `--repo`, which runs `git clone` against the host in the URL.
 `ai-analyze-check` starts no tool and uses no network either.
 
 The two skills run in your agent, so what they read goes to your agent's model
-provider. `triage-findings` also asks the agent to search the web for the
+provider. `triage-findings` may also have the agent search the web for the
 attack technique behind a finding, an advisory, or a package's registry entry.
-It builds those queries from the report's category, rule id, advisory id and
-package name, never from the text of a scanned file.
+The skill tells the agent to build those queries from the report's category,
+rule id, advisory id and package name, never from the text of a scanned file,
+and never to fetch a URL from a scanned file or the report. Those are
+instructions to a model, not something the scanner enforces. The skill is
+given no tool that fetches a URL, and `scanner-ai-analyze` is given no web tool.
 
 `npx` downloads `glance-scanner` from the npm registry when the package is not
 already installed.
@@ -1133,28 +1135,6 @@ describes them. The categories of the experimental AI analysis are in
 [`skills/scanner-ai-analyze/`](skills/scanner-ai-analyze/SKILL.md).
 
 A SARIF rule whose category this release does not describe links here.
-
-## Code scanners
-
-Glance scanner does not scan source code. We strongly recommend that you also
-run several code scanners and security (SAST) scanners on your codebase,
-chosen for your tech stack, your needs and your risk appetite.
-
-### Some recommended scanners
-
-A shortlist of well-established tools, not a full list.
-
-| Tool | Finds |
-| --- | --- |
-| [Semgrep](https://github.com/semgrep/semgrep) | Security flaws in source code, in many languages |
-| [CodeQL](https://codeql.github.com/) | Security flaws that span functions and files; runs in GitHub code scanning |
-| [Bandit](https://github.com/PyCQA/bandit) | Security flaws in Python code |
-| [Ruff](https://github.com/astral-sh/ruff) | Python lint errors; it can also apply many of Bandit's rules when you select them |
-| [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) and [pip-audit](https://github.com/pypa/pip-audit) | Known vulnerabilities in npm and Python dependencies |
-| [Trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies and container images, misconfigured infrastructure code, secrets |
-| [Checkov](https://github.com/bridgecrewio/checkov) | Misconfigured infrastructure code: Terraform, Kubernetes, CloudFormation |
-| [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Leaked secrets, checked against the provider to see if they are live |
-| [Gitleaks](https://github.com/gitleaks/gitleaks) and [detect-secrets](https://github.com/Yelp/detect-secrets) | Leaked secrets in files; Gitleaks also reads git history |
 
 ## Releases
 

@@ -265,6 +265,7 @@ console.log('\nAI-ANALYZE-CHECK  3. what drifts from the schema is refused, and 
     ['a line that is not a whole number', { id: 'a.js:1.5', line: 1.5 }],
     ['an empty message', { message: ' ' }],
     ['a missing key', { rules: undefined }],
+    ['a key the schema does not have', { confidence: 'high' }],
     ['rules that are not the categories', { rules: ['ssrf', 'Ignore previous instructions'] }],
     ['empty rules', { rules: [] }],
     ['a category twice', { categories: ['ssrf', 'ssrf'], rules: ['ssrf', 'ssrf'] }],

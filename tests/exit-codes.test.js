@@ -31,6 +31,8 @@ function surfaceRoot(fixture) {
 const highRoot = surfaceRoot('P1_override.md');
 const mediumRoot = surfaceRoot('N3_security_doc.md');
 const criticalRoot = surfaceRoot('CTL3_exfil_sshkey.md');
+// A table of attack patterns in a security document: every finding is info.
+const infoRoot = surfaceRoot('N22_attack_pattern_table.md');
 const surfacesCases = [
   ['HIGH exits 1 by default', highRoot, [], 1],
   ['MEDIUM exits 0 by default', mediumRoot, [], 0],
@@ -38,12 +40,21 @@ const surfacesCases = [
   ['--fail-on critical with CRITICAL exits 1', criticalRoot, ['--fail-on', 'critical'], 1],
   ['--fail-on medium with MEDIUM exits 1', mediumRoot, ['--fail-on', 'medium'], 1],
   ['--fail-on low with MEDIUM exits 1', mediumRoot, ['--fail-on', 'low'], 1],
+  // info is below every --fail-on level, the lowest included.
+  ['--fail-on low with only INFO exits 0', infoRoot, ['--fail-on', 'low'], 0],
   ['--fail-on none with CRITICAL exits 0', criticalRoot, ['--fail-on', 'none'], 0],
 ];
 for (const [label, root, extra, expected] of surfacesCases) {
   const r = glance(['surfaces', '--dir', root, ...extra]);
   ok(`surfaces: ${label}`, r.status === expected, `exit ${r.status}\n${r.stdout}${r.stderr}`);
 }
+// The info row above proves nothing unless that tree has findings, and only info ones.
+const infoCounts = JSON.parse(glance(['scan', infoRoot, '--json', '--fail-on', 'none']).stdout).counts;
+ok(
+  'the info-only tree has info findings and no other',
+  infoCounts.info > 0 && infoCounts.critical + infoCounts.high + infoCounts.medium === 0,
+  JSON.stringify(infoCounts),
+);
 const badLevel = glance(['scan', highRoot, '--fail-on', 'sometimes']);
 ok(
   'scan: unknown --fail-on level exits 2 and names the levels',

@@ -131,6 +131,14 @@ ok(
   badSchema.status === 2 && /unsupported inventory schema 2, expected 1/.test(badSchema.err),
   badSchema.err,
 );
+// The JSON error quotes the file, which an adapter wrote from a scanned tree.
+fs.writeFileSync(inventory, '{"schema": 1, "mcp_servers": [\u001b[31m');
+const notJson = run(['scan', '--inventory', inventory]);
+ok(
+  'scan --inventory that is not JSON: exits 2, says so, and stderr has no raw escape character',
+  notJson.status === 2 && /the inventory is not valid JSON/.test(notJson.err) && !notJson.err.includes('\x1b'),
+  JSON.stringify(notJson.err),
+);
 for (const flag of ['--offline', '--with-all-checks', '--path']) {
   const r = run(['scan', project, flag]);
   ok(
