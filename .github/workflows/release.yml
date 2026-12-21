@@ -99,7 +99,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   # CI runs only on Linux, and some failures show up only on macOS: /var is a symlink
-  # there, and Python tools resolve through a user-site install. Both checks gate the build.
+  # there. Both checks gate the build.
   deep:
     needs: validate
     runs-on: ${{ matrix.os }}
@@ -119,12 +119,6 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
-      - if: matrix.check == 'macos-test'
-        uses: actions/setup-python@v7.1.0
-        with:
-          python-version: '3.12'
-      - if: matrix.check == 'macos-test'
-        run: pip install semgrep
       - run: npm ci
       - run: npm run build
       - if: matrix.check == 'macos-test'
@@ -145,7 +139,7 @@ jobs:
           [ "$GOT" = "$VERSION" ] || { echo "::error::The packed CLI says $GOT, not $VERSION."; exit 1; }
           mkdir tree
           printf '{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}\n' > tree/.mcp.json
-          npx --no-install glance-scanner surfaces --dir tree
+          npx --no-install glance-scanner scan tree
 
   gate:
     needs: validate
@@ -153,7 +147,6 @@ jobs:
       contents: read
     uses: ./.github/workflows/gate.yml
     with:
-      gate: both
       mode: run
 
   build:

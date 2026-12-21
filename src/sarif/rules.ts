@@ -1,25 +1,23 @@
 import { CATEGORIES, CATEGORY_INFO, type Category } from '../surfaces/types';
-import { RISK_TAXONOMY } from '../taxonomy';
-import { KNOWN_MALICIOUS } from '../package-denylist';
 import { AI_ANALYZE_CATEGORIES } from '../ai-analyze-categories';
 import type { Command } from './normalize';
 
 /**
  * What a SARIF `reportingDescriptor` is built from. The name and description
- * are the category's own metadata (`CATEGORY_INFO`, `RISK_TAXONOMY`,
- * `KNOWN_MALICIOUS`), never a tool's; this file only adds the tag and the doc
- * link, which the emitter pins to the released tag.
+ * are the category's own metadata (`CATEGORY_INFO`, `AI_ANALYZE_CATEGORIES`);
+ * this file only adds the tag and the doc link, which the emitter pins to the
+ * released tag.
  */
 export interface RuleDoc {
   name: string;
   description: string;
-  /** Third `properties.tags` entry: the surface kind or the engine class. */
+  /** Third `properties.tags` entry: the surface kind, or `experimental`. */
   tag: string;
   doc: string;
 }
 
 /**
- * The SARIF rule id: `<command>/<category>`. Public contract: GitHub keys every
+ * The SARIF rule id: `<report>/<category>`. Public contract: GitHub keys every
  * alert on it, so it never carries severity or anything else that can change.
  */
 export function ruleId(command: Command, category: string): string {
@@ -35,40 +33,12 @@ const SURFACE_DOC: Record<(typeof CATEGORY_INFO)[Category]['kind'], string> = {
   skill_binary: 'src/surfaces/README.md#rules-native-binaries-in-skills',
   settings: 'src/surfaces/README.md#rules-agent-settings',
 };
-const ANALYZE_DOC = 'README.md#what-it-looks-for';
-
-/** Tools that do not classify their results: the rule is the tool. */
-const FALLBACK_TOOLS: Record<string, string> = {
-  bandit: 'bandit',
-  pylint: 'pylint',
-  'detect-secrets': 'detect-secrets',
-  'pip-audit': 'pip-audit',
-};
-
 const own = (o: object, k: string) => Object.hasOwn(o, k);
 
 export function surfacesRule(category: string): RuleDoc | undefined {
   if (!own(CATEGORY_INFO, category)) return undefined;
   const c = CATEGORY_INFO[category as Category];
   return { name: c.name, description: c.description, tag: c.kind, doc: SURFACE_DOC[c.kind] };
-}
-
-const ANALYZE_CATEGORIES = [...RISK_TAXONOMY, KNOWN_MALICIOUS];
-
-export function analyzeRule(category: string): RuleDoc | undefined {
-  const t = ANALYZE_CATEGORIES.find((r) => r.id === category);
-  if (t) {
-    const tag = t.id === 'vulnerable_dependency' || t === KNOWN_MALICIOUS ? 'dependency' : 'code';
-    return { name: t.name, description: t.description, tag, doc: ANALYZE_DOC };
-  }
-  if (!own(FALLBACK_TOOLS, category)) return undefined;
-  const label = FALLBACK_TOOLS[category];
-  return {
-    name: `${label} finding`,
-    tag: category,
-    doc: 'README.md#the-extra-python-scanners',
-    description: `A finding reported by ${label}, which does not map its results onto the Glance risk taxonomy. See the tool's own documentation for the rule.`,
-  };
 }
 
 /** An experimental `scanner-ai-analyze` category; the skill's category file is its doc. */
@@ -83,24 +53,19 @@ export function aiAnalyzeRule(category: string): RuleDoc | undefined {
   };
 }
 
-/** A semgrep `check_id` that maps onto no taxonomy id. `checkId` is already rendered safe. */
-export function unmappedRule(checkId: string): RuleDoc {
+/** A category this release has no entry for. `category` is already rendered safe. */
+export function unmappedRule(category: string): RuleDoc {
   return {
-    name: checkId,
-    tag: 'semgrep',
-    doc: ANALYZE_DOC,
-    description: `Semgrep rule \`${checkId}\`; see the rule's documentation. It maps onto no Glance risk category.`,
+    name: category,
+    tag: 'unmapped',
+    doc: 'README.md#what-it-looks-for',
+    description: `Category \`${category}\`, which this release of glance-scanner does not describe.`,
   };
 }
 
-/**
- * Every rule id a release can emit, sorted, except an unmapped semgrep
- * `check_id`, which names semgrep's rule rather than ours. Pinned by
- * `tests/fixtures/sarif/rule-ids.txt`.
- */
+/** Every rule id a release can emit, sorted. Pinned by `tests/fixtures/sarif/rule-ids.txt`. */
 export const RULE_IDS: string[] = [
   ...CATEGORIES.map((c) => ruleId('surfaces', c)),
-  ...[...ANALYZE_CATEGORIES.map((r) => r.id), ...Object.keys(FALLBACK_TOOLS)].map((c) => ruleId('analyze', c)),
   ...AI_ANALYZE_CATEGORIES.map((c) => ruleId('ai_analyze', c.id)),
 ].sort();
 
@@ -113,11 +78,31 @@ export const RULE_IDS: string[] = [
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | null>> = {
   // Semantic analysis is removed and nothing replaced it.
   'analyze/semantic-analysis': null,
-  // pickle findings take the category ai_analyze shares with analyze, so triage merges them.
-  'analyze/unsafe_pickle': 'analyze/insecure_deserialization',
-  // Source code is analyze's job, so `surfaces` no longer runs its engines and
-  // nothing replaced these. Unmapped `surfaces/<check_id>` ids name
-  // semgrep's rules, so they are not listed.
+  // The `analyze` command is removed in 4.0 and nothing replaced its rules.
+  'analyze/unsafe_pickle': null,
+  'analyze/bandit': null,
+  'analyze/command_injection': null,
+  'analyze/csrf': null,
+  'analyze/detect-secrets': null,
+  'analyze/hardcoded_config': null,
+  'analyze/hardcoded_secrets': null,
+  'analyze/information_disclosure': null,
+  'analyze/insecure_deserialization': null,
+  'analyze/insecure_random': null,
+  'analyze/known_malicious_package': null,
+  'analyze/missing_auth': null,
+  'analyze/path_traversal': null,
+  'analyze/pip-audit': null,
+  'analyze/pylint': null,
+  'analyze/sql_injection': null,
+  'analyze/ssrf': null,
+  'analyze/unvalidated_redirect': null,
+  'analyze/vulnerable_dependency': null,
+  'analyze/weak_crypto': null,
+  'analyze/xss': null,
+  'analyze/xxe_attack': null,
+  // The surfaces scan stopped running code engines before 4.0, and nothing
+  // replaced these.
   'surfaces/command_injection': null,
   'surfaces/csrf': null,
   'surfaces/hardcoded_config': null,

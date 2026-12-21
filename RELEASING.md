@@ -113,7 +113,7 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | `validate` | The tag is `v` + the `package.json` version, the lock file agrees, `CHANGELOG.md` has the heading, the tag commit is on `main`, and the version is not on npm yet |
 | `ci` | All of `ci.yml`, on the tag |
 | `deep` | `npm test` on macOS, and the packed tarball installed in an empty folder and run |
-| `gate` | `gate.yml` with `gate: both` and `mode: run`: the `analyze` and `surfaces` regression gates against their pinned corpora |
+| `gate` | `gate.yml` with `mode: run`: the `surfaces` regression gate against its pinned corpus |
 | `build` | Needs `ci`, `deep` and `gate`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact. The CHANGELOG summary, kept as `release-notes` and shown in the run summary |
 | `attach` | Uploads those files to the GitHub release, and writes its notes |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
@@ -199,7 +199,7 @@ npm publish --tag latest --access public
 
 `prepublishOnly` runs `npm run build`, the full `npm test`, and `npm run
 check-dist:release`. The workflow isn't there to cover the rest, so also run the suite on
-macOS, and run the regression gates ([their procedure](docs/gates/README.md#procedure)).
+macOS, and run the regression gate ([its procedure](docs/gates/README.md#procedure)).
 
 Then check the package from an empty folder, not from the repo, where a local `dist/` can
 hide a broken package:
@@ -207,7 +207,7 @@ hide a broken package:
 ```
 cd "$(mktemp -d)"
 npx <package>@X.Y.Z --version
-npx <package>@X.Y.Z surfaces
+npx <package>@X.Y.Z scan
 ```
 
 ## Mistakes to avoid

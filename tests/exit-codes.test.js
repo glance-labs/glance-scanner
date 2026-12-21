@@ -1,22 +1,11 @@
 #!/usr/bin/env node
-// One exit-code contract for `analyze` and
-// `surfaces`, with --fail-on and --allow-incomplete. semgrep is replaced by
-// tests/helpers/semgrep-stub, so this needs no network and no rule download.
+// The exit-code contract of `scan`, with --fail-on and --allow-incomplete.
 const path = require('node:path');
 const { tmpDir } = require('./helpers/tmp-dir');
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 
 const CLI = path.join(__dirname, '..', 'dist', 'cli.js');
-const { incompleteScanReasons } = require(path.join(__dirname, '..', 'dist', 'exit-code'));
-const { DENYLIST_NOT_APPLICABLE } = require(path.join(__dirname, '..', 'dist', 'package-denylist'));
-const {
-  NO_PACKAGE_JSON_REASON,
-  NO_PYTHON_FILES_REASON,
-  NO_REQUIREMENTS_REASON,
-  NO_SUPPORTED_PIP_AUDIT_PROJECT_REASON,
-} = require(path.join(__dirname, '..', 'dist', 'engine-run'));
-const STUB_BIN = path.join(__dirname, 'helpers', 'semgrep-stub');
 const SURFACE_FIXTURES = path.join(__dirname, 'fixtures', 'surfaces');
 let failures = 0;
 function ok(label, pass, detail) {
@@ -31,146 +20,9 @@ function tree(files) {
   for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(d, name), body);
   return d;
 }
-function glance(args, stubEnv = {}) {
-  const env = { ...process.env, PATH: `${STUB_BIN}${path.delimiter}${process.env.PATH}`, ...stubEnv };
-  return spawnSync('node', [CLI, ...args], { encoding: 'utf-8', env, timeout: 60000 });
+function glance(args) {
+  return spawnSync('node', [CLI, ...args], { encoding: 'utf-8', timeout: 60000 });
 }
-
-const code = tree({ 'app.js': 'console.log(1)\n', 'lib.js': 'console.log(2)\n' });
-const analyzeCases = [
-  // [label, extra args, stub severity, expected exit]
-  ['one CRITICAL finding exits 1 by default', [], 'ERROR_SECRET', 1],
-  ['one HIGH finding exits 1 by default', [], 'ERROR', 1],
-  ['one MEDIUM finding exits 0 by default', [], 'WARNING', 0],
-  ['no findings exits 0', [], '', 0],
-  ['--fail-on critical with only HIGH exits 0', ['--fail-on', 'critical'], 'ERROR', 0],
-  ['--fail-on critical with CRITICAL exits 1', ['--fail-on', 'critical'], 'ERROR_SECRET', 1],
-  ['--fail-on medium with MEDIUM exits 1', ['--fail-on', 'medium'], 'WARNING', 1],
-  ['--fail-on medium with LOW exits 0', ['--fail-on', 'medium'], 'INFO', 0],
-  ['--fail-on low with LOW exits 1', ['--fail-on', 'low'], 'INFO', 1],
-  ['--fail-on none with CRITICAL exits 0', ['--fail-on', 'none'], 'ERROR_SECRET', 0],
-];
-for (const [label, extra, severity, expected] of analyzeCases) {
-  const r = glance(['analyze', '--path', code, ...extra], { STUB_SEMGREP_SEVERITY: severity });
-  ok(`analyze: ${label}`, r.status === expected, `exit ${r.status}\n${r.stdout}${r.stderr}`);
-}
-
-const skipped = glance(['analyze', '--path', code, '--fail-on', 'none'], { STUB_SEMGREP_SKIP_LAST: '1' });
-ok(
-  'analyze: a skipped file exits 2 even with --fail-on none',
-  skipped.status === 2,
-  `exit ${skipped.status}\n${skipped.stderr}`,
-);
-ok(
-  'analyze: incomplete scan is named on stderr',
-  /scan incomplete: semgrep .*skipped 1 file/.test(skipped.stderr),
-  skipped.stderr,
-);
-
-const skippedWithFinding = glance(['analyze', '--path', code], {
-  STUB_SEMGREP_SKIP_LAST: '1',
-  STUB_SEMGREP_SEVERITY: 'ERROR',
-});
-ok(
-  'analyze: incomplete wins over findings (2, not 1)',
-  skippedWithFinding.status === 2,
-  `exit ${skippedWithFinding.status}`,
-);
-
-const allowed = glance(['analyze', '--path', code, '--fail-on', 'none', '--allow-incomplete'], {
-  STUB_SEMGREP_SKIP_LAST: '1',
-});
-ok(
-  'analyze: --allow-incomplete with --fail-on none exits 0',
-  allowed.status === 0,
-  `exit ${allowed.status}\n${allowed.stderr}`,
-);
-const allowedWithFinding = glance(['analyze', '--path', code, '--allow-incomplete'], {
-  STUB_SEMGREP_SKIP_LAST: '1',
-  STUB_SEMGREP_SEVERITY: 'ERROR',
-});
-ok(
-  'analyze: --allow-incomplete still exits 1 on a HIGH finding',
-  allowedWithFinding.status === 1,
-  `exit ${allowedWithFinding.status}`,
-);
-
-const noFiles = tree({ 'notes.txt': 'x' });
-const empty = glance(['analyze', '--path', noFiles]);
-// Nothing to scan is a complete scan of nothing, as in surfaces.
-ok(
-  'analyze: no file matched exits 0, not incomplete',
-  empty.status === 0 && !/scan incomplete/.test(empty.stderr),
-  `exit ${empty.status}\n${empty.stderr}`,
-);
-
-// A skipped audit must not pass as clean; without package.json, npm audit has nothing to do.
-const noLock = tree({ 'app.js': 'console.log(1)\n', 'package.json': '{"name":"x","version":"1.0.0"}\n' });
-const unlocked = glance(['analyze', '--path', noLock, '--fail-on', 'none']);
-ok(
-  'analyze: package.json without a lockfile exits 2',
-  unlocked.status === 2 && /scan incomplete: npm audit did not run: no package-lock\.json/.test(unlocked.stderr),
-  `exit ${unlocked.status}\n${unlocked.stderr}`,
-);
-ok(
-  'denylist not-applicable reason is not incomplete',
-  incompleteScanReasons([{ name: 'malicious-package denylist', ran: false, reason: DENYLIST_NOT_APPLICABLE }])
-    .length === 0,
-);
-ok(
-  'npm audit not-applicable reason is still not incomplete',
-  incompleteScanReasons([{ name: 'npm audit', ran: false, reason: NO_PACKAGE_JSON_REASON }]).length === 0,
-);
-ok(
-  'pylint no-Python-files reason is not incomplete',
-  incompleteScanReasons([{ name: 'pylint', ran: false, reason: NO_PYTHON_FILES_REASON }]).length === 0,
-);
-ok(
-  'pip-audit no-requirements reason is not incomplete',
-  incompleteScanReasons([{ name: 'pip-audit', ran: false, reason: NO_REQUIREMENTS_REASON }]).length === 0,
-);
-ok(
-  'pip-audit setup.py-only reason is not incomplete',
-  incompleteScanReasons([{ name: 'pip-audit', ran: false, reason: NO_SUPPORTED_PIP_AUDIT_PROJECT_REASON }]).length ===
-    0,
-);
-
-// Command-level: JS files, no package.json or lockfile. Denylist skip must not
-// turn a complete semgrep scan into exit 2.
-const noManifest = tree({ 'app.js': 'console.log(1)\n' });
-const noManifestRun = glance(['analyze', '--path', noManifest, '--fail-on', 'none', '--json']);
-let noManifestReport = null;
-try {
-  noManifestReport = JSON.parse(noManifestRun.stdout);
-} catch {}
-const denylistSkip = (noManifestReport?.engines || []).find((e) => e.name === 'malicious-package denylist');
-ok(
-  'analyze: no manifest/lockfile exits 0 (denylist not applicable)',
-  noManifestRun.status === 0 &&
-    denylistSkip &&
-    denylistSkip.ran === false &&
-    denylistSkip.reason === DENYLIST_NOT_APPLICABLE,
-  `exit ${noManifestRun.status}\n${noManifestRun.stdout}\n${noManifestRun.stderr}`,
-);
-ok(
-  'analyze: denylist skip is not named as scan incomplete',
-  !/scan incomplete:.*denylist/.test(noManifestRun.stderr || ''),
-  noManifestRun.stderr,
-);
-
-const badLevel = glance(['analyze', '--path', code, '--fail-on', 'sometimes']);
-ok(
-  'analyze: unknown --fail-on level exits 2 and names the levels',
-  badLevel.status === 2 && /critical, high, medium, low, none/.test(badLevel.stderr),
-  `exit ${badLevel.status}\n${badLevel.stderr}`,
-);
-
-const help = glance(['analyze', '--help']);
-ok(
-  'analyze --help documents the exit codes',
-  /Exit codes:[\s\S]*2\s+scan incomplete/.test(help.stdout) && /--fail-on/.test(help.stdout),
-  help.stdout,
-);
 
 // surfaces: same flag, same contract.
 function surfaceRoot(fixture) {
@@ -185,11 +37,25 @@ const surfacesCases = [
   ['--fail-on critical with only HIGH exits 0', highRoot, ['--fail-on', 'critical'], 0],
   ['--fail-on critical with CRITICAL exits 1', criticalRoot, ['--fail-on', 'critical'], 1],
   ['--fail-on medium with MEDIUM exits 1', mediumRoot, ['--fail-on', 'medium'], 1],
+  ['--fail-on low with MEDIUM exits 1', mediumRoot, ['--fail-on', 'low'], 1],
+  ['--fail-on none with CRITICAL exits 0', criticalRoot, ['--fail-on', 'none'], 0],
 ];
 for (const [label, root, extra, expected] of surfacesCases) {
   const r = glance(['surfaces', '--dir', root, ...extra]);
   ok(`surfaces: ${label}`, r.status === expected, `exit ${r.status}\n${r.stdout}${r.stderr}`);
 }
+const badLevel = glance(['scan', highRoot, '--fail-on', 'sometimes']);
+ok(
+  'scan: unknown --fail-on level exits 2 and names the levels',
+  badLevel.status === 2 && /critical, high, medium, low, none/.test(badLevel.stderr),
+  `exit ${badLevel.status}\n${badLevel.stderr}`,
+);
+const help = glance(['scan', '--help']);
+ok(
+  'scan --help documents the exit codes',
+  /Exit codes:[\s\S]*2\s+scan incomplete/.test(help.stdout) && /--fail-on/.test(help.stdout),
+  help.stdout,
+);
 const cleanSurfaces = glance(['surfaces', '--dir', tree({ 'CLAUDE.md': '# Notes\n\nUse ISO 8601 dates.\n' })]);
 ok(
   'surfaces: a clean tree exits 0 with `nothing to report.`',
@@ -390,51 +256,6 @@ if (process.platform !== 'win32' && process.getuid() !== 0) {
   } finally {
     fs.chmodSync(lockedDir, 0o755);
   }
-
-  // A directory analyze cannot list does not abort the walk: it skips that
-  // one, scans the rest, names it, and exits 2.
-  const codeRoot = tree({ 'a.js': 'console.log(1)\n' });
-  const locked = path.join(codeRoot, 'locked\u001b[2J');
-  fs.mkdirSync(locked);
-  fs.writeFileSync(path.join(locked, 'b.js'), 'console.log(2)\n');
-  fs.chmodSync(locked, 0o000);
-  try {
-    const run = glance(['analyze', '--path', codeRoot, '--offline', '--json']);
-    const report = (() => {
-      try {
-        return JSON.parse(run.stdout);
-      } catch {
-        return null;
-      }
-    })();
-    ok(
-      'analyze: a directory it cannot list is skipped, the rest scanned, named in --json, exit 2',
-      run.status === 2 &&
-        report &&
-        JSON.stringify(report.unscanned_dirs) === JSON.stringify(['locked\u001b[2J']) &&
-        report.incomplete.some((r) => r.endsWith('locked\\u001b[2J: EACCES')) &&
-        report.engines.some((e) => /^semgrep/.test(e.name) && e.ran),
-      `exit ${run.status}\n${run.stdout}${run.stderr}`,
-    );
-    const text = glance(['analyze', '--path', codeRoot, '--offline']);
-    ok(
-      'analyze: the human report names the directory, escaped, and is not a clean result',
-      text.status === 2 &&
-        text.stdout.includes('Could not list: "locked\\u001b[2J"') &&
-        /Scan incomplete: 1 directory could not be listed\. This is not a clean result\./.test(text.stdout) &&
-        !text.stdout.includes('\u001b') &&
-        !text.stderr.includes('\u001b'),
-      `exit ${text.status}\n${text.stdout}${text.stderr}`,
-    );
-    const allowed = glance(['analyze', '--path', codeRoot, '--offline', '--allow-incomplete']);
-    ok(
-      'analyze: --allow-incomplete with a directory not listed exits on findings alone',
-      allowed.status === 0,
-      `exit ${allowed.status}\n${allowed.stdout}${allowed.stderr}`,
-    );
-  } finally {
-    fs.chmodSync(locked, 0o755);
-  }
 }
 
 // A skill named like build output is a skill, not a build folder to skip.
@@ -502,8 +323,8 @@ ok(
 
 // A rejected command line is a usage error (2), never the findings code (1).
 const usageCases = [
+  ['scan: unknown option', ['scan', '--bogus']],
   ['surfaces: unknown option', ['surfaces', '--bogus']],
-  ['analyze: unknown option', ['analyze', '--bogus']],
   ['unknown command', ['bogus-cmd']],
   ['no command', []],
   ['detector: bad subcommand', ['detector', 'bogus']],
@@ -536,7 +357,7 @@ for (const args of [['--help'], ['--version']]) {
   ok(`${args.join(' ')} exits 0`, r.status === 0, `exit ${r.status}\n${r.stderr}`);
 }
 
-for (const d of [code, noFiles, noLock, highRoot, mediumRoot, criticalRoot, unparsedRoot, invDir])
+for (const d of [highRoot, mediumRoot, criticalRoot, unparsedRoot, invDir])
   fs.rmSync(d, { recursive: true, force: true });
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

@@ -74,11 +74,10 @@ Every tracker label, and which go on an issue or a pull request. See `docs/agent
 
 ### Benchmarks
 
-Benchmark false positives: for `surfaces`, follow
-`docs/benchmarks/false-positives/surfaces/README.md`. `analyze` has no
-false-positive benchmark.
+Benchmark false positives: follow
+`docs/benchmarks/false-positives/surfaces/README.md`.
 
-Run or update the `analyze` or `surfaces` regression gate: follow
+Run or update the regression gate: follow
 `docs/gates/README.md#procedure`.
 
 ### Domain docs

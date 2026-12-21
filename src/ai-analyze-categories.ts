@@ -1,19 +1,7 @@
 // Data only: the SARIF rule catalogue and the ai-analyze-check command both read it.
-import { RISK_TAXONOMY } from './taxonomy';
 
 /** The `tools` entry of every ai_analyze finding; SARIF picks its rules by it. */
 export const AI_ANALYZE_TOOL = 'ai_analyze';
-
-/** The classic categories, shared with analyze: one id, name and description for both, so triage can merge them. */
-export const AI_ANALYZE_SHARED_IDS = [
-  'sql_injection',
-  'command_injection',
-  'path_traversal',
-  'insecure_deserialization',
-  'missing_auth',
-  'information_disclosure',
-  'ssrf',
-];
 
 /**
  * The categories the skill asks about, agent-specific first;
@@ -65,9 +53,44 @@ export const AI_ANALYZE_CATEGORIES: ReadonlyArray<{
     description:
       'Messages from another agent or an A2A endpoint are treated as trusted instructions, with no authentication.',
   },
-  ...AI_ANALYZE_SHARED_IDS.map((id) => {
-    const t = RISK_TAXONOMY.find((r) => r.id === id);
-    if (!t) throw new Error(`${id} is not in RISK_TAXONOMY`);
-    return t;
-  }),
+  {
+    id: 'sql_injection',
+    name: 'SQL Injection',
+    description: 'Input an attacker controls reaches a SQL query without a bound parameter or a checked allowlist.',
+  },
+  {
+    id: 'command_injection',
+    name: 'Command Injection',
+    description: 'Input an attacker controls reaches a shell or process command line without quoting or an allowlist.',
+  },
+  {
+    id: 'path_traversal',
+    name: 'Path Traversal',
+    description:
+      'A file path built from input reaches a read, write or delete without being confined to a base directory.',
+  },
+  {
+    id: 'insecure_deserialization',
+    name: 'Insecure Deserialization',
+    description:
+      'Untrusted bytes, such as a downloaded model or dataset, reach a deserializer that can run code or build arbitrary objects.',
+  },
+  {
+    id: 'missing_auth',
+    name: 'Missing Authentication',
+    description:
+      'A sensitive endpoint, tool handler or MCP server over HTTP runs without the auth check its peers have.',
+  },
+  {
+    id: 'information_disclosure',
+    name: 'Information Disclosure',
+    description:
+      'Secrets or personal data reach a model provider, a log, a transcript or an error message that a wider audience reads.',
+  },
+  {
+    id: 'ssrf',
+    name: 'Server-Side Request Forgery',
+    description:
+      'A server-side request goes to a URL or host that input or a model chose, with no block on internal or metadata addresses.',
+  },
 ];

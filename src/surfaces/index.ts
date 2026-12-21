@@ -167,8 +167,7 @@ export interface ScanOptions {
 }
 
 export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Promise<SurfaceReport> {
-  // `code_files` is never read here. Source code is analyze's job, so
-  // surfaces starts no external tool; one inventory serves both.
+  // `code_files` is never read here: the scanner reads no source code and starts no external tool.
   const raws: RawFinding[] = [];
   const policy: Policy = opts.policy || DEFAULT_POLICY;
 

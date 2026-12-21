@@ -12,4 +12,4 @@ The reason is that one scanner serves many platforms. If an adapter carried even
 
 The inventory schema is the seam: an adapter produces an inventory, and the scanner judges it.
 
-_Note, 15 Nov 2026: one inventory now serves two commands. `surfaces --inventory` reads its agent surfaces, and `analyze --inventory` scans its `code_files`, with the dependency engines in its optional `project_dir`. An adapter runs either or both; it still holds no detection logic._
+_Note: an inventory may list `code_files`. `scan --inventory` accepts the key and never reads it, since the scanner doesn't scan source code (ADR 0021)._

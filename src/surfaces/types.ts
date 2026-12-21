@@ -2,8 +2,8 @@
  * Agent-surface scanning: shared types.
  *
  * An agent surface is a file an agent reads as instruction or configuration
- * rather than code: an MCP server entry, or an instruction file such as a skill. Neither
- * `npm audit` nor semgrep reads one. This module knows no host: a platform
+ * rather than code: an MCP server entry, or an instruction file such as a skill. A code
+ * scanner reads neither. This module knows no host: a platform
  * adapter produces an Inventory, and this engine consumes it.
  */
 
@@ -290,17 +290,8 @@ export interface Inventory {
   instruction_files?: InstructionFileEntry[];
   /** @deprecated The older key for `instruction_files`, still scanned for adapters that send it. */
   prompt_files?: InstructionFileEntry[];
-  /**
-   * Source files, which `analyze --inventory` scans. `surfaces` accepts
-   * the key and never reads it, so one inventory serves both commands.
-   */
+  /** Source files. Accepted and never read: the scanner does not scan source code, and says so when the list is not empty. */
   code_files?: CodeFileEntry[];
-  /**
-   * The directory `analyze --inventory` runs npm audit, pip-audit and the
-   * denylist in. Defaults to the first code file's directory. `surfaces`
-   * does not read it.
-   */
-  project_dir?: string;
   /**
    * Config files that were present and not JSONC. Comments and trailing
    * commas are accepted. Omitted when every config parsed. Discovery lists

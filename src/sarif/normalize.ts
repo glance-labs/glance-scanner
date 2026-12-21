@@ -3,27 +3,22 @@ import {
   type Finding as SurfaceFinding,
   type Severity as SurfaceSeverity,
 } from '../surfaces/types';
-import type { UnifiedFinding } from '../deduplicator';
-import { detailsField, type FindingDetails } from '../finding-details';
+import { idFile, type UnifiedFinding } from '../ai-analyze-check';
 import { renderField, escapeControls } from '../render-safe';
-import { isAuditClass } from '../verdict';
-import { KNOWN_MALICIOUS_CATEGORY } from '../package-denylist';
-import { aiAnalyzeRule, analyzeRule, type RuleDoc, surfacesRule, unmappedRule } from './rules';
-import { AI_ANALYZE_TOOL } from '../ai-analyze-categories';
-import { idFile } from '../deduplicator';
+import { aiAnalyzeRule, type RuleDoc, surfacesRule, unmappedRule } from './rules';
 import { place, type Roots } from './uri';
 
-export type Command = 'surfaces' | 'analyze' | 'ai_analyze';
+export type Command = 'surfaces' | 'ai_analyze';
 
 export function sentenceCase(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-/** `analyze` adds `low`. */
+/** `ai_analyze` adds `low`. */
 export type Severity = SurfaceSeverity | 'low';
 
 /**
- * One finding, command-neutral. The only place that knows the shape of either
- * command's finding; `emit.ts` works from rows alone.
+ * One finding, report-neutral. The only place that knows the shape of either
+ * report's finding; `emit.ts` works from rows alone.
  *
  * `message` is composed here from our own text and rendered-safe facts. No
  * field of either finding type that can hold matched text (`evidence`,
@@ -101,51 +96,17 @@ export function surfaceRow(f: SurfaceFinding): Row {
   };
 }
 
-/** Advisory ids from npm audit `via` objects (GHSA from the URL, else the numeric source) or pip-audit `id`. */
-function advisoryIds(details: FindingDetails | undefined): string[] {
-  const ids: string[] = [];
-  const via = detailsField(details, 'via');
-  for (const v of Array.isArray(via) ? via : []) {
-    if (!v || typeof v !== 'object') continue;
-    const ghsa = String(v.url || '').match(/GHSA(?:-[0-9a-z]{4}){3}/i);
-    if (ghsa) ids.push(ghsa[0]);
-    else if (v.source !== undefined) ids.push(String(v.source));
-  }
-  const id = detailsField(details, 'id');
-  if (id) ids.push(String(id));
-  return [...new Set(ids.map((i) => renderField(i, 40)))].sort();
-}
-
-function analyzeFacts(f: UnifiedFinding): string[] {
-  const d = f.details;
-  if (f.category === 'vulnerable_dependency' || (f.tools || []).includes('pip-audit')) {
-    // pip-audit names the installed version; npm audit only an affected range, which is not one.
-    const version = detailsField(d, 'version');
-    const ids = advisoryIds(d);
-    const pkg = [renderField(detailsField(d, 'name'), 80), version ? renderField(version, 40) : '']
-      .filter(Boolean)
-      .join(' ');
-    return [`${pkg}${ids.length ? `: ${ids.join(', ')}` : ''}.`];
-  }
-  if (f.category === KNOWN_MALICIOUS_CATEGORY) {
-    return [
-      `${renderField(detailsField(d, 'name'), 80)} matches the denylist (${renderField(detailsField(d, 'source'), 80)}).`,
-    ];
-  }
-  return [];
-}
-
 /**
  * The JSON id's file part is relative to the report's `dir`, so the SARIF id
  * swaps it for the path relative to the source root (or `~`). It equals the
  * `--json` id of a scan run from the source root.
  */
-export function analyzeRow(f: UnifiedFinding, roots: Roots): Row {
-  const known = ((f.tools || []).includes(AI_ANALYZE_TOOL) ? aiAnalyzeRule : analyzeRule)(f.category);
+export function aiAnalyzeRow(f: UnifiedFinding, roots: Roots): Row {
+  const known = aiAnalyzeRule(f.category);
   const category = known ? f.category : renderField(f.category, 200);
   const rule = known || unmappedRule(category);
   const rules = (f.rules || []).map((r) => renderField(r, 80));
-  const parts = [`${rule.name}.`, ...analyzeFacts(f)];
+  const parts = [`${rule.name}.`];
   if (rules.length) parts.push(`Rules: ${rules.join(', ')}.`);
   const file = f.file && f.file !== 'unknown' ? f.file : '';
   const line = lineOf(f.line);
@@ -171,7 +132,6 @@ export function analyzeRow(f: UnifiedFinding, roots: Roots): Row {
       'glance/tools': (f.tools || []).map((t) => renderField(t)),
       'glance/rules': rules,
       'glance/categories': (f.categories || []).map((c) => renderField(c, 200)),
-      'glance/audit': isAuditClass(f),
     },
   };
 }

@@ -10,7 +10,6 @@ else rather than copying it.
 | `CONTRIBUTING.md` | How to build, test and send a change | With the tooling |
 | `docs/DETECTORS.md` | How to write a detector rule | With the rule format |
 | `docs/detection-notes.md` | Why each surface rule is shaped as it is: the false positive a constraint prevents, rejected alternatives, measurements, and known misses | With the rules |
-| `docs/tool-contracts.md` | How each wrapped tool is started, and which upstream code each claim was checked against | When a wrapped tool upgrades |
 | `GLOSSARY.md` | What a term means, free of implementation | When a term is resolved |
 | `docs/adr/` | One hard-to-reverse decision, why, and what it rejected | Decision: superseded, never edited. Wording: in place |
 | `docs/agents/` | How an agent works in this repo | When the workflow does |
@@ -26,7 +25,7 @@ else rather than copying it.
   `docs/agents/` page. A claim added there gets its row in `docs/claims.md`.
 - **A detail that only explains code goes in a comment beside it:** not in an
   ADR, the glossary or the README. When the why outgrows 3 lines, the evidence
-  and alternatives go in `docs/detection-notes.md` or `docs/tool-contracts.md`,
+  and alternatives go in `docs/detection-notes.md`,
   and the comment points there.
 
 ## ADR gates: all three, or skip it

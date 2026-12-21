@@ -69,4 +69,3 @@ public. `reason` says why the finding was accepted.
   2 until someone reviews the finding again.
 - Ids depend on `--policy` and `--max-file-mb`, so a baseline fits one
   configuration of the scan.
-- `analyze` reads no baseline.

@@ -26,7 +26,7 @@ from step 3 on the downloaded run, reading `<run>/raw/<owner>__<name>.json`.
 2. **Scan each repo** and record it:
 
    ```bash
-   glance-scanner surfaces --dir <work>/<owner>__<name> --policy balanced --json > <work>/<owner>__<name>.surfaces.json
+   glance-scanner scan --dir <work>/<owner>__<name> --policy balanced --json > <work>/<owner>__<name>.surfaces.json
    node tools/fp-benchmark.js add --run <run> --repo <owner>/<name> --report <work>/<owner>__<name>.surfaces.json --root <work>/<owner>__<name>
    ```
 

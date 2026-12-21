@@ -25,7 +25,7 @@ const SCHEMA = JSON.parse(
 );
 const FINDING = SCHEMA.$defs.finding.properties;
 const BENCHMARK = 'surfaces';
-const COMMAND = 'glance-scanner surfaces --dir <clone> --policy balanced --json';
+const COMMAND = 'glance-scanner scan --dir <clone> --policy balanced --json';
 // YYYY-MM-DDTHHMMZ; date-only names from older runs sort before their day's timed runs.
 const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
 // What a likely_false_positive or looks_real label from the agent becomes.
@@ -502,7 +502,7 @@ function run() {
   for (const pin of r.corpus.repos) {
     try {
       const dir = gate.checkout(pin, work);
-      gate.scan(['surfaces', '--dir', dir, '--policy', 'balanced', '--json'], pin, dir, work, true);
+      gate.scan(['scan', '--dir', dir, '--policy', 'balanced', '--json'], pin, dir, work, true);
       const report = path.join(work, `${pin.repo.replace('/', '__')}.report.json`);
       self(['add', '--run', r.run, '--repo', pin.repo, '--report', report, '--root', dir]);
     } catch (e) {

@@ -2,9 +2,8 @@
  * What the regression gates share: the corpus, each clone at its pin, the
  * `ran with:` and identity lines, recorded results in expected/, the run and
  * update modes, the labels a person set, and the exit codes.
- * tools/analyze-gate.js and tools/surfaces-gate.js each add what their command
- * reports, how two results differ and what a label asserts.
- * docs/gates/README.md is the procedure for both.
+ * tools/surfaces-gate.js adds what its command reports, how two results
+ * differ and what a label asserts. docs/gates/README.md is the procedure.
  *
  * Exit 0 same, 1 different or a label broken, 2 could not run.
  */
@@ -41,12 +40,11 @@ function safeRealpath(p) {
 }
 
 /** The `incomplete` reasons only one of two results has, recorded first. */
-function incompleteLines(before, after, { escaped = false } = {}) {
+function incompleteLines(before, after) {
   const was = new Set(before);
   const now = new Set(after);
-  // A raw reason (surfaces: report paths) is quoted, so a newline in a path stays on one
-  // line. An `escaped` one (analyze: built by the CLI) is printed as is, not escaped twice.
-  const show = escaped ? (r) => r : (r) => JSON.stringify(r);
+  // A reason holds report paths: quoted, so a newline in a path stays on one line.
+  const show = (r) => JSON.stringify(r);
   return [
     ...before.filter((r) => !now.has(r)).map((r) => line('incomplete gone', show(r))),
     ...after.filter((r) => !was.has(r)).map((r) => line('incomplete added', show(r))),
@@ -102,7 +100,7 @@ function parseArgs(argv, usage) {
   return out;
 }
 
-/** The identity line: what changed in the engines and rule sets, never diffed. */
+/** The identity line: what changed in the engines, never diffed. */
 function identityLine(before, after) {
   if (!before) return 'identity: none recorded';
   const parts = [];
@@ -110,12 +108,6 @@ function identityLine(before, after) {
     const w = before.engines?.[e] ?? 'none';
     const n = after.engines?.[e] ?? 'none';
     if (w !== n) parts.push(`${e} ${w} -> ${n}`);
-  }
-  for (const s of unionKeys(before.rulesets, after.rulesets)) {
-    const w = before.rulesets?.[s];
-    const n = after.rulesets?.[s];
-    if (w?.sha256 === n?.sha256) parts.push(`${s} unchanged`);
-    else parts.push(`${s} ${w ? `${w.rules} rules` : 'none'} -> ${n ? `${n.rules} rules` : 'none'}, content changed`);
   }
   const unpinned = after.unpinned?.length ? `; read live: ${after.unpinned.join(', ')}` : '';
   return `identity: ${parts.join('; ') || 'unchanged'}${unpinned}`;
@@ -126,9 +118,6 @@ function versionsLine(identity) {
   const parts = [`scanner ${identity.scanner.version} at ${String(identity.scanner.commit).slice(0, 7)}`];
   for (const [name, version] of Object.entries(identity.engines).sort(([a], [b]) => (a < b ? -1 : 1))) {
     parts.push(version.startsWith(`${name} `) ? version : `${name} ${version}`);
-  }
-  for (const [name, set] of Object.entries(identity.rulesets || {})) {
-    parts.push(`${name} ${set.sha256.slice(0, 12)}, ${set.rules} rules`);
   }
   return `ran with: ${parts.join('; ')}`;
 }

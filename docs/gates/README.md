@@ -1,22 +1,13 @@
-# Regression gates
+# Regression gate
 
-Each gate runs the scanner on real repositories, each pinned to a commit, and
+The gate runs the scanner on real repositories, each pinned to a commit, and
 fails when the result changes. A repo a person has labelled is also held to
 its [labels](#labels), and the run reports how it scores against them.
-`<gate>` below is `analyze` or `surfaces`.
 
-- **`analyze`** runs with the live engines and checks what our code does
-  around them: which engines ran, counts per engine, rule and severity, the
-  severity mapping, and how findings were deduplicated and folded together. It
-  measures nothing about the engines' own detectors. Run it after any change
-  to how `analyze` starts engines, counts, deduplicates or groups findings, or
-  maps engine severities to ours.
-- **`surfaces`** checks counts per category, severity and context, and each
-  finding's id, on the surfaces gate corpus. Run it after any
-  change to what `surfaces` reports.
-
-Run both before a release. They need the network and take minutes, so neither
-is in `npm test`.
+It checks counts per category, severity and context, and each finding's id, on
+the surfaces gate corpus. Run it after any change to what `scan` reports, and
+before a release. It needs the network and takes minutes, so it is not in
+`npm test`.
 
 ## Contents
 
@@ -25,10 +16,6 @@ is in `npm test`.
   - [Labelling a repo](#labelling-a-repo)
 - [Could not run](#could-not-run)
 - [Files](#files)
-- [The `analyze` gate](#the-analyze-gate)
-  - [The `analyze` corpus](#the-analyze-corpus)
-  - [Reading an `analyze` difference](#reading-an-analyze-difference)
-  - [`analyze` shapes](#analyze-shapes)
 - [The `surfaces` gate](#the-surfaces-gate)
   - [The `surfaces` corpus](#the-surfaces-corpus)
   - [Reading a `surfaces` difference](#reading-a-surfaces-difference)
@@ -36,23 +23,20 @@ is in `npm test`.
 
 ## Procedure
 
-1. **Build, and for `analyze` install the engines.**
+1. **Build.**
 
    ```bash
    npm ci && npm run build
-   node dist/cli.js install-tools   # analyze only
    ```
 
 2. **Run the gate.**
 
    ```bash
-   node tools/<gate>-gate.js run [--repo <owner/name>] [--work <dir>]
+   node tools/surfaces-gate.js run [--repo <owner/name>] [--work <dir>]
    ```
 
    Or start the Regression Gate workflow from the Actions tab with
-   `mode: run`. Its `gate` input defaults to `both`, which runs each gate as
-   its own parallel job; `--repo` needs `gate: analyze` or `gate: surfaces`.
-   Another workflow can call it with the same inputs (`workflow_call`).
+   `mode: run`. Another workflow can call it with the same inputs (`workflow_call`).
    The step is done when it exits:
    - **0:** every repo matches its recorded result. Stop here.
    - **1:** a difference, or a [label](#labels) broken. Go to step 3.
@@ -60,16 +44,11 @@ is in `npm test`.
      [Could not run](#could-not-run)) and run it again.
 
 3. **Classify every difference line**, using
-   [Reading an `analyze` difference](#reading-an-analyze-difference) or
    [Reading a `surfaces` difference](#reading-a-surfaces-difference). Each
    line is one of:
-   - **Drift:** the `identity:` line shows an engine, Node or `p/default`
-     change, or the line is an npm audit or pip-audit count (their advisory
-     databases are read live and can move with no identity change). For
-     `surfaces`, only a Node change is drift.
+   - **Drift:** the `identity:` line shows a Node change.
    - **Regression:** nothing in the identity explains it, so our code changed
-     what the gate's command, `analyze` or `surfaces`, reports. Fix the code
-     and go back to step 2.
+     what `scan` reports. Fix the code and go back to step 2.
    - **Intended:** your change meant to alter this result.
 
    A `label broken` line is always a regression: a person decided that
@@ -79,18 +58,18 @@ is in `npm test`.
    never recorded.
 
 4. **Record the new result.** `update` only rewrites
-   `tests/<gate>-gate/expected/`. It never commits, pushes or opens a pull
+   `tests/surfaces-gate/expected/`. It never commits, pushes or opens a pull
    request, and it records nothing for a repo with a label broken.
-   - **Locally:** `node tools/<gate>-gate.js update [--repo <owner/name>]`.
+   - **Locally:** `node tools/surfaces-gate.js update [--repo <owner/name>]`.
    - **On a runner,** for the first record after a merge or after the
-     workflow's Node or Python version changes: run the workflow with
+     workflow's Node version changes: run the workflow with
      `mode: update`. `gh run download` refuses to overwrite a file, so
      download into an empty folder and copy over the old files:
 
      ```bash
      d="$(mktemp -d)"
-     gh run download <run-id> --repo glance-labs/glance-scanner -n <gate>-gate-expected -D "$d"
-     cp "$d"/*.json tests/<gate>-gate/expected/
+     gh run download <run-id> --repo glance-labs/glance-scanner -n surfaces-gate-expected -D "$d"
+     cp "$d"/*.json tests/surfaces-gate/expected/
      ```
 
    Then run `npm run lint:fix`. Biome formats `expected/` like any other JSON.
@@ -98,22 +77,21 @@ is in `npm test`.
 5. **Send it as a pull request.** Commit `expected/` on a branch. The body
    names each difference, says whether it is drift or intended, and pastes the
    `ran with:` line. The step is done when the pull request is open.
-   A pull request that changes what a gate counts records the new `expected/`
+   A pull request that changes what the gate counts records the new `expected/`
    itself; its difference lines and `ran with:` line are the evidence.
 
 Each flag also takes `--flag=value`, and any other argument exits 2. Every run
-first prints a `ran with:` line: the scanner version and commit, Node's
-version and, for `analyze`, each engine's version and the `p/default` hash and
-rule count. `<work>` defaults to `<gate>-gate` in the system temp directory.
+first prints a `ran with:` line: the scanner version and commit, and Node's
+version. `<work>` defaults to `surfaces-gate` in the system temp directory.
 It keeps the clones (reused on the next run), each raw report
 (`<owner>__<name>.report.json`) and each reduced result
 (`<owner>__<name>.result.json`). The workflow uploads the reduced results as
-`<gate>-gate-results`, never the raw reports.
+`surfaces-gate-results`, never the raw reports.
 
 ## Labels
 
 `expected/` is the last recorded result: it says what the scanner did, not
-what it should do. A labels file, `tests/<gate>-gate/labels/<owner>__<name>.json`,
+what it should do. A labels file, `tests/surfaces-gate/labels/<owner>__<name>.json`,
 is what a person decided it should do on that pin. `update` never writes it,
 and adding or changing a label is a scope change (ADR 0018).
 
@@ -135,12 +113,10 @@ affaan-m/ECC: 1 difference, 1 label broken, 3 s
 
 What breaks a label:
 
-- **`surfaces`, `true-positive` or `downgraded-ok`:** the id is gone, or its
+- **`true-positive` or `downgraded-ok`:** the id is gone, or its
   category, severity or context changed. Losing a downgrade breaks it as
   surely as raising one back to `high` (ADR 0004).
-- **`surfaces`, `false-positive`:** never broken.
-- **`analyze`:** it keeps no finding ids, so `at_most` caps the count per
-  severity. A count over its cap is broken.
+- **`false-positive`:** never broken.
 
 A label holds when written. A finding reported too high is a `false-positive`.
 A real finding reported too low is a known gap (ADR 0016, ADR 0020): a
@@ -151,7 +127,7 @@ the label breaks until the fix drops `floor`, as a passing `todo` fails the
 run: drop `floor`, then `update`. A missed finding is a known gap and a
 `todo`, not a label.
 
-A `surfaces` false positive still reported, a known gap still open, and with
+A false positive still reported, a known gap still open, and with
 `complete: true` a finding no label names, print `false positive`, `known gap`
 and `unlabelled` lines. These are **mismatches** with the labels, not
 **differences** from `expected/`: they never change the exit code, however
@@ -185,12 +161,11 @@ labelled repo's pin also updates the labels' `commit` and re-checks them.
 
 **`labels_only: true`** on a corpus entry gates it on its labels alone, with
 no `expected/` file. Use it where the full result moves between identical
-runs, as ECC's `analyze` result does: one semgrep rule's count moved by 2,
-while the critical count its label caps held at 0.
+runs.
 
-| Repo | `surfaces` labels | `analyze` labels |
-|---|---|---|
-| `affaan-m/ECC` | complete, 23: 12 true positives, 11 `downgraded-ok` | no critical: its test-file secrets are synthetic |
+| Repo | Labels |
+|---|---|
+| `affaan-m/ECC` | complete, 23: 12 true positives, 11 `downgraded-ok` |
 
 Every other repo has no labels yet.
 
@@ -207,170 +182,21 @@ The gate exits 2 when:
 - the command asks for `--evidence` or `--verbose`, which print the code
   around each finding.
 
-`analyze` needs the network: github.com for the pins, semgrep.dev for
-`p/default`, pypi.org for pip-audit and requirement resolution, and
-registry.npmjs.org for npm audit. `surfaces` needs github.com only.
+The gate needs the network for github.com only, to clone the pins.
 
 ## Files
 
 ```
-docs/gates/README.md               this page, for both gates
-tests/analyze-gate/
-  corpus.json                      the pins
-  expected/<owner>__<name>.json    one recorded result per repo, written by `update`
-  labels/<owner>__<name>.json      a person's labels, for the repos that have them
+docs/gates/README.md               this page
 tests/surfaces-gate/
   corpus.json                      the surfaces gate corpus: pins and groups
-  expected/<owner>__<name>.json    one recorded `surfaces` result per repo
+  expected/<owner>__<name>.json    one recorded result per repo, written by `update`
   labels/<owner>__<name>.json      a person's labels, for the repos that have them
-tools/gate.js                      what both gates share: pins, run, update, exit codes
-tools/analyze-gate.js              the analyze reduction and diff; no runtime dependency
+tools/gate.js                      pins, run, update, exit codes
 tools/surfaces-gate.js             the surfaces reduction and diff
-tests/analyze-gate.test.js         the analyze reduction and the diff, on small fixture reports
-tests/surfaces-gate.test.js        the surfaces reduction, the diff, and both modes on a local repo
-.github/workflows/gate.yml         workflow_dispatch or workflow_call; `gate` is both, analyze or surfaces
+tests/surfaces-gate.test.js        the reduction, the diff, and both modes on a local repo
+.github/workflows/gate.yml         workflow_dispatch or workflow_call
 ```
-
-## The `analyze` gate
-
-### The `analyze` corpus
-
-`corpus.json` pins four repositories:
-
-| Repo | Covers |
-|---|---|
-| `OWASP/NodeGoat` | an npm lockfile with known-vulnerable dependencies; semgrep on JavaScript |
-| `pallets/flask` | Python with `pyproject.toml`, where pip-audit runs; bandit and pylint volume |
-| `gitleaks/gitleaks` | fake secrets in test fixtures: detect-secrets volume and folding |
-| `affaan-m/ECC` | synthetic secrets in test files, which the test-secret check keeps below critical; `labels_only`, about 8 minutes |
-
-`analyze` reports every corpus scan as incomplete today: `analyze` itself
-exits 2, not the gate. It runs bandit once per file, and bandit parses a file
-named on its command line as Python, so the first YAML or shell file marks
-bandit as not run for the whole scan. The gate records that reason in
-`incomplete` like any other result, and still compares the rest.
-
-The command passes `--allow-skip-minified`, so a `*.min.js` file `analyze`
-leaves out of semgrep is listed but does not make the scan incomplete. A repo's
-`extra_args` are added to the command for that repo alone. NodeGoat's excludes
-`app/assets/vendor/chart`, which holds `raphael-min.js`: its name is outside
-semgrep's `*.min.js` pattern, so semgrep scans it, and on a CI runner it times
-out there while it finishes locally. The folder's only other file is
-`morris-0.4.3.min.js`, which semgrep is not given anyway.
-
-### Reading an `analyze` difference
-
-A difference prints one line per change, per repo. Every number is labelled
-`count` or `severity`. Severities in lower case are ours; upper case or the
-engine's own words are the engine's. Each value reads recorded `->` this run.
-
-**Example** (made-up output):
-
-```
-pallets/flask: 4 differences, 112 s
-  count changed      bandit B101, bandit severity LOW, our severity low, our category bandit: count 1048 -> 1046
-  engine total       bandit, before dedup: count 1083 -> 1081
-  severity changed   bandit B110, bandit severity LOW, our category bandit: our severity low -> medium, count 7
-  rule added         bandit B113, bandit severity MEDIUM, our severity medium, our category bandit: count 2
-identity: bandit bandit 1.9.4 -> bandit 1.9.5; semgrep p/default unchanged; read live: pip-audit advisories
-```
-
-Rows are paired by the first three
-parts of the key: engine, rule and engine severity.
-
-- **`severity changed`, `category changed`:** a pair whose only change is our
-  severity or our category, with the whole count moved.
-- **`count changed`:** a row whose full key is in both results with a
-  different count. A pair where only part of the count moved to another
-  severity or category prints as `count changed` for the old row and
-  `rule added` for the new one.
-- **`rule added`, `rule gone`:** a full key in only one of the two results.
-- **Engine lines:** `engine ran`, `engine total` (the count before dedup),
-  `engine reason`, `engine added` and `engine gone`.
-- **The rest:** `severity total` for the summary, `fold changed`, `dedup in`,
-  `dedup out`, `incomplete added`, `incomplete gone`, and `commit changed`
-  when the pin moved without an `update`.
-
-A folded finding gets its row from its first engine, but its severity and
-category from the most severe one. So `severity changed` on such a row can come
-from another engine changing, not only from our mapping.
-
-### `analyze` shapes
-
-```ts
-type Sha = string; // 40 hex
-type Severity = 'critical' | 'high' | 'medium' | 'low';
-
-interface Corpus {
-  version: number;
-  command: string[]; // ["analyze", "--path", ".", "--with-all-checks", "--allow-skip-minified", "--json"]
-  repos: {
-    repo: string; url: string; branch: string; commit: Sha; license: string; covers: string[];
-    extra_args?: string[]; // added to `command` for this repo alone
-    labels_only?: boolean; // gated on labels/ alone, with no expected/ file
-  }[];
-}
-
-/** expected/<owner>__<name>.json. Counts and rule names only. */
-interface Expected {
-  repo: string;
-  commit: Sha;
-  engines: Record<string, { ran: boolean; findings: number; reason?: string }>;
-  severity: Record<Severity, number>;            // the report's summary
-  rules: RuleRow[];                              // sorted by engine, rule, engineSeverity, category, severity
-  folds: Record<string, number>;                 // "bandit+semgrep" -> findings folded from those engine findings
-  dedup: { reported: number; unified: number };  // engine findings in, report findings out
-  incomplete: string[];                          // the report's reasons, sorted
-  identity: Identity;                            // never diffed
-}
-
-/** tests/analyze-gate/labels/<owner>__<name>.json. */
-interface Labels {
-  repo: string;
-  commit: Sha;                                    // the corpus pin; another pin cannot run
-  at_most: Partial<Record<Severity, number>>;     // the most findings of that severity
-  note: string;                                   // why
-}
-
-/**
- * One row per engine rule, engine severity, and what our code made of them.
- * The row key is engine + rule + engineSeverity + category + severity.
- */
-interface RuleRow {
-  engine: string;
-  rule: string;
-  engineSeverity: string;   // "LOW", "ERROR", ...; "none" where the engine has none
-  category: string;         // our category
-  severity: Severity;       // our severity
-  count: number;
-}
-
-/** Beside each result, never diffed: what ran, so a difference can be read. */
-interface Identity {
-  scanner: { version: string; commit: Sha };
-  engines: Record<string, string>;               // `<tool> --version`, npm's, and node's
-  rulesets: Record<string, { sha256: string; rules: number }>; // "semgrep p/default", fetched by the gate
-  unpinned: string[];                            // "pip-audit advisories", "npm audit advisories"
-}
-```
-
-`rule` and `engineSeverity` come from the finding's first entry in `sources`:
-the engine's own rule id and severity. That is bandit's `B101`, a semgrep check
-id, a detect-secrets type, an npm audit package name, or a pip-audit advisory
-id.
-
-`folds` keys on every entry in a finding's `sources`, sorted, repeats kept. Two
-semgrep rules on one line count under `semgrep+semgrep`.
-
-A result never holds finding ids, paths of findings, messages, `details`, or
-matched text. detect-secrets' `hashed_secret` is an unsalted SHA-1 of the
-secret, so it stays out with the rest of `details`. Paths in `engines.*.reason`
-and `incomplete` have the clone's directory written as `.` and temp
-directories as `<tmp>`.
-
-The gate prints to a terminal and the Actions log. A rule id, a package name or
-a reason can come from a scanned tree, so each line goes through
-`escapeControls`.
 
 ## The `surfaces` gate
 
@@ -382,7 +208,7 @@ own. It is a hard, varied set, not a false-positive set, and it is not
 the false-positive benchmark's corpus: the two share repos but not pins, and
 neither result says anything about the other. A pin changes only with
 `version` raised and `update` run in the same pull request. The gate runs
-`surfaces --dir . --policy balanced --json` from inside each clone. It sets
+`scan --dir . --policy balanced --json` from inside each clone. It sets
 `HOME` and `XDG_CONFIG_HOME` to an empty temp folder for the scan, so the
 user's own allowlist and config do not change the result.
 
@@ -424,10 +250,16 @@ Each value reads recorded `->` this run.
 
 ### `surfaces` shapes
 
-`Sha` and `Identity` are as in [`analyze` shapes](#analyze-shapes).
-
 ```ts
+type Sha = string; // 40 hex
 type Severity = 'critical' | 'high' | 'medium' | 'info';
+
+/** Beside each result, never diffed: what ran, so a difference can be read. */
+interface Identity {
+  scanner: { version: string; commit: Sha };
+  engines: Record<string, string>; // node's version
+  unpinned: string[];              // always empty
+}
 
 /** tests/surfaces-gate/corpus.json. */
 interface SurfacesCorpus {
@@ -445,7 +277,7 @@ interface SurfacesExpected {
   rules: { category: string; severity: Severity; context: string; count: number }[]; // context "none" when absent
   findings: { id: string; category: string; severity: Severity; context: string }[]; // sorted by id
   incomplete: string[];                // "<report list>: <path>", the clone written as `.`, sorted
-  identity: Identity;                  // engines holds node only; no rulesets
+  identity: Identity;
 }
 
 /** tests/surfaces-gate/labels/<owner>__<name>.json. */
@@ -463,3 +295,9 @@ interface SurfacesLabels {
   }[];                                 // sorted by id
 }
 ```
+
+A result never holds a finding's path, message or matched text. Paths in
+`incomplete` have the clone's directory written as `.`.
+
+The gate prints to a terminal and the Actions log. A category or a reason can
+come from a scanned tree, so each line goes through `escapeControls`.

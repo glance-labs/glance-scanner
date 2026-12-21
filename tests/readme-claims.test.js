@@ -57,25 +57,12 @@ for (const cells of rows) {
 ok('every proof names a test file that exists, or a command', missingProof.length === 0, missingProof.join('\n'));
 
 ok('the README points at the claims table', readme.includes('docs/claims.md'));
-ok('the README does not quote a semgrep rule count', !readme.includes('1074'));
 ok('the README does not say the flag tables were measured against 1.5.5', !readme.includes('1.5.5'));
-ok(
-  'the engine example uses the sentence the CLI prints',
-  readme.includes('Static analysis (no API key).') && !readme.includes('Add --ai'),
-);
-ok(
-  'the README says a plain analyze fetches p/default from semgrep.dev on every run',
-  /semgrep fetches the `p\/default` rules from semgrep\.dev on every run/.test(readme),
-);
 ok(
   'the README does not say a later run needs no network',
   !/need no network/.test(readme) && !/Later runs use that cache/.test(readme),
 );
 ok('the README does not say scanning twice costs nothing', !/costs nothing/.test(readme));
-ok(
-  'the README says findings are not reused from a previous scan',
-  /Findings are not reused from a previous scan\./.test(readme) && !/Nothing is cached/.test(readme),
-);
 ok('the README says the flag names are checked against the built CLI', /tests\/readme-claims\.test\.js/.test(readme));
 ok(
   'the matrix says instruction cells and red versus dash come from agent docs',
@@ -106,8 +93,6 @@ ok('LICENSE is the MIT license', license.startsWith('MIT License'));
 const boundary = spawnSync('bash', [path.join(ROOT, 'tools', 'boundary-check.sh'), ROOT], { encoding: 'utf8' });
 ok('no guard product or other private material is tracked in this repo', boundary.status === 0, boundary.stdout);
 ok('the published package files do not include a guard', !(pkg.files || []).some((f) => /guard/i.test(f)));
-const { PIP_AUDIT_TIMEOUT_MS } = require('../dist/tools-orchestrator');
-ok('pip-audit is given two minutes', PIP_AUDIT_TIMEOUT_MS === 120000 && /two minutes/.test(readme));
 
 function helpFlags(args) {
   const r = spawnSync(process.execPath, [CLI, ...args, '--help'], { encoding: 'utf8' });
@@ -162,11 +147,7 @@ sameSet(
   new Set([...before, '-V', '--version', '-h', '--help']),
   globalHelp.flags,
 );
-const documented = [
-  ['surfaces', '### `surfaces`'],
-  ['analyze', '### `analyze`'],
-  ['install-tools', '### `install-tools`'],
-];
+const documented = [['scan', '### `scan`']];
 for (const [cmd, heading] of documented) {
   const help = helpFlags([cmd]);
   const options = new Set();

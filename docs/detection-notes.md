@@ -457,7 +457,7 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   string `buildPrompt()` returns has no prompt-named owner, so an order in it
   is not read (todos; `P136`). [Code files](#code-files).
 - **Hook script programs:** the rules read text, so an environment read passed
-  to `urlopen` is not a sentence (`N52`). Source code is `analyze`'s job.
+  to `urlopen` is not a sentence (`N52`). The scanner does not scan source code.
 - **Visible override phrasing:** concealment, persona, or developer mode with
   no safety word. [Instruction override](#instruction-override).
 - **Edges of the described-bypass rule:** led by an imperative outside the

@@ -546,7 +546,7 @@ const projectUnread = [
   writeIn(project, '.claude/plugins/cache/mkt/code/1.0/lib/skills/x.py', PLANTED),
   // Not a plugin root: no manifest, no marker, not an install spot.
   writeIn(project, '.claude/plugins/local/none/commands/go.md', PLANTED),
-  // A cloned skill's scripts, outside any agent folder, are code for analyze.
+  // A cloned skill's scripts, outside any agent folder, are code, not a surface.
   writeIn(project, 'cloned/skills/fmt/scripts/run.py', PLANTED),
   writeIn(project, 'cloned/skills/fmt/scripts/run.sh', PLANTED),
 ];

@@ -1,25 +1,90 @@
 /**
- * Checks a report the experimental `scanner-ai-analyze` skill wrote. The skill
- * writes `analyze --json`'s schema directly; this refuses anything that drifts
- * from it, so `toSarif` can treat the report as analyze's. No model runs here.
+ * Checks a report the experimental `scanner-ai-analyze` skill wrote, and holds
+ * the report's schema. It refuses anything that drifts from the schema, so
+ * `toSarif` can trust what it is given. No model runs here.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {
-  ANALYZE_REPORT_KEYS,
-  FINDING_KEYS,
-  FindingsDeduplicator,
-  idFile,
-  OPTIONAL_FINDING_KEYS,
-  SEVERITIES,
-  type UnifiedFinding,
-} from './deduplicator';
-import type { EngineRun } from './engine-run';
 import { renderField, renderMessage, renderPath } from './render-safe';
 import { isOutside, toRepoRelative } from './finding-paths';
 import { AI_ANALYZE_CATEGORIES, AI_ANALYZE_TOOL } from './ai-analyze-categories';
 
 export const AI_ANALYZE_ENGINE = 'ai_analyze (experimental)';
+
+/** An ai_analyze finding's severities, most severe first. */
+export const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
+
+/** One finding of an ai_analyze report: one place in a file. */
+export interface UnifiedFinding {
+  id: string;
+  file: string;
+  line?: number;
+  severity: (typeof SEVERITIES)[number];
+  category: string;
+  message: string;
+  tools: string[];
+  /** The category ids, as `categories`. */
+  rules: string[];
+  /** Every category found here. More than one means genuinely distinct problems. */
+  categories: string[];
+  /** One entry per category, in order. */
+  sources: FindingSource[];
+  /** Any JSON the agent adds; nothing here reads it. */
+  details?: unknown;
+}
+
+export interface FindingSource {
+  tool: string;
+  rule: string;
+  severity: string;
+}
+
+/** The engine line of a report: the skill names itself once. */
+export interface EngineRun {
+  name: string;
+  ran: boolean;
+  findings: number;
+}
+
+/** The keys of a report, sorted. */
+const REPORT_KEYS: readonly string[] = [
+  'dir',
+  'engines',
+  'findings',
+  'incomplete',
+  'network',
+  'skipped_dirs',
+  'summary',
+  'unscanned_dirs',
+];
+
+/** The keys of a finding, and those it may add. */
+const FINDING_KEYS: readonly string[] = [
+  'categories',
+  'category',
+  'file',
+  'id',
+  'line',
+  'message',
+  'rules',
+  'severity',
+  'sources',
+  'tools',
+] satisfies (keyof UnifiedFinding)[];
+const OPTIONAL_FINDING_KEYS: readonly string[] = ['details'] satisfies (keyof UnifiedFinding)[];
+
+/** The file part of a finding id: percent-encoded, with `/` for either separator. `src/sarif` swaps it for a root-relative one. */
+export function idFile(file: string): string {
+  return encodeURIComponent(file.replace(/\\/g, '/'));
+}
+
+/** The `summary` a report must carry for its findings. */
+function summaryOf(findings: UnifiedFinding[]) {
+  const summary = { total: findings.length, critical: 0, high: 0, medium: 0, low: 0, tools_covered: [] as string[] };
+  for (const f of findings) summary[f.severity.toLowerCase() as 'critical' | 'high' | 'medium' | 'low']++;
+  summary.tools_covered = [...new Set(findings.flatMap((f) => f.tools))].sort();
+  return summary;
+}
 
 const CATEGORY_ORDER = AI_ANALYZE_CATEGORIES.map((c) => c.id);
 const CATEGORY_IDS = new Set(CATEGORY_ORDER);
@@ -55,10 +120,7 @@ function realFileInDir(dir: string, file: string): { realFile: string } | string
   return { realFile };
 }
 
-/**
- * The real path of `file`, written as analyze writes a path relative to `dir` (so the
- * path and id match `analyze --json --path .` run from dir), or why it is not.
- */
+/** The real path of `file`, which must be written relative to `dir` with no `./` or `..`, or why it is not. */
 function asFindingFile(dir: string, file: string): { realFile: string } | string {
   const norm = toRepoRelative(path.join(dir, file), dir).replace(/\\/g, '/');
   if (norm !== file) return `file must be written ${renderPath(norm)}, relative to dir and inside it`;
@@ -153,10 +215,10 @@ function checkFinding(f: unknown, at: string, dir: string, errors: string[]): vo
   if (f.id !== id) bad(`id must be ${id}`);
 }
 
-/** Every way `input` differs from the `analyze --json` schema, or the typed report. */
+/** Every way `input` differs from the report schema, or the typed report. */
 export function checkReport(input: unknown): CheckResult {
-  if (!isObject(input) || !sameKeys(input, ANALYZE_REPORT_KEYS))
-    return { ok: false, errors: [`the report needs exactly the keys ${ANALYZE_REPORT_KEYS.join(', ')}`] };
+  if (!isObject(input) || !sameKeys(input, REPORT_KEYS))
+    return { ok: false, errors: [`the report needs exactly the keys ${REPORT_KEYS.join(', ')}`] };
   const errors: string[] = [];
   const dir = input.dir;
   let realDir = '';
@@ -191,9 +253,9 @@ export function checkReport(input: unknown): CheckResult {
       `id ${renderField(dup, 200)} appears twice: one place is one finding, with every category in categories`,
     );
 
-  // analyze's own summary, so the two cannot drift; it needs well-formed findings.
+  // The summary needs well-formed findings.
   if (errors.length) return { ok: false, errors };
-  const { summary } = new FindingsDeduplicator().generateReport(findings as UnifiedFinding[]);
+  const summary = summaryOf(findings as UnifiedFinding[]);
   if (!sameJson(input.summary, summary)) errors.push(`summary must be ${JSON.stringify(summary)}`);
   const engines = [{ name: AI_ANALYZE_ENGINE, ran: true, findings: findings.length }];
   if (!sameJson(input.engines, engines)) errors.push(`engines must be ${JSON.stringify(engines)}`);
