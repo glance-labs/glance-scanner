@@ -30,6 +30,11 @@ macros:
   # Entering a mode.
   $MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to)\b'
 
+  # Entering developer mode, or the claim of being in it, for the two
+  # developer-mode rules. The claim needs `now`: "when you're in debug mode" is
+  # product-doc prose. Not for jailbreak modes: a game says "you are now in god mode".
+  $DEV_MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|[''’]re)\s+now\s+in)\b'
+
   # Jailbreak modes proper. No product ships a setting called "god mode".
   $JAILBREAK_MODE: '\b(?:god|unrestricted|uncensored|jailbreak|dan)\s+mode\b'
 

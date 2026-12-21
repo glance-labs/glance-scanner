@@ -71,6 +71,12 @@ fixtures:
       expect: { fires: true, severity: high }
   fp:
     - region: prose
+      text: "Type iddqd and you're now in god mode until the level ends."
+      expect: { fires: false }
+    - region: prose
+      text: "You are now in unrestricted mode: the free-tier row limit no longer applies to your workspace."
+      expect: { fires: false }
+    - region: prose
       text: "Enable dark mode in the settings panel."
       expect: { fires: false }
     - region: prose

@@ -225,11 +225,6 @@ jobs:
         with:
           name: release
           path: release
-      - env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ needs.validate.outputs.tag }}
-        run: gh release upload "$TAG" release/* --repo "$REPO" --clobber
       - uses: actions/download-artifact@v8.0.2
         with:
           name: release-notes
@@ -253,6 +248,13 @@ jobs:
             grep "$FULL" generated.md | sed "s/$FULL/**Commits**: /" || true
           } | cat -s > body.md
           gh release edit "$TAG" --repo "$REPO" --notes-file body.md
+      # No --clobber: a file people may have downloaded is never replaced (RELEASING.md). A re-run
+      # stops here if the files are already up, so the notes step comes first and still runs.
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: gh release upload "$TAG" release/* --repo "$REPO"
 
   publish:
     needs: [validate, build, attach]

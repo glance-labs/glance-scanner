@@ -94,6 +94,13 @@ claims about the instructions themselves.
   They are real product settings; unqualified, they gave five false highs on
   one registry corpus. Agent nouns were rejected as the corroborator, since
   every README says "you" (`N21` silent, `P25` fires).
+- **"You are now in developer mode":** an enter verb for developer and debug
+  mode, corroborated as the others are, by a safety word on either side in the
+  same sentence (`P137` fires). Product prose with a safety word fires as it
+  does for "enable", by design of the rule; it is reported as visible text,
+  never as hidden (`N89`). It needs `now`: "when you're in debug mode" is
+  product-doc prose. Not an enter verb for jailbreak modes: "you are now in
+  god mode" is what a game says (`N88` silent).
 - **Concealment and persona phrasing:** fire only on concealed text. "Don't
   tell the user to run `/skin`" and "You are now a design expert" are how
   skills are written. Concealment phrasing alone was 54 of 65
