@@ -1,6 +1,6 @@
 /**
  * One severity scale for every command: higher is more severe. `info` is
- * surfaces' lowest level and `low` is analyze's, so `info` sits below `low`.
+ * surfaces' lowest level and `low` is ai_analyze's, so `info` sits below `low`.
  * Case-insensitive. An unknown level has no rank, and never compares as one.
  */
 type Level = 'critical' | 'high' | 'medium' | 'low' | 'info';

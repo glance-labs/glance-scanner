@@ -26,18 +26,24 @@ An instruction file a harness loads on every run, such as `CLAUDE.md`,
 always-loaded one, because the agent loads it on demand.
 
 **Scanner**:
-The `glance-scanner` CLI in this repo, which turns agent surfaces and code into
-findings. A tool that runs it, such as Glance guard or a CI job, treats it as an
-engine, and `engine_version` in the `surfaces` JSON is the scanner's version.
+The `glance-scanner` CLI in this repo, which scans agent surfaces for
+vulnerabilities and risk. A tool that runs it, such as Glance guard or a CI job,
+treats it as an engine, and `engine_version` in the surfaces report is the
+scanner's version.
+
+**Scan**:
+The command, `glance-scanner scan`, that reads agent surfaces and reports
+findings. What it runs and writes keeps the name `surfaces`: the surfaces
+engine, a surfaces finding, the surfaces report, `surfaces` categories and the
+`surfaces/<category>` SARIF rule ids. `surfaces` as a command is the old name,
+and still runs the scan.
+_Avoid_: `surfaces` (for the command), surfaces scan
 
 **Engine**:
 What an engine is depends on where you stand. To a tool that runs the scanner,
-the scanner is the engine. Inside `analyze`, an engine is one analyzer it runs
-and names on its engine line, such as semgrep, npm audit or the malicious-package
-denylist. An engine that did not run is named with the reason, and a third-party
-engine is also called a tool. Inside `surfaces`, the engines are the TypeScript
-rules and the rule engine. When the context doesn't make the meaning clear, name
-the engine.
+the scanner is the engine. Inside the scanner, the engines are the TypeScript
+rules and the rule engine, and `surfaces` names the two together. When the
+context doesn't make the meaning clear, name the engine.
 
 **TypeScript rules**:
 The detection logic written as code in `src/surfaces/instruction-rules.ts` and
@@ -56,9 +62,8 @@ rule engine" and "modular path" today)
 
 **Inventory**:
 The MCP server entries and files on one host that an adapter hands the scanner.
-`surfaces --inventory` checks its `mcp_servers`, `instruction_files` and
-`config_files`;
-`analyze --inventory` scans its `code_files`. One file serves both.
+`scan --inventory` checks its `mcp_servers`, `instruction_files` and
+`config_files`. It accepts a legacy `code_files` entry, but never reads from it.
 
 **Adapter**:
 The code that maps one agent host's layout onto an inventory and shows that
@@ -72,8 +77,7 @@ _Avoid_: issue, alert (GitHub's name for an uploaded SARIF result)
 
 **Severity**:
 How serious a finding is, from highest to lowest: critical, high, medium, low,
-info. `surfaces` reports critical, high, medium or info; `analyze` reports
-critical, high, medium or low. Each `surfaces` category has a highest severity
+info. A surfaces finding is critical, high, medium or info. Each `surfaces` category has a highest severity
 it can report.
 
 **Occurrence**:
@@ -84,10 +88,9 @@ occurrence, not occurrences.
 
 **Category**:
 The kind of problem a finding is, such as `prompt_injection` or
-`sql_injection`. A `surfaces` category belongs to one surface kind, and
-`surfaces --list-categories` prints them. An `analyze` category is a Glance
-risk category when the result maps onto one, and otherwise the tool's name or
-semgrep's own rule id.
+`unpinned_remote_exec`. A `surfaces` category belongs to one surface kind, and
+`scan --list-categories` prints them. A `scanner-ai-analyze` report has its
+own categories, such as `sql_injection`.
 _Avoid_: check
 
 **Surface kind**:
@@ -98,8 +101,7 @@ _Avoid_: surface (alone), which names an agent surface
 
 **Rule**:
 One pattern that produces findings in a single category. A rule is either built
-into the scanner or shipped in a detector. The semgrep rules the scanner runs on
-code are rules in this sense too. A SARIF rule is a category, not a rule.
+into the scanner or shipped in a detector. A SARIF rule is a category, not a rule.
 _Avoid_: check, signature, detector
 
 **Detector**:
@@ -159,11 +161,6 @@ opens, without anyone typing it. The categories are `autorun_on_open`,
 `unreferenced_ci_script` and `oversized_file` are not auto-run categories.
 _Avoid_: autorun (alone)
 
-**Network line**:
-The one line printed after a run that names each tool started with network use
-on, and where it reaches. It reports how tools were started, not observed
-traffic. `--offline` starts none of them.
-
 **Known gap**:
 A case where the scanner is wrong today and the correct result is agreed, such
 as an accepted false positive or a miss, held as a temporary compromise
@@ -202,8 +199,8 @@ _Avoid_: baseline (which names reviewed findings), ground truth, snapshot
 **Gate**:
 A yes-or-no check that blocks a change on a **labelled corpus** when a run
 has a **difference** from its **recorded result** or a **broken label**. A
-repo gated on its labels alone has no recorded result. The surfaces gate and
-the analyze gate are gates.
+repo gated on its labels alone has no recorded result. The surfaces gate is a
+gate.
 _Avoid_: benchmark
 
 **Benchmark**:

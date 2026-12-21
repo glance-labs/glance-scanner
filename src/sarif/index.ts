@@ -1,6 +1,6 @@
 /**
- * SARIF 2.1.0 output for `surfaces` and `analyze`, and for the experimental
- * `ai_analyze` report, which has analyze's shape (ADR 0013).
+ * SARIF 2.1.0 output for the `surfaces` report and for the experimental
+ * `ai_analyze` report (ADR 0013).
  *
  * The seam between a finished report and bytes on stdout. `toSarif` is pure:
  * no fs, no clock, no env, no `process.cwd()`. The same input and context give
@@ -17,12 +17,10 @@ import {
   type SurfaceReport,
   type UnparsedKind,
 } from '../surfaces/types';
-import type { UnifiedFinding } from '../deduplicator';
-import type { EngineRun } from '../engine-run';
+import type { EngineRun, UnifiedFinding } from '../ai-analyze-check';
 import { escapeControls } from '../render-safe';
-import { DENYLIST_ENGINE } from '../package-denylist';
-import { nothingScannedNote } from '../verdict';
-import { analyzeRow, sentenceCase, surfaceRow } from './normalize';
+import { NOTHING_SCANNED_NOTE } from '../verdict';
+import { aiAnalyzeRow, sentenceCase, surfaceRow } from './normalize';
 import { emit, type Notice, type SarifContext } from './emit';
 
 export type { SarifContext, UnparsedKind };
@@ -44,16 +42,11 @@ export type SarifInput =
       baselineLabel: string;
     }
   | {
-      /** `ai_analyze` reports have analyze's shape and differ only in their rules. */
-      command: 'analyze' | 'ai_analyze';
+      command: 'ai_analyze';
       findings: UnifiedFinding[];
       engines: EngineRun[];
       incompleteReasons: string[];
       skippedDirs: string[];
-      /** Absent for `ai_analyze`, whose report does not count files. */
-      filesScanned?: number;
-      /** A walk found no file to scan; an inventory that lists none looked at no path. */
-      scannedNothing?: boolean;
     };
 
 /** `--sarif-category` values GitHub accepts and that need no escaping anywhere. */
@@ -123,7 +116,7 @@ export function toSarif(input: SarifInput, ctx: SarifContext): Sarif.Log {
         ),
       ),
       ...(input.scannedNothing
-        ? [{ level: 'note', id: 'glance/nothing-scanned', text: nothingScannedNote('agent configuration') } as Notice]
+        ? [{ level: 'note', id: 'glance/nothing-scanned', text: NOTHING_SCANNED_NOTE } as Notice]
         : []),
     ];
     return emit(
@@ -147,57 +140,17 @@ export function toSarif(input: SarifInput, ctx: SarifContext): Sarif.Log {
     );
   }
 
-  const notices: Notice[] = [
-    ...input.incompleteReasons.map((r): Notice => ({ level: 'error', id: 'glance/incomplete', text: r })),
-    // An engine that ran and says part of its input was not checked (pip-audit's
-    // unpinned requirements, npm audit's generated lockfile). Warnings are built
-    // escaped by the engine, like incomplete reasons, so they are not escaped twice.
-    ...input.engines
-      .filter((e) => e.ran)
-      .flatMap((e) =>
-        (e.warnings || []).map(
-          (w): Notice => ({
-            level: 'warning',
-            id: 'glance/engine-warning',
-            text: `${e.name}: ${w}`,
-          }),
-        ),
-      ),
-    ...(input.scannedNothing
-      ? [
-          {
-            level: 'note',
-            id: 'glance/nothing-scanned',
-            text: nothingScannedNote('file with a scanned extension'),
-          } as Notice,
-        ]
-      : []),
-  ];
   return emit(
     {
       command: input.command,
-      rows: input.findings.map((f) => analyzeRow(f, ctx)),
-      notices,
+      rows: input.findings.map((f) => aiAnalyzeRow(f, ctx)),
+      notices: input.incompleteReasons.map((r): Notice => ({ level: 'error', id: 'glance/incomplete', text: r })),
       complete: input.incompleteReasons.length === 0,
-      extensions: input.engines.filter((e) => e.ran).map((e) => engineId(e.name)),
-      invocationProperties: {
-        ...(input.filesScanned !== undefined ? { filesScanned: input.filesScanned } : {}),
-        skippedDirs: input.skippedDirs.length,
-      },
+      extensions: input.engines.filter((e) => e.ran).map((e) => e.name),
+      invocationProperties: { skippedDirs: input.skippedDirs.length },
     },
     ctx,
   );
-}
-
-/**
- * The engine's tool id, as findings name it in `glance/tools`: `semgrep`, not
- * the report's `semgrep (p/default + glance rules)`.
- */
-function engineId(name: string): string {
-  if (name.startsWith('semgrep')) return 'semgrep';
-  if (name === 'npm audit') return 'npm-audit';
-  if (name === DENYLIST_ENGINE) return 'denylist';
-  return name;
 }
 
 export function serializeSarif(log: Sarif.Log): string {

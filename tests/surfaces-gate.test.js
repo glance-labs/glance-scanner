@@ -16,6 +16,7 @@ const {
   expectedDir,
   labelsDir,
 } = require('../tools/surfaces-gate.js');
+const { normalisePath, parseArgs, repoArgs, identityLine } = require('../tools/gate.js');
 
 const DIR = '/work/gate/acme__agents';
 const COMMIT = 'a'.repeat(40);
@@ -307,6 +308,64 @@ test('a path with a newline stays on one quoted diff line', () => {
   );
   assert.deepStrictEqual(lines, ['  incomplete added   "unparsed_configs: ./a\\n::error::forged/.mcp.json"']);
   assert.ok(lines.every((l) => !l.includes('\n')));
+});
+
+// What tools/gate.js gives every gate: paths, arguments and the identity line.
+test('a temp directory is written as <tmp>, and a sibling sharing the clone prefix is left alone', () => {
+  assert.strictEqual(
+    normalisePath('unscanned_files: /tmp/glance-repo-Xy12/skills/a/SKILL.md', { dir: DIR, tmpRoots: ['/tmp'] }),
+    'unscanned_files: <tmp>/skills/a/SKILL.md',
+  );
+  assert.strictEqual(
+    normalisePath(`${DIR}-other/a and ${DIR}`, { dir: DIR, tmpRoots: [] }),
+    `${DIR}-other/a and .`,
+    'only the clone directory itself, not a sibling sharing its prefix',
+  );
+});
+
+test('a clone reached through a symlink is still written as .', (t) => {
+  if (process.platform === 'win32') return t.skip('symlinks need privileges on Windows');
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-norm-')));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  const real = path.join(base, 'real');
+  fs.mkdirSync(real);
+  const link = path.join(base, 'link');
+  fs.symlinkSync(real, link);
+  assert.strictEqual(normalisePath(`could not read ${real}/CLAUDE.md`, { dir: link }), 'could not read ./CLAUDE.md');
+});
+
+test('flags take a value as the next argument or after =, and anything else is refused', () => {
+  const usage = 'usage: run|update';
+  assert.deepStrictEqual(parseArgs(['run', '--repo', 'a/b', '--work=/w'], usage), {
+    mode: 'run',
+    repo: 'a/b',
+    work: '/w',
+  });
+  assert.deepStrictEqual(parseArgs(['update', '--repo=a/b'], usage), { mode: 'update', repo: 'a/b', work: undefined });
+  assert.throws(() => parseArgs([], usage), /^Error: usage: run\|update$/);
+  assert.throws(() => parseArgs(['run', '--repo='], usage), /--repo needs a value/);
+  assert.throws(() => parseArgs(['run', '--rep', 'a/b'], usage), /unknown argument --rep/);
+});
+
+test("a repo's extra_args are added to the command, and none may print the code around a finding", () => {
+  const args = ['scan', '--dir', '.', '--json'];
+  assert.deepStrictEqual(repoArgs(args, { extra_args: ['--policy', 'strict'] }), [...args, '--policy', 'strict']);
+  assert.deepStrictEqual(repoArgs(args, {}), args);
+  for (const flag of ['--evidence', '--verbose', '-v']) {
+    assert.throws(() => repoArgs(args, { extra_args: [flag] }), /must not print the code/, flag);
+  }
+});
+
+test('the identity line names what changed in the engines, and says when nothing was recorded', () => {
+  assert.strictEqual(identityLine(undefined, { engines: { node: 'v22.1.0' } }), 'identity: none recorded');
+  assert.strictEqual(
+    identityLine({ engines: { node: 'v22.1.0' } }, { engines: { node: 'v22.1.0' }, unpinned: [] }),
+    'identity: unchanged',
+  );
+  assert.strictEqual(
+    identityLine({ engines: { node: 'v22.1.0' } }, { engines: { node: 'v24.0.0' }, unpinned: ['a live list'] }),
+    'identity: node v22.1.0 -> v24.0.0; read live: a live list',
+  );
 });
 
 // Labels: what a person decided, held whatever expected/ says.

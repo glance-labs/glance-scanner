@@ -10,7 +10,7 @@ listing.
 
 - [Build](#build)
 - [Test](#test)
-- [The regression gates](#the-regression-gates)
+- [The regression gate](#the-regression-gate)
 - [Commits and pull request titles](#commits-and-pull-request-titles)
 - [Workflows and the actions lockfile](#workflows-and-the-actions-lockfile)
 - [Adding a detector rule](#adding-a-detector-rule)
@@ -59,11 +59,6 @@ with `npm run clean:tmp`; `--dry-run` lists without removing, and
 `--min-age=<minutes>` changes the hour.
 
 
-Install [semgrep](https://semgrep.dev) first (`pipx install semgrep`, or
-`npx glance-scanner install-tools --semgrep`). Without it, `analyze` finds
-nothing, and the pipe check skips instead of testing what it is there for. CI
-installs it.
-
 `npm run lint` checks formatting and lint rules with [Biome](https://biomejs.dev),
 as CI does; `npm run lint:fix` applies the fixes it can. Config: `biome.json`.
 
@@ -72,10 +67,10 @@ past 3 lines, compared with `origin/main`; name another base with
 `npm run lint:comments -- <base>`. CI runs it on every pull request, and it
 never fails the build.
 
-## The regression gates
+## The regression gate
 
-The `analyze` and `surfaces` gates run the scanner on pinned public
-repositories and fail when a result changes; when to run them, and how, is in
+The `surfaces` gate runs the scanner on pinned public
+repositories and fails when a result changes; when to run it, and how, is in
 [docs/gates/README.md](docs/gates/README.md#procedure).
 
 ## Commits and pull request titles

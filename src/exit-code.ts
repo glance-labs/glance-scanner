@@ -1,14 +1,7 @@
-// One exit-code contract for `analyze` and `surfaces`: 0 clean, 1 findings at or
-// above --fail-on, 2 incomplete or tool error. 2 wins over 1, so "could not check"
-// never reads as "checked, fine"; only --allow-incomplete turns it back into 0 or 1.
+// The exit-code contract: 0 clean, 1 findings at or above --fail-on, 2 incomplete
+// or an error. 2 wins over 1, so "could not check" never reads as "checked,
+// fine"; only --allow-incomplete turns it back into 0 or 1.
 
-import {
-  ALLOW_SKIP_MINIFIED_FLAG,
-  type EngineSummary,
-  describeIncompleteFile,
-  isNotApplicable,
-  leftOutSummaries,
-} from './engine-run';
 import { severityRank } from './severity';
 
 export const EXIT_CLEAN = 0;
@@ -42,25 +35,4 @@ export function exitCodeFor(opts: {
 }): number {
   if (opts.incomplete && !opts.allowIncomplete) return EXIT_INCOMPLETE;
   return opts.severities.some((s) => severityMeetsThreshold(s, opts.failOn)) ? EXIT_FINDINGS : EXIT_CLEAN;
-}
-
-// Why an `analyze` scan is incomplete, one line per cause; empty when complete.
-// Engine reasons arrive escaped from tools-orchestrator.ts; escaping again doubles it.
-// No file to scan is not a gap: it is a complete scan of nothing, as in surfaces.
-export function incompleteScanReasons(engines: EngineSummary[], opts: { allowLeftOut?: boolean } = {}): string[] {
-  const reasons: string[] = [];
-  for (const e of engines) {
-    if (!e.ran && !isNotApplicable(e)) {
-      reasons.push(`${e.name} did not run: ${e.reason || 'unknown reason'}`);
-    }
-    if (e.ran && e.skipped_files?.length) {
-      reasons.push(`${e.name} skipped ${e.skipped_files.length} file(s)`);
-    }
-    for (const f of e.incomplete_files || []) reasons.push(describeIncompleteFile(f));
-  }
-  // A skip the scanner chose is still coverage the user did not choose (ADR 0007).
-  if (!opts.allowLeftOut) {
-    for (const s of leftOutSummaries(engines)) reasons.push(`${s}; ${ALLOW_SKIP_MINIFIED_FLAG} accepts that`);
-  }
-  return reasons;
 }

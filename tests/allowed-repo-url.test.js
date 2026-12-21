@@ -269,7 +269,7 @@ async function rejects(fn) {
     );
   }
 })().then(() => {
-  console.log('\nanalyze --repo rejects injection at the CLI\n');
+  console.log('\nscan --repo rejects injection at the CLI\n');
 
   const { spawnSync } = require('node:child_process');
   const CLI = path.join(__dirname, '..', 'dist', 'cli.js');
@@ -280,10 +280,10 @@ async function rejects(fn) {
     return dir;
   }
 
-  function analyzeRepo(url, marker) {
+  function scanRepo(url, marker) {
     const bin = gitStubBin(marker);
     try {
-      return spawnSync('node', [CLI, 'analyze', '--repo', url], {
+      return spawnSync('node', [CLI, 'scan', '--repo', url], {
         encoding: 'utf-8',
         timeout: 15000,
         env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
@@ -300,7 +300,7 @@ async function rejects(fn) {
     try {
       fs.unlinkSync(marker);
     } catch {}
-    const r = analyzeRepo(semicolonUrl, marker);
+    const r = scanRepo(semicolonUrl, marker);
     ok('CLI semicolon URL exits 2', r.status === 2, `exit ${r.status}\n${r.stdout}${r.stderr}`);
     ok('CLI semicolon URL names the allow-list', (r.stderr || '').includes(REPO_URL_ERROR), r.stderr);
     ok('CLI semicolon URL never ran git', !fs.existsSync(marker), marker);
@@ -315,7 +315,7 @@ async function rejects(fn) {
     const bin = gitStubBin(marker);
     let r;
     try {
-      r = spawnSync('node', [CLI, 'analyze', `--repo=${uploadPackUrl}`], {
+      r = spawnSync('node', [CLI, 'scan', `--repo=${uploadPackUrl}`], {
         encoding: 'utf-8',
         timeout: 15000,
         env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
@@ -336,7 +336,7 @@ async function rejects(fn) {
       fs.unlinkSync(marker);
     } catch {}
     const token = 's3cret-token-99';
-    const r = analyzeRepo(`https://user:${token}@github.com/owner/repo.git`, marker);
+    const r = scanRepo(`https://user:${token}@github.com/owner/repo.git`, marker);
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     ok('CLI password URL exits 2', r.status === 2, `exit ${r.status}\n${out}`);
     ok('CLI password URL names the allow-list', out.includes(REPO_URL_ERROR), r.stderr);
@@ -346,11 +346,11 @@ async function rejects(fn) {
 
   {
     const destFile = track(path.join(os.tmpdir(), `glance-99-cli-dest-${process.pid}`));
-    const denylist = track(path.join(os.tmpdir(), `glance-99-cli-denylist-${process.pid}.json`));
+    const baseline = track(path.join(os.tmpdir(), `glance-99-cli-baseline-${process.pid}.yml`));
     try {
       fs.unlinkSync(destFile);
     } catch {}
-    fs.writeFileSync(denylist, 'not-json');
+    fs.writeFileSync(baseline, 'not: [a baseline');
     const bin = tmpDir('99-git-ok');
     fs.writeFileSync(
       path.join(bin, 'git'),
@@ -361,7 +361,7 @@ async function rejects(fn) {
     try {
       r = spawnSync(
         'node',
-        [CLI, 'analyze', '--repo', 'https://leakme99@github.com/owner/repo.git', '--denylist', denylist],
+        [CLI, 'scan', '--repo', 'https://leakme99@github.com/owner/repo.git', '--baseline', baseline],
         {
           encoding: 'utf-8',
           timeout: 15000,
@@ -373,7 +373,7 @@ async function rejects(fn) {
         fs.rmSync(bin, { recursive: true, force: true });
       } catch {}
       try {
-        fs.unlinkSync(denylist);
+        fs.unlinkSync(baseline);
       } catch {}
     }
     const out = `${r.stdout || ''}${r.stderr || ''}`;
@@ -384,7 +384,7 @@ async function rejects(fn) {
     ok('CLI throw after clone exits 2', r.status === 2, `exit ${r.status}\n${out}`);
     ok('CLI throw after clone ran git', !!dest, dest);
     ok('CLI throw after clone deletes the dest', dest && !fs.existsSync(dest), dest);
-    ok('CLI Cloning line has no userinfo', !out.includes('leakme99'), out);
+    ok('CLI output has no userinfo', !out.includes('leakme99'), out);
   }
 
   console.log(`\n  allowed-repo-url: ${failures} failure(s)\n`);

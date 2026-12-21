@@ -1,14 +1,13 @@
 {
   "name": "glance-scanner",
   "version": "3.0.0",
-  "description": "Security scanner for AI agents. Static analysis by default (semgrep + npm audit), no API key.",
+  "description": "Security scanner for AI agents: scans MCP server configs, skills and other instruction files. No API key.",
   "main": "dist/cli.js",
   "bin": {
     "glance-scanner": "dist/cli.js"
   },
   "files": [
     "dist/",
-    "rules/",
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
@@ -56,9 +55,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@yarnpkg/parsers": "^3.1.0",
     "commander": "^15.0.0",
-    "dotenv": "^18.0.9",
     "js-yaml": "^5.5.0",
     "jsonc-parser": "^3.3.1",
     "shell-quote": "^1.12.0",

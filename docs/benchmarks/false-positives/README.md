@@ -4,10 +4,9 @@ How often the scanner reports something that is not a problem, measured on
 real public repositories pinned to a commit. The beta gate is **at most 1
 false positive per scan**.
 
-Only `surfaces` is benchmarked here: follow
+The benchmark is of `surfaces` findings: follow
 [surfaces/README.md](surfaces/README.md), which sends you to this page at the
-steps that need it. `analyze` runs third-party engines whose detectors are
-not ours to label, so it gets a regression gate on its own corpus instead.
+steps that need it.
 
 ## Labels
 

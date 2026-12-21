@@ -41,7 +41,7 @@ function copyFixture(name) {
 
 /** Run `surfaces --dir <dir>`; the JSON report, if any, must pass the scanned invariant. */
 function surfaces(dir, extra = [], env = {}) {
-  const r = spawnSync('node', [CLI, 'surfaces', '--dir', dir, ...extra], {
+  const r = spawnSync('node', [CLI, 'scan', '--dir', dir, ...extra], {
     encoding: 'utf-8',
     timeout: 30000,
     env: { ...process.env, ...env },
@@ -57,7 +57,7 @@ function surfaces(dir, extra = [], env = {}) {
 /** Run `surfaces` under the fs spy; `calls` holds each logged [op, path, ...] fs call. */
 function spiedSurfaces(args, opts) {
   const spyLog = path.join(tmp('spy'), 'fs.log');
-  const r = spawnSync('node', ['--require', FS_SPY, CLI, 'surfaces', ...args], {
+  const r = spawnSync('node', ['--require', FS_SPY, CLI, 'scan', ...args], {
     encoding: 'utf-8',
     timeout: 30000,
     ...opts,

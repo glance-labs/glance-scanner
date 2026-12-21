@@ -15,8 +15,8 @@ rules below still apply to every line of it.
    found, what the code used to do, the date it was verified. That history
    belongs in the pull request description. Measured evidence, a rejected
    alternative and an accepted miss are rationale, not history: when no doc
-   holds them yet, move them into `docs/detection-notes.md`,
-   `docs/tool-contracts.md` or an ADR before cutting the comment.
+   holds them yet, move them into `docs/detection-notes.md`
+   or an ADR before cutting the comment.
 3. Delete a passage that restates a doc. Point at the doc instead:
    `docs/agents/rendering.md` holds the rendering invariant, an ADR holds a
    decision.

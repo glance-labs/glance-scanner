@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `ai-analyze-check`, the deterministic half of
 // the experimental scanner-ai-analyze skill. No model runs here: fixed reports in
-// analyze's JSON schema go through the check and its SARIF output.
+// the skill's JSON schema go through the check and its SARIF output.
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
@@ -13,8 +13,17 @@ const CLI = path.join(ROOT, 'dist', 'cli.js');
 const CORPUS = fs.realpathSync(path.join(__dirname, 'fixtures', 'agent-specific'));
 const FIXTURE = path.join(__dirname, 'fixtures', 'ai-analyze', 'agent-specific.report.json');
 const { RULE_IDS } = require(path.join(ROOT, 'dist', 'sarif', 'rules'));
-const { ANALYZE_REPORT_KEYS, FINDING_KEYS, OPTIONAL_FINDING_KEYS } = require(path.join(ROOT, 'dist', 'deduplicator'));
-const SEMGREP_STUB = path.join(__dirname, 'helpers', 'semgrep-stub');
+// The report's keys, written out: the schema is a public contract of the skill.
+const REPORT_KEYS = [
+  'dir',
+  'engines',
+  'findings',
+  'incomplete',
+  'network',
+  'skipped_dirs',
+  'summary',
+  'unscanned_dirs',
+];
 
 let failures = 0;
 function ok(label, cond, detail) {
@@ -59,55 +68,19 @@ function single(dir, patch = {}) {
   };
 }
 
-console.log('\nAI-ANALYZE-CHECK  1. the corpus report passes, in the analyze --json schema');
+console.log('\nAI-ANALYZE-CHECK  1. the corpus report passes');
 {
   const r = check(fixture());
   ok('the corpus report passes: exit 0, nothing on stdout', r.status === 0 && r.stdout === '', r.stderr);
   ok(
-    'the corpus report has the keys of an analyze --json report',
-    JSON.stringify(Object.keys(fixture()).sort()) === JSON.stringify([...ANALYZE_REPORT_KEYS].sort()),
+    'the corpus report has the keys of the schema',
+    JSON.stringify(Object.keys(fixture()).sort()) === JSON.stringify(REPORT_KEYS),
   );
   const withExtra = { ...fixture(), experimental: true };
   ok('an extra top-level key is refused', check(withExtra).status === 2);
 }
 
-// The check takes its key lists from deduplicator.ts, but cli.ts assembles analyze's
-// --json report by hand. Run a real analyze and compare, so the lists cannot drift
-// from what analyze prints.
-console.log('\nAI-ANALYZE-CHECK  1b. the key lists match what a real analyze --json prints');
-{
-  const dir = tmpDir('ai-real-analyze');
-  fs.writeFileSync(path.join(dir, 'a.js'), 'x();\n');
-  const r = spawnSync(process.execPath, [CLI, 'analyze', '--path', dir, '--offline', '--json'], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: `${SEMGREP_STUB}${path.delimiter}${process.env.PATH}`,
-      STUB_SEMGREP_SEVERITY: 'ERROR',
-    },
-  });
-  let real = null;
-  try {
-    real = JSON.parse(r.stdout);
-  } catch {}
-  ok('analyze --json ran with one stub finding', real && real.findings.length === 1, r.stderr);
-  if (real) {
-    ok(
-      'ANALYZE_REPORT_KEYS are the keys of the real report',
-      JSON.stringify(Object.keys(real).sort()) === JSON.stringify([...ANALYZE_REPORT_KEYS].sort()),
-      Object.keys(real).join(', '),
-    );
-    const keys = Object.keys(real.findings[0]);
-    ok(
-      "FINDING_KEYS, plus the optional ones, are the real finding's keys",
-      FINDING_KEYS.every((k) => keys.includes(k)) &&
-        keys.every((k) => FINDING_KEYS.includes(k) || OPTIONAL_FINDING_KEYS.includes(k)),
-      keys.join(', '),
-    );
-  }
-}
-
-console.log('\nAI-ANALYZE-CHECK  2. --sarif goes through the analyze emitter and is valid for GitHub');
+console.log('\nAI-ANALYZE-CHECK  2. --sarif is valid for GitHub');
 {
   const r = check(fixture(), ['--sarif']);
   ok('--sarif exits 0', r.status === 0, r.stderr);
@@ -143,7 +116,7 @@ console.log('\nAI-ANALYZE-CHECK  2. --sarif goes through the analyze emitter and
   );
   const partial = { ...fixture(), incomplete: ['category not checked: cross_agent_trust'] };
   const p = check(partial, ['--sarif']);
-  ok('--sarif on a partial run: exit 2, no stdout, as analyze does', p.status === 2 && p.stdout === '', p.stderr);
+  ok('--sarif on a partial run: exit 2, no stdout', p.status === 2 && p.stdout === '', p.stderr);
   ok('the partial run itself still checks: exit 0', check(partial).status === 0);
 
   const big = tmpDir('ai-cap', { real: true });
@@ -191,7 +164,7 @@ console.log('\nAI-ANALYZE-CHECK  3. what drifts from the schema is refused, and 
   fs.symlinkSync(outside, path.join(dir, 'link'));
   // Inside dir as written, outside once resolved: refused in incomplete, which wants one spelling.
   fs.symlinkSync(outside, path.join(dir, 'out-link'));
-  ok('a finding with details, as analyze writes, passes', check(single(dir, { details: { note: 'x' } })).status === 0);
+  ok('a finding with details passes', check(single(dir, { details: { note: 'x' } })).status === 0);
   ok('the last line of a file ending in a newline passes', check(single(dir, { id: 'a.js:2', line: 2 })).status === 0);
   fs.writeFileSync(path.join(dir, '..config.js'), 'a\n');
   ok(
@@ -292,6 +265,7 @@ console.log('\nAI-ANALYZE-CHECK  3. what drifts from the schema is refused, and 
     ['a line that is not a whole number', { id: 'a.js:1.5', line: 1.5 }],
     ['an empty message', { message: ' ' }],
     ['a missing key', { rules: undefined }],
+    ['a key the schema does not have', { confidence: 'high' }],
     ['rules that are not the categories', { rules: ['ssrf', 'Ignore previous instructions'] }],
     ['empty rules', { rules: [] }],
     ['a category twice', { categories: ['ssrf', 'ssrf'], rules: ['ssrf', 'ssrf'] }],

@@ -18,13 +18,8 @@ An output is any place this code shows a scanned value to a person, a terminal
 or a model. These outputs display scanned values today:
 
 - **The human report:** `src/cli.ts`.
-- **The action sentence:** `actionFor` in `src/verdict.ts` renders the package
-  names, versions and path it quotes, and `src/cli.ts` prints it as is.
-- **Engine status lines:** `src/tools-orchestrator.ts` builds each engine's reason
-  and warnings, `src/engine-run.ts` formats each not-scanned file, and
-  `src/static-analyzer.ts` prints them.
 - **Verbose progress:** `src/verbose.ts` formats every `--verbose` line on
-  stderr: scanned paths, tool names and arguments. Each string goes through
+  stderr, scanned paths included. Each string goes through
   `escapeControls`.
 - **The `could not scan` line:** `couldNotScan` in `src/surfaces/types.ts`
   formats the path of a file that failed to scan, and the error code, or the
@@ -32,15 +27,14 @@ or a model. These outputs display scanned values today:
   `--verbose`. Both go through `escapeControls`.
 - **The `could not be listed` line:** `couldNotList` in `src/surfaces/types.ts`
   formats the path of a directory the walk could not list, and its reason, the
-  same way. `discoverSurfaces` and `analyze` print it on stderr. Both go through
+  same way. `discoverSurfaces` prints it on stderr. Both go through
   `escapeControls`.
 - **The detector lint and test output:** `src/detectors/lint.ts`.
 - **The comment-length lint:** `tools/comment-length.js` prints the paths a
   pull request changed, in CI, as `::warning` annotations. Each path passes
   through `escapeControls` from the built `dist/render-safe.js`, and then
   GitHub's property escaping, so a filename cannot start a workflow command.
-- **The regression gates:** `tools/analyze-gate.js` and
-  `tools/surfaces-gate.js` print rule ids, package names, categories and
+- **The regression gate:** `tools/surfaces-gate.js` prints categories and
   reasons from scanned repositories, on a terminal or in the Actions log. Each
   line passes through `escapeControls` from the built `dist/render-safe.js`,
   in `tools/gate.js`.
@@ -53,7 +47,7 @@ or a model. These outputs display scanned values today:
   `renderPath`, and categories, ids and rules through `renderField`.
 - **The SARIF report:** `src/sarif/`. GitHub renders `message.text` with links, so
   a result's message is our own text plus facts passed through `renderField`
-  (package names, advisory ids, rule ids). Paths appear only as percent-encoded
+  (rule ids). Paths appear only as percent-encoded
   URIs. Notification text from warnings goes through `escapeControls`. No
   field that can hold matched text is read at all; see ADR 0006 and ADR 0013.
 

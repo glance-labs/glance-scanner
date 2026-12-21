@@ -26,12 +26,3 @@ updates:
       github-actions:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-
-  - directory: "/.github"
-    package-ecosystem: "pip"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: "build"

@@ -789,16 +789,15 @@ function addAll(t, runDir, reports) {
   );
 }
 
-// FB40: analyze left this benchmark for its regression gate, so the
-// tool refuses an analyze run and has no spot-check command.
+// FB40: the tool refuses a run directory that is not under surfaces/, and has no spot-check command.
 {
-  const t = tree('no-analyze');
-  const runDir = path.join(t.fp, 'analyze', '2026-01-01');
+  const t = tree('not-surfaces');
+  const runDir = path.join(t.fp, 'code', '2026-01-01');
   const rep = { summary: { total: 0 }, findings: [], dir: A.dir, incomplete: [], engines: [] };
   const [added] = addAll(t, runDir, [['acme/one', A.dir, rep]]);
   const sampled = run(t, ['sample', '--run', path.join(t.fp, 'surfaces', '2026-01-01'), '--repo', 'acme/one']);
   ok(
-    'FB40 add refuses an analyze run directory, and sample is not a command',
+    'FB40 add refuses a run directory outside surfaces/, and sample is not a command',
     added.status === 2 &&
       /surfaces\//.test(added.out) &&
       !fs.existsSync(path.join(runDir, 'results.json')) &&

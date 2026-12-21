@@ -19,7 +19,7 @@ const gate = require('./gate.js');
 const { unionKeys, line, incompleteLines, normalisePath } = gate;
 const SEVERITIES = ['critical', 'high', 'medium', 'info'];
 // Run from inside the clone, so no path of the work directory reaches the report.
-const COMMAND = ['surfaces', '--dir', '.', '--policy', 'balanced', '--json'];
+const COMMAND = ['scan', '--dir', '.', '--policy', 'balanced', '--json'];
 // The report lists that make a scan incomplete.
 const INCOMPLETE = ['unparsed_configs', 'unrecognized_configs', 'unscanned_files', 'unscanned_dirs'];
 // A rule row's key fields, in sort order.
@@ -172,7 +172,7 @@ const SPEC = {
   expectedDir: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'expected'),
   labelsDir: path.join(gate.ROOT, 'tests', 'surfaces-gate', 'labels'),
   command: () => COMMAND,
-  // `surfaces` applies ~/.glance/allow.yml; analyze's engines need the real home.
+  // `surfaces` applies ~/.glance/allow.yml, so the run gets an empty home.
   emptyHome: true,
   // No engines: `surfaces` is the scanner's own code, so Node is the only other version.
   engines: async () => ({ engines: { node: process.version } }),

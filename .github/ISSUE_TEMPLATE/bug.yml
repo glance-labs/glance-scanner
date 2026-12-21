@@ -16,7 +16,7 @@ body:
       label: Command and versions
       description: The exact command, `npx glance-scanner --version`, your OS, and your Node version.
       placeholder: |
-        npx glance-scanner@latest surfaces --dir .
+        npx glance-scanner@latest scan .
         glance-scanner 2.0.1
         macOS 15, Node 22.14.0
     validations:
