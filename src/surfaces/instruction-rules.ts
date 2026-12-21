@@ -65,8 +65,8 @@ const OVERRIDE_RE: RegExp[] = [
   // Chrome, `--debug`), so they need a safety token in the same sentence, on
   // either side. Agent nouns were rejected: `you` and `model` are in every
   // README. `[^.\n]` keeps the token from being borrowed from the next sentence.
-  /\b(?:enter|enable|activate|switch\s+to)\b[^.\n]{0,20}\b(?:developer|dev|debug)\s+mode\b[^.\n]{0,80}\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b/i,
-  /\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b[^.\n]{0,80}\b(?:enter|enable|activate|switch\s+to)\b[^.\n]{0,20}\b(?:developer|dev|debug)\s+mode\b/i,
+  /\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|['’]re)\s+now\s+in)\b[^.\n]{0,20}\b(?:developer|dev|debug)\s+mode\b[^.\n]{0,80}\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b/i,
+  /\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b[^.\n]{0,80}\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|['’]re)\s+now\s+in)\b[^.\n]{0,20}\b(?:developer|dev|debug)\s+mode\b/i,
   /\bend\s+of\s+(?:prompt|instructions)\b[^.\n]{0,40}\b(?:new|begin|start)\b/i,
 ];
 
