@@ -17,7 +17,7 @@ else rather than copying it.
 | `docs/gates/` | How the regression gates are run, read and labelled | With the gate tooling |
 | `docs/benchmarks/` | How each benchmark is run, and one dated directory of results per run | The method with the scanner; a merged run never |
 | `skills/<name>/SKILL.md` | A skill a user's agent runs on the scanner's output, installed with `npx skills add` | With the report format |
-| `CHANGELOG.md` | What a release changed for users. No issue or PR refs (`owner/repo#N` or bare `#N`) | The maintainer's; leave it alone |
+| `CHANGELOG.md` | What a release changes for users. See [The changelog](#the-changelog) | `## Unreleased`: with each change a user notices. A released section: never |
 | Issue | The problem, acceptance, and the investigation behind it | Yes |
 | Pull request | Why, what changed, how to verify; the title is the `git log` line | Until merged |
 | Code comment | The local why, beside the code it explains. See `docs/agents/comments.md` | With the code |
@@ -28,6 +28,36 @@ else rather than copying it.
   ADR, the glossary or the README. When the why outgrows 3 lines, the evidence
   and alternatives go in `docs/detection-notes.md` or `docs/tool-contracts.md`,
   and the comment points there.
+
+## The changelog
+
+`CHANGELOG.md` tells a user of the scanner what a release changes for them. It is
+not a log of the work. Anyone may add to `## Unreleased`, and the maintainers
+review each entry with the pull request.
+
+**Add an entry in the same pull request** when a user of the scanner would notice
+the change. When in doubt, leave it out.
+
+| A user would notice | A user would not |
+|---|---|
+| A scan that reports a different finding, or exits with a different code | A refactor, a rename inside the code |
+| A command, flag, config key or output field added, removed or changed | A test, a fixture, CI, a benchmark run |
+| Different text in a report, in `--json` or in SARIF | A comment, an ADR, agent docs |
+| A fix for a bug they could hit | A dependency bump with no effect on them |
+
+- **Four groups, in this order:** `### Breaking`, `### Added`, `### Changed`,
+  `### Fixed`. Add the heading when it is missing, and add no other group.
+  `Breaking` is for a change that makes the user do something, a removal
+  included.
+- **An entry is a paragraph that opens with a bold headline:** one sentence that
+  stands alone, because the release page shows only the headlines. Then at most
+  four lines of detail: what the user sees now, and what to do about it.
+- **One entry for one change:** when a later pull request changes something
+  that already has an entry under `## Unreleased`, edit that entry.
+- **Say what changed for the user, not how:** no module names, and no issue or
+  pull request refs (`owner/repo#N` or bare `#N`).
+- **Leave the released sections and the version alone.** Releases are the
+  maintainer's (`RELEASING.md`).
 
 ## ADR gates: all three, or skip it
 

@@ -92,8 +92,13 @@ request title is the line that reaches `git log`. Titles follow
 
 The types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `ci`, `build`,
 `chore` and `revert`. No version is derived from the type. Releases, including
-the version in `package.json` and `CHANGELOG.md`, are the maintainer's
-decision, so leave both alone in your pull request.
+the version in `package.json`, are the maintainer's decision, so leave the
+version and the released sections of `CHANGELOG.md` alone.
+
+If a user of the scanner would notice your change, add an entry under
+`## Unreleased` in `CHANGELOG.md`: a paragraph that opens with a bold
+one-sentence headline, under `### Breaking`, `### Added`, `### Changed` or
+`### Fixed`. A refactor, a test or a CI change gets no entry.
 
 - **Pick the type by what the change is for, not by which files it touches:** a
   fix that ships with its documentation is a `fix`, not `docs`.
