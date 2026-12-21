@@ -248,6 +248,8 @@ As a pre-commit hook (`.pre-commit-config.yaml`):
 To make it a required check on each pull request, see
 [Auto-run surfaces](#auto-run-surfaces). To send findings to GitHub code
 scanning, see [Upload to GitHub code scanning](#upload-to-github-code-scanning).
+For other CI systems and platforms, such as Jenkins, GitLab CI/CD, CircleCI and SonarQube, see the
+[integration guides](docs/integrations/README.md).
 
 ## Triage a report with your agent
 
@@ -784,6 +786,8 @@ Every path from flags to exit code: [`docs/STATECHARTS.md`](docs/STATECHARTS.md#
 `--sarif` writes one [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
 report to stdout, in the shape GitHub code scanning ingests. Redirect it to a file and upload it with
 `github/codeql-action/upload-sarif`.
+To send the report somewhere other than GitHub, see the
+[integration guides](docs/integrations/README.md).
 
 ```yaml
 # .github/workflows/glance-code-scanning.yml
