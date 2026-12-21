@@ -37,7 +37,7 @@ not describe Xray reading evidence that came from another tool.
 ### Commands
 
 ```bash
-npx --yes glance-scanner@4 scan . --json > glance-scanner.json
+npx --yes glance-scanner@latest scan . --json > glance-scanner.json
 code=$?
 # 2 = incomplete scan: do not attest a partial report.
 [ "$code" -le 1 ] || exit "$code"

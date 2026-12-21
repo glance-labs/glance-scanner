@@ -35,7 +35,7 @@ jobs:
       - checkout
       - run:
           name: Glance scan
-          command: npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif
+          command: npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif
       - store_artifacts:
           path: glance-scanner.sarif
           when: always
@@ -68,7 +68,7 @@ scan, replace the `command`:
 ```yaml
           command: |
             code=0
-            npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif || code=$?
+            npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif || code=$?
             # 1 = findings: pass. 2 = incomplete scan: fail.
             [ "$code" -le 1 ] || exit "$code"
 ```

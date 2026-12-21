@@ -28,7 +28,7 @@ Run the scan before the scanner, from the project's base directory, so the
 paths in the report are relative to it:
 
 ```bash
-npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif
+npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif
 code=$?
 # 2 = incomplete scan: stop here, so a partial report is not imported.
 [ "$code" -le 1 ] || exit "$code"

@@ -28,7 +28,7 @@ pipeline {
         script {
           // Single quotes: Groovy interpolates nothing into the shell command.
           def code = sh(returnStatus: true,
-            script: 'npx --yes glance-scanner@4 scan . --sarif > glance-scanner.sarif')
+            script: 'npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif')
           archiveArtifacts artifacts: 'glance-scanner.sarif', allowEmptyArchive: true
           if (code == 0 || code == 1) {
             recordIssues(
