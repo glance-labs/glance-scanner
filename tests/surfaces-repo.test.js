@@ -186,6 +186,25 @@ ok(
   `exit ${sarif.status}\n${JSON.stringify(uris)}\n${sarif.err}`,
 );
 
+// os.tmpdir() is behind a symlink on macOS, and the walk reports real paths.
+if (process.platform !== 'win32') {
+  const tmpLink = path.join(work, 'tmp-link');
+  fs.symlinkSync(tmp, tmpLink);
+  const viaLink = surfaces(['--repo', URL_OK, '--sarif', '--fail-on', 'none'], { TMPDIR: tmpLink });
+  let linkLog = null;
+  try {
+    linkLog = JSON.parse(viaLink.out);
+  } catch {}
+  const linkUris = (linkLog?.runs?.[0]?.results || []).flatMap((r) =>
+    (r.locations || []).map((l) => l.physicalLocation?.artifactLocation?.uri),
+  );
+  ok(
+    '--repo --sarif with a symlinked TMPDIR: result paths are still relative to the clone',
+    viaLink.status === 0 && linkUris.length > 0 && JSON.stringify(linkUris) === JSON.stringify(uris),
+    `exit ${viaLink.status}\n${JSON.stringify(linkUris)}\n${viaLink.err}`,
+  );
+}
+
 console.log("\nThe scanned tree's own Glance configuration\n");
 
 // The repository baselines its own finding and allows its own hook.
