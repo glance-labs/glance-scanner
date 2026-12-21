@@ -26,9 +26,10 @@ An instruction file a harness loads on every run, such as `CLAUDE.md`,
 always-loaded one, because the agent loads it on demand.
 
 **Scanner**:
-The `glance-scanner` CLI in this repo, which turns agent surfaces into
-findings. A tool that runs it, such as Glance guard or a CI job, treats it as an
-engine, and `engine_version` in the surfaces report is the scanner's version.
+The `glance-scanner` CLI in this repo, which scans agent surfaces for
+vulnerabilities and risk. A tool that runs it, such as Glance guard or a CI job,
+treats it as an engine, and `engine_version` in the surfaces report is the
+scanner's version.
 
 **Scan**:
 The command, `glance-scanner scan`, that reads agent surfaces and reports
@@ -62,7 +63,7 @@ rule engine" and "modular path" today)
 **Inventory**:
 The MCP server entries and files on one host that an adapter hands the scanner.
 `scan --inventory` checks its `mcp_servers`, `instruction_files` and
-`config_files`. It accepts `code_files` and never reads them.
+`config_files`. It accepts a legacy `code_files` entry, but never reads from it.
 
 **Adapter**:
 The code that maps one agent host's layout onto an inventory and shows that
