@@ -934,10 +934,12 @@ is `--repo`, which runs `git clone` against the host in the URL.
 `ai-analyze-check` starts no tool and uses no network either.
 
 The two skills run in your agent, so what they read goes to your agent's model
-provider. `triage-findings` also asks the agent to search the web for the
+provider. `triage-findings` may also have the agent search the web for the
 attack technique behind a finding, an advisory, or a package's registry entry.
-It builds those queries from the report's category, rule id, advisory id and
-package name, never from the text of a scanned file.
+The skill tells the agent to build those queries from the report's category,
+rule id, advisory id and package name, never from the text of a scanned file,
+and to fetch no URL. Those are instructions to a model, not something the
+scanner enforces. `scanner-ai-analyze` is given no web tool.
 
 `npx` downloads `glance-scanner` from the npm registry when the package is not
 already installed.

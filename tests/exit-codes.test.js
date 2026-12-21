@@ -48,6 +48,13 @@ for (const [label, root, extra, expected] of surfacesCases) {
   const r = glance(['surfaces', '--dir', root, ...extra]);
   ok(`surfaces: ${label}`, r.status === expected, `exit ${r.status}\n${r.stdout}${r.stderr}`);
 }
+// The info row above proves nothing unless that tree has findings, and only info ones.
+const infoCounts = JSON.parse(glance(['scan', infoRoot, '--json', '--fail-on', 'none']).stdout).counts;
+ok(
+  'the info-only tree has info findings and no other',
+  infoCounts.info > 0 && infoCounts.critical + infoCounts.high + infoCounts.medium === 0,
+  JSON.stringify(infoCounts),
+);
 const badLevel = glance(['scan', highRoot, '--fail-on', 'sometimes']);
 ok(
   'scan: unknown --fail-on level exits 2 and names the levels',
