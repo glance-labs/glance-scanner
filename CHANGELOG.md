@@ -48,7 +48,7 @@ either. The `surfaces/...` and `ai_analyze/...` ids are unchanged.
 
 **`scan --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
 
-**`surfaces --repo --sarif` writes paths relative to the repository when the temp directory is a symlink.**
+**`scan --repo --sarif` writes paths relative to the repository when the temp directory is a symlink.**
 On macOS, where it is one by default, each result carried a `file://` path into the temporary clone
 instead of a path in the repository.
 

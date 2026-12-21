@@ -185,7 +185,8 @@ ok(
   `exit ${sarif.status}\n${JSON.stringify(uris)}\n${sarif.err}`,
 );
 
-// os.tmpdir() is behind a symlink on macOS: findings keep that spelling, and the SARIF root is the real path.
+// The suite resolves its temp dir, so macOS's symlinked os.tmpdir() never shows here. The symlink is
+// made by hand, and the case runs on every platform that lets a test create one: all but Windows.
 if (process.platform !== 'win32') {
   const tmpLink = path.join(work, 'tmp-link');
   fs.symlinkSync(tmp, tmpLink);
