@@ -336,7 +336,7 @@ const scan = program
         );
       }
 
-      // A config that was present and still not JSON was not scanned. Same
+      // A config that was present and still not JSON was not scanned.
       // Say so, exit 2, and do not present a clean result.
       // `--allow-incomplete` keeps the report and exits on findings alone.
       const unparsed: string[] = inv?.unparsed_configs || [];
@@ -474,8 +474,9 @@ const scan = program
     if (failed) exitAfterFlush(2);
   });
 
-// The scan's name before 4.0. Hidden, and it hands its arguments to `scan` unread.
-program
+// The old name of `scan`. Hidden, and it hands its arguments to `scan` unread.
+// shortcut: a `--` is lost on the way, so a directory named like an option needs --dir= here.
+const surfaces = program
   .command('surfaces', { hidden: true })
   .helpOption(false)
   .allowUnknownOption()
@@ -483,6 +484,7 @@ program
   .action(async (_options, command: Command) => {
     await scan.parseAsync(command.args, { from: 'user' });
   });
+surfaces.helpInformation = () => scan.helpInformation();
 
 function parseMaxFileMb(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;

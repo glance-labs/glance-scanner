@@ -70,6 +70,12 @@ ok(
   oldVerbose.status === 1 && /scan complete/.test(oldVerbose.stderr),
   oldVerbose.stderr,
 );
+const helpOld = run(['help', 'surfaces']);
+ok(
+  'help surfaces prints the help of scan',
+  helpOld.status === 0 && /Usage: glance-scanner scan/.test(helpOld.stdout),
+  helpOld.stdout,
+);
 const oldBad = run(['surfaces', '--no-such-flag']);
 ok(
   'surfaces with an unknown option exits 2',

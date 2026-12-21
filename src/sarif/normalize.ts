@@ -98,8 +98,7 @@ export function surfaceRow(f: SurfaceFinding): Row {
 
 /**
  * The JSON id's file part is relative to the report's `dir`, so the SARIF id
- * swaps it for the path relative to the source root (or `~`). It equals the
- * `--json` id of a scan run from the source root.
+ * swaps it for the path relative to the source root (or `~`).
  */
 export function aiAnalyzeRow(f: UnifiedFinding, roots: Roots): Row {
   const known = aiAnalyzeRule(f.category);

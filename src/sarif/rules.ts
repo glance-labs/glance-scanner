@@ -101,8 +101,7 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | null>> = {
   'analyze/weak_crypto': null,
   'analyze/xss': null,
   'analyze/xxe_attack': null,
-  // The surfaces scan stopped running code engines before 4.0, and nothing
-  // replaced these.
+  // `surfaces` runs no code engine, and nothing replaced these.
   'surfaces/command_injection': null,
   'surfaces/csrf': null,
   'surfaces/hardcoded_config': null,

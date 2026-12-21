@@ -563,7 +563,7 @@ console.log('\nSARIF  6. redaction canary');
             severity: 'CRITICAL',
             category: 'hardcoded_secrets',
             message: `secret ${SECRET}`,
-            tools: ['detect-secrets'],
+            tools: ['ai_analyze'],
             rules: ['hardcoded_secrets'],
             categories: ['hardcoded_secrets'],
             details: { hashed_secret: 'glance-canary-hash', via: [{ title: SECRET }] },

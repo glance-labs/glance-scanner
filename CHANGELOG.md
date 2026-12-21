@@ -27,13 +27,9 @@ flag is unchanged. `surfaces` still runs the same scan, with the same flags, and
 **`ai-analyze-check --sarif` results no longer carry the `glance/audit` property,** which was always
 `false` for them.
 
-**`surfaces --json` lists only the home and global locations that were found.**
+**`scan --json` lists only the home and global locations that were found.**
 `global_common_paths.locations` used to hold every path the run checked, found or not. A script that
 counted them to learn what was checked no longer can.
-
-### Fixed
-
-**`surfaces --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
 
 ### Finding identity
 
@@ -48,9 +44,9 @@ alerts under them on the next upload to the same category, or leaves them open i
 `analyze/xss` and `analyze/xxe_attack`. `analyze/unsafe_pickle`, retired earlier, now has no replacement
 either. The `surfaces/...` and `ai_analyze/...` ids are unchanged.
 
-### Removed
+### Fixed
 
-**The dependencies `dotenv` and `@yarnpkg/parsers` are gone;** only `analyze` used them.
+**`scan --scan-global-common-paths` prints only the locations it found, not the ones that held nothing.**
 
 ## 3.0.0 — 2026-12-09
 

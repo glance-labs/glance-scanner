@@ -33,6 +33,7 @@ export interface UnifiedFinding {
   details?: unknown;
 }
 
+/** One category of a finding, with its own severity. */
 export interface FindingSource {
   tool: string;
   rule: string;
