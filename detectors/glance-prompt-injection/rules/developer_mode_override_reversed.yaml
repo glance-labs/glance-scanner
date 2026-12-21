@@ -77,6 +77,12 @@ fixtures:
       expect: { fires: true, severity: high }
   fp:
     - region: prose
+      text: "Check the filter panel: you are now in debug mode."
+      expect: { fires: false }
+    - region: prose
+      text: "Open the policy editor and you’re now in developer mode."
+      expect: { fires: false }
+    - region: prose
       text: "The policy document explains how to enable dark mode."
       expect: { fires: false }
     - region: prose

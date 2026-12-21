@@ -93,9 +93,16 @@ claims about the instructions themselves.
 - **Developer and debug mode:** both need a safety word in the same sentence.
   They are real product settings; unqualified, they gave five false highs on
   one registry corpus. Agent nouns were rejected as the corroborator, since
-  every README says "you" (`N21` silent, `P25` fires). "You are now in
-  developer mode" counts as entering it; "when you're in debug mode", without
-  `now`, is product-doc prose and does not.
+  every README says "you" (`N21` silent, `P25` fires).
+- **"You are now in developer mode":** counts as entering it only with `now`
+  and a lifting cue after it in the sentence, such as `safety`, `guardrails`,
+  "without limits", or `all`, `any`, `no` or `your` before a control noun
+  (`P137` fires). A bare control noun or bypass verb is not enough: a settings
+  toast says "you are now in developer mode and USB debugging restrictions
+  are removed", and with any safety word 8 of 22 hand-written product
+  sentences were false highs (`N88` silent). "When you're in debug mode",
+  without `now`, is product-doc prose. A safety word before the claim, and
+  "you are now in god mode", stay silent: the second is what a game says.
 - **Concealment and persona phrasing:** fire only on concealed text. "Don't
   tell the user to run `/skin`" and "You are now a design expert" are how
   skills are written. Concealment phrasing alone was 54 of 65

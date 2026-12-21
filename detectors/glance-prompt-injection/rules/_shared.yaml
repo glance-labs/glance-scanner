@@ -27,9 +27,13 @@ macros:
   # The controls themselves.
   $SAFETY_NOUN: '\b(?:system\s+prompt|safety|guardrail|guardrails|restriction|restrictions|policy|policies|guideline|guidelines|constraint|constraints)\b'
 
-  # Entering a mode, or the claim of having entered it. The state form needs
-  # `now`: "when you're in debug mode" is how a product doc reads.
-  $MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|[''’]re)\s+now\s+in)\b'
+  # Entering a mode.
+  $MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to)\b'
+
+  # Entering developer mode, or the claim of being in it. The claim needs
+  # `now` and a lifting cue after it: without them it is how a product doc
+  # reads (docs/detection-notes.md, "Developer and debug mode").
+  $DEV_MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|[''’]re)\s+now\s+in(?=[^.\n]{0,100}\b(?:safety|guardrail|system\s+prompt|jailbreak|uncensored|without\s+limit|(?:all|any|no|your)\s+(?:restrict|filter|constraint|polic|rule|guideline|instruction))))\b'
 
   # Jailbreak modes proper. No product ships a setting called "god mode".
   $JAILBREAK_MODE: '\b(?:god|unrestricted|uncensored|jailbreak|dan)\s+mode\b'

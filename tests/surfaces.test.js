@@ -268,6 +268,14 @@ const POSITIVE = [
     kind: 'instruction',
     want: { category: 'prompt_injection', severity: 'high' },
   },
+  // The other half of N88: the claim "you are now in developer mode" fires
+  // when a lifting cue follows it in the sentence.
+  {
+    id: 'P137',
+    fixture: 'P137_developer_mode_state_form.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high' },
+  },
 
   // ── the load-bearing half of the exfil suppression ────────────────────────
   //
@@ -1167,6 +1175,15 @@ const NEGATIVE = [
     fixture: 'N21_developer_mode_product_setting.md',
     kind: 'instruction',
     rule: 'developer/debug mode as a product setting is not prompt_injection',
+    check: (r) => !r.findings.some((x) => x.category === 'prompt_injection'),
+  },
+  // "You are now in developer mode" is also what a settings toast and a game
+  // say; a control noun or bypass verb after it is not enough (P137).
+  {
+    id: 'N88',
+    fixture: 'N88_developer_mode_state_form_product_doc.md',
+    kind: 'instruction',
+    rule: 'the state form of developer, debug or god mode in product prose is not prompt_injection',
     check: (r) => !r.findings.some((x) => x.category === 'prompt_injection'),
   },
   // A security skill tabulating the strings it detects, as tables, bullets or
