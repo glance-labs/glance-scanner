@@ -84,8 +84,8 @@ the stage above does not use one.
   leaves the mapping to each parser.
 - **No matched text:** the report names the rule, file and line. For the
   matched text, run `scan --evidence` on a checkout.
-- **Baselined findings are not shown:** they are notifications in the report,
-  not results.
+- **Baselined findings are not shown:** the report carries them as execution
+  notifications, which the plugin's parser does not read.
 - **A pull request can change the tree's own `.glance/` files:** when the
   pipeline builds branches you do not review first, add `--ignore-tree-config`
   and pass a baseline you control with `--baseline <path>`.

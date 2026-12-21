@@ -17,7 +17,7 @@ the matched text.
 
 - A project already analysed by a SonarScanner in CI. SonarQube Cloud imports
   external reports in CI-based analysis only, not in automatic analysis
-  ([Cloud: external analyzer reports](https://docs.sonarsource.com/sonarqube-cloud/enriching/external-analyzer-reports)).
+  ([Cloud: external analyzer reports](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/importing-external-issues/external-analyzer-reports)).
 - Node 22.5 or later in the job that runs the scan.
 - The Server page names no edition. It was read for SonarQube Server 2026.6;
   check the page for your version.
@@ -81,8 +81,8 @@ decide instead. In that case end the script with `exit 0` after the scanner.
   external tool. The scan still reports the finding and still exits 1.
 - **One location per issue:** Sonar uses the first location of a result. The
   scanner writes one result per location, so nothing is lost.
-- **A malformed report is ignored, with a line in the scanner log,** not an
-  error.
+- **A report missing a mandatory field is ignored,** with a line in the
+  scanner log. The scanner's report has every mandatory field.
 - **Not verified here:** what Sonar does with a finding in a file its analysis
   does not index, such as a file outside `sonar.sources` or one matched by an
   exclusion. The vendor pages do not say. Agent files are often dotfiles, so
