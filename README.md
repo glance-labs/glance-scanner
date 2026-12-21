@@ -102,7 +102,7 @@ caller is often an LLM.
 
 ## What it checks
 
-Glance scanner has one scan:
+Glance scanner has one primary command, `scan`:
 
 | Command | Reads | Reports |
 | --- | --- | --- |
@@ -251,7 +251,7 @@ scanning, see [Upload to GitHub code scanning](#upload-to-github-code-scanning).
 
 ## Triage a report with your agent
 
-To review a whole surfaces report against the files it names, give it to your
+To review a whole scanner report against the files it names, give it to your
 coding agent with the `triage-findings` skill. It groups findings by root
 cause, labels each one with `path:line` evidence, and leaves the report as the
 scanner wrote it. It reads a surfaces report, a
@@ -392,7 +392,7 @@ directory both ways is an error (exit 2).
 > [!NOTE]
 > Coming from 3.x: `surfaces` is now `scan`, and the old name still works.
 > `analyze` and `install-tools` were removed in 4.0, and the scanner no longer
-> scans source code.
+> scans source code. There are many good code and SAST scanners already.
 
 `--verbose` goes before the command and adds progress detail, such as each
 file scanned and how long the run took. It goes to stderr only, so stdout stays the report and `--json` or
@@ -931,8 +931,13 @@ The count is false positives per scan of a pinned public repository, not a per-s
 `scan` starts no external tool and never uses the network. The one exception
 is `--repo`, which runs `git clone` against the host in the URL.
 
-`ai-analyze-check` starts no tool and uses no network either. The two skills
-run in your agent, so what they read goes to your agent's model provider.
+`ai-analyze-check` starts no tool and uses no network either.
+
+The two skills run in your agent, so what they read goes to your agent's model
+provider. `triage-findings` also asks the agent to search the web for the
+attack technique behind a finding, an advisory, or a package's registry entry.
+It builds those queries from the report's category, rule id, advisory id and
+package name, never from the text of a scanned file.
 
 `npx` downloads `glance-scanner` from the npm registry when the package is not
 already installed.
