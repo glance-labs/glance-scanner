@@ -10,7 +10,7 @@ git log.
 ### Breaking
 
 **The `analyze` command is removed: the scanner no longer scans source code or dependencies.**
-Run the code scanner of your choice instead. Its flags go with it: `--file`, `--path`, `--offline`,
+Use a code scanner of your choice instead. The `analyze` flags are gone: `--file`, `--path`, `--offline`,
 `--exclude`, `--denylist`, `--verify-secrets`, `--allow-npmrc-registry`, `--allow-skip-minified` and every
 `--with-*` and `--unsafe-enable-*` flag. So do the semgrep rule in `rules/`, the `Network:` line and
 `analyze --json`. An inventory may still list `code_files`: `scan --inventory` accepts it and never reads it.
