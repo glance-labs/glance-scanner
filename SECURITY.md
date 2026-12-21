@@ -12,8 +12,8 @@ changelog says so.
 
 | Version | Supported |
 | ------- | --------- |
-| 3.0.0 (latest) | ✅ |
-| < 3.0.0   | ❌ |
+| 4.0.0 (latest) | ✅ |
+| < 4.0.0   | ❌ |
 
 Run `npx glance-scanner@latest` to make sure you have the fix.
 

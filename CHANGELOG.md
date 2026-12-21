@@ -7,6 +7,8 @@ git log.
 
 ## Unreleased
 
+## 4.0.0 — 2026-12-21
+
 ### Breaking
 
 **The `analyze` command is removed: the scanner no longer scans source code or dependencies.**
