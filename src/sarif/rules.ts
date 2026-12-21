@@ -4,9 +4,8 @@ import type { Command } from './normalize';
 
 /**
  * What a SARIF `reportingDescriptor` is built from. The name and description
- * are the category's own metadata (`CATEGORY_INFO`, `AI_ANALYZE_CATEGORIES`);
- * this file only adds the tag and the doc link, which the emitter pins to the
- * released tag.
+ * are the category's own (`CATEGORY_INFO`, `AI_ANALYZE_CATEGORIES`); this file
+ * adds the tag and the doc link, which the emitter pins to the released tag.
  */
 export interface RuleDoc {
   name: string;

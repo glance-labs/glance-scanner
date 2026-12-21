@@ -17,12 +17,9 @@ export function sentenceCase(s: string): string {
 export type Severity = SurfaceSeverity | 'low';
 
 /**
- * One finding, report-neutral. The only place that knows the shape of either
- * report's finding; `emit.ts` works from rows alone.
- *
- * `message` is composed here from our own text and rendered-safe facts. No
- * field of either finding type that can hold matched text (`evidence`,
- * `message`, `details` blobs) is read.
+ * One finding, report-neutral: `emit.ts` works from rows alone. `message` is our
+ * own text and rendered-safe facts. No field that can hold matched text
+ * (`evidence`, `message`, `details` blobs) is read.
  */
 export interface Row {
   category: string;

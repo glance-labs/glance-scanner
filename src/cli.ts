@@ -153,9 +153,8 @@ function exitAfterFlush(code: number): never {
 
 // ── scan command ───────────────────────────────────────────────
 //
-// MCP server entries and skill files are read by the agent as configuration and
-// instruction, and no code scanner reads them. They are the same
-// on every host, so every platform adapter gets this from the shipped CLI.
+// An agent reads MCP server entries and skill files as configuration and instruction.
+// They are the same on every host, so every platform adapter gets this from the shipped CLI.
 const scan = program
   .command('scan [dir]')
   .description('Scan agent surfaces: MCP server configs, skills and other instruction files')
