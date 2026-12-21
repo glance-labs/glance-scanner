@@ -36,7 +36,7 @@ early access and is not in this package.
 **Contents**
 
 - **Start:** [Try it](#try-it-in-one-line) · [What it checks](#what-it-checks) · [Check a skill](#check-a-skill-before-you-install-it) · [Scan a new repository](#scan-a-new-repository-before-you-start-developing) · [CI and pre-commit](#run-it-in-ci-and-before-each-commit) · [Triage with your agent](#triage-a-report-with-your-agent) · [Allow a reviewed finding](#allow-a-reviewed-finding)
-- **Scans:** [Agent surfaces](#scanning-agent-surfaces) · [Coverage matrix](#agent-coverage-matrix) · [GitHub code scanning](#upload-to-github-code-scanning)
+- **Scans:** [Agent surfaces](#scanning-agent-surfaces) · [Coverage matrix](#agent-coverage-matrix) · [GitHub code scanning](#upload-to-github-code-scanning) · [Other CI and platforms](docs/integrations/README.md)
 - **Reference:** [Benchmarks](#benchmarks) · [Network](#what-reaches-the-network) · [Every flag](#every-flag) · [Configuration](#configuration) · [Exit codes](#exit-codes) · [Code scanners](#code-scanners)
 - **Project:** [Releases](#releases) · [Building from source](#building-from-source) · [Report a bug](#report-a-bug-or-a-false-positive) · [License](#license-and-scope)
 
@@ -248,6 +248,8 @@ As a pre-commit hook (`.pre-commit-config.yaml`):
 To make it a required check on each pull request, see
 [Auto-run surfaces](#auto-run-surfaces). To send findings to GitHub code
 scanning, see [Upload to GitHub code scanning](#upload-to-github-code-scanning).
+For other CI systems and platforms, such as Jenkins, GitLab CI/CD, CircleCI and SonarQube, see the
+[integration guides](docs/integrations/README.md).
 
 ## Triage a report with your agent
 
@@ -784,6 +786,8 @@ Every path from flags to exit code: [`docs/STATECHARTS.md`](docs/STATECHARTS.md#
 `--sarif` writes one [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
 report to stdout, in the shape GitHub code scanning ingests. Redirect it to a file and upload it with
 `github/codeql-action/upload-sarif`.
+To send the report somewhere other than GitHub, see the
+[integration guides](docs/integrations/README.md).
 
 ```yaml
 # .github/workflows/glance-code-scanning.yml
