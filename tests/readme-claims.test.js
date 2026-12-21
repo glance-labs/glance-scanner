@@ -188,6 +188,24 @@ ok(
     modelRows.every((cells) => cells[1].endsWith(' or newer')),
   modelRows.map((c) => c.join(' | ')).join('\n'),
 );
+// What the README says each skill may do on the web is read from the skill itself.
+const allowedTools = (dir) =>
+  (fs.readFileSync(path.join(ROOT, 'skills', dir, 'SKILL.md'), 'utf8').match(/^allowed-tools:\s*(.*)$/m) || [])[1] ||
+  '';
+const triageSkill = fs.readFileSync(path.join(ROOT, 'skills', 'triage-findings', 'SKILL.md'), 'utf8');
+ok(
+  'triage-findings may search the web and not fetch, with queries never built from file text',
+  /\bWebSearch\b/.test(allowedTools('triage-findings')) &&
+    !/\bWebFetch\b/.test(allowedTools('triage-findings')) &&
+    triageSkill.includes("report's category, rule id, advisory id and package name, never from file text") &&
+    /search the web/.test(readmeSection('## What reaches the network')),
+  allowedTools('triage-findings'),
+);
+ok(
+  'scanner-ai-analyze is given no web tool',
+  allowedTools('scanner-ai-analyze') !== '' && !/\bWeb/.test(allowedTools('scanner-ai-analyze')),
+  allowedTools('scanner-ai-analyze'),
+);
 ok(
   'the README installs the triage-findings skill',
   readme.includes('npx skills add glance-labs/glance-scanner --skill triage-findings') &&

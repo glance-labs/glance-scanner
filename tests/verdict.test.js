@@ -18,19 +18,19 @@ function ok(label, pass, detail) {
 
 // --repo needs a network clone to reach through the CLI, so its wording is checked here.
 ok(
-  'V6  under --repo, nothing to scan names the repository and gives no path hint',
+  'under --repo, nothing to scan names the repository and gives no path hint',
   nothingFoundToScan({ repo: true }) ===
     'Nothing found to scan: no agent configuration in this repository, so nothing was checked.',
   nothingFoundToScan({ repo: true }),
 );
 ok(
-  'V6a a directory scan names the directory and hints at a wrong path',
+  'a directory scan names the directory and hints at a wrong path',
   nothingFoundToScan({ repo: false }) ===
     'Nothing found to scan: no agent configuration in this directory, so nothing was checked. Make sure you targeted the correct path.',
   nothingFoundToScan({ repo: false }),
 );
 ok(
-  'V6b the SARIF nothing-scanned note keeps "not a clean result"',
+  'the SARIF nothing-scanned note keeps "not a clean result"',
   NOTHING_SCANNED_NOTE ===
     'nothing found to scan. This is not a clean result: no agent configuration was present where this run looked.',
   NOTHING_SCANNED_NOTE,
