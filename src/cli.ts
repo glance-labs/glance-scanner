@@ -484,7 +484,7 @@ const surfaces = program
   .action(async (_options, command: Command) => {
     await scan.parseAsync(command.args, { from: 'user' });
   });
-surfaces.helpInformation = () => scan.helpInformation();
+surfaces.outputHelp = (context) => scan.outputHelp(context);
 
 function parseMaxFileMb(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;

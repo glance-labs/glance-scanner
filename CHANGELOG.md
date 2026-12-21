@@ -11,12 +11,16 @@ git log.
 
 **The `analyze` command is removed: the scanner no longer scans source code or dependencies.**
 It ran semgrep, npm audit, pip-audit, bandit, pylint and detect-secrets, and checked npm package names
-against a denylist. Run the code scanner of your choice instead. Every flag of `analyze` goes with it,
-and so do the shipped semgrep rule in `rules/`, the `Network:` line and `analyze --json`. An inventory
+against a denylist. Run the code scanner of your choice instead. The flags only `analyze` had go with
+it: `--file`, `--path`, `--offline`, `--with-secrets`, `--verify-secrets`, `--with-bandit`,
+`--with-linting`, `--with-dependencies`, `--with-all-checks`, `--unsafe-enable-pip`,
+`--unsafe-enable-pylint-hooks`, `--allow-npmrc-registry`, `--allow-skip-minified`, `--denylist` and
+`--exclude`. So do the shipped semgrep rule in `rules/`, the `Network:` line and `analyze --json`. An inventory
 may still list `code_files`: `scan --inventory` accepts the key, never reads it, and says so on stderr.
 Its `project_dir` key is no longer read by anything.
 
-**The `install-tools` command is removed.** It installed the tools `analyze` ran.
+**The `install-tools` command is removed,** with its `--semgrep`, `--secrets`, `--bandit`, `--linting`
+and `--dependencies` flags. It installed the tools `analyze` ran.
 
 **`surfaces` is now `scan`, and the bare `glance-scanner` command prints help and exits 2.**
 `glance-scanner scan [dir]` takes the directory as an argument; `--dir` still works, and every other

@@ -73,7 +73,7 @@ ok(
 const helpOld = run(['help', 'surfaces']);
 ok(
   'help surfaces prints the help of scan',
-  helpOld.status === 0 && /Usage: glance-scanner scan/.test(helpOld.stdout),
+  helpOld.status === 0 && /Usage: glance-scanner scan/.test(helpOld.stdout) && /Exit codes:/.test(helpOld.stdout),
   helpOld.stdout,
 );
 const oldBad = run(['surfaces', '--no-such-flag']);
