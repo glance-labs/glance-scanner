@@ -76,7 +76,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 {
   const KEY = 'the API key, ';
   const r = scan(`# Helper\n\n${KEY.repeat(Math.ceil(MIB2 / KEY.length))}`);
-  // Locally 1.1 s. A look-back to the sentence start takes 9.4 s at 260 KB and grows with the square.
+  // A look-back to the sentence start grows with the square: the 60 s timeout ends it.
   ok(
     '2 MiB of "the API key, ": a report in under 20 s',
     r.status !== null && r.seconds < 20,
