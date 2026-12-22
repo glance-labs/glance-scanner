@@ -4,8 +4,9 @@ Apply these when you create an issue, open a pull request, or take one over.
 `gh label list --repo glance-labs/glance-scanner` is the tracker.
 Update this file when you add or remove a label.
 
-Triage names are in `docs/agents/triage-labels.md`. Status and milestone live
-on the board, not in labels: see `docs/agents/issue-tracker.md`.
+Triage names are in `docs/agents/triage-labels.md`. Priority names and pick
+order are in `docs/agents/picking-work.md`. Status and milestone live on the
+board, not in labels: see `docs/agents/issue-tracker.md`.
 
 ## How to apply
 
@@ -14,8 +15,9 @@ on the board, not in labels: see `docs/agents/issue-tracker.md`.
    `--repo glance-labs/glance-scanner`.
 2. Copy the issue's type and area labels to the pull request that closes it.
    Add any label the diff matches that the issue lacks.
-3. A pull request takes type and area labels only.
-4. Use a name from this file. A skill may still use a name it documents, such
+3. Put one of `p0`, `p1`, `p2`, `p3` on an issue once it is triaged.
+4. A pull request takes type and area labels only.
+5. Use a name from this file. A skill may still use a name it documents, such
    as `wayfinder:map`. Create a label only when the user asks, and add its row
    here.
 
@@ -26,6 +28,8 @@ Done when every matching label is on the item.
 Triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
 `wontfix`.
 
+Priority: `p0`, `p1`, `p2`, `p3`.
+
 | Label | When |
 |---|---|
 | `question` | A decision or answer is needed before work. May sit with `needs-info`. |
@@ -33,7 +37,6 @@ Triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
 | `good first issue` | A newcomer can take the issue. |
 | `help wanted` | The issue needs extra attention. |
 | `umbrella` | The issue links its child issues or pull requests. |
-| `p2` | Priority 2: worth fixing, not urgent. |
 
 ## Issues and pull requests
 
