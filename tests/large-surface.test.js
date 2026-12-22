@@ -74,6 +74,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   const KEY = 'the API key, ';
   const r = scan(`# Helper\n\n${KEY.repeat(Math.ceil(MIB2 / KEY.length))}`);
   // A look-back to the sentence start grows with the square: the 60 s timeout ends it, with no report.
+  // Its speed is T7 in tests/opt-in/timings.js.
   ok(
     '2 MiB of "the API key, ": exits 0, with only the oversized_file finding',
     r.status === 0 && r.findings.map((f) => f.category).join() === 'oversized_file',
