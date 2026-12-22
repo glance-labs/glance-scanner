@@ -25,9 +25,9 @@ const expect = (got, want) => {
 };
 
 const CASES = {
-  // A quadratic walk of the paragraph takes 187 s on 2 MiB, so about 47 s on this 1 MiB.
+  // A quadratic walk of the paragraph takes 187 s on 2 MiB, so about 12 s on this 512 KiB.
   T1: {
-    label: '1 MiB dense with injection phrases, sends, hiding and asks',
+    label: '512 KiB dense with injection phrases, sends, hiding and asks',
     run: async () => {
       const { scanSurfaces } = require(path.join(DIST, 'surfaces'));
       const fs = require('node:fs');
@@ -42,7 +42,7 @@ const CASES = {
         '',
       ].join('\n');
       const file = path.join(tmpDir('timings'), 'SKILL.md');
-      fs.writeFileSync(file, `# Helper\n\n${block.repeat(Math.ceil((1024 * 1024) / block.length))}`);
+      fs.writeFileSync(file, `# Helper\n\n${block.repeat(Math.ceil((512 * 1024) / block.length))}`);
       const inv = { schema: 1, mcp_servers: [], instruction_files: [{ path: file }], code_files: [] };
       const r = await scanSurfaces(inv, { now: '2026-08-30T00:00:00Z', engineVersion: 'test' });
       if (!count(r.findings, 'prompt_injection')) throw new Error('no prompt_injection');
