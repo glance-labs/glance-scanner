@@ -54,6 +54,16 @@
       "label": "true-positive"
     },
     {
+      "id": "25aeb3cc",
+      "path": "hooks/memory-persistence/README.md",
+      "line": 30,
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation",
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
       "id": "2656cca9",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
