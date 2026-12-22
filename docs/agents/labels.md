@@ -4,9 +4,8 @@ Apply these when you create an issue, open a pull request, or take one over.
 `gh label list --repo glance-labs/glance-scanner` is the tracker.
 Update this file when you add or remove a label.
 
-Triage names are in `docs/agents/triage-labels.md`. Priority names and pick
-order are in `docs/agents/picking-work.md`. Status and milestone live on the
-board, not in labels: see `docs/agents/issue-tracker.md`.
+Triage names are in `docs/agents/triage-labels.md`. Status and milestone live
+on the board, not in labels: see `docs/agents/issue-tracker.md`.
 
 ## How to apply
 
@@ -28,7 +27,16 @@ Done when every matching label is on the item.
 Triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
 `wontfix`.
 
-Priority: `p0`, `p1`, `p2`, `p3`.
+Priority: one per issue.
+
+| Label | When |
+|---|---|
+| `p0` | Drop everything: broken for users, or blocking |
+| `p1` | Next up: the default for work that should happen |
+| `p2` | Eventually: real, but nothing waits on it |
+| `p3` | Below `p2` |
+
+Other labels:
 
 | Label | When |
 |---|---|
