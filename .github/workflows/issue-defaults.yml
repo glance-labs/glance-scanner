@@ -4,7 +4,7 @@ name: Issue defaults
 
 on:
   issues:
-    types: [opened, transferred]
+    types: [opened]
 
 permissions: {}
 
@@ -27,6 +27,13 @@ jobs:
         run: gh issue edit "$ISSUE" --milestone "$MILESTONE"
       # item-add returns the existing item when the issue is already on the board.
       - name: Add to the board
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
-        run: gh project item-add 1 --owner glance-labs --url "$URL"
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::PROJECT_TOKEN is not set, so the issue can't be added to the board."
+            exit 1
+          fi
+          gh project item-add 1 --owner glance-labs --url "$URL"
