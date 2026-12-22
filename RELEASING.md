@@ -121,7 +121,7 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | `attach` | Writes the GitHub release's notes, then uploads those files to it |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
-| `image` | Runs once `verify` passes, so no image goes out for a version npm never got. Builds the container image for `linux/amd64` and `linux/arm64` from the tag, with the Dockerfile CI tests, refuses a version already on `ghcr.io`, then pushes `vX.Y.Z`, and for a release also `vX.Y`, `vX` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds both platforms and pushes nothing |
+| `image` | Calls `docker-image.yml`. Runs once `verify` passes, so no image goes out for a version npm never got; a dry run needs only `validate`. Checks that npm has the version, builds the container image for `linux/amd64` and `linux/arm64` from the tag, with the Dockerfile CI tests, refuses a version already on `ghcr.io`, then pushes `vX.Y.Z`, and for a release also `vX.Y`, `vX` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds both platforms and pushes nothing |
 
 A failing test, macOS run, smoke test or regression gate stops the run before anything is
 uploaded. If any job through `publish` fails, the workflow appends "Not published to npm.
@@ -171,7 +171,8 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
   that run uploaded, with `gh release delete-asset vX.Y.Z <file>`, then **Re-run failed
   jobs**. The re-run uploads the same build's files, so nobody gets a different file.
 - **`image` failed:** npm already has the version. If the job failed before the push,
-  **Re-run failed jobs**. If it failed after: the image is out without its GitHub
+  **Re-run failed jobs**, or push the image on its own (see
+  [The image on its own](#the-image-on-its-own)). If it failed after: the image is out without its GitHub
   attestation, and a re-run refuses because `vX.Y.Z` is already on `ghcr.io`. The image
   still carries BuildKit's provenance. Release the next patch if the attestation matters.
 - **`validate` failed:** the tag, the version files or the CHANGELOG disagree. Delete the
@@ -227,6 +228,25 @@ cd "$(mktemp -d)"
 npx <package>@X.Y.Z --version
 npx <package>@X.Y.Z scan
 ```
+
+## The image on its own
+
+`docker-image.yml` is the `image` job, and runs without the rest of the release. To build the
+image for both platforms and push nothing, from any branch:
+
+```
+gh workflow run docker-image.yml --ref my-branch -f dry-run=true
+```
+
+To push the image for a release whose `image` job failed before the push, dispatch it from
+the release tag:
+
+```
+gh workflow run docker-image.yml --ref vX.Y.Z -f tag=vX.Y.Z -f dry-run=false
+```
+
+It refuses a version npm does not have, or one already on `ghcr.io`. Only a tag that holds
+`docker-image.yml` can run it, so a release from before the image has none.
 
 ## The first image push
 

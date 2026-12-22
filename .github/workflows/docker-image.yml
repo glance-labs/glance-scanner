@@ -1,0 +1,130 @@
+# Builds the container image and, for a release, pushes it to ghcr.io (docs/guides/docker.md).
+# release.yml calls it once npm has the version. Dispatch it alone to dry-run the image, or to
+# push one for a release whose image job failed (RELEASING.md).
+name: Docker image
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        default: ''
+      dry-run:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag ([v]X.Y.Z or [v]X.Y.Z-rc.N). Dispatch from that tag. Leave empty to dry-run the selected ref'
+        required: false
+        type: string
+      dry-run:
+        description: 'Build both platforms and push nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: docker-image-${{ inputs.tag || github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          if [ -z "$TAG" ]; then
+            [ "$DRY_RUN" = "true" ] || fail "Without a tag, only a dry run is allowed: pass -f dry-run=true."
+            VERSION="0.0.0-dryrun-$(git rev-parse --short=7 HEAD)"
+          else
+            TAG="v${TAG#v}"
+            # Only the tag itself can push, so an edited copy of this file on a branch cannot publish.
+            [ "$GITHUB_REF" = "refs/tags/$TAG" ] || fail "Run from the tag: gh workflow run docker-image.yml --ref $TAG -f tag=$TAG"
+            [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?$ ]] \
+              || fail "Tag '$TAG' is not vX.Y.Z or vX.Y.Z-rc.N."
+            VERSION="${TAG#v}"
+            PACKAGE=$(node -p 'require("./package.json").name')
+            [ "$(node -p 'require("./package.json").version')" = "$VERSION" ] \
+              || fail "Tag $TAG, but package.json at the tag says another version."
+            if [ "$DRY_RUN" != "true" ]; then
+              npm view "$PACKAGE@$VERSION" version 2>/dev/null | grep -qx "$VERSION" \
+                || fail "$PACKAGE@$VERSION is not on npm, and no image goes out for a version npm does not have."
+            fi
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "push=$([ "$DRY_RUN" = "true" ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          echo "$IMAGE v$VERSION. Push: $([ "$DRY_RUN" = "true" ] && echo no || echo yes)."
+      - uses: docker/setup-buildx-action@v4.4.1
+      - if: steps.version.outputs.push == 'true'
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Never replace an image people may have pulled (RELEASING.md). Only a clear
+      # "not found" lets the push go ahead: any other error could hide an existing tag.
+      - name: Refuse a version already on ghcr.io
+        if: steps.version.outputs.push == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if OUT=$(docker buildx imagetools inspect "$IMAGE:v$VERSION" 2>&1); then
+            echo "::error::$IMAGE:v$VERSION is already on ghcr.io. Release the next version."; exit 1
+          fi
+          grep -qiE 'not found|manifest unknown' <<< "$OUT" \
+            || { echo "::error::Could not tell whether $IMAGE:v$VERSION exists: $OUT"; exit 1; }
+      # v-prefixed like the git tags, by prefix=: a prerelease ignores the pattern's text.
+      # A release candidate gets its exact tag only: semver patterns skip vX and vX.Y for one.
+      - id: meta
+        uses: docker/metadata-action@v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}},prefix=v,value=${{ steps.version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},prefix=v,value=${{ steps.version.outputs.version }}
+            type=semver,pattern={{major}},prefix=v,value=${{ steps.version.outputs.version }}
+            type=raw,value=latest,enable=${{ !contains(steps.version.outputs.version, '-') }}
+      - id: push
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+            SOURCE_BRANCH=${{ github.ref_name }}
+            SOURCE_DIRTY=false
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.version.outputs.push == 'true' }}
+          # mode=max records every build step, not only sources and base images. Off in a dry run: nothing is pushed.
+          provenance: ${{ steps.version.outputs.push == 'true' && 'mode=max' || 'false' }}
+          sbom: ${{ steps.version.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+      - if: steps.version.outputs.push == 'true'
+        uses: actions/attest@v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

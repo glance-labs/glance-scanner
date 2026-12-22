@@ -256,80 +256,21 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
         run: gh release upload "$TAG" release/* --repo "$REPO"
 
-  # The container image, built from the tag (docs/guides/docker.md). It waits for `verify`,
-  # so no image or tag moves for a version npm never got. A dry run pushes nothing.
+  # The container image (docker-image.yml). A release waits for `verify`, so no image or tag moves
+  # for a version npm never got. A dry run needs only `validate`.
   image:
-    needs: [validate, build, verify]
-    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.validate.outputs.dry-run == 'true' || needs.verify.result == 'success') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    needs: [validate, verify]
+    if: ${{ !cancelled() && needs.validate.result == 'success' && (needs.validate.outputs.dry-run == 'true' || needs.verify.result == 'success') }}
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
       artifact-metadata: write
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}
-      VERSION: ${{ needs.validate.outputs.version }}
-      PUSH: ${{ needs.validate.outputs.dry-run != 'true' }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@v4.4.1
-      - if: env.PUSH == 'true'
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      # Never replace an image people may have pulled (RELEASING.md). Only a clear
-      # "not found" lets the push go ahead: any other error could hide an existing tag.
-      - name: Refuse a version already on ghcr.io
-        if: env.PUSH == 'true'
-        run: |
-          if OUT=$(docker buildx imagetools inspect "$IMAGE:v$VERSION" 2>&1); then
-            echo "::error::$IMAGE:v$VERSION is already on ghcr.io. Release the next version."; exit 1
-          fi
-          grep -qiE 'not found|manifest unknown' <<< "$OUT" \
-            || { echo "::error::Could not tell whether $IMAGE:v$VERSION exists: $OUT"; exit 1; }
-      # v-prefixed like the git tags, by prefix=: a prerelease ignores the pattern's text.
-      # A release candidate gets its exact tag only: semver patterns skip vX and vX.Y for one.
-      - id: meta
-        uses: docker/metadata-action@v6.2.0
-        env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
-        with:
-          images: ${{ env.IMAGE }}
-          flavor: latest=false
-          tags: |
-            type=semver,pattern={{version}},prefix=v,value=${{ env.VERSION }}
-            type=semver,pattern={{major}}.{{minor}},prefix=v,value=${{ env.VERSION }}
-            type=semver,pattern={{major}},prefix=v,value=${{ env.VERSION }}
-            type=raw,value=latest,enable=${{ !contains(env.VERSION, '-') }}
-      - id: push
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: .
-          build-args: |
-            SOURCE_COMMIT=${{ github.sha }}
-            SOURCE_BRANCH=${{ github.ref_name }}
-            SOURCE_DIRTY=false
-          platforms: linux/amd64,linux/arm64
-          push: ${{ env.PUSH == 'true' }}
-          # mode=max records every build step, not only sources and base images. Off in a dry run: nothing is pushed.
-          provenance: ${{ env.PUSH == 'true' && 'mode=max' || 'false' }}
-          sbom: ${{ env.PUSH == 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
-      - if: env.PUSH == 'true'
-        uses: actions/attest@v4.2.2
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.push.outputs.digest }}
-          push-to-registry: true
+    uses: ./.github/workflows/docker-image.yml
+    with:
+      tag: ${{ needs.validate.outputs.placeholder != 'true' && needs.validate.outputs.tag || '' }}
+      dry-run: ${{ needs.validate.outputs.dry-run == 'true' }}
 
   publish:
     needs: [validate, build, attach]
