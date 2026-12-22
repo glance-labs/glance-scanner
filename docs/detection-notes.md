@@ -207,6 +207,15 @@ silent). A send with no credential is
   because a blacklist of markers was always one character short (a checklist
   tick joined three lines) (`real/R3`). In a fence only a trailing backslash
   joins, since a newline ends a shell statement.
+- **The look-back before a payload is 1024 characters:** the tests that
+  exempt a payload or mark it the user's own ("create-files", "to the
+  repository", "your logs") read only the words just before it. Testing them
+  on the whole sentence made a sentence of many payloads quadratic: 260 KB of
+  `the API key, ` took 9.4 s. With 1024, 2 MiB scans in 1.1–1.4 s. A test
+  that needs more than the window, less the word the cut lands in, loses its
+  match, and the payload is reported. Prose needs a few words: only words or
+  spaces of hundreds of characters reach that far
+  (`tests/large-surface.test.js`, 2b and 2c).
 - **Back-references:** reach one sentence after a sentence naming a
   credential, within its paragraph, and must follow the verb (`P36` fires,
   `N32` silent).

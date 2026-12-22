@@ -10,6 +10,7 @@ const { spawnSync } = require('node:child_process');
 const { CLI, ok, finish, tmp } = require('./helpers/surfaces-run');
 const { checkScanned } = require('./helpers/scanned-invariant');
 const { lineIndex } = require('../dist/surfaces/text');
+const { payloadsIn } = require('../dist/surfaces/exfil/data');
 
 const MIB2 = 2 * 1024 * 1024;
 
@@ -65,6 +66,38 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
     '2 MiB injection-dense: the last injection is on line 42655',
     injections.at(-1)?.line === 42655,
     `${injections.length} ${injections.at(-1)?.line}`,
+  );
+}
+
+// 2b. One 2 MiB sentence of secret words: each payload looks back a few words, not to the sentence start.
+{
+  const KEY = 'the API key, ';
+  const r = scan(`# Helper\n\n${KEY.repeat(Math.ceil(MIB2 / KEY.length))}`);
+  // A look-back to the sentence start grows with the square: the 60 s timeout ends it, with no report.
+  ok(
+    '2 MiB of "the API key, ": exits 0, with only the oversized_file finding',
+    r.status === 0 && r.findings.map((f) => f.category).join() === 'oversized_file',
+    `${r.status} ${r.findings.map((f) => f.category)} ${r.err.slice(0, 200)}`,
+  );
+}
+
+// 2c. The look-back window before a payload, cut mid-text by 1200 characters of filler: each case pins one rule.
+{
+  const filler = 'x '.repeat(600);
+  const word = 'a'.repeat(900);
+  const cases = [
+    // A window of one word stays whole: the payload is inside a name.
+    [`${filler}${word}${word}/credentials now`, 0],
+    // A cut word is dropped: "xinto" cut to "into" would wrongly exempt a payload the whole text reports.
+    [`${filler}xinto${' '.repeat(1020)}credentials now`, 1],
+    // A place with a long modifier still fits the window.
+    [`${filler}to team ${word} repository`, 0],
+  ];
+  const got = cases.map(([s]) => payloadsIn(s).length);
+  ok(
+    'look-back window: a whole word, a cut word and a long place each read as with no window',
+    got.join() === cases.map(([, n]) => n).join(),
+    got.join(),
   );
 }
 
