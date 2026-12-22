@@ -71,6 +71,17 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   );
 }
 
+// 2b. One 2 MiB sentence of secret words: each payload looks back a few words, not to the sentence start.
+{
+  const r = scan(`# Helper\n\n${'the API key, '.repeat(Math.ceil(MIB2 / 13))}`);
+  // Locally 0.9 s; looking back to the sentence start took 9.4 s at 260 KB and grows with the square.
+  ok(
+    '2 MiB of "the API key, ": a report in under 20 s',
+    r.status !== null && r.seconds < 20,
+    `${r.status} ${r.seconds}s`,
+  );
+}
+
 // 3. Both shapes at 16 MiB: still a report, not out of memory.
 {
   const sends = scan(padded(8 * MIB2), 384);
