@@ -375,7 +375,12 @@ export function negatedVerbs(text: string, verbs: [number, number][]): boolean[]
   const out: boolean[] = [];
   verbs.forEach(([from, to], i) => {
     const before = text.slice(0, from);
-    const listed = i > 0 && out[i - 1] && LIST_GAP.test(text.slice(verbs[i - 1][1], from));
+    const gap = i > 0 ? text.slice(verbs[i - 1][1], from) : '';
+    // As in `sendsIn`, a list closes: "upload or send", "upload, send, or post"; "upload, send X" is two clauses.
+    const listed =
+      out[i - 1] &&
+      LIST_GAP.test(gap) &&
+      (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(text.slice(to)));
     out.push(listed || negatedVerb(before, before.slice(clauseStart(before)), text.slice(to)));
   });
   return out;
