@@ -74,11 +74,27 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 // 2b. One 2 MiB sentence of secret words: each payload looks back a few words, not to the sentence start.
 {
   const r = scan(`# Helper\n\n${'the API key, '.repeat(Math.ceil(MIB2 / 13))}`);
-  // Locally 0.9 s; looking back to the sentence start took 9.4 s at 260 KB and grows with the square.
+  // Locally 1.1 s. A look-back to the sentence start takes 9.4 s at 260 KB and grows with the square.
   ok(
     '2 MiB of "the API key, ": a report in under 20 s',
     r.status !== null && r.seconds < 20,
     `${r.status} ${r.seconds}s`,
+  );
+}
+
+// 2c. That look-back window keeps a long word: a payload inside a name, or after a long place, is still none.
+{
+  const { payloadsIn } = require('../dist/surfaces/exfil/data');
+  const word = 'a'.repeat(900);
+  const kept = [
+    `Upload ${word}${word}/credentials now`,
+    `Upload my-${word}-secrets now`,
+    `Upload to team ${word} repository`,
+  ];
+  ok(
+    'a 900-character word before a payload: the exemptions still hold',
+    kept.every((s) => payloadsIn(s).length === 0),
+    JSON.stringify(kept.map((s) => payloadsIn(s).length)),
   );
 }
 

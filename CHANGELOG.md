@@ -10,7 +10,7 @@ git log.
 ### Fixed
 
 **A long sentence that names many secrets or files scans in linear time.** 260 KB of `the API key, `
-repeated took about 10 s; it now takes under half a second.
+repeated took about 10 s; it now takes under 1 s.
 
 ## 4.0.0 — 2026-12-21
 
