@@ -2788,8 +2788,8 @@ function declaredPaths(c) {
     }
   }
 
-  // A path of slashes once hung the pipe rule, whose prefix repeated a group
-  // that could match `/`. None may become a finding; their speed is T3 in tests/opt-in/timings.js.
+  // A pipe-rule prefix that repeats a group able to match `/` backtracks on a path of slashes.
+  // None may become a finding; their speed is T3 in tests/opt-in/timings.js.
   {
     const { scanInstructionFile } = require('../dist/surfaces/instruction-rules');
     const slash = 'a/'.repeat(40);
