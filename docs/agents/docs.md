@@ -7,6 +7,7 @@ else rather than copying it.
 |---|---|---|
 | `README.md` | What a user needs to install, run and trust the scanner | With the product |
 | `docs/claims.md` | Each factual README claim and the test that proves it | With the README |
+| `docs/guides/` | One way to run the scanner, end to end, for a user the README sends there: a page each, such as `docker.md` | With the product |
 | `CONTRIBUTING.md` | How to build, test and send a change | With the tooling |
 | `docs/DETECTORS.md` | How to write a detector rule | With the rule format |
 | `docs/detection-notes.md` | Why each surface rule is shaped as it is: the false positive a constraint prevents, rejected alternatives, measurements, and known misses | With the rules |
@@ -23,6 +24,8 @@ else rather than copying it.
 
 - **The README is public prose for users:** it never links an ADR or a
   `docs/agents/` page. A claim added there gets its row in `docs/claims.md`.
+- **A README section that outgrows a screen becomes a guide:** move it to
+  `docs/guides/` and leave the README a sentence and a link.
 - **A detail that only explains code goes in a comment beside it:** not in an
   ADR, the glossary or the README. When the why outgrows 3 lines, the evidence
   and alternatives go in `docs/detection-notes.md`,

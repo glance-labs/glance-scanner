@@ -29,6 +29,9 @@ pipeline that passed the day before, and a major release can change the
 command line. To review each release first, replace `latest` with an exact
 version.
 
+Where a job can run `docker run`, the
+[container image](../guides/docker.md) needs no Node at all.
+
 Each guide links the vendor page a statement comes from. Vendor behaviour
 changes between versions, so check the linked page against the version you
 run.

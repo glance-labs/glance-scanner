@@ -71,15 +71,28 @@ jobs:
   # The repo ruleset's required status check is `build-and-test`.
   build-and-test:
     if: always()
-    needs: test
+    needs: [test, image]
     runs-on: ubuntu-latest
     steps:
-      - if: needs.test.result != 'success'
+      - if: needs.test.result != 'success' || needs.image.result != 'success'
         env:
-          RESULT: ${{ needs.test.result }}
+          TEST: ${{ needs.test.result }}
+          IMAGE: ${{ needs.image.result }}
         run: |
-          echo "::error::The checks or a test shard did not pass: $RESULT"
+          echo "::error::The checks, a test shard or the image did not pass: test $TEST, image $IMAGE"
           exit 1
+
+  # Builds the Dockerfile and checks the image as docs/guides/docker.md describes it.
+  # Required through build-and-test, so a Dependabot base-image bump cannot merge red.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" --build-arg SOURCE_DIRTY=false -t glance-scanner:ci .
+      - run: bash tests/test_docker.sh glance-scanner:ci
 
   # Warns, as pull request annotations, on each comment block the PR adds or
   # edits past 3 lines (docs/agents/comments.md). It never fails the run.

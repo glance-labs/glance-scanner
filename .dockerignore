@@ -1,0 +1,12 @@
+# Allowlist: the build inputs and the files the npm package ships, nothing else.
+*
+!src/
+!detectors/
+!schema/
+!tools/
+!package.json
+!package-lock.json
+!tsconfig.json
+!README.md
+!LICENSE
+!CHANGELOG.md

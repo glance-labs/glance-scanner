@@ -47,6 +47,19 @@ ok(
   `exit ${after.status}\n${after.stdout}${after.stderr}`,
 );
 
+// The copied tree has no .git, as in the Dockerfile's build, so the caller supplies the source.
+const sha = 'a'.repeat(40);
+const stamped = spawnSync(process.execPath, [path.join(tree, 'tools', 'provenance.js'), 'stamp'], {
+  encoding: 'utf8',
+  env: { ...process.env, SOURCE_COMMIT: sha, SOURCE_BRANCH: 'v9.9.9', SOURCE_DIRTY: 'false' },
+});
+const record = JSON.parse(fs.readFileSync(path.join(tree, 'dist', '.provenance.json'), 'utf8'));
+ok(
+  'outside git, stamp records the commit, branch and dirty state it is given',
+  stamped.status === 0 && record.commit === sha && record.branch === 'v9.9.9' && record.dirty === false,
+  `exit ${stamped.status}\n${stamped.stdout}${stamped.stderr}\n${JSON.stringify(record)}`,
+);
+
 if (failures) {
   console.log(`\n${failures} failure(s)`);
   process.exit(1);

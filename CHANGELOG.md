@@ -7,6 +7,14 @@ git log.
 
 ## Unreleased
 
+### Added
+
+**Each release is also a container image, `ghcr.io/glance-labs/glance-scanner`.**
+It runs the same CLI on a distroless base, as a non-root user, for `linux/amd64` and `linux/arm64`,
+and carries a build attestation and an SBOM. Each release is tagged with its full version, such as
+`v4.1.0`, and also moves `v4.1`, `v4` and `latest`. A release candidate gets only its full version.
+See `docs/guides/docker.md`.
+
 ### Fixed
 
 **A long sentence that names many secrets or files, with no send between them, scans in linear time.**
