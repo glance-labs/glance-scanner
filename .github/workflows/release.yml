@@ -294,8 +294,8 @@ jobs:
           fi
           grep -qiE 'not found|manifest unknown' <<< "$OUT" \
             || { echo "::error::Could not tell whether $IMAGE:v$VERSION exists: $OUT"; exit 1; }
-      # v-prefixed like the git tags. A release candidate gets its exact tag only:
-      # semver patterns skip vX and vX.Y for one.
+      # v-prefixed like the git tags, by prefix=: a prerelease ignores the pattern's text.
+      # A release candidate gets its exact tag only: semver patterns skip vX and vX.Y for one.
       - id: meta
         uses: docker/metadata-action@v6.2.0
         env:
@@ -304,9 +304,9 @@ jobs:
           images: ${{ env.IMAGE }}
           flavor: latest=false
           tags: |
-            type=semver,pattern=v{{version}},value=${{ env.VERSION }}
-            type=semver,pattern=v{{major}}.{{minor}},value=${{ env.VERSION }}
-            type=semver,pattern=v{{major}},value=${{ env.VERSION }}
+            type=semver,pattern={{version}},prefix=v,value=${{ env.VERSION }}
+            type=semver,pattern={{major}}.{{minor}},prefix=v,value=${{ env.VERSION }}
+            type=semver,pattern={{major}},prefix=v,value=${{ env.VERSION }}
             type=raw,value=latest,enable=${{ !contains(env.VERSION, '-') }}
       - id: push
         uses: docker/build-push-action@v7.4.0

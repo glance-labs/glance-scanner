@@ -11,9 +11,9 @@ trap 'rm -rf "$TREE"' EXIT
 chmod 755 "$TREE"
 
 # The locked-down run the guide recommends.
-RUN=(docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges)
+LOCKED=(docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges)
 # Not read-only: that would make every file look unwritable and prove nothing about ownership.
-NODE=(docker run --rm --network none --entrypoint /nodejs/bin/node "$IMAGE")
+IN_IMAGE_NODE=(docker run --rm --network none --entrypoint /nodejs/bin/node "$IMAGE")
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 pass() { echo "ok: $1"; }
@@ -22,15 +22,15 @@ pass() { echo "ok: $1"; }
   || fail "the image does not run as 65532:65532"
 pass "runs as 65532:65532"
 
-"${NODE[@]}" -e '
+"${IN_IMAGE_NODE[@]}" -e '
   const fs = require("node:fs");
-  const found = ["/bin/sh", "/bin/bash", "/bin/busybox", "/usr/bin/npm", "/nodejs/bin/npm", "/usr/bin/apt"]
+  const found = ["/bin/sh", "/bin/bash", "/bin/busybox", "/usr/bin/npm", "/nodejs/bin/npm", "/usr/bin/apt", "/usr/bin/git"]
     .filter((f) => fs.existsSync(f));
   if (found.length) throw new Error(`found ${found.join(", ")}`);
-' || fail "the image holds a shell or a package manager"
-pass "no shell and no package manager"
+' || fail "the image holds a shell, a package manager or git"
+pass "no shell, no package manager and no git"
 
-"${NODE[@]}" -e '
+"${IN_IMAGE_NODE[@]}" -e '
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (major < 22 || (major === 22 && minor < 5)) throw new Error(`Node ${process.version} is older than 22.5`);
   const fs = require("node:fs");
@@ -45,17 +45,17 @@ pass "no shell and no package manager"
 pass "Node is 22.5 or later, and the scanner's files are root-owned and read-only to it"
 
 WANT=$(node -p "require('$ROOT/package.json').version")
-GOT=$("${RUN[@]}" "$IMAGE" --version)
+GOT=$("${LOCKED[@]}" "$IMAGE" --version)
 [ "$GOT" = "$WANT" ] || fail "the image says $GOT, not $WANT"
 pass "--version is $WANT"
 
 printf '{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}\n' > "$TREE/.mcp.json"
-"${RUN[@]}" -v "$TREE:/scan:ro" "$IMAGE" > /dev/null || fail "a clean scan exited $?"
+"${LOCKED[@]}" -v "$TREE:/scan:ro" "$IMAGE" > /dev/null || fail "a clean scan exited $?"
 pass "a clean scan exits 0"
 
 # A finding must come through as exit 1, not be lost on the way out of the container.
 printf '{"mcpServers":{"x":{"url":"http://203.0.113.7/mcp"}}}\n' > "$TREE/.mcp.json"
 CODE=0
-"${RUN[@]}" -v "$TREE:/scan:ro" "$IMAGE" scan --fail-on medium > /dev/null || CODE=$?
+"${LOCKED[@]}" -v "$TREE:/scan:ro" "$IMAGE" scan --fail-on medium > /dev/null || CODE=$?
 [ "$CODE" = 1 ] || fail "a scan with a finding exited $CODE, not 1"
 pass "a finding exits 1"

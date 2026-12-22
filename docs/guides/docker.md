@@ -192,4 +192,5 @@ docker build -t glance-scanner .
 docker run --rm -v "$PWD:/scan:ro" glance-scanner
 ```
 
-The release workflow runs the same build on the release's tag.
+The release workflow builds the same Dockerfile on the release's tag, for
+both platforms.

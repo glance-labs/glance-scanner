@@ -2,8 +2,8 @@
 
 How a new version of `glance-scanner` reaches users: on its GitHub release page, on
 npm, and as a container image on `ghcr.io/glance-labs/glance-scanner`. GitHub Actions
-builds the package once and publishes that same file to both, and builds the image from
-the same tag. The repository stores no npm token: the npm publish uses trusted publishing,
+builds the package once and publishes that same file to the release page and to npm, and
+builds the image from the same tag. The repository stores no npm token: the npm publish uses trusted publishing,
 and the image push uses the workflow's own `GITHUB_TOKEN`.
 
 ```mermaid
@@ -121,7 +121,7 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | `attach` | Writes the GitHub release's notes, then uploads those files to it |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
-| `image` | Runs once `verify` passes, so no image goes out for a version npm never got. Builds the container image for `linux/amd64` and `linux/arm64` from the tag, as CI does, refuses a version already on `ghcr.io`, then pushes `vX.Y.Z`, and for a release also `vX.Y`, `vX` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds and pushes nothing |
+| `image` | Runs once `verify` passes, so no image goes out for a version npm never got. Builds the container image for `linux/amd64` and `linux/arm64` from the tag, with the Dockerfile CI tests, refuses a version already on `ghcr.io`, then pushes `vX.Y.Z`, and for a release also `vX.Y`, `vX` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds both platforms and pushes nothing |
 
 A failing test, macOS run, smoke test or regression gate stops the run before anything is
 uploaded. If any job through `publish` fails, the workflow appends "Not published to npm.
