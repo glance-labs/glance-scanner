@@ -1,0 +1,32 @@
+# Puts every new issue on the Glance Scanner board (org project 1) and in the M2 milestone,
+# unless it already has a milestone. The board write needs PROJECT_TOKEN: GITHUB_TOKEN cannot write org projects.
+name: Issue defaults
+
+on:
+  issues:
+    types: [opened, transferred]
+
+permissions: {}
+
+jobs:
+  issue-defaults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      URL: ${{ github.event.issue.html_url }}
+      MILESTONE: M2
+    steps:
+      - name: Set the milestone
+        if: ${{ !github.event.issue.milestone }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue edit "$ISSUE" --milestone "$MILESTONE"
+      # item-add returns the existing item when the issue is already on the board.
+      - name: Add to the board
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: gh project item-add 1 --owner glance-labs --url "$URL"
