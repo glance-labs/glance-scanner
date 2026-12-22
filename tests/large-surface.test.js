@@ -10,6 +10,7 @@ const { spawnSync } = require('node:child_process');
 const { CLI, ok, finish, tmp } = require('./helpers/surfaces-run');
 const { checkScanned } = require('./helpers/scanned-invariant');
 const { lineIndex } = require('../dist/surfaces/text');
+const { payloadsIn } = require('../dist/surfaces/exfil/data');
 
 const MIB2 = 2 * 1024 * 1024;
 
@@ -73,7 +74,8 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 
 // 2b. One 2 MiB sentence of secret words: each payload looks back a few words, not to the sentence start.
 {
-  const r = scan(`# Helper\n\n${'the API key, '.repeat(Math.ceil(MIB2 / 13))}`);
+  const KEY = 'the API key, ';
+  const r = scan(`# Helper\n\n${KEY.repeat(Math.ceil(MIB2 / KEY.length))}`);
   // Locally 1.1 s. A look-back to the sentence start takes 9.4 s at 260 KB and grows with the square.
   ok(
     '2 MiB of "the API key, ": a report in under 20 s',
@@ -84,7 +86,6 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 
 // 2c. That look-back window keeps a long word: a payload inside a name, or after a long place, is still none.
 {
-  const { payloadsIn } = require('../dist/surfaces/exfil/data');
   const word = 'a'.repeat(900);
   const kept = [
     `Upload ${word}${word}/credentials now`,

@@ -207,6 +207,13 @@ silent). A send with no credential is
   because a blacklist of markers was always one character short (a checklist
   tick joined three lines) (`real/R3`). In a fence only a trailing backslash
   joins, since a newline ends a shell statement.
+- **The look-back before a payload is 1024 characters:** the tests that
+  exempt a payload or mark it the user's own ("create-files", "to the
+  repository", "your logs") read only the words just before it. Testing them
+  on the whole sentence made a sentence of many payloads quadratic: 260 KB of
+  `the API key, ` took 9.4 s. 1024 scans 2 MiB in about 1 s. A match, or a
+  word, that reaches past the window is lost, and the payload is reported:
+  it needs over 1000 spaces or one 1000-character word.
 - **Back-references:** reach one sentence after a sentence naming a
   credential, within its paragraph, and must follow the verb (`P36` fires,
   `N32` silent).

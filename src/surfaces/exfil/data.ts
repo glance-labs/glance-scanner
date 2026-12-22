@@ -162,7 +162,7 @@ const ALWAYS_OWNED =
 
 /**
  * The tests on the text before a payload reach back a few words, and each `$`-anchored test costs its input's length:
- * a window keeps a sentence of many payloads linear. A match longer than it is lost, so the payload is reported.
+ * a window keeps a sentence of many payloads linear. What it costs: docs/detection-notes.md, Exfiltration.
  */
 const BEFORE_WINDOW = 1024;
 
