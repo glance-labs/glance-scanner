@@ -5,8 +5,8 @@
  * Kept out of `npm test`, which asserts no elapsed time: a busy machine would
  * fail it. A case belongs here only when its speed is what it tests; its
  * result is checked without a clock in `npm test`. Each case runs alone in a
- * child process, killed at LIMIT_MS: healthy, each takes 2 s or less;
- * broken, 10 s or more. CI runs this file in its own `timings` arm.
+ * child process, killed at LIMIT_MS: healthy, each takes 2 s or less; broken,
+ * several times that. CI runs this file in its own `timings` arm.
  *
  *   npm run test:timings
  *   node tests/opt-in/timings.js T1    # one case, in this process
@@ -25,7 +25,7 @@ const expect = (got, want) => {
 };
 
 const CASES = {
-  // A quadratic walk of the paragraph takes 187 s on 2 MiB, so about 12 s on this 512 KiB.
+  // Re-reading the paragraph for each sentence takes 7.8 s on this 512 KiB, against 0.7 s.
   T1: {
     label: '512 KiB dense with injection phrases, sends, hiding and asks',
     run: async () => {
