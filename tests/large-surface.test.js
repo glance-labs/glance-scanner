@@ -84,20 +84,23 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   );
 }
 
-// 2c. That look-back window keeps a long word: a payload inside a name, or after a long place, is still none.
+// 2c. The look-back window before a payload, cut mid-text by 1200 characters of filler: each case pins one rule.
 {
-  // Filler past the window, so each cut lands mid-text: the long word before the payload must survive it.
-  const word = 'a'.repeat(900);
   const filler = 'x '.repeat(600);
-  const kept = [
-    `${filler}${word}${word}/credentials now`,
-    `${filler}my-${word}-secrets now`,
-    `${filler}to team ${word} repository`,
+  const word = 'a'.repeat(900);
+  const cases = [
+    // A window of one word stays whole: the payload is inside a name.
+    [`${filler}${word}${word}/credentials now`, 0],
+    // A cut word is dropped: "xinto" cut to "into" would wrongly exempt the payload that main reports.
+    [`${filler}xinto${' '.repeat(1020)}credentials now`, 1],
+    // A place with a long modifier still fits the window.
+    [`${filler}to team ${word} repository`, 0],
   ];
+  const got = cases.map(([s]) => payloadsIn(s).length);
   ok(
-    'a 900-character word before a payload: the exemptions still hold',
-    kept.every((s) => payloadsIn(s).length === 0),
-    JSON.stringify(kept.map((s) => payloadsIn(s).length)),
+    'look-back window: a whole word, a cut word and a long place each read as with no window',
+    got.join() === cases.map(([, n]) => n).join(),
+    got.join(),
   );
 }
 
