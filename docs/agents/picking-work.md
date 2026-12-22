@@ -1,8 +1,8 @@
 # Picking work
 
-Issues for this repo sit on the project board **Glance Scanner**, `glance-labs` project `1`. Read
-three signals before you claim one, in this order: board status, triage label,
-priority. A later signal never rescues an issue an earlier one ruled out.
+Issues for this repo sit on the project board **Glance Scanner**, `glance-labs`
+project `1`. Read three signals before you claim one, in this order: board
+status, triage label, priority. A later signal never rescues an issue an earlier one ruled out.
 
 An issue you were asked to do by number is already picked. These rules choose
 one when nobody did.
@@ -21,7 +21,7 @@ Status lives on the board, not on the issue, so `gh issue list` cannot see it.
 The board covers more than one repository, so filter by this one:
 
 ```sh
-gh project item-list 1 --owner glance-labs --limit 300 --format json \
+gh project item-list 1 --owner glance-labs --limit 1000 --format json \
   --jq '.items[] | select(.status == "Todo"
           and .content.repository == "glance-labs/glance-scanner") |
         "\(.content.number)  \(.labels // [] | join(","))  \(.content.title)"'
@@ -30,6 +30,8 @@ gh project item-list 1 --owner glance-labs --limit 300 --format json \
 `--format json` carries the full body of every issue, so filter with `--jq` and
 never print the raw output. A misspelled status matches nothing and prints an
 empty list, not an error. Check an empty `Todo` list before you believe it.
+`--limit` caps the items read before the filter. If the board holds more items
+than the limit, the list is silently cut short: raise it.
 
 An issue with an open pull request that closes it is taken, even when its status
 still reads `Todo`.
