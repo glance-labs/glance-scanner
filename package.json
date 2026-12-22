@@ -18,6 +18,7 @@
     "prepare": "node tools/provenance.js check >&2 || npm run build",
     "dev": "ts-node src/cli.ts",
     "test": "node tools/provenance.js check && node tools/render-safety.js && node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/todo-guard.js --test-reporter-destination=stderr \"tests/**/*.test.js\"; s=$?; node tools/clean-tmp.js; exit $s",
+    "test:timings": "node tests/opt-in/timings.js",
     "clean:tmp": "node tools/clean-tmp.js",
     "start": "node dist/cli.js",
     "check-dist": "node tools/provenance.js check",

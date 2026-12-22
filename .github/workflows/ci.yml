@@ -45,6 +45,8 @@ jobs:
         shard: ['1/4', '2/4', '3/4', '4/4']
         include:
           - shard: checks
+          # Its own machine, so the shards can't slow it.
+          - shard: timings
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -60,7 +62,10 @@ jobs:
       - if: matrix.shard == 'checks'
         run: node tools/provenance.js check && node tools/render-safety.js
 
-      - if: matrix.shard != 'checks'
+      - if: matrix.shard == 'timings'
+        run: npm run test:timings
+
+      - if: matrix.shard != 'checks' && matrix.shard != 'timings'
         run: node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/todo-guard.js --test-reporter-destination=stderr --test-shard=${{ matrix.shard }} "tests/**/*.test.js"
 
   # The repo ruleset's required status check is `build-and-test`.

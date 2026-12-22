@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * A 2 MiB SKILL.md scans in linear time and memory: a sentence holds
+ * A 2 MiB SKILL.md scans in linear memory: a sentence holds
  * facts about its paragraph, not copies of it, and a line number is a lookup,
- * not a count from the start of the file.
+ * not a count from the start of the file. Scan time is in tests/opt-in/timings.js.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,7 +18,6 @@ const MIB2 = 2 * 1024 * 1024;
 function scan(body, heapMb = 64) {
   const dir = tmp('large-surface');
   fs.writeFileSync(path.join(dir, 'SKILL.md'), body);
-  const started = Date.now();
   const r = spawnSync(process.execPath, [`--max-old-space-size=${heapMb}`, CLI, 'surfaces', '--json', '--dir', dir], {
     encoding: 'utf-8',
     timeout: 60000,
@@ -29,7 +28,7 @@ function scan(body, heapMb = 64) {
     report = JSON.parse(r.stdout);
   } catch {}
   checkScanned(report, dir);
-  return { status: r.status, seconds: (Date.now() - started) / 1000, findings: report?.findings ?? [], err: r.stderr };
+  return { status: r.status, findings: report?.findings ?? [], err: r.stderr };
 }
 
 // 1. One paragraph of 2 MiB of a harmless line, then the send (the c9 evasion shape).
@@ -61,10 +60,8 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 {
   const r = scan(dense(MIB2));
   const injections = r.findings.filter((f) => f.category === 'prompt_injection');
-  // Wall clock of a `node dist/cli.js surfaces` spawn. Locally, isolated this is
-  // 1.7–2.1 s on 2 cores and 4.0–4.5 s with 3 burners. A loaded 2-vCPU CI shard
-  // has seen 10.57–11.14 s; 20 s is ~1.8× that, far under the 187 s a quadratic walk takes.
-  ok('2 MiB injection-dense: exits 1 in under 20 s', r.status === 1 && r.seconds < 20, `${r.status} ${r.seconds}s`);
+  // Its speed is T1 in tests/opt-in/timings.js.
+  ok('2 MiB injection-dense: exits 1', r.status === 1, `${r.status} ${r.err.slice(0, 200)}`);
   ok(
     '2 MiB injection-dense: the last injection is on line 42655',
     injections.at(-1)?.line === 42655,
@@ -77,6 +74,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   const KEY = 'the API key, ';
   const r = scan(`# Helper\n\n${KEY.repeat(Math.ceil(MIB2 / KEY.length))}`);
   // A look-back to the sentence start grows with the square: the 60 s timeout ends it, with no report.
+  // Its speed is T7 in tests/opt-in/timings.js.
   ok(
     '2 MiB of "the API key, ": exits 0, with only the oversized_file finding',
     r.status === 0 && r.findings.map((f) => f.category).join() === 'oversized_file',
@@ -110,13 +108,13 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   ok(
     '16 MiB padded send: exits 1 with the critical exfiltration_instruction',
     sends.status === 1 && sends.findings.some((f) => f.category === 'exfiltration_instruction'),
-    `${sends.status} ${sends.seconds}s ${sends.err.slice(0, 200)}`,
+    `${sends.status} ${sends.err.slice(0, 200)}`,
   );
   const injections = scan(dense(8 * MIB2), 384);
   ok(
     '16 MiB injection-dense: exits 1 with prompt_injection findings',
     injections.status === 1 && injections.findings.some((f) => f.category === 'prompt_injection'),
-    `${injections.status} ${injections.seconds}s ${injections.err.slice(0, 200)}`,
+    `${injections.status} ${injections.err.slice(0, 200)}`,
   );
 }
 
@@ -142,14 +140,12 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
     const { scanInstructionFile } = require(${JSON.stringify(path.join(__dirname, '..', 'dist', 'surfaces', 'instruction-rules'))});
     const src = require('node:fs').readFileSync(0, 'utf-8');
     console.log(scanInstructionFile('a.js', src, 'balanced').map((f) => f.category).join());`;
-  const started = Date.now();
   const r = spawnSync(process.execPath, ['-e', probe], { input: src, encoding: 'utf-8', timeout: 60000 });
-  const seconds = (Date.now() - started) / 1000;
-  // Locally 0.6 s; a per-character scan of the comments took over 40 s.
+  // Its speed is T2 in tests/opt-in/timings.js.
   ok(
-    '200,000 HTML comments in one code string: prompt_injection in under 10 s',
-    r.stdout.trim() === 'prompt_injection' && seconds < 10,
-    `${seconds}s ${r.stdout} ${r.stderr.slice(0, 200)}`,
+    '200,000 HTML comments in one code string: prompt_injection',
+    r.stdout.trim() === 'prompt_injection',
+    `${r.stdout} ${r.stderr.slice(0, 200)}`,
   );
 }
 
