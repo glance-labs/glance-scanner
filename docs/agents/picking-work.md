@@ -31,7 +31,8 @@ gh project item-list 1 --owner glance-labs --limit 1000 --format json \
 never print the raw output. A misspelled status matches nothing and prints an
 empty list, not an error. Check an empty `Todo` list before you believe it.
 `--limit` caps the items read before the filter. If the board holds more items
-than the limit, the list is silently cut short: raise it.
+than the limit, the list is silently cut short: raise it. The board's count is
+`gh project view 1 --owner glance-labs --format json --jq .items.totalCount`.
 
 An issue with an open pull request that closes it is taken, even when its status
 still reads `Todo`.
