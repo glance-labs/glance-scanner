@@ -27,6 +27,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       sha: ${{ steps.check.outputs.sha }}
@@ -47,14 +49,12 @@ jobs:
       - id: version
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
         run: bash tools/release-version.sh >> "$GITHUB_OUTPUT"
       - id: check
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
           PLACEHOLDER: ${{ steps.version.outputs.placeholder }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }

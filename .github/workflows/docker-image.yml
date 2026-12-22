@@ -32,7 +32,8 @@ jobs:
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # A push runs in `ghcr`, which only v* tags may deploy to, so a branch cannot push an image.
+    # A push runs in `ghcr`, which only v* tags may deploy to, so this workflow as written
+    # cannot push from a branch. An edited copy can: GITHUB_TOKEN is not tied to the environment.
     environment: ${{ !inputs.dry-run && 'ghcr' || '' }}
     # Keyed on the ref, which a push must be the tag of, so two pushes of a version never overlap.
     concurrency:

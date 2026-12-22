@@ -247,11 +247,12 @@ the release tag:
 gh workflow run docker-image.yml --ref vX.Y.Z -f tag=vX.Y.Z -f dry-run=false
 ```
 
-It refuses a version npm does not have, or one already on `ghcr.io`. The ref must contain
-`docker-image.yml`, so a release from before the image can't get one.
+A push refuses a version npm does not have, or one already on `ghcr.io`. The ref must
+contain `docker-image.yml`, so a release tagged before it existed can't use it.
 
-A push runs in the `ghcr` environment, which only `v*` tags may deploy to. So a branch can't
-push an image, even with this workflow edited.
+A push runs in the `ghcr` environment, which only `v*` tags may deploy to, so dispatching
+this workflow from a branch can't push. That doesn't hold for a copy edited on a branch: the
+push uses the workflow's own `GITHUB_TOKEN`, which the environment does not control.
 
 ## The first image push
 
