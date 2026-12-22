@@ -1,5 +1,6 @@
-# Puts every new issue on the Glance Scanner board (org project 1) and in the M2 milestone,
-# unless it already has a milestone. The board write needs PROJECT_TOKEN: GITHUB_TOKEN cannot write org projects.
+# Puts every new issue on the Glance Scanner board (org project 1) and, when it
+# has no milestone, in the one the DEFAULT_MILESTONE repo variable names.
+# The board write needs PROJECT_TOKEN: GITHUB_TOKEN cannot write org projects.
 name: Issue defaults
 
 on:
@@ -18,13 +19,19 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
       URL: ${{ github.event.issue.html_url }}
-      MILESTONE: M2
+      MILESTONE: ${{ vars.DEFAULT_MILESTONE }}
     steps:
       - name: Set the milestone
         if: ${{ !github.event.issue.milestone }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh issue edit "$ISSUE" --milestone "$MILESTONE"
+        run: |
+          set -euo pipefail
+          if [ -z "$MILESTONE" ]; then
+            echo "::error::The DEFAULT_MILESTONE repo variable is not set, so no milestone was set."
+            exit 1
+          fi
+          gh issue edit "$ISSUE" --milestone "$MILESTONE"
       # item-add returns the existing item when the issue is already on the board.
       - name: Add to the board
         if: ${{ !cancelled() }}

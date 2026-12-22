@@ -42,8 +42,8 @@ project `1`. Its `Status` field holds `Ice Box`, `Human Triage`, `Todo`,
 Writing to the board needs a token with the `project` scope.
 
 The Issue defaults workflow (`.github/workflows/issue-defaults.yml`) puts every
-new issue on the board and, when it has no milestone, in the one the workflow
-names. It sets no `Status`.
+new issue on the board and, when it has no milestone, in the one the
+`DEFAULT_MILESTONE` repo variable names. It sets no `Status`.
 
 - **An issue you file is on the board:** set `Status` to `Human Triage` while
   it is `needs-triage`, and `Todo` once it is scoped. An issue with no `Status`
