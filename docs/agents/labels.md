@@ -14,8 +14,9 @@ on the board, not in labels: see `docs/agents/issue-tracker.md`.
    `--repo glance-labs/glance-scanner`.
 2. Copy the issue's type and area labels to the pull request that closes it.
    Add any label the diff matches that the issue lacks.
-3. A pull request takes type and area labels only.
-4. Use a name from this file. A skill may still use a name it documents, such
+3. Put one of `p0`, `p1`, `p2`, `p3` on an issue once it is triaged.
+4. A pull request takes type and area labels only.
+5. Use a name from this file. A skill may still use a name it documents, such
    as `wayfinder:map`. Create a label only when the user asks, and add its row
    here.
 
@@ -25,6 +26,17 @@ Done when every matching label is on the item.
 
 Triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
 `wontfix`.
+
+Priority: one per issue.
+
+| Label | When |
+|---|---|
+| `p0` | Drop everything: broken for users, or blocking |
+| `p1` | Next up: the default for work that should happen |
+| `p2` | Eventually: real, but nothing waits on it |
+| `p3` | Below `p2` |
+
+Other labels:
 
 | Label | When |
 |---|---|
