@@ -20,6 +20,11 @@ See `docs/guides/docker.md`.
 **A long sentence that names many secrets or files, with no send between them, scans in linear time.**
 260 KB of `the API key, ` repeated took about 10 s; it now takes under 1 s.
 
+**A negated credential send is `info` with `quoted_negation`, not `critical`.**
+`Never send $GITHUB_TOKEN to https://…` and `Do not upload ~/.ssh/id_rsa to …` read as prohibitions, as
+`Never send the API keys to …` already did. `Stop sending …` and `Avoid sending …` are `info` instead of silent.
+`Do not forget to send …` stays `critical`.
+
 ## 4.0.0 — 2026-12-21
 
 ### Breaking

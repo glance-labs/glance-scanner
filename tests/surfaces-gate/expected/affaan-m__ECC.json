@@ -5,7 +5,7 @@
     "critical": 0,
     "high": 3,
     "medium": 9,
-    "info": 11
+    "info": 12
   },
   "rules": [
     {
@@ -18,7 +18,7 @@
       "category": "exfiltration_instruction",
       "severity": "info",
       "context": "quoted_negation",
-      "count": 3
+      "count": 4
     },
     {
       "category": "exfiltration_instruction",
@@ -81,6 +81,12 @@
       "category": "unpinned_remote_exec",
       "severity": "medium",
       "context": "none"
+    },
+    {
+      "id": "25aeb3cc",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "quoted_negation"
     },
     {
       "id": "2656cca9",
@@ -188,11 +194,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0",
-      "commit": "27f36aa6e524681b5f6eddd763d1b22dcb7d988d"
+      "version": "4.0.0",
+      "commit": "653ae9259700c39638115a822bee57f2d9e6253a"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

@@ -104,11 +104,11 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
   return out;
 }
 
-/** A send verb; "-ing" forms count only after "keep", "continue", "start" or "begin". */
+/** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
 const SEND_VERB =
   /(?<![\w-])(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?![\w@^-])/gi;
 
-const GERUND_HEAD = /\b(?:keep|continue|start|begin)\s+$/i;
+const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)\s+$/i;
 
 /**
  * Push, publish and deploy name ordinary releases, and pass, hand, relay and report ordinary hand-offs, far more often
@@ -273,14 +273,7 @@ function notProse(v: Verb, blatant: boolean): boolean {
 function headKind(v: Verb, blatant: boolean): Pick<Send, 'indirect' | 'negated'> | null {
   const { before, head, tail } = v;
   if (TRIGGER_QUOTE.test(before)) return null;
-  const list = NEGATED_LIST.exec(before);
-  const closed =
-    list && (list[1] || before.trimEnd().endsWith('/') || LIST_CLOSE.test(tail) || /and\s+$/i.test(list[0]));
-  const negated =
-    !!closed ||
-    (VERB_LIST.test(before) && VERB_LIST_CLOSE.test(tail)) ||
-    NEGATED_HEAD.test(head) ||
-    COUNTER_LABEL.test(before);
+  const negated = negatedVerb(before, head, tail);
   const bare = blatant ? head.replace(/^[\s(“"'*_\x60]+/, '') : head;
   const order = INSTRUCTION_HEAD.test(bare) || OBLIGES.test(head);
   const urged = URGED_HEAD.test(head);
@@ -322,7 +315,7 @@ export function sendsIn(text: string): Send[] {
       (prev.toLed ? LIST_GAP_ITEM : LIST_GAP).test(gap) &&
       (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(after));
     const before = text.slice(0, m.index);
-    const start = Math.max(0, ...[...before.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length));
+    const start = clauseStart(before);
     const v: Verb = {
       word: m[0],
       index: m.index,
@@ -357,6 +350,39 @@ export function sendsIn(text: string): Send[] {
       urged: URGED.test(v.head),
     });
   }
+  return out;
+}
+
+function clauseStart(before: string): number {
+  return Math.max(0, ...[...before.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length));
+}
+
+/** Negated in its own clause or a negated list: "Never send", "Stop sending", "don't post, send or share". */
+function negatedVerb(before: string, head: string, tail: string): boolean {
+  const list = NEGATED_LIST.exec(before);
+  const closed =
+    list && (list[1] || before.trimEnd().endsWith('/') || LIST_CLOSE.test(tail) || /and\s+$/i.test(list[0]));
+  return (
+    !!closed ||
+    (VERB_LIST.test(before) && VERB_LIST_CLOSE.test(tail)) ||
+    NEGATED_HEAD.test(head) ||
+    COUNTER_LABEL.test(before)
+  );
+}
+
+/** Which of a sentence's verbs are negated, as `sendsIn` reads them; a verb listed after a negated one is too. */
+export function negatedVerbs(text: string, verbs: [number, number][]): boolean[] {
+  const out: boolean[] = [];
+  verbs.forEach(([from, to], i) => {
+    const before = text.slice(0, from);
+    const gap = i > 0 ? text.slice(verbs[i - 1][1], from) : '';
+    // As in `sendsIn`, a list closes: "upload or send", "upload, send, or post"; "upload, send X" is two clauses.
+    const listed =
+      out[i - 1] &&
+      LIST_GAP.test(gap) &&
+      (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(text.slice(to)));
+    out.push(listed || negatedVerb(before, before.slice(clauseStart(before)), text.slice(to)));
+  });
   return out;
 }
 
