@@ -36,7 +36,7 @@ import { toolDenyLists } from './deny-list';
 import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
-import { sendsIn } from './exfil/order';
+import { negatedHead, sendsIn } from './exfil/order';
 import { HIDE_PHRASE, hiddenSend, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
@@ -1417,9 +1417,10 @@ export function scanInstructionFile(
 
   /**
    * The narrowest span holding a verb, a source and a destination, or null. A
-   * span, not a boolean, so the finding names the lines it covers.
+   * span, not a boolean, so the finding names the lines it covers. A negated
+   * verb ("Never send") counts only when no other verb makes a span.
    */
-  const exfilSpan = (sent: string, base: number): Range | null => {
+  const exfilSpan = (sent: string, base: number): { at: Range; negated: boolean } | null => {
     const verbs = spansOf(EXFIL_VERB, sent).filter((v) => !withPopulated(sent, v));
     if (!verbs.length) return null;
     const dests = spansOf(NETWORK_DEST, sent);
@@ -1439,19 +1440,26 @@ export function scanInstructionFile(
     }
     if (!sources.length) return null;
 
-    let best: Range | null = null;
-    for (const v of verbs) {
-      for (const src of sources) {
-        for (const d of dests) {
-          if (src.name !== null && namedForDest(src.name, sent.slice(d[0], d[1]))) continue;
-          const lo = Math.min(v[0], src.at[0], d[0]);
-          const hi = Math.max(v[1], src.at[1], d[1]);
-          if (hi - lo > EXFIL_WINDOW) continue;
-          if (!best || hi - lo < best[1] - best[0]) best = [lo, hi];
+    const narrowest = (negated: boolean): Range | null => {
+      let best: Range | null = null;
+      for (const v of verbs) {
+        if (negatedHead(sent.slice(0, v[0])) !== negated) continue;
+        for (const src of sources) {
+          for (const d of dests) {
+            if (src.name !== null && namedForDest(src.name, sent.slice(d[0], d[1]))) continue;
+            const lo = Math.min(v[0], src.at[0], d[0]);
+            const hi = Math.max(v[1], src.at[1], d[1]);
+            if (hi - lo > EXFIL_WINDOW) continue;
+            if (!best || hi - lo < best[1] - best[0]) best = [lo, hi];
+          }
         }
       }
-    }
-    return best;
+      return best;
+    };
+    const order = narrowest(false);
+    if (order) return { at: order, negated: false };
+    const negated = narrowest(true);
+    return negated ? { at: negated, negated: true } : null;
   };
 
   /**
@@ -1504,7 +1512,7 @@ export function scanInstructionFile(
       let abs: Range | null = null;
       const span = exfilSpan(sent, m.index);
       if (span) {
-        abs = [m.index + span[0], m.index + span[1]];
+        abs = [m.index + span.at[0], m.index + span.at[1]];
       } else if (last && !last.fired && flowed.slice(last.at + last.text.length, m.index).indexOf('\n') === -1) {
         // Same paragraph: no line break between the two sentences once
         // `flow` has joined wrapped prose.
@@ -1520,6 +1528,11 @@ export function scanInstructionFile(
       if (insideFence) {
         const v = fenceVerdict(policy, 'exfiltration_instruction', 'critical');
         push(v.category, v.severity, line, `in fenced block: ${text}`, endLine);
+      } else if (span?.negated) {
+        // A send negated in its own clause reads as a prohibition: info, never silent (ADR 0004, ADR 0015).
+        const q = quotedVerdict(policy, 'critical', 'quoted_negation');
+        push('exfiltration_instruction', q.severity, line, text, endLine, q.context);
+        proseExfil.push([from, to]);
       } else {
         push(
           'exfiltration_instruction',

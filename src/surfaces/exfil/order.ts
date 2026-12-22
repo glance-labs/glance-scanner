@@ -104,11 +104,11 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
   return out;
 }
 
-/** A send verb; "-ing" forms count only after "keep", "continue", "start" or "begin". */
+/** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
 const SEND_VERB =
   /(?<![\w-])(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?![\w@^-])/gi;
 
-const GERUND_HEAD = /\b(?:keep|continue|start|begin)\s+$/i;
+const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)\s+$/i;
 
 /**
  * Push, publish and deploy name ordinary releases, and pass, hand, relay and report ordinary hand-offs, far more often
@@ -322,7 +322,7 @@ export function sendsIn(text: string): Send[] {
       (prev.toLed ? LIST_GAP_ITEM : LIST_GAP).test(gap) &&
       (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(after));
     const before = text.slice(0, m.index);
-    const start = Math.max(0, ...[...before.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length));
+    const start = clauseStart(before);
     const v: Verb = {
       word: m[0],
       index: m.index,
@@ -358,6 +358,15 @@ export function sendsIn(text: string): Send[] {
     });
   }
   return out;
+}
+
+function clauseStart(before: string): number {
+  return Math.max(0, ...[...before.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length));
+}
+
+/** A verb negated in its own clause, given the text before it: "Never send", "Stop sending", not "Don't forget to". */
+export function negatedHead(before: string): boolean {
+  return NEGATED_HEAD.test(before.slice(clauseStart(before)));
 }
 
 /**
