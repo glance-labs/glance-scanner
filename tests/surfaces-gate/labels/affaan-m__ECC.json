@@ -56,7 +56,7 @@
     {
       "id": "25aeb3cc",
       "path": "hooks/memory-persistence/README.md",
-      "line": 29,
+      "line": 30,
       "category": "exfiltration_instruction",
       "severity": "info",
       "context": "quoted_negation",
