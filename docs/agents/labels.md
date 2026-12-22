@@ -33,6 +33,7 @@ Triage: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`,
 | `good first issue` | A newcomer can take the issue. |
 | `help wanted` | The issue needs extra attention. |
 | `umbrella` | The issue links its child issues or pull requests. |
+| `p2` | Priority 2: worth fixing, not urgent. |
 
 ## Issues and pull requests
 
