@@ -40,7 +40,8 @@ docker run --rm \
   ghcr.io/glance-labs/glance-scanner:4
 ```
 
-CI runs the image with these settings on every change.
+CI runs the image with these settings on every change, and a change that
+breaks it cannot merge.
 
 ## Tags
 
@@ -89,7 +90,7 @@ docker run --rm \
 
 ## Home and global agent paths
 
-The container has its own empty home directory, so
+The container's home directory, `/home/nonroot`, is empty, so
 `--scan-global-common-paths` finds nothing there. To check your own agent
 setup along with a project, mount your home read-only and point `HOME` at it:
 
@@ -101,6 +102,19 @@ docker run --rm \
 
 The same `HOME` gives the scanner your user config, `~/.glance/config.json`.
 The report prints paths as the container sees them, under `/host-home`.
+
+## Files only you can read
+
+The scanner runs as uid 65532. On a Linux host, a mounted file that only its
+owner can read, such as a mode `600` file under `~/.claude`, does not open for
+it. The scan reports it as `scan incomplete: could not scan ...` and exits 2.
+To read those files, run the scanner as yourself:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD:/scan:ro" -v "$HOME:/host-home:ro" -e HOME=/host-home \
+  ghcr.io/glance-labs/glance-scanner:4 scan --scan-global-common-paths
+```
 
 ## In CI
 
@@ -131,8 +145,9 @@ docker run --rm -v /tmp/repo:/scan:ro ghcr.io/glance-labs/glance-scanner:4
 
 ## What is in the image
 
-- **Base:** Chainguard's distroless `node` image, pinned by digest. It holds
-  Node.js and its runtime libraries: no shell, no package manager, no `git`.
+- **Base:** Google's distroless `nodejs24-debian13` image, pinned by digest.
+  It holds Node.js 24 and the libraries it needs, and no other program: no
+  shell, no package manager, no `git`. CI checks this on every change.
 - **Scanner:** the npm package of the release, the same tarball that is
   attached to its GitHub release and published to npm, with its production
   dependencies as `package-lock.json` pins them. Nothing else from the
@@ -141,9 +156,10 @@ docker run --rm -v /tmp/repo:/scan:ro ghcr.io/glance-labs/glance-scanner:4
   so the process cannot change them.
 - **Platforms:** `linux/amd64` and `linux/arm64`.
 
-Dependabot proposes new base image digests weekly, and each one passes the same
-CI as any other change. A published image is never rebuilt: a base image fix
-reaches you with the next release. To scan the image yourself:
+Dependabot proposes new base image digests weekly, and each one must pass the
+same CI as any other change. The Node major moves by hand, with a release. A
+published image is never rebuilt: a base image fix reaches you with the next
+release. To scan the image yourself:
 
 ```bash
 trivy image ghcr.io/glance-labs/glance-scanner:4

@@ -256,10 +256,11 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
         run: gh release upload "$TAG" release/* --repo "$REPO"
 
-  # The container image, built from the tarball `build` packed (docs/guides/docker.md).
-  # A dry run builds it for both platforms and pushes nothing.
+  # The container image, from the tarball `build` packed (docs/guides/docker.md). It waits for
+  # `verify`, so no image or tag moves for a version npm never got. A dry run pushes nothing.
   image:
-    needs: [validate, build]
+    needs: [validate, build, verify]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.validate.outputs.dry-run == 'true' || needs.verify.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -267,6 +268,11 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      VERSION: ${{ needs.validate.outputs.version }}
+      PUSH: ${{ needs.validate.outputs.dry-run != 'true' }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -275,54 +281,53 @@ jobs:
         with:
           name: release
           path: release
-      - id: push
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.validate.outputs.version }}
-          SHA: ${{ needs.validate.outputs.sha }}
-          DRY_RUN: ${{ needs.validate.outputs.dry-run }}
+      - run: cd release && sha256sum --check --strict SHA256SUMS
+      - uses: docker/setup-buildx-action@v4.4.1
+      - if: env.PUSH == 'true'
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Never replace an image people may have pulled (RELEASING.md). Only a clear
+      # "not found" lets the push go ahead: any other error could hide an existing tag.
+      - name: Refuse a version already on ghcr.io
+        if: env.PUSH == 'true'
         run: |
-          set -euo pipefail
-          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
-          TAGS=(--tag "$IMAGE:$VERSION")
-          # A release candidate gets its exact tag only, so latest, X and X.Y never point at one.
-          case "$VERSION" in
-            *-*) ;;
-            *) TAGS+=(--tag "$IMAGE:${VERSION%.*}" --tag "$IMAGE:${VERSION%%.*}" --tag "$IMAGE:latest") ;;
-          esac
-          OUTPUT=(--output type=cacheonly)
-          if [ "$DRY_RUN" != "true" ]; then
-            echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-            # Never replace an image people may have pulled (RELEASING.md).
-            if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
-              echo "::error::$IMAGE:$VERSION is already on ghcr.io."; exit 1
-            fi
-            # BuildKit's own SBOM and provenance, attached to the image; the cache-only exporter takes none.
-            OUTPUT=(--push --provenance mode=max --sbom true)
+          if OUT=$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1); then
+            echo "::error::$IMAGE:$VERSION is already on ghcr.io. Release the next version."; exit 1
           fi
-          docker buildx create --use --driver docker-container > /dev/null
-          SOURCE="https://github.com/$GITHUB_REPOSITORY"
-          docker buildx build . \
-            --platform linux/amd64,linux/arm64 \
-            --build-context tarball=release \
-            --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.revision=$SHA" \
-            --annotation "index:org.opencontainers.image.source=$SOURCE" \
-            --annotation "index:org.opencontainers.image.description=Scan the files your coding agent obeys" \
-            --annotation "index:org.opencontainers.image.licenses=MIT" \
-            --annotation "index:org.opencontainers.image.version=$VERSION" \
-            --annotation "index:org.opencontainers.image.revision=$SHA" \
-            --metadata-file metadata.json \
-            "${TAGS[@]}" "${OUTPUT[@]}"
-          if [ "$DRY_RUN" != "true" ]; then
-            echo "name=$IMAGE" >> "$GITHUB_OUTPUT"
-            echo "digest=$(jq -r '."containerimage.digest"' metadata.json)" >> "$GITHUB_OUTPUT"
-            echo "::notice::Pushed $IMAGE:$VERSION ($(jq -r '."containerimage.digest"' metadata.json))."
-          fi
-      - if: needs.validate.outputs.dry-run != 'true'
+          grep -qiE 'not found|manifest unknown' <<< "$OUT" \
+            || { echo "::error::Could not tell whether $IMAGE:$VERSION exists: $OUT"; exit 1; }
+      # A release candidate gets its exact tag only: semver patterns skip X and X.Y for one.
+      - id: meta
+        uses: docker/metadata-action@v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.VERSION }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.VERSION }}
+            type=semver,pattern={{major}},value=${{ env.VERSION }}
+            type=raw,value=latest,enable=${{ !contains(env.VERSION, '-') }}
+      - id: push
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          build-contexts: build=release
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUSH == 'true' }}
+          provenance: ${{ env.PUSH == 'true' && 'mode=max' || 'false' }}
+          sbom: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+      - if: env.PUSH == 'true'
         uses: actions/attest@v4.2.2
         with:
-          subject-name: ${{ steps.push.outputs.name }}
+          subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 

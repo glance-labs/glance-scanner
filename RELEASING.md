@@ -12,7 +12,7 @@ flowchart LR
   R --> A[publish GitHub release<br/>tag vX.Y.Z]
   A --> V[validate] --> T[ci + deep + gate] --> B[build] --> AT[attach] --> S[publish<br/>staged on npm]
   S --> O[npm org owner<br/>approves with 2FA] --> VE[verify]
-  B --> I[image<br/>pushed to ghcr.io]
+  VE --> I[image<br/>pushed to ghcr.io]
 ```
 
 ## Who can release
@@ -119,9 +119,9 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | `gate` | `gate.yml` with `mode: run`: the `surfaces` regression gate against its pinned corpus |
 | `build` | Needs `ci`, `deep` and `gate`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact. The CHANGELOG summary, kept as `release-notes` and shown in the run summary |
 | `attach` | Writes the GitHub release's notes, then uploads those files to it |
-| `image` | Builds the container image for `linux/amd64` and `linux/arm64` from the `release` tarball, refuses a version already on `ghcr.io`, then pushes `X.Y.Z`, and for a release also `X.Y`, `X` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds and pushes nothing |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
+| `image` | Runs once `verify` passes, so no image goes out for a version npm never got. Checks the `release` files against `SHA256SUMS`, builds the container image for `linux/amd64` and `linux/arm64` from that tarball, refuses a version already on `ghcr.io`, then pushes `X.Y.Z`, and for a release also `X.Y`, `X` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds and pushes nothing |
 
 A failing test, macOS run, smoke test or regression gate stops the run before anything is
 uploaded. If any job through `publish` fails, the workflow appends "Not published to npm.
@@ -170,9 +170,10 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
   those files are already on the release, and `publish` waits on `attach`. Delete the files
   that run uploaded, with `gh release delete-asset vX.Y.Z <file>`, then **Re-run failed
   jobs**. The re-run uploads the same build's files, so nobody gets a different file.
-- **`image` failed:** nothing else waits on it, so npm is unaffected. If the run failed
-  before the push, **Re-run failed jobs**. If `X.Y.Z` is already on `ghcr.io`, the job
-  refuses to replace it: release the fix as the next patch.
+- **`image` failed:** npm already has the version. If the job failed before the push,
+  **Re-run failed jobs**. If it failed after: the image is out without its GitHub
+  attestation, and a re-run refuses because `X.Y.Z` is already on `ghcr.io`. The image
+  still carries BuildKit's provenance. Release the next patch if the attestation matters.
 - **`validate` failed:** the tag, the version files or the CHANGELOG disagree. Delete the
   release and its tag, fix `main` through a PR, and publish the release again.
 - **A test or gate found a real problem:** nothing reached npm. Delete the release and its
@@ -182,22 +183,10 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
   reached npm can't be reused, so release the fix as the next patch.
 
 Never replace a file on a release, or an image tag, that people may have downloaded.
-`X.Y`, `X` and `latest` are the only tags that move. Release the next
-version instead. npm enforces the same rule: a published version can be deprecated, but
+Release the next version instead. Of the image tags, only `X.Y`, `X` and `latest` move.
+npm enforces the same rule: a published version can be deprecated, but
 never replaced. So `attach` uploads without replacing, and a re-run fails at the upload if
 the files are already there.
-
-## The first image push
-
-The first push creates the `glance-scanner` package on `ghcr.io` as private. An owner
-of the `glance-labs` organization then opens the package's settings once, and:
-
-1. Sets its visibility to public, so `docker pull` needs no login.
-2. Checks that the `glance-scanner` repository is linked, with the **Admin** role under
-   **Manage Actions access**, so later releases can push.
-
-If the organization blocks public packages, allow them under **Settings → Packages**
-first.
 
 ## 6. Manual fallback
 
@@ -238,6 +227,18 @@ cd "$(mktemp -d)"
 npx <package>@X.Y.Z --version
 npx <package>@X.Y.Z scan
 ```
+
+## The first image push
+
+The first push creates the `glance-scanner` package on `ghcr.io` as private. An owner
+of the `glance-labs` organization then opens the package's settings once, and:
+
+1. Sets its visibility to public, so `docker pull` needs no login.
+2. Checks that the `glance-scanner` repository is linked, with the **Admin** role under
+   **Manage Actions access**, so later releases can push.
+
+If the organization blocks public packages, allow them under **Settings → Packages**
+first.
 
 ## Mistakes to avoid
 

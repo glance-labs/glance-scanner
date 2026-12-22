@@ -71,18 +71,19 @@ jobs:
   # The repo ruleset's required status check is `build-and-test`.
   build-and-test:
     if: always()
-    needs: test
+    needs: [test, image]
     runs-on: ubuntu-latest
     steps:
-      - if: needs.test.result != 'success'
+      - if: needs.test.result != 'success' || needs.image.result != 'success'
         env:
-          RESULT: ${{ needs.test.result }}
+          TEST: ${{ needs.test.result }}
+          IMAGE: ${{ needs.image.result }}
         run: |
-          echo "::error::The checks or a test shard did not pass: $RESULT"
+          echo "::error::The checks, a test shard or the image did not pass: test $TEST, image $IMAGE"
           exit 1
 
-  # Builds the Dockerfile and runs the image as docs/guides/docker.md tells users to:
-  # read-only, no network, no capabilities. Dependabot's base-image bumps land through this job.
+  # Builds the Dockerfile and checks the image as docs/guides/docker.md describes it.
+  # Required through build-and-test, so a Dependabot base-image bump cannot merge red.
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -91,21 +92,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t glance-scanner:ci .
-      - name: Smoke test
-        run: |
-          set -euo pipefail
-          [ "$(docker image inspect -f '{{.Config.User}}' glance-scanner:ci)" = "65532:65532" ] || { echo "::error::The image does not run as 65532."; exit 1; }
-          RUN=(docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges)
-          WANT=$(node -p 'require("./package.json").version')
-          GOT=$("${RUN[@]}" glance-scanner:ci --version)
-          [ "$GOT" = "$WANT" ] || { echo "::error::The image says $GOT, not $WANT."; exit 1; }
-          mkdir -p "$RUNNER_TEMP/tree"
-          printf '{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}\n' > "$RUNNER_TEMP/tree/.mcp.json"
-          "${RUN[@]}" -v "$RUNNER_TEMP/tree:/scan:ro" glance-scanner:ci
-          # A finding must come through as exit 1, not be lost on the way out of the container.
-          printf '{"mcpServers":{"x":{"url":"http://203.0.113.7/mcp"}}}\n' > "$RUNNER_TEMP/tree/.mcp.json"
-          set +e; "${RUN[@]}" -v "$RUNNER_TEMP/tree:/scan:ro" glance-scanner:ci scan --fail-on medium; CODE=$?; set -e
-          [ "$CODE" = 1 ] || { echo "::error::A scan with a finding exited $CODE, not 1."; exit 1; }
+      - run: bash tests/test_docker.sh glance-scanner:ci
 
   # Warns, as pull request annotations, on each comment block the PR adds or
   # edits past 3 lines (docs/agents/comments.md). It never fails the run.

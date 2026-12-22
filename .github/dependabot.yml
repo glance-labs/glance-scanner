@@ -24,6 +24,11 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+    # The runtime's Node major is in its image name (nodejs24), which Dependabot never
+    # changes, so the build stage's major moves by hand with it.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - directory: "/"
     package-ecosystem: "github-actions"

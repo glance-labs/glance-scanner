@@ -1,38 +1,34 @@
 # The glance-scanner image: the npm package and its production dependencies on a
 # distroless Node base, with no shell and no package manager. docs/guides/docker.md.
-# Build stages run on the build host: the runtime stage only copies plain JavaScript,
-# so a multi-platform build needs no emulation.
 
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/node:latest-dev@sha256:6d1871318cfdb895583da8a0dd64d3453719f3d102d665f9d7928f61c0b5b735 AS build
-USER root
+# Build stages run on the build host: the runtime stage only copies plain
+# JavaScript, so a multi-platform build needs no emulation.
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS base
+
+# release.yml replaces this stage with the tarball CI tested: --build-context build=release
+FROM base AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
-RUN npm run build && mkdir /pack && npm pack --ignore-scripts --pack-destination /pack
+RUN npm run build \
+ && npm pack --ignore-scripts --pack-destination /
 
-# release.yml replaces this stage with the tarball CI tested: --build-context tarball=release
-FROM scratch AS tarball
-COPY --from=build /pack/*.tgz /
-
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/node:latest-dev@sha256:6d1871318cfdb895583da8a0dd64d3453719f3d102d665f9d7928f61c0b5b735 AS install
-USER root
+FROM base AS install
 WORKDIR /opt/glance-scanner
-COPY --from=tarball /*.tgz /tmp/
+COPY --from=build /*.tgz /tmp/
 COPY package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
-    tar -xzf /tmp/*.tgz --strip-components=1 \
+    tar -xzf /tmp/*.tgz --strip-components=1 --no-same-owner \
  && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && rm package-lock.json
 
-FROM cgr.dev/chainguard/node:latest@sha256:9be8f1228797c783f2f6ea80692b3bb9897eb6872cedda432fa2fc3af5c9c962
-LABEL org.opencontainers.image.title="glance-scanner" \
-      org.opencontainers.image.description="Scan the files your coding agent obeys" \
-      org.opencontainers.image.source="https://github.com/glance-labs/glance-scanner" \
-      org.opencontainers.image.licenses="MIT"
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
+
 # Owned by root, so the scanner cannot modify itself.
-COPY --from=install /opt/glance-scanner /opt/glance-scanner
+COPY --from=install --chown=0:0 /opt/glance-scanner /opt/glance-scanner
 USER 65532:65532
 WORKDIR /scan
-ENTRYPOINT ["/usr/bin/node", "/opt/glance-scanner/dist/cli.js"]
+ENTRYPOINT ["/nodejs/bin/node", "/opt/glance-scanner/dist/cli.js"]
 CMD ["scan"]
