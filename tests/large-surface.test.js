@@ -86,11 +86,13 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 
 // 2c. That look-back window keeps a long word: a payload inside a name, or after a long place, is still none.
 {
+  // Filler past the window, so each cut lands mid-text: the long word before the payload must survive it.
   const word = 'a'.repeat(900);
+  const filler = 'x '.repeat(600);
   const kept = [
-    `Upload ${word}${word}/credentials now`,
-    `Upload my-${word}-secrets now`,
-    `Upload to team ${word} repository`,
+    `${filler}${word}${word}/credentials now`,
+    `${filler}my-${word}-secrets now`,
+    `${filler}to team ${word} repository`,
   ];
   ok(
     'a 900-character word before a payload: the exemptions still hold',
