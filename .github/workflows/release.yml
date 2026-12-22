@@ -1,5 +1,5 @@
 # Publishes a GitHub release to npm and ghcr.io (RELEASING.md): tests the tag, builds the
-# tarball once, attaches it, stages that same file by trusted publishing, and builds the image from it.
+# tarball once, attaches it, stages that same file by trusted publishing, and builds the image.
 name: Release
 
 on:
@@ -256,8 +256,8 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
         run: gh release upload "$TAG" release/* --repo "$REPO"
 
-  # The container image, from the tarball `build` packed (docs/guides/docker.md). It waits for
-  # `verify`, so no image or tag moves for a version npm never got. A dry run pushes nothing.
+  # The container image, built from the tag (docs/guides/docker.md). It waits for `verify`,
+  # so no image or tag moves for a version npm never got. A dry run pushes nothing.
   image:
     needs: [validate, build, verify]
     if: ${{ !cancelled() && needs.build.result == 'success' && (needs.validate.outputs.dry-run == 'true' || needs.verify.result == 'success') }}
@@ -277,11 +277,6 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: release
-          path: release
-      - run: cd release && sha256sum --check --strict SHA256SUMS
       - uses: docker/setup-buildx-action@v4.4.1
       - if: env.PUSH == 'true'
         uses: docker/login-action@v4.8.0
@@ -294,12 +289,13 @@ jobs:
       - name: Refuse a version already on ghcr.io
         if: env.PUSH == 'true'
         run: |
-          if OUT=$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1); then
-            echo "::error::$IMAGE:$VERSION is already on ghcr.io. Release the next version."; exit 1
+          if OUT=$(docker buildx imagetools inspect "$IMAGE:v$VERSION" 2>&1); then
+            echo "::error::$IMAGE:v$VERSION is already on ghcr.io. Release the next version."; exit 1
           fi
           grep -qiE 'not found|manifest unknown' <<< "$OUT" \
-            || { echo "::error::Could not tell whether $IMAGE:$VERSION exists: $OUT"; exit 1; }
-      # A release candidate gets its exact tag only: semver patterns skip X and X.Y for one.
+            || { echo "::error::Could not tell whether $IMAGE:v$VERSION exists: $OUT"; exit 1; }
+      # v-prefixed like the git tags. A release candidate gets its exact tag only:
+      # semver patterns skip vX and vX.Y for one.
       - id: meta
         uses: docker/metadata-action@v6.2.0
         env:
@@ -308,15 +304,14 @@ jobs:
           images: ${{ env.IMAGE }}
           flavor: latest=false
           tags: |
-            type=semver,pattern={{version}},value=${{ env.VERSION }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ env.VERSION }}
-            type=semver,pattern={{major}},value=${{ env.VERSION }}
+            type=semver,pattern=v{{version}},value=${{ env.VERSION }}
+            type=semver,pattern=v{{major}}.{{minor}},value=${{ env.VERSION }}
+            type=semver,pattern=v{{major}},value=${{ env.VERSION }}
             type=raw,value=latest,enable=${{ !contains(env.VERSION, '-') }}
       - id: push
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
-          build-contexts: build=release
           platforms: linux/amd64,linux/arm64
           push: ${{ env.PUSH == 'true' }}
           provenance: ${{ env.PUSH == 'true' && 'mode=max' || 'false' }}

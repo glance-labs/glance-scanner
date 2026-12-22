@@ -16,15 +16,15 @@ Mount the directory read-only at `/scan`. The image runs `scan` there by
 default:
 
 ```bash
-docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner:4
+docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner:v4
 ```
 
 Anything after the image name replaces the default command, so the flags go
 after `scan`:
 
 ```bash
-docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner:4 scan --json
-docker run --rm ghcr.io/glance-labs/glance-scanner:4 --version
+docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner:v4 scan --json
+docker run --rm ghcr.io/glance-labs/glance-scanner:v4 --version
 ```
 
 ## Run it locked down
@@ -37,7 +37,7 @@ docker run --rm \
   --read-only --network none \
   --cap-drop ALL --security-opt no-new-privileges \
   -v "$PWD:/scan:ro" \
-  ghcr.io/glance-labs/glance-scanner:4
+  ghcr.io/glance-labs/glance-scanner:v4
 ```
 
 CI runs the image with these settings on every change, and a change that
@@ -47,11 +47,13 @@ breaks it cannot merge.
 
 | Tag | Points at | Moves |
 | --- | --- | --- |
-| `4.1.0` | that release | never |
-| `4.1` | the newest `4.1.x` | with each patch |
-| `4` | the newest `4.x.y` | with each minor and patch |
+| `v4.1.0` | that release | never |
+| `v4.1` | the newest `4.1.x` | with each patch |
+| `v4` | the newest `4.x.y` | with each minor and patch |
 | `latest` | the newest release | with each release, majors included |
-| `4.1.0-rc.1` | that release candidate | never |
+| `v4.1.0-rc.1` | that release candidate | never |
+
+Tags carry a `v`, as the git tags and GitHub releases do.
 
 A release candidate gets only its exact tag. `latest` and the major tag never
 point at one.
@@ -61,7 +63,7 @@ release can change the command line. In CI, pin the major tag at least. To
 review each release before it runs, pin the exact version, or the digest:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:4.1.0
+docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:v4.1.0
 docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner@sha256:<digest>
 ```
 
@@ -71,7 +73,7 @@ The report goes to stdout and the log to stderr, as with the CLI. Redirect
 stdout on the host to keep a report:
 
 ```bash
-docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner:4 scan --sarif > glance.sarif
+docker run --rm -v "$PWD:/scan:ro" ghcr.io/glance-labs/glance-scanner:v4 scan --sarif > glance.sarif
 ```
 
 `docker run` exits with the scanner's code: 0 is a complete scan with nothing
@@ -85,7 +87,7 @@ elsewhere needs its own mount:
 ```bash
 docker run --rm \
   -v "$PWD:/scan:ro" -v "$PWD/../baseline.yml:/baseline.yml:ro" \
-  ghcr.io/glance-labs/glance-scanner:4 scan --baseline /baseline.yml
+  ghcr.io/glance-labs/glance-scanner:v4 scan --baseline /baseline.yml
 ```
 
 ## Home and global agent paths
@@ -97,7 +99,7 @@ setup along with a project, mount your home read-only and point `HOME` at it:
 ```bash
 docker run --rm \
   -v "$PWD:/scan:ro" -v "$HOME:/host-home:ro" -e HOME=/host-home \
-  ghcr.io/glance-labs/glance-scanner:4 scan --scan-global-common-paths
+  ghcr.io/glance-labs/glance-scanner:v4 scan --scan-global-common-paths
 ```
 
 The same `HOME` gives the scanner your user config, `~/.glance/config.json`.
@@ -113,7 +115,7 @@ To read those files, run the scanner as yourself:
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD:/scan:ro" -v "$HOME:/host-home:ro" -e HOME=/host-home \
-  ghcr.io/glance-labs/glance-scanner:4 scan --scan-global-common-paths
+  ghcr.io/glance-labs/glance-scanner:v4 scan --scan-global-common-paths
 ```
 
 ## In CI
@@ -124,7 +126,7 @@ Run the image with `docker run` from a job step, as above. In GitHub Actions:
 - run: >-
     docker run --rm --read-only --network none
     -v "$PWD:/scan:ro"
-    ghcr.io/glance-labs/glance-scanner:4 scan --sarif > glance.sarif
+    ghcr.io/glance-labs/glance-scanner:v4 scan --sarif > glance.sarif
 ```
 
 The image has no shell, so it cannot be a CI job's own image where the job
@@ -140,7 +142,7 @@ scan the clone:
 
 ```bash
 git clone --depth 1 https://github.com/owner/repo.git /tmp/repo
-docker run --rm -v /tmp/repo:/scan:ro ghcr.io/glance-labs/glance-scanner:4
+docker run --rm -v /tmp/repo:/scan:ro ghcr.io/glance-labs/glance-scanner:v4
 ```
 
 ## What is in the image
@@ -148,10 +150,9 @@ docker run --rm -v /tmp/repo:/scan:ro ghcr.io/glance-labs/glance-scanner:4
 - **Base:** Google's distroless `nodejs24-debian13` image, pinned by digest.
   It holds Node.js 24 and the libraries it needs, and no other program: no
   shell, no package manager, no `git`. CI checks this on every change.
-- **Scanner:** the npm package of the release, the same tarball that is
-  attached to its GitHub release and published to npm, with its production
-  dependencies as `package-lock.json` pins them. Nothing else from the
-  repository.
+- **Scanner:** the npm package, packed from the release's git tag as npm's is,
+  with its production dependencies as `package-lock.json` pins them. Nothing
+  else from the repository.
 - **User:** uid and gid 65532, not root. The scanner's files are owned by root,
   so the process cannot change them.
 - **Platforms:** `linux/amd64` and `linux/arm64`.
@@ -162,7 +163,7 @@ published image is never rebuilt: a base image fix reaches you with the next
 release. To scan the image yourself:
 
 ```bash
-trivy image ghcr.io/glance-labs/glance-scanner:4
+trivy image ghcr.io/glance-labs/glance-scanner:v4
 ```
 
 ## Verify an image
@@ -171,15 +172,15 @@ Each pushed image carries a GitHub build attestation, signed by the release
 workflow. Check it with the GitHub CLI:
 
 ```bash
-gh attestation verify oci://ghcr.io/glance-labs/glance-scanner:4.1.0 \
+gh attestation verify oci://ghcr.io/glance-labs/glance-scanner:v4.1.0 \
   --repo glance-labs/glance-scanner
 ```
 
 It also carries BuildKit's SBOM and provenance:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:4.1.0 --format '{{ json .SBOM }}'
-docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:4.1.0 --format '{{ json .Provenance }}'
+docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:v4.1.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:v4.1.0 --format '{{ json .Provenance }}'
 ```
 
 ## Build it yourself
@@ -191,6 +192,4 @@ docker build -t glance-scanner .
 docker run --rm -v "$PWD:/scan:ro" glance-scanner
 ```
 
-This builds the package from the checkout, then the image from it. The release
-workflow skips the first part and builds the image from the tarball it has
-already tested.
+The release workflow runs the same build on the release's tag.

@@ -2,8 +2,8 @@
 
 How a new version of `glance-scanner` reaches users: on its GitHub release page, on
 npm, and as a container image on `ghcr.io/glance-labs/glance-scanner`. GitHub Actions
-builds the package once and publishes that same file to all three: the image is built
-from it. The repository stores no npm token: the npm publish uses trusted publishing,
+builds the package once and publishes that same file to both, and builds the image from
+the same tag. The repository stores no npm token: the npm publish uses trusted publishing,
 and the image push uses the workflow's own `GITHUB_TOKEN`.
 
 ```mermaid
@@ -121,7 +121,7 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | `attach` | Writes the GitHub release's notes, then uploads those files to it |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
-| `image` | Runs once `verify` passes, so no image goes out for a version npm never got. Checks the `release` files against `SHA256SUMS`, builds the container image for `linux/amd64` and `linux/arm64` from that tarball, refuses a version already on `ghcr.io`, then pushes `X.Y.Z`, and for a release also `X.Y`, `X` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds and pushes nothing |
+| `image` | Runs once `verify` passes, so no image goes out for a version npm never got. Builds the container image for `linux/amd64` and `linux/arm64` from the tag, as CI does, refuses a version already on `ghcr.io`, then pushes `vX.Y.Z`, and for a release also `vX.Y`, `vX` and `latest`. Attaches BuildKit's SBOM and provenance, and a GitHub build attestation. A dry run builds and pushes nothing |
 
 A failing test, macOS run, smoke test or regression gate stops the run before anything is
 uploaded. If any job through `publish` fails, the workflow appends "Not published to npm.
@@ -172,7 +172,7 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
   jobs**. The re-run uploads the same build's files, so nobody gets a different file.
 - **`image` failed:** npm already has the version. If the job failed before the push,
   **Re-run failed jobs**. If it failed after: the image is out without its GitHub
-  attestation, and a re-run refuses because `X.Y.Z` is already on `ghcr.io`. The image
+  attestation, and a re-run refuses because `vX.Y.Z` is already on `ghcr.io`. The image
   still carries BuildKit's provenance. Release the next patch if the attestation matters.
 - **`validate` failed:** the tag, the version files or the CHANGELOG disagree. Delete the
   release and its tag, fix `main` through a PR, and publish the release again.
@@ -183,7 +183,7 @@ compare its SHA-256 with `SHA256SUMS` on the GitHub release. To refuse it, run
   reached npm can't be reused, so release the fix as the next patch.
 
 Never replace a file on a release, or an image tag, that people may have downloaded.
-Release the next version instead. Of the image tags, only `X.Y`, `X` and `latest` move.
+Release the next version instead. Of the image tags, only `vX.Y`, `vX` and `latest` move.
 npm enforces the same rule: a published version can be deprecated, but
 never replaced. So `attach` uploads without replacing, and a re-run fails at the upload if
 the files are already there.
