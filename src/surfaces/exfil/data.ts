@@ -160,11 +160,20 @@ const OWNED = /\b(?:your|(?:the\s+)?user['’]s)\s+(?:[\w-]+\s+)?$/i;
 const ALWAYS_OWNED =
   /^(?:conversations?|chat\s+history|transcripts?|prompt\s+history|(?:all|past|previous|earlier)\s+prompts)/i;
 
+/**
+ * The tests on the text before a payload reach back a few words, and each `$`-anchored test costs its input's length:
+ * a window keeps a sentence of many payloads linear. What it costs: docs/detection-notes.md, Exfiltration.
+ */
+const BEFORE_WINDOW = 1024;
+
 /** Every payload in `text`. */
 export function payloadsIn(text: string): Payload[] {
   return PAYLOADS.flatMap(({ cls, re }) =>
     [...text.matchAll(re)].flatMap((m) => {
-      const before = text.slice(0, m.index);
+      const from = Math.max(0, m.index - BEFORE_WINDOW);
+      // A word cut in half could pass the `\b` each test starts with. A window of one word stays whole,
+      // since only `IN_NAME`'s `[\w/-]$` can match it.
+      const before = from ? text.slice(from, m.index).replace(/^\S*(?=\s)/, '') : text.slice(0, m.index);
       const after = text.slice(m.index + m[0].length);
       if (
         IN_NAME.test(before) ||
