@@ -497,7 +497,7 @@ async function posixOnly() {
       child.stderr.on('data', (d) => {
         err += d;
       });
-      let sentAt = 0;
+      let sent = false;
       let pid = 0;
       const started = Date.now();
       const poll = setInterval(() => {
@@ -506,7 +506,7 @@ async function posixOnly() {
         clearInterval(poll);
         if (!isReady) return; // never ready: the run ends on its own or at the 60s kill, and the checks fail
         pid = Number(fs.readFileSync(gitPid, 'utf8')) || 0;
-        sentAt = Date.now();
+        sent = true;
         const to = { group: -child.pid, scanner: child.pid, git: pid }[target];
         if (to) {
           try {
@@ -543,7 +543,7 @@ async function posixOnly() {
           } catch {}
         }
         const scanned = (err.match(/file scanned/g) || []).length;
-        resolve({ code, signal: sig, clones: left, gitAlive, scanned, sent: sentAt > 0, err: err.slice(-400) });
+        resolve({ code, signal: sig, clones: left, gitAlive, scanned, sent, err: err.slice(-400) });
       });
     });
   }

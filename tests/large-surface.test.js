@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * A 2 MiB SKILL.md scans in linear time and memory: a sentence holds
+ * A 2 MiB SKILL.md scans in linear memory: a sentence holds
  * facts about its paragraph, not copies of it, and a line number is a lookup,
- * not a count from the start of the file.
+ * not a count from the start of the file. Scan time is in tests/opt-in/timings.js.
  */
 const fs = require('node:fs');
 const path = require('node:path');

@@ -2,7 +2,7 @@
 /**
  * The config parser behind `.glance/allow.yml` and the baseline configuration.
  * Each case pins what main's allowlist parser did with the same file,
- * or the difference that is intended. A parse is also linear in the file size.
+ * or the difference that is intended. Parse time is in tests/opt-in/timings.js.
  */
 const path = require('node:path');
 const { parseAllowlist } = require(path.join(__dirname, '..', 'dist', 'surfaces', 'autorun.js'));
@@ -206,7 +206,7 @@ for (const [label, text, want] of [
   ok(`${label}: ${want}`, got === want, got);
 }
 
-// Their speed is T7 in tests/opt-in/timings.js.
+// Their speed is T6 in tests/opt-in/timings.js.
 console.log('\nCONFIG-YAML  4. large files');
 {
   const got = outcome(parseAllowlist, `autorun:\n${E.repeat(25000)}`); // about 2 MB, 100k lines
