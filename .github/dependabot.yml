@@ -12,6 +12,19 @@ updates:
     commit-message:
       prefix: "build"
 
+  # The Dockerfile's base images, pinned by digest. No cooldown: a new digest is
+  # usually a security rebuild, and one lands most days, so a cooldown would hold it back.
+  - directory: "/"
+    package-ecosystem: "docker"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+    # The build and runtime stages bump together, in one pull request.
+    groups:
+      docker:
+        patterns: ["*"]
+
   - directory: "/"
     package-ecosystem: "github-actions"
     schedule:

@@ -81,6 +81,32 @@ jobs:
           echo "::error::The checks or a test shard did not pass: $RESULT"
           exit 1
 
+  # Builds the Dockerfile and runs the image as docs/guides/docker.md tells users to:
+  # read-only, no network, no capabilities. Dependabot's base-image bumps land through this job.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t glance-scanner:ci .
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          [ "$(docker image inspect -f '{{.Config.User}}' glance-scanner:ci)" = "65532:65532" ] || { echo "::error::The image does not run as 65532."; exit 1; }
+          RUN=(docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges)
+          WANT=$(node -p 'require("./package.json").version')
+          GOT=$("${RUN[@]}" glance-scanner:ci --version)
+          [ "$GOT" = "$WANT" ] || { echo "::error::The image says $GOT, not $WANT."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/tree"
+          printf '{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}\n' > "$RUNNER_TEMP/tree/.mcp.json"
+          "${RUN[@]}" -v "$RUNNER_TEMP/tree:/scan:ro" glance-scanner:ci
+          # A finding must come through as exit 1, not be lost on the way out of the container.
+          printf '{"mcpServers":{"x":{"url":"http://203.0.113.7/mcp"}}}\n' > "$RUNNER_TEMP/tree/.mcp.json"
+          set +e; "${RUN[@]}" -v "$RUNNER_TEMP/tree:/scan:ro" glance-scanner:ci scan --fail-on medium; CODE=$?; set -e
+          [ "$CODE" = 1 ] || { echo "::error::A scan with a finding exited $CODE, not 1."; exit 1; }
+
   # Warns, as pull request annotations, on each comment block the PR adds or
   # edits past 3 lines (docs/agents/comments.md). It never fails the run.
   comment-length:
