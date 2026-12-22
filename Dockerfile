@@ -9,7 +9,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
-RUN npm run build && npm pack --ignore-scripts --pack-destination /pack
+RUN npm run build && mkdir /pack && npm pack --ignore-scripts --pack-destination /pack
 
 # release.yml replaces this stage with the tarball CI tested: --build-context tarball=release
 FROM scratch AS tarball
