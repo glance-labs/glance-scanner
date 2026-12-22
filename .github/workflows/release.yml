@@ -28,13 +28,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      tag: ${{ steps.check.outputs.tag }}
+      tag: ${{ steps.version.outputs.tag }}
       sha: ${{ steps.check.outputs.sha }}
-      version: ${{ steps.check.outputs.version }}
+      version: ${{ steps.version.outputs.version }}
       dist-tag: ${{ steps.check.outputs.dist-tag }}
       package: ${{ steps.check.outputs.package }}
       dry-run: ${{ steps.check.outputs.dry-run }}
-      placeholder: ${{ steps.check.outputs.placeholder }}
+      placeholder: ${{ steps.version.outputs.placeholder }}
       on-npm: ${{ steps.check.outputs.on-npm }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -44,33 +44,24 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
-      - id: check
+      - id: version
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        run: bash tools/release-version.sh >> "$GITHUB_OUTPUT"
+      - id: check
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PLACEHOLDER: ${{ steps.version.outputs.placeholder }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
           PACKAGE=$(node -p 'require("./package.json").name')
           ON_NPM=false
-          PLACEHOLDER=false
-          if [ -z "$TAG" ]; then
-            # Dry-run any branch or tag under a version that can never reach npm.
-            [ "$DRY_RUN" = "true" ] || fail "Without a tag, only a dry run is allowed: pass -f dry-run=true."
-            VERSION="0.0.0-dryrun-$(git rev-parse --short=7 HEAD)"
-            TAG="v$VERSION"
-            PLACEHOLDER=true
-          else
-            TAG="v${TAG#v}"
-            # The reusable workflows and every checkout use github.ref, so it must be the tag.
-            # That also stops an edited copy of this file on a branch from publishing.
-            [ "$GITHUB_REF" = "refs/tags/$TAG" ] || fail "Run from the tag: gh workflow run release.yml --ref $TAG -f tag=$TAG"
-            [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?$ ]] \
-              || fail "Tag '$TAG' is not vX.Y.Z or vX.Y.Z-rc.N."
-            VERSION="${TAG#v}"
-            PKG_VERSION=$(node -p 'require("./package.json").version')
+          if [ "$PLACEHOLDER" != "true" ]; then
             LOCK_VERSION=$(node -p 'const l = require("./package-lock.json"); l.version === l.packages[""].version ? l.version : "mismatch"')
-            [ "$PKG_VERSION" = "$VERSION" ] || fail "Tag $TAG, but package.json at the tag says $PKG_VERSION."
             [ "$LOCK_VERSION" = "$VERSION" ] || fail "Tag $TAG, but package-lock.json at the tag says $LOCK_VERSION."
             grep -q "^## ${VERSION//./\\.} — " CHANGELOG.md \
               || fail "CHANGELOG.md at the tag has no '## $VERSION — ' heading."
@@ -83,13 +74,10 @@ jobs:
           fi
           case "$VERSION" in *-*) DIST_TAG=next ;; *) DIST_TAG=latest ;; esac
           {
-            echo "tag=$TAG"
             echo "sha=$(git rev-parse HEAD)"
-            echo "version=$VERSION"
             echo "dist-tag=$DIST_TAG"
             echo "package=$PACKAGE"
             echo "dry-run=$DRY_RUN"
-            echo "placeholder=$PLACEHOLDER"
             echo "on-npm=$ON_NPM"
           } >> "$GITHUB_OUTPUT"
           echo "$PACKAGE@$VERSION from $TAG ($(git rev-parse --short HEAD)) goes to '$DIST_TAG'. Dry run: $DRY_RUN."
@@ -256,11 +244,11 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
         run: gh release upload "$TAG" release/* --repo "$REPO"
 
-  # The container image (docker-image.yml). A release waits for `verify`, so no image or tag moves
-  # for a version npm never got. A dry run needs only `validate`.
-  image:
-    needs: [validate, verify]
-    if: ${{ !cancelled() && needs.validate.result == 'success' && (needs.validate.outputs.dry-run == 'true' || needs.verify.result == 'success') }}
+  # The container image, by docker-image.yml. A dry run builds it once `validate` passes, so
+  # nothing else in the run can hold it up. The grant matches what docker-image.yml requests.
+  image-dry-run:
+    needs: validate
+    if: needs.validate.outputs.dry-run == 'true'
     permissions:
       contents: read
       packages: write
@@ -270,7 +258,22 @@ jobs:
     uses: ./.github/workflows/docker-image.yml
     with:
       tag: ${{ needs.validate.outputs.placeholder != 'true' && needs.validate.outputs.tag || '' }}
-      dry-run: ${{ needs.validate.outputs.dry-run == 'true' }}
+      dry-run: true
+
+  # A release pushes it once `verify` passes, so no image or tag goes out for a version npm never got.
+  image:
+    needs: [validate, verify]
+    if: needs.validate.outputs.dry-run != 'true'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: ./.github/workflows/docker-image.yml
+    with:
+      tag: ${{ needs.validate.outputs.tag }}
+      dry-run: false
 
   publish:
     needs: [validate, build, attach]
