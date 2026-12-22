@@ -25,7 +25,7 @@ const expect = (got, want) => {
 };
 
 const CASES = {
-  // A quadratic walk of the paragraph takes 187 s on 2 MiB.
+  // A quadratic walk of the paragraph takes 187 s on 2 MiB, so about 47 s on this 1 MiB.
   T1: {
     label: '1 MiB dense with injection phrases, sends, hiding and asks',
     run: async () => {
