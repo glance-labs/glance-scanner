@@ -7,6 +7,8 @@ IMAGE=${1:?usage: test_docker.sh <image>}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TREE=$(mktemp -d)
 trap 'rm -rf "$TREE"' EXIT
+# mktemp makes it 700; the scanner runs as 65532 and must be able to list it.
+chmod 755 "$TREE"
 
 # The locked-down run the guide recommends.
 RUN=(docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges)
