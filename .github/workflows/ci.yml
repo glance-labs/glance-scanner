@@ -91,7 +91,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t glance-scanner:ci .
+      - run: docker build --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" --build-arg SOURCE_DIRTY=false -t glance-scanner:ci .
       - run: bash tests/test_docker.sh glance-scanner:ci
 
   # Warns, as pull request annotations, on each comment block the PR adds or

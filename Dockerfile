@@ -9,6 +9,9 @@ COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
+
+# .git stays out of the image, so the build is told its commit for dist/.provenance.json.
+ARG SOURCE_COMMIT SOURCE_BRANCH SOURCE_DIRTY
 WORKDIR /opt/glance-scanner
 RUN --mount=type=cache,target=/root/.npm \
     npm --prefix /src run build \

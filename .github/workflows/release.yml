@@ -312,6 +312,10 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+            SOURCE_BRANCH=${{ github.ref_name }}
+            SOURCE_DIRTY=false
           platforms: linux/amd64,linux/arm64
           push: ${{ env.PUSH == 'true' }}
           # mode=max records every build step, not only sources and base images. Off in a dry run: nothing is pushed.

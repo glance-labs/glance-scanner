@@ -49,7 +49,9 @@ runners kept out of `npm test`, each with its reason at the top and its own
 
 `tests/test_docker.sh` checks the container image, and needs Docker. CI's
 `image` job runs it. Locally:
-`docker build -t glance-scanner:ci . && bash tests/test_docker.sh glance-scanner:ci`.
+`docker build --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" -t glance-scanner:ci .`, then
+`bash tests/test_docker.sh glance-scanner:ci`. The image has no `.git`, so the build argument is
+what puts the commit in `dist/.provenance.json`.
 
 No runner in `npm test` asserts elapsed time: a busy machine would fail it.
 A check whose speed is the bug, and that no result can show, goes in

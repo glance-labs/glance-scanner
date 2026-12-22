@@ -188,9 +188,13 @@ docker buildx imagetools inspect ghcr.io/glance-labs/glance-scanner:v4.1.0 --for
 From a clone of the repository:
 
 ```bash
-docker build -t glance-scanner .
+docker build --build-arg SOURCE_COMMIT="$(git rev-parse HEAD)" -t glance-scanner .
 docker run --rm -v "$PWD:/scan:ro" glance-scanner
 ```
+
+The image holds no `.git`. `SOURCE_COMMIT` is how the build records which
+commit it came from, in `/opt/glance-scanner/dist/.provenance.json`, as the npm
+package does. Leave it out and that record says the commit is unknown.
 
 The release workflow builds the same Dockerfile on the release's tag, for
 both platforms.

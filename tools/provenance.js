@@ -84,11 +84,15 @@ function stamp() {
     console.error('provenance stamp: dist/ does not exist. Run tsc first.');
     process.exit(1);
   }
+  // A build with no .git, such as the Dockerfile's, is told its source by the caller.
+  // Git wins wherever it answers, so the variables can never contradict a checkout.
+  const env = process.env;
+  const dirty = inputsDirty();
   const record = {
     sourceHash: sourceHash(),
-    commit: git(['rev-parse', 'HEAD'], null),
-    branch: git(['rev-parse', '--abbrev-ref', 'HEAD'], null),
-    dirty: inputsDirty(),
+    commit: git(['rev-parse', 'HEAD'], env.SOURCE_COMMIT || null),
+    branch: git(['rev-parse', '--abbrev-ref', 'HEAD'], env.SOURCE_BRANCH || null),
+    dirty: dirty !== null ? dirty : env.SOURCE_DIRTY === 'true' ? true : env.SOURCE_DIRTY === 'false' ? false : null,
     builtAt: new Date().toISOString(),
     node: process.version,
   };

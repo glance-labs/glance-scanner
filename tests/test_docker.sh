@@ -34,6 +34,8 @@ pass "no shell, no package manager and no git"
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (major < 22 || (major === 22 && minor < 5)) throw new Error(`Node ${process.version} is older than 22.5`);
   const fs = require("node:fs");
+  const stamp = JSON.parse(fs.readFileSync("/opt/glance-scanner/dist/.provenance.json", "utf8"));
+  if (!/^[0-9a-f]{40}$/.test(stamp.commit || "")) throw new Error(`dist/.provenance.json has no commit: ${stamp.commit}`);
   for (const f of ["/opt/glance-scanner", "/opt/glance-scanner/dist/cli.js", "/opt/glance-scanner/node_modules"]) {
     if (fs.statSync(f).uid !== 0) throw new Error(`${f} is not owned by root`);
     let writable = true;
@@ -41,8 +43,8 @@ pass "no shell, no package manager and no git"
     if (writable) throw new Error(`${f} is writable by the scanner`);
   }
   console.log(`node ${process.version}`);
-' || fail "Node version or file ownership"
-pass "Node is 22.5 or later, and the scanner's files are root-owned and read-only to it"
+' || fail "Node version, build stamp or file ownership"
+pass "Node is 22.5 or later, dist/.provenance.json names a commit, and the scanner's files are root-owned and read-only to it"
 
 WANT=$(node -p "require('$ROOT/package.json').version")
 GOT=$("${LOCKED[@]}" "$IMAGE" --version)
