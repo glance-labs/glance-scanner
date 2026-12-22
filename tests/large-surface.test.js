@@ -91,7 +91,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   const cases = [
     // A window of one word stays whole: the payload is inside a name.
     [`${filler}${word}${word}/credentials now`, 0],
-    // A cut word is dropped: "xinto" cut to "into" would wrongly exempt the payload that main reports.
+    // A cut word is dropped: "xinto" cut to "into" would wrongly exempt a payload the whole text reports.
     [`${filler}xinto${' '.repeat(1020)}credentials now`, 1],
     // A place with a long modifier still fits the window.
     [`${filler}to team ${word} repository`, 0],
