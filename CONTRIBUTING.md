@@ -47,6 +47,11 @@ values from a scanned tree are escaped for the renderer they reach
 runners kept out of `npm test`, each with its reason at the top and its own
 `npm run` script.
 
+No runner in `npm test` asserts elapsed time: a busy machine would fail it.
+A check whose speed is the bug, and that no result can show, goes in
+`tests/opt-in/timings.js` (`npm run test:timings`). CI runs it in its own
+`timings` arm.
+
 Make temp folders with `tmpDir()` from `tests/helpers/tmp-dir.js`. It names
 them `glance-<tag>-*` in the OS temp folder and removes them when the runner
 exits, even after a throw or a SIGINT/SIGTERM.

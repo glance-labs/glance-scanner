@@ -35,7 +35,8 @@ jobs:
           echo "No debug endpoints."
 
   # The checks run as a matrix arm, not a job, so fail-fast cancels the shards
-  # when they fail. Linux only: every check resolves its temp directory first,
+  # when they fail. The timings arm gets a machine to itself, so the shards
+  # can't slow it. Linux only: every check resolves its temp directory first,
   # so the macOS /var -> /private/var symlink no longer needs its own run.
   test:
     runs-on: ubuntu-latest
@@ -45,6 +46,7 @@ jobs:
         shard: ['1/4', '2/4', '3/4', '4/4']
         include:
           - shard: checks
+          - shard: timings
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -60,7 +62,10 @@ jobs:
       - if: matrix.shard == 'checks'
         run: node tools/provenance.js check && node tools/render-safety.js
 
-      - if: matrix.shard != 'checks'
+      - if: matrix.shard == 'timings'
+        run: npm run test:timings
+
+      - if: matrix.shard != 'checks' && matrix.shard != 'timings'
         run: node --test --test-concurrency=4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/todo-guard.js --test-reporter-destination=stderr --test-shard=${{ matrix.shard }} "tests/**/*.test.js"
 
   # The repo ruleset's required status check is `build-and-test`.

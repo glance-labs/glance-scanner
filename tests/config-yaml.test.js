@@ -206,25 +206,17 @@ for (const [label, text, want] of [
   ok(`${label}: ${want}`, got === want, got);
 }
 
-console.log('\nCONFIG-YAML  4. parse time grows with the file, not its square');
+// Their speed is T7 in tests/opt-in/timings.js.
+console.log('\nCONFIG-YAML  4. large files');
 {
-  const big = `autorun:\n${E.repeat(25000)}`; // about 2 MB, 100k lines
-  const t0 = process.hrtime.bigint();
-  const got = outcome(parseAllowlist, big);
-  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-  ok(
-    `a 2 MB allowlist parses in under 3 s (${Math.round(ms)} ms, ${(big.length / 1e6).toFixed(1)} MB)`,
-    got === '25000 entries' && ms < 3000,
-    got,
-  );
+  const got = outcome(parseAllowlist, `autorun:\n${E.repeat(25000)}`); // about 2 MB, 100k lines
+  ok('a 2 MB allowlist parses', got === '25000 entries', got);
 }
 
 {
   const empties = `autorun:\n  - file: a.json\n${Array.from({ length: 40000 }, (_, i) => `    k${i}:\n`).join('')}`;
-  const t0 = process.hrtime.bigint();
   const got = outcome(parseAllowlist, empties);
-  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-  ok(`40k empty values parse in under 3 s (${Math.round(ms)} ms)`, ms < 3000 && got.includes('unknown key "k0"'), got);
+  ok('40k empty values: the first unknown key is named', got.includes('unknown key "k0"'), got);
 }
 
 if (failures) {
