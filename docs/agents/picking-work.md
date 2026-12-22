@@ -2,7 +2,8 @@
 
 Issues for this repo sit on the project board **Glance Scanner**, `glance-labs`
 project `1`. Read three signals before you claim one, in this order: board
-status, triage label, priority. A later signal never rescues an issue an earlier one ruled out.
+status, triage label, priority. A later signal never rescues an issue an
+earlier one ruled out.
 
 An issue you were asked to do by number is already picked. These rules choose
 one when nobody did.
