@@ -41,12 +41,14 @@ project `1`. Its `Status` field holds `Ice Box`, `Human Triage`, `Todo`,
 `gh issue list` cannot see it; `gh project item-list 1 --owner glance-labs` can.
 Writing to the board needs a token with the `project` scope.
 
-The current milestone is `M1 - OSS`; `Future` is parked work.
+The Issue defaults workflow (`.github/workflows/issue-defaults.yml`) puts every
+new issue on the org project the `DEFAULT_PROJECT` repo variable numbers and,
+when it has no milestone, in the one `DEFAULT_MILESTONE` names. It sets no
+`Status`. Change either with `gh variable set`.
 
-- **An issue you file goes on the board:** `Human Triage` while it is
-  `needs-triage`, `Todo` once it is scoped, and milestone `M1 - OSS` unless it
-  is out of scope. An issue missing from the board, or with no milestone, is
-  invisible to whoever picks work from it.
+- **An issue you file is on the board:** set `Status` to `Human Triage` while
+  it is `needs-triage`, and `Todo` once it is scoped. An issue with no `Status`
+  is invisible to whoever picks work from the board.
 - **Closing an issue moves its card to `Done`.** Check it did.
 
 ## Conventions

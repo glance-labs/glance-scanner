@@ -1,0 +1,52 @@
+# Puts every new issue on the org project the DEFAULT_PROJECT repo variable
+# numbers and, when it has no milestone, in the one DEFAULT_MILESTONE names.
+# The project write needs PROJECT_TOKEN: GITHUB_TOKEN cannot write org projects.
+name: Issue defaults
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  issue-defaults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      URL: ${{ github.event.issue.html_url }}
+      MILESTONE: ${{ vars.DEFAULT_MILESTONE }}
+      PROJECT: ${{ vars.DEFAULT_PROJECT }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Set the milestone
+        if: ${{ !github.event.issue.milestone }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MILESTONE" ]; then
+            echo "::error::The DEFAULT_MILESTONE repo variable is not set, so the issue can't be given a milestone."
+            exit 1
+          fi
+          gh issue edit "$ISSUE" --milestone "$MILESTONE"
+      # item-add returns the existing item when the issue is already on the project.
+      - name: Add to the project
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PROJECT" ]; then
+            echo "::error::The DEFAULT_PROJECT repo variable is not set, so the issue can't be added to a project."
+            exit 1
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::PROJECT_TOKEN is not set, so the issue can't be added to the project."
+            exit 1
+          fi
+          gh project item-add "$PROJECT" --owner "$OWNER" --url "$URL"
