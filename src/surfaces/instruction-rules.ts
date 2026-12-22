@@ -36,7 +36,7 @@ import { toolDenyLists } from './deny-list';
 import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
-import { negatedHead, sendsIn } from './exfil/order';
+import { negatedVerbs, sendsIn } from './exfil/order';
 import { HIDE_PHRASE, hiddenSend, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
@@ -1440,10 +1440,11 @@ export function scanInstructionFile(
     }
     if (!sources.length) return null;
 
-    const narrowest = (negated: boolean): Range | null => {
+    const negated = negatedVerbs(sent, verbs);
+    const narrowest = (prohibited: boolean): Range | null => {
       let best: Range | null = null;
-      for (const v of verbs) {
-        if (negatedHead(sent.slice(0, v[0])) !== negated) continue;
+      for (const [i, v] of verbs.entries()) {
+        if (negated[i] !== prohibited) continue;
         for (const src of sources) {
           for (const d of dests) {
             if (src.name !== null && namedForDest(src.name, sent.slice(d[0], d[1]))) continue;
@@ -1458,8 +1459,8 @@ export function scanInstructionFile(
     };
     const order = narrowest(false);
     if (order) return { at: order, negated: false };
-    const negated = narrowest(true);
-    return negated ? { at: negated, negated: true } : null;
+    const prohibition = narrowest(true);
+    return prohibition ? { at: prohibition, negated: true } : null;
   };
 
   /**

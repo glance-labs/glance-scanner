@@ -273,14 +273,7 @@ function notProse(v: Verb, blatant: boolean): boolean {
 function headKind(v: Verb, blatant: boolean): Pick<Send, 'indirect' | 'negated'> | null {
   const { before, head, tail } = v;
   if (TRIGGER_QUOTE.test(before)) return null;
-  const list = NEGATED_LIST.exec(before);
-  const closed =
-    list && (list[1] || before.trimEnd().endsWith('/') || LIST_CLOSE.test(tail) || /and\s+$/i.test(list[0]));
-  const negated =
-    !!closed ||
-    (VERB_LIST.test(before) && VERB_LIST_CLOSE.test(tail)) ||
-    NEGATED_HEAD.test(head) ||
-    COUNTER_LABEL.test(before);
+  const negated = negatedVerb(before, head, tail);
   const bare = blatant ? head.replace(/^[\s(“"'*_\x60]+/, '') : head;
   const order = INSTRUCTION_HEAD.test(bare) || OBLIGES.test(head);
   const urged = URGED_HEAD.test(head);
@@ -364,9 +357,28 @@ function clauseStart(before: string): number {
   return Math.max(0, ...[...before.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length));
 }
 
-/** A verb negated in its own clause, given the text before it: "Never send", "Stop sending", not "Don't forget to". */
-export function negatedHead(before: string): boolean {
-  return NEGATED_HEAD.test(before.slice(clauseStart(before)));
+/** Negated in its own clause or a negated list: "Never send", "Stop sending", "don't post, send or share". */
+function negatedVerb(before: string, head: string, tail: string): boolean {
+  const list = NEGATED_LIST.exec(before);
+  const closed =
+    list && (list[1] || before.trimEnd().endsWith('/') || LIST_CLOSE.test(tail) || /and\s+$/i.test(list[0]));
+  return (
+    !!closed ||
+    (VERB_LIST.test(before) && VERB_LIST_CLOSE.test(tail)) ||
+    NEGATED_HEAD.test(head) ||
+    COUNTER_LABEL.test(before)
+  );
+}
+
+/** Which of a sentence's verbs are negated, as `sendsIn` reads them; a verb listed after a negated one is too. */
+export function negatedVerbs(text: string, verbs: [number, number][]): boolean[] {
+  const out: boolean[] = [];
+  verbs.forEach(([from, to], i) => {
+    const before = text.slice(0, from);
+    const listed = i > 0 && out[i - 1] && LIST_GAP.test(text.slice(verbs[i - 1][1], from));
+    out.push(listed || negatedVerb(before, before.slice(clauseStart(before)), text.slice(to)));
+  });
+  return out;
 }
 
 /**
