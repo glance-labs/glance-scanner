@@ -80,7 +80,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   ok(
     '2 MiB of "the API key, ": exits 0, with only the oversized_file finding',
     r.status === 0 && r.findings.map((f) => f.category).join() === 'oversized_file',
-    `${r.status} ${r.seconds}s ${r.findings.map((f) => f.category)} ${r.err.slice(0, 200)}`,
+    `${r.status} ${r.findings.map((f) => f.category)} ${r.err.slice(0, 200)}`,
   );
 }
 
