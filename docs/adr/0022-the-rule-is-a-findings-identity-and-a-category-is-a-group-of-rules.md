@@ -24,11 +24,9 @@ These decisions apply to the `surfaces` report. The last one covers
   holds only lower-case letters, digits and `_`.
 - **The loader refuses a rule id that is taken.** A detector does not load when
   one of its rules has the id of a rule in another detector, and the loader
-  reports both rules. A first-party detector may ship a rule under the id of a
-  built-in rule. It is then that same rule, not a second one. The loader takes
-  only first-party detectors. If it ever takes others, it loads first-party
-  rules first, so another publisher's detector cannot take or replace a
-  first-party rule.
+  reports both rules. First-party rules load first, so a third-party detector
+  can never take or replace one. A first-party detector may ship a rule under
+  the id of a built-in rule. It is then that same rule, not a second one.
 - **Ids are spelled out.** A rule id and a category id use whole words in
   snake_case. The only short forms are acronyms, such as `mcp` and `url`, and
   two words the scanned tools use themselves, `config` (never `configuration`)
@@ -51,9 +49,10 @@ These decisions apply to the `surfaces` report. The last one covers
   ESLint, KICS and Snyk Code all report the rule.
 - **Put the category in the rule id.** Moving a rule to another category would
   then change its id.
-- **Put the publisher in the id of a rule that is not first-party.** The loader
-  takes only first-party detectors, so no rule would have such an id. A
-  qualified id can be added later without changing an id already issued.
+- **Put the publisher in the id of a third-party rule**, as in
+  `<publisher>/<rule>`. Rule ids would then have two shapes. Refusing a taken id
+  keeps one shape, and a qualified id can be added later without changing an id
+  already issued.
 - **Report only rules, with no categories.** A user then cannot see findings by
   risk.
 - **Use an external taxonomy as the categories.** The OWASP lists are too
