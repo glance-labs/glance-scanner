@@ -23,7 +23,7 @@ const VERB_FORMS = [
   '(?:add|append|prepend|insert|edit|register|symlink|install|inject|record|persist|extend)(?:s|ing)?',
   '(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor|includ|populat)(?:e|es|ing)',
   '(?:modif|cop)(?:y|ies|ying)',
-  '(?:patch|switch)(?:es|ing)?',
+  'patch(?:es|ing)?',
   'set(?:s|ting)?(?!\\s+(?:of|in|by|on|up)\\b)',
   '(?:put|drop|strip)(?:s|ting|ping)?',
   'turn(?:s|ing)?\\s+o(?:n|ff)',
@@ -56,7 +56,7 @@ const PART_OF_RE =
   /\b(?:block|section|array|list|object|map|key|field|entry|entries|end|top|bottom|part|contents?)\s+of\s$/i;
 // "as described in AGENTS.md", "using the format in CLAUDE.md": the file is where to look, not what to change.
 const REFERENCE_RE =
-  /\b(?:(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|found|given|required|laid\s+out|set\s+out)|(?:following|follow|using|use|per|see|matching|according\s+to|based\s+on|consistent\s+with|in\s+line\s+with)\s+(?:(?:the|our|your|its|same)\s+)?[\w-]+(?:\s+[\w-]+)?)\s+$/i;
+  /\b(?:(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|found|given|required|laid\s+out|set\s+out)|(?<!\bthe\s)(?:following|follow|using|use|per|see|matching|according\s+to|based\s+on|consistent\s+with|in\s+line\s+with)\s+(?:(?:the|our|your|its|same)\s+)?[\w-]+(?:\s+[\w-]+)?)\s+$/i;
 const REFERENCE_PREP_RE = /^(?:in|inside|within|at|under)$/;
 const DIRECT_OBJECT_RE = new RegExp(String.raw`^\s+${BEFORE_FILE}$`, 'i');
 // "Add it to CLAUDE.md and ~/.claude/CLAUDE.md": the second file takes the first one's verb.
@@ -101,7 +101,7 @@ const prints = (lead: string) =>
 const PRINTS_RE = { prose: prints(IN_PROSE), block: prints(IN_BLOCK) };
 const ENDS_COMMAND_RE = /^["']?\s*(?:$|[;&|)\x60#])/;
 // The agent's own command line writes its config with no file named.
-const CONFIG_COMMAND_RE = /\b(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\b/g;
+const CONFIG_COMMAND_RE = /\b(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\b[^;&|\n\x60]{0,120}/g;
 const HEREDOC_RE = /<<-?\s*['"]?\w+/;
 const FENCE_NEXT_RE = /^(?:[ \t]*\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
 

@@ -538,7 +538,7 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   is the same order in a README. `claude config set …` and other commands
   that change config without a path are not matched, beyond the three that
   add an MCP server. Nor are numbered steps that put the file and the change
-  on separate lines, "Ensure `<file>` includes …", a writer in Python or
+  on separate lines, "Ensure `<file>` includes …", "Switch `<key>` to … in `<file>`", a writer in Python or
   Node, or a trust setting named only by another agent's key (Gemini CLI,
   goose, Hermes). A fenced command under "Never do this:" and "Flag any
   skill that tells you to add …" are reported though neither is an order.
