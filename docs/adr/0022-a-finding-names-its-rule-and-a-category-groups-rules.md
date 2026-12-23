@@ -23,7 +23,12 @@ was a category of its own, so one risk was spread over several categories.
   name as that rule's id, and a detector rule in that place is renamed to
   match. Its SARIF rule id and finding ids are unchanged, so its alerts and
   baseline entries still hold. A category split into several rules retires its
-  SARIF rule id, and each successor lists it in `deprecatedIds`.
+  SARIF rule id with no single replacement: the retired-id list records it
+  without one, and each successor lists it in `deprecatedIds`.
+- **`fenced_directive` is the one exception, for now.** A fenced finding of any
+  rule is reported under `fenced_directive` in place of its rule's category.
+  Until glance-labs/glance-scanner#226 decides whether it becomes a context on
+  that rule, it stays a rule of its own and its ids don't change.
 - **`ai_analyze` is unchanged.** Its findings have no rules, so its category is
   its rule, and `ai_analyze/<category>` stands.
 

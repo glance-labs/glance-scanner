@@ -102,8 +102,9 @@ _Avoid_: surface (alone), which names an agent surface
 **Rule**:
 One named detection that produces findings in a single category. It may combine
 any number of patterns, guards and contexts. A rule is either built into the
-scanner or shipped in a detector. Every finding names its rule, and its SARIF
-rule id is `<report>/<rule>` (ADR 0022).
+scanner or shipped in a detector. Every `surfaces` finding names its rule, and
+its SARIF rule id is `<report>/<rule>`. An `ai_analyze` category is its own rule
+(ADR 0022).
 _Avoid_: check, signature, detector
 
 **Detector**:
