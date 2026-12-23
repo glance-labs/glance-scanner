@@ -30,10 +30,11 @@ These decisions apply to the `surfaces` report. The last one covers
   first-party rules first, so no other publisher can take one.
 - **Ids are spelled out.** A rule id and a category id use whole words in
   snake_case. The only short forms are acronyms, such as `mcp` and `url`, and
-  two words the scanned tools use themselves, `config` and `autorun`. A risk or
-  an action is spelled out: `execution`, never `exec`. A rule id does not repeat
-  its category's name, unless it is the category's only rule. An id is singular
-  unless the plural reads better, as in `hooks_disabled`.
+  two words the scanned tools use themselves, `config` (never `configuration`)
+  and `autorun`. A risk or an action is spelled out: `execution`, never `exec`.
+  A rule id does not repeat its category's name, unless it is the category's
+  only rule. An id is singular unless the plural reads better, as in
+  `hooks_disabled`.
 - **A YAML rule is one file.** A rule is written in YAML or in TypeScript. Split
   a rule only when it covers two separate concerns, never to fit the format.
 - **External taxonomies are metadata on a rule, never categories.** A rule maps
