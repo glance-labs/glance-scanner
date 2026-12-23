@@ -9,6 +9,12 @@ git log.
 
 ### Added
 
+**`scan` reads OpenCode plugins and Pi extensions.**
+Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, and with
+`--scan-global-common-paths` in `~/.config/opencode/plugins`, `~/.config/opencode/plugin` and
+`~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
+injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
+
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
 for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on

@@ -691,6 +691,8 @@ interface HarnessSurface {
    * see `InstructionFileEntry.memory`.
    */
   memory?: true;
+  /** A folder of plugin code the agent loads, not of plugin roots: every text file is read. */
+  code?: true;
 }
 
 /**
@@ -842,6 +844,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'opencode', root: 'config', rel: ['opencode', 'skill'], kind: 'tree' },
   { harness: 'opencode', root: 'config', rel: ['opencode', 'mode'], kind: 'tree' },
   { harness: 'opencode', root: 'config', rel: ['opencode', 'modes'], kind: 'tree' },
+  // Plugin code, .ts and .js files and package folders, loaded at startup. `plugin` is the older name.
+  { harness: 'opencode', root: 'config', rel: ['opencode', 'plugins'], kind: 'tree', code: true },
+  { harness: 'opencode', root: 'config', rel: ['opencode', 'plugin'], kind: 'tree', code: true },
 
   // Hermes. HERMES_HOME replaces ~/.hermes.
   ...HERMES_HOME_ROWS,
@@ -855,6 +860,8 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'pi', root: 'pi', rel: ['prompts'], kind: 'tree' },
   // Subagent definitions, as the pi-subagents extensions load them.
   { harness: 'pi', root: 'pi', rel: ['agents'], kind: 'tree' },
+  // Extension code, .ts and .js files and package folders, loaded at startup.
+  { harness: 'pi', root: 'pi', rel: ['extensions'], kind: 'tree', code: true },
   { harness: 'pi', root: 'pi', rel: ['SYSTEM.md'], kind: 'file' },
   { harness: 'pi', root: 'pi', rel: ['APPEND_SYSTEM.md'], kind: 'file' },
   { harness: 'pi', root: 'pi', rel: ['AGENTS.md'], kind: 'file' },
@@ -905,6 +912,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'opencode', root: 'project', rel: ['.opencode', 'skill'], kind: 'tree' },
   { harness: 'opencode', root: 'project', rel: ['.opencode', 'mode'], kind: 'tree' },
   { harness: 'opencode', root: 'project', rel: ['.opencode', 'modes'], kind: 'tree' },
+  { harness: 'opencode', root: 'project', rel: ['.opencode', 'plugins'], kind: 'tree', code: true },
+  { harness: 'opencode', root: 'project', rel: ['.opencode', 'plugin'], kind: 'tree', code: true },
+  { harness: 'pi', root: 'project', rel: ['.pi', 'extensions'], kind: 'tree', code: true },
   // Cursor's rules are .mdc files at any depth below the folder.
   { harness: 'cursor', root: 'project', rel: ['.cursor', 'rules'], kind: 'tree' },
   // The cross-harness `.agents` folder, like `.agents/skills`.
@@ -955,9 +965,10 @@ function defaultSegments(row: HarnessSurface): readonly string[] {
   return row.rel;
 }
 
-/** A plugins folder, or Gemini CLI's extensions folder, which holds the same thing. */
+/** A plugins folder, or Gemini CLI's extensions folder, which holds the same thing. A `code` row is neither. */
 function isPluginTree(row: HarnessSurface): boolean {
   if (row === CLONED_PLUGIN) return true;
+  if (row.code) return false;
   const segments = defaultSegments(row);
   const last = segments[segments.length - 1];
   return row.kind === 'tree' && (last === 'plugins' || last === 'extensions');
