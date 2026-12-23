@@ -15,24 +15,25 @@ These decisions apply to the `surfaces` report. The last one covers
   report, in SARIF, in the human report and in the code. SARIF `ruleId` puts the
   report before it: `surfaces/hooks_disabled`. The fingerprint (ADR 0005) and
   baseline entries (ADR 0010) use the rule id.
-- **A category is not part of identity.** A rule belongs to one category. JSON
-  `category` holds it, and SARIF carries it on the rule, as a tag and as
-  `properties.glance/category`. Moving a rule to another category changes no
-  rule id and no finding id.
+- **A category is not part of identity.** A rule belongs to one category. A
+  finding's JSON `category` holds it, and SARIF carries it on the rule, as a tag
+  and as `properties.glance/category`. Moving a rule to another category changes
+  no rule id and no finding id.
 - **Rule ids are flat and global.** No two rules share an id, and an id has no
-  part for a category or a publisher. A rule never takes a retired id. An id
+  part for a category or a publisher. A rule never takes a retired id. A rule id
   holds only lower-case letters, digits and `_`.
 - **The loader refuses a rule id that is taken.** A detector does not load when
-  one of its rules has the id of another detector's rule, and the loader reports
-  both rules. A first-party detector may ship a rule under the id of a built-in
-  rule. It is then that same rule. The loader takes only first-party detectors.
-  If it ever takes others, it loads first-party rules first.
+  one of its rules has the id of another detector's rule or of a first-party
+  rule, and the loader reports both rules. A first-party detector may ship a
+  rule under the id of a built-in rule. It is then that same rule. The loader
+  takes only first-party detectors. If it ever takes others, it loads
+  first-party rules first, so no other publisher can take one.
 - **Ids are spelled out.** A rule id and a category id use whole words in
-  snake_case. The short forms are acronyms, such as `mcp` and `url`, and two
-  words the scanned tools use themselves: `config`, never `configuration`, and
-  `autorun`. So `execution` and `exfiltration`, never `exec` or `exfil`. A rule
-  id does not repeat its category's name, unless it is the category's only rule.
-  An id is singular unless the plural reads better, as in `hooks_disabled`.
+  snake_case. The only short forms are acronyms, such as `mcp` and `url`, and
+  two words the scanned tools use themselves, `config` and `autorun`. A risk or
+  an action is spelled out: `execution`, never `exec`. A rule id does not repeat
+  its category's name, unless it is the category's only rule. An id is singular
+  unless the plural reads better, as in `hooks_disabled`.
 - **A YAML rule is one file.** A rule is written in YAML or in TypeScript. Split
   a rule only when it covers two separate concerns, never to fit the format.
 - **External taxonomies are metadata on a rule, never categories.** A rule maps
@@ -49,7 +50,7 @@ These decisions apply to the `surfaces` report. The last one covers
 - **Put the category in the rule id.** Moving a rule to another category would
   then change its id.
 - **Put the publisher in the rule id.** The loader takes only first-party
-  detectors, so nothing would use the second shape. A qualified id can be added
+  detectors, so no rule would use the longer id. A qualified id can be added
   later without changing an id already issued.
 - **Report only rules, with no categories.** A user then cannot see findings by
   risk.

@@ -88,8 +88,8 @@ occurrence, not occurrences.
 
 **Category**:
 A risk, such as `prompt_injection`, and the group of rules that detect it.
-It is not part of a surfaces finding's identity, and may hold rules of
-several surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A
+It is not part of a surfaces finding's identity (ADR 0022), and may hold rules
+of several surface kinds. `scan --list-rules` prints the rules by category. A
 `scanner-ai-analyze` report has its own categories, such as `sql_injection`.
 _Avoid_: check
 
