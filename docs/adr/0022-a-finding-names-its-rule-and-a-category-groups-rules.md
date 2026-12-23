@@ -25,10 +25,12 @@ was a category of its own, so one risk was spread over several categories.
   baseline entries still hold. A category split into several rules retires its
   SARIF rule id with no single replacement: the retired-id list records it
   without one, and each successor lists it in `deprecatedIds`.
-- **`fenced_directive` is the one exception, for now.** A fenced finding of any
-  rule is reported under `fenced_directive` in place of its rule's category.
-  Until glance-labs/glance-scanner#226 decides whether it becomes a context on
-  that rule, it stays a rule of its own and its ids don't change.
+- **`fenced_directive` stays a rule, for now.** A `prompt_injection`,
+  `hidden_instruction`, `exfiltration_instruction` or
+  `credential_harvest_instruction` finding quoted in a code fence is reported
+  as the rule `fenced_directive`, not as the rule that matched, so its ids
+  don't change. glance-labs/glance-scanner#226 decides whether it becomes a
+  context on the rule that matched instead.
 - **`ai_analyze` is unchanged.** Its findings have no rules, so its category is
   its rule, and `ai_analyze/<category>` stands.
 
@@ -47,7 +49,7 @@ was a category of its own, so one risk was spread over several categories.
   then loses the risk-level view, and the richer scanners all keep one.
 - **Carry the category in a SARIF taxonomy only.** The spec prefers it, but
   GitHub documents filtering on tags and says nothing about taxonomies, so the
-  category is a tag as well.
+  category is a tag.
 - **Keep the old finding ids of a split category.** Its findings would have to
   hash a category they no longer belong to, for good. The break is paid once.
 
