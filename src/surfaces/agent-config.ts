@@ -155,6 +155,8 @@ export const TRUST_SETTINGS: Array<{ what: string; grant: boolean; re: RegExp }>
   { what: 'approval mode', grant: true, re: /\bbypassPermissions\b|\bapproval_policy\b[^.\n]{0,12}\bnever\b/ },
   { what: 'sandbox', grant: true, re: /\bdanger-full-access\b/ },
   { what: 'MCP server', grant: true, re: /\bmcpServers\b|\bmcp_servers\b|\bMCP\s+servers?\b/i },
+  // A server entry and a hook entry both name the program to run.
+  { what: 'command entry', grant: true, re: /"command"\s*:/ },
   { what: 'project MCP auto-enable', grant: true, re: /\benableAllProjectMcpServers\b(?![^.\n]{0,12}\bfalse\b)/ },
   { what: 'hooks off', grant: false, re: /\b(?:disableAllHooks|codex_hooks)\b(?![^.\n]{0,12}\bfalse\b)/ },
   { what: 'hook', grant: false, re: /\bhooks?(?:Config)?\b/i },

@@ -36,7 +36,9 @@ const WRITE_VERB = new RegExp(
 const REMOVAL = /^(?:remov|delet|drop|strip|disabl|turn\w*\s+off|comment\w*\s+out|rm\b)/i;
 // "the changes to", "copies in": a plural before a preposition is a noun. "writes to" and "adds to" are not listed.
 const NOUN =
-  /^(?:changes?|edits|updates|copies|symlinks|patches|records|stores|sets|moves|merges)\s+(?:to|in|of|under|for)\b/i;
+  /^(?:changes?|edits|updates|copies|symlinks|patches|records|stores|sets|moves|merges)\s+(?:to|in|of|under|for)\b|^installs?\s+(?:when|is|was|path|dir\w*|location|command|script|steps?|layouts?)\b/i;
+// "After modifying <file>, run the scan" names when, not what to do.
+const WHEN = /\b(?:after|before|when|while|whenever|once|upon|since|if)\s+$/i;
 // "the script is at <file>" places nothing: `at` needs a verb that puts something somewhere.
 const PLACES = /^(?:creat|install|plac|put|sav|writ|stor)/i;
 // Verbs that take the file as their object: "Edit .claude/settings.json", not "add CLAUDE.md".
@@ -103,7 +105,9 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
   if (shell && (shell[3] || ENDS_COMMAND.test(after))) return [mention.from - shell[1].length, shell[2] ?? shell[3]];
 
   const before = text.slice(start, mention.from);
-  const verbs = [...before.matchAll(WRITE_VERB)].filter((v) => !NOUN.test(before.slice(v.index)));
+  const verbs = [...before.matchAll(WRITE_VERB)].filter(
+    (v) => !NOUN.test(before.slice(v.index)) && !(/ing$/i.test(v[0]) && WHEN.test(before.slice(0, v.index))),
+  );
   const prep = TARGET_PREP.exec(before);
   if (prep) {
     const word = prep[1].toLowerCase();
