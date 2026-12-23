@@ -7,6 +7,10 @@ git log.
 
 ## Unreleased
 
+### Fixed
+
+**Bold or italic on a send verb no longer changes what an instruction scores.** A negation or a gerund head such as "keep" before an emphasised send such as `*send*`, `**send**`, `_send_` or `__sending__` is now read as it is in plain text: a negated send stays info, and a kept send stays a finding instead of going silent.
+
 ## 4.1.0 — 2026-12-23
 
 ### Added

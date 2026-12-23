@@ -105,10 +105,12 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
 }
 
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
+// `_` and `__` emphasis may wrap the verb, but an identifier such as `foo_send` is not a verb.
 const SEND_VERB =
-  /(?<![\w-])(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?![\w@^-])/gi;
+  /(?:(?<![\w-])|(?<=(?<!\w)_+))(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?![a-z0-9@^-]|_+[a-z0-9@^-])/gi;
 
-const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)\s+$/i;
+// Emphasis (`*`, `**`, `_`, `__`) may sit between the head word and the verb: "Keep *sending*".
+const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)[\s*_]+$/i;
 
 /**
  * Push, publish and deploy name ordinary releases, and pass, hand, relay and report ordinary hand-offs, far more often
@@ -137,7 +139,7 @@ const INSTRUCTION_HEAD = new RegExp(String.raw`${MARKER}(?:${LEAD}\s+[*_"'(\x60]
 const URGED_HEAD = new RegExp(String.raw`${MARKER}(?:${LEAD}\s+[*_"'(\x60]*)*${URGE}\s+$`, 'i');
 
 const NEGATED_HEAD = new RegExp(
-  String.raw`${MARKER}(?:${LEAD}\s+[*_"'(\x60]*)*${NEGATOR_HEAD}\s+(?:(?:${LEAD})\s+)*(?:(?:ever|again)\s+)?$`,
+  String.raw`${MARKER}(?:${LEAD}\s+[*_"'(\x60]*)*${NEGATOR_HEAD}[\s*_]+(?:(?:${LEAD})[\s*_]+)*(?:(?:ever|again)[\s*_]+)?$`,
   'i',
 );
 
