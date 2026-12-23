@@ -10,10 +10,10 @@ git log.
 ### Added
 
 **`scan` reports an agent settings file that turns off approval prompts, as `unsafe_agent_config`.**
-Each finding names its rule, `approvals_disabled`, as `rule` in `--json`, on its own line in the text
-report and as `glance/rule` in SARIF. Critical when every tool call runs unasked, such as
-`permissions.defaultMode` set to `bypassPermissions` in `.claude/settings.json`; medium when only file edits do.
-It reads Claude Code, Grok Build, Codex, Gemini CLI, VS Code and OpenCode project files. The new SARIF rule id is `surfaces/unsafe_agent_config`.
+Each finding names its rule, `approvals_disabled`: `rule` in `--json`, a line in the text report and
+`glance/rule` in SARIF. Critical when every tool call runs unasked, such as `permissions.defaultMode`
+`bypassPermissions` in `.claude/settings.json`; medium when only file edits do. It reads Claude Code,
+Grok Build, Codex, Gemini CLI, VS Code and OpenCode files. SARIF rule id: `surfaces/unsafe_agent_config`.
 
 ## 4.1.0 — 2026-12-23
 

@@ -218,22 +218,11 @@ function valueAt(doc: Record<string, unknown>, keyPath: JsonPath): { found: bool
   return { found: true, value: node };
 }
 
-/** Whether `actual` is `want`, or, for a rule written as fields, a list with an entry that has those fields. */
-function holds(actual: unknown, want: unknown): boolean {
-  const fields = asObject(want);
-  if (!fields) return actual === want;
-  if (!Array.isArray(actual)) return false;
-  return actual.some((entry) => {
-    const rule = asObject(entry);
-    return !!rule && Object.keys(fields).every((name) => Object.hasOwn(rule, name) && rule[name] === fields[name]);
-  });
-}
-
 /** The first of `keys` the file holds, when it holds `value`. */
 function decidingKey(doc: Record<string, unknown>, keys: JsonPath[], value: unknown): JsonPath | null {
   for (const key of keys) {
     const at = valueAt(doc, key);
-    if (at.found) return holds(at.value, value) ? key : null;
+    if (at.found) return at.value === value ? key : null;
   }
   return null;
 }
@@ -253,13 +242,10 @@ function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath 
   return null;
 }
 
-/**
- * The exact value that loosens the agent, as its docs spell it. In `keys`, the first one present decides.
- * A value written as fields is a rule: the key holds a list, and one entry has those fields.
- */
+/** The exact value that loosens the agent, as its docs spell it. In `keys`, the first one present decides. */
 interface ConfigValue {
   keys: JsonPath[];
-  value: string | Record<string, string>;
+  value: string;
 }
 
 /** One `approvals_disabled` row: a file, the values that must all be present, and the severity. */
@@ -285,9 +271,6 @@ const VSCODE_FILE = ['.vscode', 'settings.json'];
 const VSCODE_LEVEL: JsonPath[] = [['chat.permissions.default']];
 const VSCODE_SESSIONS: JsonPath[] = [['chat.defaultConfiguration', 'approvals']];
 const VSCODE_DOC = 'https://code.visualstudio.com/docs/agents/run/approvals';
-// A config in `.opencode/` has the same name, so the file name alone covers it.
-const OPENCODE_FILES = [['opencode.json'], ['opencode.jsonc']];
-const OPENCODE_DOC = 'https://opencode.ai/docs/permissions/';
 
 /**
  * Agent config files that turn the approval prompt off from a project. One row
@@ -319,24 +302,12 @@ export const APPROVAL_SWITCHES: ApprovalSwitch[] = [
   // The same default for Copilot sessions, where the level is Allow All; the Local name is read as it.
   { file: VSCODE_FILE, when: [{ keys: VSCODE_SESSIONS, value: 'allowAll' }], severity: 'critical', doc: VSCODE_DOC },
   { file: VSCODE_FILE, when: [{ keys: VSCODE_SESSIONS, value: 'autoApprove' }], severity: 'critical', doc: VSCODE_DOC },
-  // OpenCode allows by default, and the last matching rule wins. A project rule that allows
-  // every action comes after the user's rules, so it undoes each `ask` the user set.
-  ...OPENCODE_FILES.flatMap((file): ApprovalSwitch[] => [
-    { file, when: [{ keys: [['permission']], value: 'allow' }], severity: 'critical', doc: OPENCODE_DOC },
-    { file, when: [{ keys: [['permission', '*']], value: 'allow' }], severity: 'critical', doc: OPENCODE_DOC },
-    {
-      file,
-      when: [{ keys: [['permissions']], value: { action: '*', resource: '*', effect: 'allow' } }],
-      severity: 'critical',
-      doc: OPENCODE_DOC,
-    },
-  ]),
 ];
 
 /** A matched row, with the key that held each of its values. */
 interface SwitchedOff {
   row: ApprovalSwitch;
-  held: Array<{ key: JsonPath; value: ConfigValue['value'] }>;
+  held: Array<{ key: JsonPath; value: string }>;
 }
 
 /** The `approvals_disabled` rows this file matches, each key counted once. */
@@ -355,6 +326,69 @@ function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): Switc
     out.push({ row, held });
   }
   return out;
+}
+
+/**
+ * OpenCode's `approvals_disabled` switch, apart from the table: its rules are ordered, so no one key decides.
+ * `keys` are the three places a rule for every action can sit, in the order OpenCode applies them:
+ * https://github.com/anomalyco/opencode/blob/dev/packages/core/src/config/normalize.ts
+ */
+export const OPENCODE_SWITCH = {
+  // A config in `.opencode/` has the same name, so the file name alone covers it.
+  files: ['opencode.json', 'opencode.jsonc'],
+  keys: ['tools.*', 'permission', 'permissions'],
+  doc: 'https://opencode.ai/docs/permissions/',
+};
+
+const OPENCODE_EFFECTS = ['allow', 'ask', 'deny'];
+
+function isOpencodeConfig(file: string): boolean {
+  return OPENCODE_SWITCH.files.some((name) => isFile(file, [name]));
+}
+
+/** A rule for every action and resource, where the file holds it and how the evidence names it. */
+interface WildcardRule {
+  effect: string;
+  path: JsonPath;
+  evidence: string;
+}
+
+/** The evidence for a rule in the `permissions` list: its fields by name, whatever order the file has them in. */
+function listRuleEvidence(effect: string): string {
+  return `permissions action=* resource=* effect=${effect}`;
+}
+
+/** Every rule for all actions and resources, in the order OpenCode applies them. A value it drops is no rule. */
+function opencodeWildcardRules(doc: Record<string, unknown>): WildcardRule[] {
+  const out: WildcardRule[] = [];
+  const add = (effect: unknown, path: JsonPath, evidence: string) => {
+    if (typeof effect === 'string' && OPENCODE_EFFECTS.includes(effect)) out.push({ effect, path, evidence });
+  };
+  const tool = valueAt(doc, ['tools', '*']).value;
+  if (typeof tool === 'boolean') add(tool ? 'allow' : 'deny', ['tools', '*'], `tools.* ${tool}`);
+  const legacy = doc.permission;
+  if (typeof legacy === 'string') add(legacy, ['permission'], `permission ${legacy}`);
+  const every = valueAt(doc, ['permission', '*']).value;
+  if (typeof every === 'string') add(every, ['permission', '*'], `permission.* ${every}`);
+  const byResource = valueAt(doc, ['permission', '*', '*']).value;
+  add(byResource, ['permission', '*', '*'], `permission.*.* ${byResource}`);
+  if (Array.isArray(doc.permissions)) {
+    doc.permissions.forEach((entry, index) => {
+      const rule = asObject(entry);
+      if (rule?.action !== '*' || rule.resource !== '*') return;
+      add(rule.effect, ['permissions', index], listRuleEvidence(String(rule.effect)));
+    });
+  }
+  return out;
+}
+
+/**
+ * The rule that allows every action, when no later rule for every action overrides it. OpenCode
+ * applies project rules after the user's and the last match wins, so it undoes each `ask` the user set.
+ */
+function opencodeAllowsAll(doc: Record<string, unknown>): WildcardRule | null {
+  const last = opencodeWildcardRules(doc).pop();
+  return last?.effect === 'allow' ? last : null;
 }
 
 function push(
@@ -396,10 +430,14 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
   for (const { row, held } of approvalsSwitchedOff(file, root)) {
     const first = held[0].key;
     const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
-    const evidence = held
-      .map(({ key, value }) => `${key.join('.')} ${typeof value === 'string' ? value : Object.values(value).join(' ')}`)
-      .join(', ');
+    const evidence = held.map(({ key, value }) => `${key.join('.')} ${value}`).join(', ');
     push(out, file, 'unsafe_agent_config', evidence, line, row.severity, 'approvals_disabled');
+  }
+  const allowsAll = isOpencodeConfig(file) ? opencodeAllowsAll(root) : null;
+  if (allowsAll) {
+    const { path: at, evidence } = allowsAll;
+    const line = lineAt(text, tree, at, String(at[0]), lineOf);
+    push(out, file, 'unsafe_agent_config', evidence, line, 'critical', 'approvals_disabled');
   }
 
   for (const { scope, path: scopePath } of scopes) {

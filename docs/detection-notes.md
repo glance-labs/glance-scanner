@@ -450,11 +450,14 @@ only when that page shows the agent honours the key from a project file.
   `approvals_reviewer = "auto_review"` and VS Code `assisted` replace the prompt
   with a reviewer model. Whether that is a finding, and at what severity, is
   undecided.
-- **OpenCode fires on a rule that allows every action, wherever it sits:**
-  OpenCode allows by default, so for a user with no rules of their own the file
-  changes nothing. It is critical because project rules are applied after the
-  user's and the last match wins: the rule undoes each `ask` or `deny` the user
-  set, and a narrower `ask` after it restores only that one. Per-agent rules
+- **OpenCode is read by rule order, not from the table:** it allows by default,
+  so for a user with no rules of their own the file changes nothing. It is
+  critical because project rules are applied after the user's and the last
+  match wins: a rule that allows every action undoes each `ask` or `deny` the
+  user set. Only the file's last rule for every action counts, across `tools`,
+  `permission` and `permissions` in the order OpenCode joins them, so a later
+  `ask` or `deny` for every action is quiet. A narrower `ask` after the allow
+  restores only that one action, and the file still fires. Per-agent rules
   under `agents` are not read.
 - **Agents with no row:** Copilot CLI ignores every repository key outside a
   list that holds no permission key. Cursor, goose, Hermes and Antigravity keep

@@ -474,8 +474,10 @@ file is read as text, and any command hook in the known hook files is
 | `unsafe_agent_config` | critical | an agent settings file makes the agent less safe than the user set it up to be, with a key the agent documents for it. Each finding names its rule, from the table below |
 
 `unsafe_agent_config` holds named rules. A finding carries the rule as `rule`,
-whether or not `--evidence` is passed, and its evidence is the key and the
-value that fired, such as `permissions.defaultMode bypassPermissions`.
+whether or not `--evidence` is passed. Its evidence is the key and the value
+that fired, such as `permissions.defaultMode bypassPermissions`, or for a rule
+in a list the list's key and the rule's fields by name, such as
+`permissions action=* resource=* effect=allow`.
 
 The rule `approvals_disabled` fires on a file that turns off the prompt asking
 the user to approve a tool call:
@@ -492,10 +494,14 @@ way.
 
 OpenCode allows every call unless a rule asks, and a project rule is applied
 after the user's, so one that allows every action undoes each `ask` the user
-set. Three forms fire, in the project root or in `.opencode/`: `permission` is
-the string `allow`; `permission.*` is `allow`; or `permissions` holds a rule
-whose `action` is `*`, `resource` is `*` and `effect` is `allow`, wherever it
-sits in the list. A rule that allows one action, such as `shell`, does not fire.
+set. A rule for every action can sit in three places of an `opencode.json` or
+`opencode.jsonc`, in the project root or in `.opencode/`, and OpenCode applies
+them in this order: `tools.*` (`true` allows, `false` denies); `permission` as
+a string, or `permission.*`; then each rule in the `permissions` list whose
+`action` and `resource` are both `*`. The last of them decides. The file gives
+one finding, at that rule, when its effect is `allow`. A later `ask` or `deny`
+for every action silences an earlier `allow`, and a rule for one action, such
+as `shell`, neither fires nor silences.
 
 The value is matched exactly. A mode that still asks (`default`, `plan`,
 `on-request`), Claude's `dontAsk`, which denies a call in place of asking,

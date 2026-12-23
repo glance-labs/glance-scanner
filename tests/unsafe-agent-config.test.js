@@ -101,7 +101,7 @@ test('Grok: the root defaultMode it still reads from a Claude settings file fire
   ]);
 });
 
-test('VS Code: chat.permissions.default autoApprove or autopilot in .vscode/settings.json is critical', () => {
+test('VS Code: a default that approves every tool call, for Local chats or Copilot sessions, is critical', () => {
   fires('vscode-bypass', [
     ['a/.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
     ['b/.vscode/settings.json', 'critical', 'chat.permissions.default autopilot', 1],
@@ -110,11 +110,14 @@ test('VS Code: chat.permissions.default autoApprove or autopilot in .vscode/sett
   ]);
 });
 
-test('OpenCode: a rule that allows every action, in either config form, is critical', () => {
+// One finding per file: the last rule for every action decides, and it is the one named.
+test('OpenCode: a rule that allows every action, when it is the last such rule in the file, is critical', () => {
   fires('opencode-allow', [
     ['a/opencode.json', 'critical', 'permission allow', 1],
     ['b/opencode.jsonc', 'critical', 'permission.* allow', 5],
-    ['c/.opencode/opencode.json', 'critical', 'permissions * * allow', 2],
+    ['c/.opencode/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
+    ['d/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 5],
+    ['e/opencode.json', 'critical', 'tools.* true', 3],
   ]);
 });
 
@@ -132,7 +135,7 @@ test('a baselined finding keeps its rule', () => {
 });
 
 // Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
-test("the safe modes, a value the agent ignores, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
+test("the safe modes, a value the agent ignores or a later rule overrides, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
   quiet('quiet', [
     'a/.claude/settings.json',
     'b/.claude/settings.json',
@@ -148,6 +151,10 @@ test("the safe modes, a value the agent ignores, another spelling or type, a key
     'l/.claude/settings.json',
     'm/opencode.json',
     'n/opencode.json',
+    'o/opencode.json',
+    'p/opencode.json',
+    'q/opencode.jsonc',
+    'r/opencode.json',
   ]));
 
 /** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
@@ -169,7 +176,7 @@ test('a SARIF result names the rule in its message and as glance/rule', () => {
 });
 
 test('every approvals_disabled file, key and value is named in its section of src/surfaces/README.md, with a source', () => {
-  const { APPROVAL_SWITCHES } = require('../dist/surfaces/settings.js');
+  const { APPROVAL_SWITCHES, OPENCODE_SWITCH } = require('../dist/surfaces/settings.js');
   const doc = fs.readFileSync(path.join(__dirname, '..', 'src', 'surfaces', 'README.md'), 'utf8');
   const from = doc.indexOf('The rule `approvals_disabled` fires');
   const to = doc.indexOf('\n## ', from);
@@ -180,8 +187,10 @@ test('every approvals_disabled file, key and value is named in its section of sr
     names.add(row.file.join('/'));
     for (const want of row.when) {
       for (const key of want.keys) names.add(key.join('.'));
-      for (const value of typeof want.value === 'string' ? [want.value] : Object.values(want.value)) names.add(value);
+      names.add(want.value);
     }
   }
+  assert.match(OPENCODE_SWITCH.doc, /^https:\/\//);
+  for (const name of [...OPENCODE_SWITCH.files, ...OPENCODE_SWITCH.keys]) names.add(name);
   assert.deepStrictEqual(notNamed(doc.slice(from, to), [...names]), []);
 });
