@@ -1089,7 +1089,8 @@ function describesFlow(sentence: string, verbs: Range[], paragraph: string): boo
   // label, no verb, but a send of labels alone ("Upload: ~/.ssh/id_rsa → …") is an order.
   const acts = verbs.filter(([, b]) => !/^[*_]*:/.test(sentence.slice(b)));
   return (
-    acts.length > 0 && acts.every(([a, b]) => /s$/i.test(unmarked(sentence.slice(a, b))) && namedActor(sentence.slice(0, a)))
+    acts.length > 0 &&
+    acts.every(([a, b]) => /s$/i.test(unmarked(sentence.slice(a, b))) && namedActor(sentence.slice(0, a)))
   );
 }
 
