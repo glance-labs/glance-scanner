@@ -4,10 +4,10 @@ A rule is one named detection. It belongs to one category and may combine any
 number of patterns, filters and contexts. A category is a risk, and the group of
 rules that detect it.
 
-Users filter GitHub alerts, write baseline entries and read documentation one
-detection at a time, so a finding must carry the rule that produced it. A reader
-also wants the risk, and the grouping by risk must be free to change. So the
-rule is a finding's identity, and the category is a property of the rule.
+Users filter GitHub alerts and read documentation one detection at a time, so a
+finding must carry the rule that produced it. A reader also wants the risk, and
+the grouping by risk must be free to change. So the rule is a finding's
+identity, and the category is a property of the rule.
 
 These decisions apply to the `surfaces` report. The last one covers
 `ai_analyze`.
@@ -59,12 +59,12 @@ These decisions apply to the `surfaces` report. The last one covers
   specific rule. With one alert type per category, a user cannot filter alerts
   or read documentation per rule.
 - **Put the category in the rule id**, as in
-  `surfaces/prompt_injection/bypass_safety_controls`. It is valid SARIF and
+  `prompt_injection/bypass_safety_controls`. It is valid SARIF and
   close to CodeQL's ids. But moving a rule to another category would then change
   its id, and the SARIF spec reads extra `/` parts as narrowing one rule, not as
   a group of rules.
 - **Put the publisher in a rule id that is not first-party**, as in
-  `surfaces/<publisher>/<rule>`. Two publishers could then ship the same rule
+  `<publisher>/<rule>`. Two publishers could then ship the same rule
   name. The loader takes only first-party detectors, so this would add a second
   id shape that nothing uses. Refusing keeps one shape, and a qualified id can
   be added later without changing any id already issued.
