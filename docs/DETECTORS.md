@@ -304,12 +304,13 @@ and the shipped rule reads `entry.url`, parses a hostname out of it and asks
 whether that hostname is loopback. Hence `on_field` and the `not_loopback`
 validator, which section 5 does not list.
 
-**6. The rule id is not part of the finding id.** Section 2 of the rule spec
-says finding ids are derived from `(rule id, category, normalized evidence)`.
-The shipped fingerprint is over `(category, content key, line, normalized
-evidence)` — no rule id. This is fortunate rather than awkward: renaming a rule
-does not break anyone's baseline. But the spec's warning that a rename is a
-breaking change is, today, not true.
+**6. The rule id is not yet part of the finding id.** Section 2 of the rule
+spec says finding ids are derived from `(rule id, category, normalized
+evidence)`. The shipped fingerprint is over `(category, content key, line,
+normalized evidence)`, with no rule id. ADR 0022 makes the rule a finding's
+identity, so the fingerprint moves to the rule id, and renaming a rule then
+gives its findings new ids. Until it moves, only the category reaches the
+finding id.
 
 **7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
 code to be moved into the shared context library. There is no such function

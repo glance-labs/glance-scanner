@@ -111,10 +111,10 @@ _Avoid_: check, signature, detector
 **Detector**:
 A versioned package of rules from one publisher, written as data rather than as
 scanner code. It is what the scanner loads, versions and trusts as a whole. Its
-manifest names the publisher, the version, the license and every category and
-surface kind its rules may reach. A detector is not a category: it may hold
-rules of several categories, and one category's rules may ship in several
-detectors. A finding never names its detector (ADR 0023). Detectors are opt-in.
+manifest names the publisher, the version, the license, the category it
+extends and the surface kinds its rules may reach. A detector extends one
+category, and a category's rules may come from several detectors, a
+third-party one included. A finding never names its detector (ADR 0023). Detectors are opt-in.
 By default every category's rules are built in, so a default scan runs no
 detector.
 _Avoid_: rule package, detector (for one rule)

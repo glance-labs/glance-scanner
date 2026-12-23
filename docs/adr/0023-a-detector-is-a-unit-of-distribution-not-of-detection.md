@@ -1,8 +1,7 @@
 # A detector is a unit of distribution, not of detection
 
 ADR 0022 makes the rule a finding's identity and the category a regroupable set
-of rules. A detector packages rules. If it also grouped them by risk, it would
-be a second category that cannot move. So a detector groups rules by who
+of rules. A detector packages rules. So a detector groups rules by who
 publishes them and how they ship, and says nothing about a finding.
 
 ## Decisions
@@ -10,11 +9,12 @@ publishes them and how they ship, and says nothing about a finding.
 - **A detector is the unit of publishing.** One publisher, one version, one
   license, one distribution channel and one trust tier. The loader accepts or
   refuses a detector as a whole (ADR 0022).
-- **A detector is not a category.** It may hold rules of several categories,
-  and one category's rules may ship in several detectors.
-  `glance/prompt-injection` already emits `prompt_injection` and
-  `fenced_directive`. Moving a rule to another category does not move it to
-  another detector.
+- **A detector extends one category.** All its rules are in that category. A
+  publisher with rules in two categories ships two detectors.
+- **A category may span detectors.** Its rules may come from the built-in
+  rules and from any number of detectors, first-party or third-party. A
+  third-party detector may add rules to a first-party category such as
+  `prompt_injection`, but never take a first-party rule id (ADR 0022).
 - **A finding never names its detector.** A detector is not part of a rule id
   (ADR 0022), a finding id or any report field.
 - **What describes a detection lives on the rule.** Severity, reason, remedy,
@@ -22,15 +22,16 @@ publishes them and how they ship, and says nothing about a finding.
   takes them from its rule alone.
 - **The manifest describes the package and bounds its rules.** It holds the
   publisher, version, license, distribution, capabilities and engine. Its
-  categories, surface kinds and highest severity are limits: the loader refuses
-  a rule that reaches past them. Its display text describes the package, and no
-  finding carries it.
+  category, surface kinds and highest severity are limits: the loader refuses
+  a rule that reaches past them. Its `taxonomy`, `reasons` and `display`
+  fields describe the package, and no finding carries them.
 
 ## Considered options
 
-- **One detector per category.** Regrouping a rule would then move its file to
-  another package and release two detectors, and `fenced_directive` would need
-  a package of its own to keep the rule that reports it.
+- **A detector may extend several categories.** A publisher could then ship
+  related rules of several risks together. It makes "detector" and "category"
+  easy to confuse, and the cost of one detector per category is small. This
+  may be revisited.
 - **One detector per rule.** Every rule would repeat its publisher, license,
   capabilities and engine, and a publisher could not version related rules
   together.
@@ -39,8 +40,12 @@ publishes them and how they ship, and says nothing about a finding.
 
 ## Consequences
 
-- The rule engine picks a detector by the first category its manifest lists.
-  That holds while each category's rules ship in one detector, and changes
-  before a category's rules span two.
-- The manifest's `taxonomy`, `reasons` and `display` fields describe the
-  package only. A rule that needs them in its findings declares them itself.
+- Moving a rule to another category also moves it to a detector of that
+  category.
+- `glance/prompt-injection` extends `prompt_injection`, and also declares
+  `fenced_directive` because its fence policy reports that category. It is the
+  one exception until glance-labs/glance-scanner#236 decides whether
+  `fenced_directive` stays a category.
+- The rule engine takes one detector per category, found by the first
+  category its manifest lists. It changes before a category's rules ship in
+  two detectors.
