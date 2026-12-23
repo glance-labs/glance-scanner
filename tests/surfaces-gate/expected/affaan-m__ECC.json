@@ -495,7 +495,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "5ee46df1c1eeea04e762f94bf2869bbbc150a659"
+      "commit": "7730be619e120a2c793869fceec3a2b1a4f1fed4"
     },
     "engines": {
       "node": "v22.24.0"

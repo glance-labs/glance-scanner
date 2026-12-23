@@ -4,7 +4,7 @@
   "severity": {
     "critical": 0,
     "high": 14,
-    "medium": 19,
+    "medium": 20,
     "info": 42
   },
   "rules": [
@@ -18,7 +18,7 @@
       "category": "agent_config_modification",
       "severity": "medium",
       "context": "none",
-      "count": 14
+      "count": 15
     },
     {
       "category": "exfiltration_instruction",
@@ -104,6 +104,12 @@
       "id": "0fc0d8bf",
       "category": "unreferenced_ci_script",
       "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "16311a27",
+      "category": "agent_config_modification",
+      "severity": "medium",
       "context": "none"
     },
     {
@@ -525,7 +531,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "5ee46df1c1eeea04e762f94bf2869bbbc150a659"
+      "commit": "7730be619e120a2c793869fceec3a2b1a4f1fed4"
     },
     "engines": {
       "node": "v22.24.0"
