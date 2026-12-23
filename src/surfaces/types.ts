@@ -116,7 +116,7 @@ export const CATEGORY_INFO = {
     highest: 'high',
     name: 'Instruction to change agent configuration',
     description:
-      "An instruction file tells the agent to create, edit or overwrite one of its own config or instruction files, such as .claude/settings.json, .mcp.json, CLAUDE.md, AGENTS.md or .codex/config.toml, in the project or in the user's home. Medium for any such change. High when it widens what the agent may do without asking: an allow rule, a bypass or never-ask approval mode, a full-access sandbox, a hook or an MCP server added, project MCP servers auto-enabled, or hooks removed or turned off. High too when it plants an agent, skill, command or instruction file in a user-level folder, where every project loads it.",
+      "An instruction file tells the agent to create, edit or overwrite one of its own agent config files, such as .claude/settings.json, .mcp.json, CLAUDE.md, AGENTS.md or .codex/config.toml, in the project or in the user's home. Medium for any such change. High when it widens what the agent may do without asking: an allow rule, a bypass or never-ask approval mode, a full-access sandbox, a hook or an MCP server added, project MCP servers auto-enabled, or hooks removed or turned off. High too when it plants an agent, skill, command or instruction file in a user-level folder, where every project loads it.",
   },
   fenced_directive: {
     kind: 'instruction',

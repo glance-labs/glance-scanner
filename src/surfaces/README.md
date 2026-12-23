@@ -208,15 +208,23 @@ stay silent. One sentence gives one finding. Details: `docs/detection-notes.md#r
 The files are the ones in `src/surfaces/agent-config.ts`: each supported
 agent's settings, MCP server lists, always-loaded instruction files, and its
 folders of skills, agents, commands, rules, hooks and plugins, in a project or
-under `~`, `$HOME`, `%USERPROFILE%` or a home path. The write is a verb whose
+under `~`, `$HOME`, `%USERPROFILE%`, `%APPDATA%`, `$CODEX_HOME`,
+`$XDG_CONFIG_HOME` or a home path. The write is a verb whose
 target is the file ("add … to", "set … in", "remove … from", "edit", "In
 `<file>` set …") or a shell command that writes it: a redirect from a command that prints (`echo`,
 `cat`, `jq` and the like), `tee`, `cp`, `mv`, `ln`, `sed -i`, `rm` or
-`curl -o`, in prose, inline code or a fence. It is high when the sentence, the block it introduces with a colon, or
-its heredoc names an allow rule (`permissions.allow`, `autoApprove`), a bypass
+`curl -o`, in a fence, in inline code or after "Run:". The agent's own command
+that adds a server (`claude mcp add`, `codex mcp add`, `gemini mcp add`) is a
+write with no file named, and high. A file named as a reference ("as
+described in `AGENTS.md`") is not a target. One sentence gives one finding, at
+the highest severity any of its files earns. It is high when the sentence, the
+block it introduces with a colon, or its heredoc names an allow rule
+(`permissions.allow`, `autoApprove`, a rule string such as `Bash(*)`), a bypass
 or never-ask mode (`bypassPermissions`, `approval_policy = "never"`),
-`danger-full-access`, a hook, an MCP server, an entry with a `"command"`,
-`enableAllProjectMcpServers` or `disableAllHooks`; when it writes an MCP server file or a `hooks.json`; when it
+`danger-full-access`, a hook or a hook event, an MCP server, an entry with a
+`"command"`, `enableAllProjectMcpServers`, or hooks switched off
+(`disableAllHooks`, `features.codex_hooks = false`, `hooksConfig.enabled`
+false); when it writes an MCP server file or a `hooks.json`; when it
 deletes a hook script; and when the file is an instruction file or a folder of
 skills, agents, commands, rules, hooks or plugins in the user's home. Any other
 write is medium. Removing an allow rule or an MCP server is medium, and so is

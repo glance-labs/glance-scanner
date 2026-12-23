@@ -48,7 +48,7 @@ packet.
 | Memory findings keep the file and line and withhold matched text unless `--include-memory-evidence` | `tests/discovery.test.js` |
 | A fenced directive is `fenced_directive` at medium under `balanced`, and as written under `strict` | `tests/surfaces.test.js` |
 | `piped_remote_shell` is high, including a fenced copy | `tests/surfaces.test.js` |
-| An instruction to change the agent's own config or instruction files is `agent_config_modification`: medium, and high when the change lets the agent do more without asking or lands in a user-level folder, including a fenced command | `tests/surfaces.test.js` and `tests/agent-config-modification.test.js` |
+| An instruction to change one of the agent's own config files is `agent_config_modification`: medium, and high when the change lets the agent do more without asking or lands in a user-level folder, including a fenced command | `tests/surfaces.test.js` and `tests/agent-config-modification.test.js` |
 | An instruction to send data anywhere other than the user is `exfiltration_instruction`: critical for a secret, high for the user's logs, code, files or conversation, medium for errors, feedback, usage, telemetry, facts about the user or machine, or data it doesn't name | `tests/exfil-report.test.js` |
 | `obfuscated_text` fires on a mixed-script word | `tests/surfaces.test.js` |
 | Auto-run categories and the allowlist behave as the auto-run table says | `tests/autorun.test.js`, `tests/autorun-allowlist.test.js`, `tests/autorun-agent-folders.test.js` and `tests/autorun-sessions.test.js` |

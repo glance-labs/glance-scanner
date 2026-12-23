@@ -1078,6 +1078,9 @@ const namedActor = (before: string) => {
   return !!m && !FLOW_ADVERB.test(m[1]);
 };
 
+// A README is written for the person who installs the tool, so its setup steps are theirs to run.
+const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
+
 /**
  * A flow in a design note, "…/secrets/a.env → Scout posts to api.telegram.org" (the caller found the arrow): every send
  * in the sentence is a named actor's, in the third person, and nothing in the paragraph hides it. P31 is an order.
@@ -1732,7 +1735,7 @@ export function scanInstructionFile(
   //
   // A fence keeps the severity, as for piped_remote_shell: setup snippets sit in fences. A README
   // is written for a person, so a change it describes is theirs to make.
-  if (!/(?:^|[\\/])readme(?:\.[\w-]+)*$/i.test(filePath)) {
+  if (!README_FILE_RE.test(filePath)) {
     for (const change of agentConfigChanges(text, ranges)) {
       const { from, to } = change;
       if (!modelReads(from, to) || denyLists.some(([a, b]) => from >= a && to <= b)) continue;

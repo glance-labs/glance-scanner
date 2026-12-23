@@ -11,7 +11,7 @@ git log.
 
 **New category, `agent_config_modification`: an instruction that tells the agent to change its own configuration.**
 A skill or other instruction file that has the agent write `.claude/settings.json`, `.mcp.json`, `CLAUDE.md`,
-`AGENTS.md`, `.codex/config.toml` or another agent's config or instruction file is `medium`. It is `high` when the
+`AGENTS.md`, `.codex/config.toml` or another agent config file is `medium`. It is `high` when the
 change adds an allow rule, a bypass mode, a hook or an MCP server, removes or turns off hooks, or puts a file in a
 user-level folder that every project loads. A fenced command counts. `--fail-on high` now fails on the `high` ones.
 

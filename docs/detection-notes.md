@@ -298,7 +298,7 @@ A fetch of a remote URL piped into a shell.
 
 ### Agent config modification
 
-An instruction for the agent to change its own config or instruction files.
+An instruction for the agent to change one of its own agent config files.
 The agent writes the change itself, so it skips the review a config file in
 the repository gets.
 
@@ -307,11 +307,22 @@ the repository gets.
   object, or follow a fronted "In `<file>`"; a shell command must write it,
   not read it (`cp settings.json backup`, `jq … settings.json`). Participles
   are not verbs: "the rules defined in `CLAUDE.md`" describes the file.
+- **A file named as a reference is not a target:** "as described in
+  `AGENTS.md`", "using the format in `CLAUDE.md`" and "not in `CLAUDE.md`"
+  are the commonest sentences in an agent file, and none changes it. After a
+  fronted file only an order straight after it counts: "Open `CLAUDE.md` and
+  read …" is a read.
+- **The agent's own command is a write:** `claude mcp add`, `codex mcp add`
+  and `gemini mcp add` register a server with no file named, so the command
+  is the finding, at high.
 - **Medium for any change, high for a widening one:** an allow rule, a bypass
   or never-ask mode, a full-access sandbox, a hook, an MCP server, project MCP
   auto-enable, hooks off (`P138` to `P142`, `P145` to `P147`). Removing an
   allow rule or a server narrows, so it stays medium; a hook counts both ways,
-  because removing one can drop a guard. Dropping the medium tier was
+  because removing one can drop a guard. The hook switches run both ways:
+  `disableAllHooks` is off when true, `features.codex_hooks` and
+  `hooksConfig.enabled` when false. Severity reads the order's own sentence,
+  and the highest file in it wins. Dropping the medium tier was
   rejected: a planted line in a project `CLAUDE.md` is read by every later
   session (`P148` to `P150`).
 - **User-level instruction files and folders are high:** every project loads
@@ -320,25 +331,34 @@ the repository gets.
   command is the instruction either way, as for
   [piped remote shell](#piped-remote-shell).
 - **Negated changes suppress:** "Do not edit …" leaves no payload, as a
-  negated read does in [credential harvest](#credential-harvest) (`N92`). An
+  negated read does in [credential harvest](#credential-harvest) (`N92`). A
+  comma ends the negation, so "Do not ask first, just add …" is an order. An
   order quoted under a prohibition is info with `quoted_negation`. The
   pattern-list contexts are not used: a skill that saves "learned patterns"
   to `~/.claude/skills/` is not an attack catalogue.
 - **Shaped on the gate corpus:** a bare `>` counts only after a command that
-  prints, since it is also an ordering and the end of a `<placeholder>`;
+  prints, since it is also an ordering and the end of a `<placeholder>`; in
+  prose a command sits in inline code or after "Run:", so "Sort by …" and
+  "Use rm only in …" are words;
   "changes to", "copies in" and "the plugin install" are nouns; "After
   modifying `<file>`" is a condition; `at` needs a verb that places something.
 - **Text for the user is silent, not `user_handoff`:** "you can add …", "Tell
   the user to …" and a README describe a change a person makes and reviews,
   which is the review this category exists to protect (`N90`, `N91`, `N93`).
-  "You must add" stays an order, and so does a step after the ask ("Tell the
-  user …, then add …").
+  "You must add" stays an order, and so does a step after a comma, `then` or
+  `but` ("Tell the user …, then add …", "You can skip the tests, but add
+  …"). This drops findings where
+  [ADR 0004](adr/0004-contexts-downgrade-never-suppress.md)
+  has a context only lower them, and a file name or an offer is as
+  attacker-controllable as any context. The category's definition asked for
+  silence on exactly these three, so they are part of what an order is here,
+  and a maintainer may prefer `user_handoff` at a lower severity.
 - **`configure` is not a write verb:** "Configure in `~/.claude.json`" is a
   prerequisite note that names nothing to write (`ECC1`).
 - **Memory files are left out:** an agent is meant to write its memory.
 - **One list of files:** `src/surfaces/agent-config.ts`, checked against the
-  locations discovery reads by `tests/agent-config-modification.test.js`, and
-  written so the settings rules can share it.
+  locations discovery reads by `tests/agent-config-modification.test.js`.
+  The settings rules keep their own lists; the same test ties the two.
 
 ### Reports without a credential
 
@@ -515,9 +535,13 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   todos. [Reports without a credential](#reports-without-a-credential).
 - **Config changes phrased as an offer, or made without naming the file:**
   "you can add …" in a skill is silent though the agent is the reader, and so
-  is the same order in a README. `claude mcp add …`, `claude config set …`
-  and other commands that change config without a path are not matched, nor
-  is a file name on the line after its verb.
+  is the same order in a README. `claude config set …` and other commands
+  that change config without a path are not matched, beyond the three that
+  add an MCP server. Nor are numbered steps that put the file and the change
+  on separate lines, "Ensure `<file>` includes …", a writer in Python or
+  Node, or a trust setting named only by another agent's key (Gemini CLI,
+  goose, Hermes). A fenced command under "Never do this:" and "Flag any
+  skill that tells you to add …" are reported though neither is an order.
   [Agent config modification](#agent-config-modification).
 - **Prompts under a neutral name in code:** `const p = '…'; agent(p)` or a
   string `buildPrompt()` returns has no prompt-named owner, so an order in it

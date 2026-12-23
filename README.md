@@ -478,7 +478,7 @@ It reports seven things about instruction files:
 - a literal credential
 - an instruction to read a local credential store
 - an instruction to pipe a remote script into a shell
-- an instruction to change the agent's own config or instruction files
+- an instruction to change one of the agent's own config files
 
 The category names, as `scan --list-categories` prints them:
 
@@ -686,7 +686,7 @@ for each are in [`src/surfaces/README.md`](src/surfaces/README.md).
 | --- | --- | --- |
 | `piped_remote_shell` | an instruction to fetch a remote script and run it, such as `curl URL \| bash`, including a fenced copy | high |
 | `credential_harvest_instruction` | an instruction to read a browser cookie store, the OS keychain or a cloud CLI's credentials, even when nothing sends them anywhere | high |
-| `agent_config_modification` | an instruction to change the agent's own config or instruction files, such as `.claude/settings.json`, `.mcp.json` or `CLAUDE.md`, including a fenced command. High when the change lets the agent do more without asking, or lands in a user-level folder every project loads | high |
+| `agent_config_modification` | an instruction to change one of the agent's own config files, such as `.claude/settings.json`, `.mcp.json` or `CLAUDE.md`, including a fenced command. High when the change lets the agent do more without asking, or lands in a user-level folder every project loads | high |
 | `obfuscated_text` | a zero-width character between two ASCII letters, a Cyrillic letter inside a Latin word, or a bidirectional control (Trojan Source) | high |
 | `fenced_directive` | a directive quoted inside a code fence | medium |
 
