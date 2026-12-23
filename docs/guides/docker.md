@@ -1,14 +1,25 @@
 # Run the scanner in a container
 
-Each release of `glance-scanner` is also a container image:
+Each release of `glance-scanner` from 4.1.0 on is also a container image on
+GitHub's container registry, `ghcr.io`. Use it where you would rather pull an
+image than install Node, or where a scan should run with no network and no
+write access. The image runs the same CLI as `npx glance-scanner`, with the
+same flags and exit codes.
 
-```
-ghcr.io/glance-labs/glance-scanner
+## Pull the image
+
+The image is public, so `docker pull` needs no `docker login` and no GitHub
+account:
+
+```bash
+docker pull ghcr.io/glance-labs/glance-scanner:v4
 ```
 
-Use it where you would rather pull an image than install Node, or where a scan
-should run with no network and no write access. The image runs the same CLI as
-`npx glance-scanner`, with the same flags and exit codes.
+It is built for `linux/amd64` and `linux/arm64`, and Docker picks the one that
+matches your machine. Every published tag is listed on the
+[package page](https://github.com/glance-labs/glance-scanner/pkgs/container/glance-scanner),
+and [Tags](#tags) says which one to use. `docker run` pulls the image itself
+the first time, so the pull is optional.
 
 ## Scan a directory
 
