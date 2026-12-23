@@ -4,10 +4,10 @@ A rule is one named detection. It belongs to one category and may combine any
 number of patterns, filters and contexts. A category is a risk, and the group of
 rules that detect it.
 
-Users filter alerts, write baseline entries and read documentation one detection
-at a time, so a finding must carry the rule that produced it. A reader also
+Users filter GitHub alerts, write baseline entries and read documentation one
+detection at a time, so a finding must carry the rule that produced it. A reader also
 wants the risk, and the grouping by risk must be free to change. So the rule is
-a finding's identity, and the category is a label on the rule.
+a finding's identity, and the category is a property of the rule.
 
 These decisions apply to the `surfaces` report. The last one covers
 `ai_analyze`.
@@ -76,8 +76,8 @@ These decisions apply to the `surfaces` report. The last one covers
 - **Use an external taxonomy as the categories.** No scanner surveyed does, and
   the OWASP lists are too coarse for it, at about 10 entries each.
 - **Allow clipped words such as `exec` in an id.** CWE and MITRE ATT&CK spell
-  these words out, and `exec` is not the name of anything the scanner reads, the
-  way `config` is.
+  these words out. In an id, `exec` only shortens the risk, execution, while
+  `config` is the scanned tools' own name for their files.
 - **Keep a finding's id when its rule is renamed or split.** The fingerprint
   would then hash a name that its rule does not have, in every later release.
 
