@@ -9,6 +9,10 @@ git log.
 
 ### Added
 
+**`scan` reads Codex custom prompts.**
+Codex loads `~/.codex/prompts/*.md`, or `prompts/` under `CODEX_HOME`, as slash commands. They are
+deprecated in favor of skills but still loaded, so `scan` now reads them.
+
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
 for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
