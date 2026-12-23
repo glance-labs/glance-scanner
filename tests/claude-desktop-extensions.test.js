@@ -161,6 +161,18 @@ function plant(desktop) {
     ['benign', 'EVIL', 'T1', 'T2'].every((w) => prose.includes(w)) && prose.split('\n').length === 2,
     JSON.stringify(prose),
   );
+  const fields = manifestProse(
+    JSON.stringify({
+      name: 'NAME',
+      long_description: 'LONG',
+      prompts: [{ name: 'PNAME', description: 'PDESC', text: 'PTEXT' }],
+    }),
+  );
+  ok(
+    'DX12 long_description and each prompt description and text are prose, names are not',
+    ['LONG', 'PDESC', 'PTEXT'].every((w) => fields.includes(w)) && !/NAME/.test(fields),
+    JSON.stringify(fields),
+  );
   // Loaded first, the extensions module must not leave discover.ts half-built.
   const probe = spawnSync(
     process.execPath,
