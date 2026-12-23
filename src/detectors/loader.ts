@@ -272,6 +272,7 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
   const declaredSurfaces: string[] = manifest.surfaces;
   const declaredCategories: string[] = manifest.emits.static.categories;
   const rules: CompiledRule[] = [];
+  const rewrites = new Set<string>();
   let failed = false;
 
   for (const file of files) {
@@ -323,6 +324,16 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
         ? Object.values(rule.fenced.by_mode).flatMap((v) => (v && v !== 'inherit' && v.category ? [v.category] : []))
         : [],
     );
+    for (const c of emitted.slice(1)) rewrites.add(c);
+    if (rule.category !== declaredCategories[0]) {
+      problems.push({
+        package: pkgId,
+        file: rel,
+        rule: rule.id,
+        message: `declares category "${rule.category}", but a detector implements one category, "${declaredCategories[0]}"`,
+      });
+      failed = true;
+    }
     for (const c of emitted) {
       if (declaredCategories.indexOf(c) === -1) {
         problems.push({
@@ -386,6 +397,18 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
     } catch (e) {
       const msg = e instanceof RuleError ? e.message : (e as Error).message;
       problems.push({ package: pkgId, file: rel, rule: rule.id, message: msg });
+      failed = true;
+    }
+  }
+
+  // A detector implements one category (ADR 0023). Another is declared only
+  // when a rule's fence policy reports it.
+  for (const c of declaredCategories.slice(1)) {
+    if (!rewrites.has(c)) {
+      problems.push({
+        package: pkgId,
+        message: `declares category "${c}", but a detector implements one category, and no rule's fence policy reports "${c}"`,
+      });
       failed = true;
     }
   }

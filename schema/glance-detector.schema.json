@@ -181,7 +181,8 @@
               "type": "array",
               "items": { "$ref": "#/$defs/categoryId" },
               "minItems": 1,
-              "uniqueItems": true
+              "uniqueItems": true,
+              "description": "The first entry is the one category the detector implements, and every rule declares it. A later entry is allowed only when a rule's fence policy reports it (ADR 0023)."
             },
             "max_severity": { "$ref": "#/$defs/severity" }
           }

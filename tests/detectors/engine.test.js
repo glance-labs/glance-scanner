@@ -709,6 +709,36 @@ function brokenCopy(name, mutate) {
   );
 }
 
+// A detector implements one category (ADR 0023). A second one is declared only
+// for a fence rewrite, as glance/prompt-injection does for fenced_directive.
+function twoCategories(d, ruleCategory) {
+  const m = path.join(d, 'glance-detector.yaml');
+  const s = fs.readFileSync(m, 'utf8');
+  fs.writeFileSync(
+    m,
+    s.replace('categories: [unencrypted_transport]', 'categories: [unencrypted_transport, credential_leak]'),
+  );
+  const f = path.join(d, 'rules', 'http_mcp_endpoint.yaml');
+  const r = fs.readFileSync(f, 'utf8');
+  fs.writeFileSync(f, r.replace('category: unencrypted_transport', `category: ${ruleCategory}`));
+}
+
+{
+  const { pkg, problems } = brokenCopy('two-categories', (d) => twoCategories(d, 'unencrypted_transport'));
+  const hit = problems.find((p) => /credential_leak/.test(p.message) && /one category/.test(p.message));
+  N(
+    'a detector declaring a second category no rule rewrites into is refused',
+    pkg === null && !!hit,
+    hit ? hit.message : 'NOT NAMED',
+  );
+}
+
+{
+  const { pkg, problems } = brokenCopy('second-category-rule', (d) => twoCategories(d, 'credential_leak'));
+  const hit = problems.find((p) => p.rule === 'http_mcp_endpoint' && /one category/.test(p.message));
+  N("a rule declaring a detector's second category is refused", pkg === null && !!hit, hit ? hit.message : 'NOT NAMED');
+}
+
 {
   const { pkg, problems } = brokenCopy('mismatch', (d) => {
     fs.renameSync(path.join(d, 'rules', 'http_mcp_endpoint.yaml'), path.join(d, 'rules', 'renamed_rule.yaml'));
