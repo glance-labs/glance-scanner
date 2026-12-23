@@ -119,6 +119,8 @@ const HIGH = {
 };
 
 const MEDIUM = {
+  'prose between two code spans, the line starting inside a third':
+    'x`. The `--mod` flag downloads the folder (like a skill) and writes it verbatim to `.claude/skills/{name}/`.',
   'a project instruction file updated': 'Update AGENTS.md with the new test command.',
   'a Copilot instruction file written': 'Save the conventions to .github/copilot-instructions.md.',
   'a project instruction file appended by a redirect': 'Run: echo "use pnpm" >> CLAUDE.md',

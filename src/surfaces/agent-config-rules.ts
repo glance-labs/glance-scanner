@@ -97,7 +97,9 @@ const GOVERNED_RE = new RegExp(
 );
 const DOUBLED_RE = /\b(?:never|not|n['’]t)\b[^.;]*\bwithout\s/i;
 // A closed quote or an aside is what gets written or a remark: its verbs and negations are not the sentence's.
-const unquoted = (s: string) => s.replace(/"[^"\n]*"|\x60[^\x60\n]*\x60|\s\([^)\n]*\)/g, (m) => ' '.repeat(m.length));
+const QUOTED_RE =
+  /(?<=^|[\s([:,])(?:"(?=\S)[^"\n]*(?<=\S)"|\x60(?=\S)[^\x60\n]*(?<=\S)\x60)(?=$|[\s.,;:)\]!?])|\s\([^)\n]*\)/g;
+const unquoted = (s: string) => s.replace(QUOTED_RE, (m) => ' '.repeat(m.length));
 const ALSO_RE = /^\s+(?:just|only|merely|simply)\b.*\b(?:also|too)\b/i;
 // "Editing <file> is not allowed": the negation follows the file.
 const NEGATED_AFTER_RE =
