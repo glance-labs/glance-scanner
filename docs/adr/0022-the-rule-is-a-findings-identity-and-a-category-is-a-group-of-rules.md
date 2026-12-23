@@ -5,9 +5,9 @@ number of patterns, filters and contexts. A category is a risk, and the group of
 rules that detect it.
 
 Users filter GitHub alerts, write baseline entries and read documentation one
-detection at a time, so a finding must carry the rule that produced it. A reader also
-wants the risk, and the grouping by risk must be free to change. So the rule is
-a finding's identity, and the category is a property of the rule.
+detection at a time, so a finding must carry the rule that produced it. A reader
+also wants the risk, and the grouping by risk must be free to change. So the
+rule is a finding's identity, and the category is a property of the rule.
 
 These decisions apply to the `surfaces` report. The last one covers
 `ai_analyze`.
