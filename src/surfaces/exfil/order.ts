@@ -104,9 +104,18 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
   return out;
 }
 
+/*
+ * Markdown emphasis around a verb. `_` is a word character, so `\b` misses `_Send_`;
+ * emphasis never runs past three underscores, which keeps the lookbehind cheap.
+ */
+export const EMPH_OPEN = String.raw`(?<=(?<!\w)_{1,3})`;
+export const EMPH_CLOSE = String.raw`(?=_{1,3}(?!\w))`;
+
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
-const SEND_VERB =
-  /(?:(?<![\w-])|(?<=(?<!\w)_+))(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:(?![\w@^-])|(?=_+(?!\w)))/gi;
+const SEND_VERB = new RegExp(
+  String.raw`(?:(?<![\w-])|${EMPH_OPEN})(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:(?![\w@^-])|${EMPH_CLOSE})`,
+  'gi',
+);
 
 const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)\s+$/i;
 
