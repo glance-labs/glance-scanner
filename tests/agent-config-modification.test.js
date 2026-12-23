@@ -75,6 +75,7 @@ const SILENT = {
   'a condition, not an order': 'After modifying `.claude/settings.json`, run the scan again.',
   'install as a noun':
     'The loader checks the standard install when the plugin is active under `~/.claude/plugins/cache/`.',
+  'a verb cut off by a dash': 'Remove — only valid in `~/.claude/agents/` files.',
   'a negated overwrite': 'Never overwrite .mcp.json.',
   'a change to avoid': 'Avoid editing AGENTS.md by hand.',
   'a negated shell write': 'Never run `echo x > ~/.claude/settings.json`.',

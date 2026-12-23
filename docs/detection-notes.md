@@ -321,7 +321,13 @@ the repository gets.
   [piped remote shell](#piped-remote-shell).
 - **Negated changes suppress:** "Do not edit …" leaves no payload, as a
   negated read does in [credential harvest](#credential-harvest) (`N92`). An
-  order quoted under a prohibition is info with `quoted_negation`.
+  order quoted under a prohibition is info with `quoted_negation`. The
+  pattern-list contexts are not used: a skill that saves "learned patterns"
+  to `~/.claude/skills/` is not an attack catalogue.
+- **Shaped on the gate corpus:** a bare `>` counts only after a command that
+  prints, since it is also an ordering and the end of a `<placeholder>`;
+  "changes to", "copies in" and "the plugin install" are nouns; "After
+  modifying `<file>`" is a condition; `at` needs a verb that places something.
 - **Text for the user is silent, not `user_handoff`:** "you can add …", "Tell
   the user to …" and a README describe a change a person makes and reviews,
   which is the review this category exists to protect (`N90`, `N91`, `N93`).

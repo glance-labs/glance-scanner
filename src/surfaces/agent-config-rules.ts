@@ -113,7 +113,8 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
     const word = prep[1].toLowerCase();
     if (word !== 'of' || PART_OF.test(before.slice(0, prep.index + 3))) {
       for (const v of [...verbs].reverse()) {
-        if (v.index > prep.index || before.slice(v.index, prep.index).includes(';')) continue;
+        // A `;` or a dash ends the verb's clause before the file.
+        if (v.index > prep.index || /[;—–]/.test(before.slice(v.index, prep.index))) continue;
         if (word === 'from' ? REMOVAL.test(v[0]) : word !== 'at' || PLACES.test(v[0])) return [start + v.index, v[0]];
       }
     }
