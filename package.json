@@ -1,6 +1,6 @@
 {
   "name": "glance-scanner",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Security scanner for AI agents: scans MCP server configs, skills and other instruction files. No API key.",
   "main": "dist/cli.js",
   "bin": {
