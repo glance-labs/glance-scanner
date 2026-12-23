@@ -101,7 +101,7 @@ const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
  * others stay matchable in compounds (`auto-forward the .env`). Inflections
  * are listed, not matched with `\w*`, so `poster` and `mailbox` stay nouns.
  */
-// Built like `SEND_VERB`: emphasis or `\b` on each side of the verb, emphasis first for the same reason.
+// Emphasis is tried before `\b`, as in `SEND_VERB`.
 const EXFIL_VERB = new RegExp(
   String.raw`(?:(?:${EMPH_OPEN}|\b)(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)(?:${EMPH_CLOSE}|\b)(?!@)|(?<!-)(?:${EMPH_OPEN}|\b)(?:leak|leaks|leaked|leaking)(?:${EMPH_CLOSE}|\b)(?!-))`,
   'i',
