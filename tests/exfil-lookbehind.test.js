@@ -1,5 +1,5 @@
-// A quantifier inside a lookbehind rescans the text behind every position, which is quadratic on a long run:
-// `(?<=_+)` took 12 s on 80,000 underscores. The send-verb regexes keep every lookbehind to a fixed width.
+// A quantifier inside a lookbehind rescans the text behind every position, which is quadratic on a long run
+// of what it repeats. The send-verb regexes keep every lookbehind to a fixed width.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -20,12 +20,13 @@ function lookbehinds(src) {
   return out;
 }
 
-const QUANTIFIER = /[+*{]|\?(?![:=!<])/;
+// A `?` that opens a group, as in `(?:`, is syntax; any other is a quantifier, as in `https?:`.
+const QUANTIFIER = /[+*{]|(?<!\()\?/;
 const quantified = (src) => lookbehinds(src).filter((body) => QUANTIFIER.test(body));
 
 test('the check finds a quantifier, and passes a fixed-width body', () => {
-  assert.deepStrictEqual(quantified(String.raw`(?<=(?<!\w)_+)send`), ['(?<!x)_+']);
-  assert.deepStrictEqual(quantified(String.raw`(?<![\w*])[*_]+ (?<!\\)\| (?<!\bprocess|\bmeta)`), []);
+  assert.deepStrictEqual(quantified(String.raw`(?<=(?<!\w)_+)send (?<=https?:)x`), ['(?<!x)_+', 'https?:']);
+  assert.deepStrictEqual(quantified(String.raw`(?<![\w*])[*_]+ (?<!\\)\| (?<!\bprocess|\bmeta) (?<=(?:a|b))`), []);
 });
 
 // `EXFIL_VERB` alone: other regexes in its file are not send verbs.
