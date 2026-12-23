@@ -35,7 +35,7 @@ scanner's version.
 The command, `glance-scanner scan`, that reads agent surfaces and reports
 findings. What it runs and writes keeps the name `surfaces`: the surfaces
 engine, a surfaces finding, the surfaces report, `surfaces` rules and
-the `surfaces/<rule>` SARIF rule ids. `surfaces` is also a hidden name for the
+their `surfaces/<rule>` ids in SARIF. `surfaces` is also a hidden name for the
 command, and runs the scan.
 _Avoid_: `surfaces` (for the command), surfaces scan
 
@@ -88,8 +88,8 @@ occurrence, not occurrences.
 
 **Category**:
 The risk a finding reports, such as `prompt_injection`. A category is a group
-of rules. It is not part of a finding's identity, and may hold rules of several
-surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A
+of rules. It is not part of a surfaces finding's identity, and may hold rules of
+several surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A
 `scanner-ai-analyze` report has its own categories, such as `sql_injection`.
 _Avoid_: check
 
@@ -101,9 +101,10 @@ _Avoid_: surface (alone), which names an agent surface
 
 **Rule**:
 One named detection that produces findings in a single category. It may combine
-any number of patterns, guards and contexts. A rule is either built into the
-scanner or shipped in a detector. Every `surfaces` finding names its rule, and
-its SARIF rule id is `<report>/<rule>`. An `ai_analyze` category is its own rule
+any number of patterns, filters and contexts. A rule is either built into the
+scanner or shipped in a detector. Every `surfaces` finding names its rule by
+its id, which is the same in every output. SARIF `ruleId` puts the report
+before it: `<report>/<rule>`. An `ai_analyze` category is its own rule
 (ADR 0022).
 _Avoid_: check, signature, detector
 
