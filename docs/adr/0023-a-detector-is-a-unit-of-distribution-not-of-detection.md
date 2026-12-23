@@ -9,8 +9,8 @@ publishes them and how they ship, and says nothing about a finding.
 - **A detector is the unit of publishing.** One publisher, one version, one
   license, one distribution channel and one trust tier. The loader accepts or
   refuses a detector as a whole (ADR 0022).
-- **A detector extends one category.** All its rules are in that category. A
-  publisher with rules in two categories ships two detectors.
+- **A detector implements one category.** Each of its rules declares that
+  category. A publisher with rules in two categories ships two detectors.
 - **A category may span detectors.** Its rules may come from the built-in
   rules and from any number of detectors, first-party or third-party. A
   third-party detector may add rules to a first-party category such as
@@ -28,7 +28,7 @@ publishes them and how they ship, and says nothing about a finding.
 
 ## Considered options
 
-- **A detector may extend several categories.** A publisher could then ship
+- **A detector may implement several categories.** A publisher could then ship
   related rules of several risks together. It makes "detector" and "category"
   easy to confuse, and the cost of one detector per category is small. This
   may be revisited.
@@ -42,10 +42,9 @@ publishes them and how they ship, and says nothing about a finding.
 
 - Moving a rule to another category also moves it to a detector of that
   category.
-- `glance/prompt-injection` extends `prompt_injection`, and also declares
+- `glance/prompt-injection` implements `prompt_injection`, and also declares
   `fenced_directive` because its fence policy reports that category. It is the
   one exception until glance-labs/glance-scanner#236 decides whether
   `fenced_directive` stays a category.
-- The rule engine takes one detector per category, found by the first
-  category its manifest lists. It changes before a category's rules ship in
-  two detectors.
+- The rule engine runs one detector per category today. That changes before a
+  category's rules ship in two detectors.

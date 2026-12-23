@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://glance.dev/schema/glance-rule.schema.json",
   "title": "Glance pattern rule, schema v1",
-  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. The rule id is a finding's identity (ADR 0022), so renaming a rule gives its findings new ids. Until the fingerprint moves to the rule id, only the category reaches the finding id (docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6).",
+  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. For whether the rule id is in the finding id, see docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6).",
   "type": "object",
   "required": ["rule_version", "id", "category", "severity", "surfaces", "match", "evidence", "reason", "fixtures"],
   "additionalProperties": false,
@@ -13,7 +13,7 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "maxLength": 64,
-      "description": "Stable identifier, unique across every detector, and a finding's identity (ADR 0022). Must equal the file's basename."
+      "description": "Stable identifier, unique across every detector. It becomes a finding's identity (ADR 0022), but is not yet in the finding id (docs/DETECTORS.md, item 6). Must equal the file's basename."
     },
     "category": { "$ref": "#/$defs/categoryId" },
     "severity": { "$ref": "#/$defs/severity", "description": "Base severity, before region and context resolution." },

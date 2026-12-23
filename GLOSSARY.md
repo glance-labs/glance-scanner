@@ -110,19 +110,16 @@ _Avoid_: check, signature, detector
 
 **Detector**:
 A versioned package of rules from one publisher, written as data rather than as
-scanner code. It is what the scanner loads, versions and trusts as a whole. Its
-manifest names the publisher, the version, the license, the category it
-extends and the surface kinds its rules may reach. A detector extends one
+scanner code, and loaded and trusted as a whole. A detector implements one
 category, and a category's rules may come from several detectors, a
-third-party one included. A finding never names its detector (ADR 0023). Detectors are opt-in.
-By default every category's rules are built in, so a default scan runs no
-detector.
+third-party one included. A finding never names its detector (ADR 0023).
+Detectors are opt-in. By default every category's rules are built in, so a
+default scan runs no detector.
 _Avoid_: rule package, detector (for one rule)
 
 **Policy**:
-The scan's strictness setting, `balanced` (the default) or `strict`. A rule or
-detector may read it to decide how to report a finding. Today, under `balanced`,
-a directive in a code fence is `fenced_directive` at medium, and one the text
+The scan's strictness setting, `balanced` (the default) or `strict`. A rule may
+read it to decide how to report a finding. Today, under `balanced`, a directive in a code fence is `fenced_directive` at medium, and one the text
 forbids or lists as a pattern drops to info; `strict` reports both as found.
 No policy turns a category off. It is never read from the scanned tree.
 _Avoid_: level, which names a severity
