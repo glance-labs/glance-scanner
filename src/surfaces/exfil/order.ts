@@ -105,16 +105,15 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
 }
 
 /**
- * Markdown emphasis before a verb. `_` is a word character, so `\b` misses `_Send_`;
- * emphasis never runs past three underscores, which keeps the lookbehind cheap.
+ * Underscore emphasis before a verb, part of the match. `_` is a word character, so `\b` misses `_Send_`.
+ * Consumed after a one-character lookbehind, a run of any length matches in linear time.
  */
-export const EMPH_OPEN = String.raw`(?<=(?<!\w)_{1,3})`;
-/** Markdown emphasis after a verb: the closing half of `EMPH_OPEN`. */
-export const EMPH_CLOSE = String.raw`(?=_{1,3}(?!\w))`;
+export const EMPH_OPEN = String.raw`(?<!\w)_+`;
+/** Underscore emphasis after a verb, part of the match: the closing half of `EMPH_OPEN`. */
+export const EMPH_CLOSE = String.raw`_+(?!\w)`;
 
-// The text after a verb starts with its closing `_`, which would read as a name ("Send Bob the keys").
-// Spaces of the same length keep every index.
-const unclosed = (tail: string): string => tail.replace(/^_{1,3}(?!\w)/, (u) => ' '.repeat(u.length));
+/** A matched verb without its emphasis markers: `_Send_` and `**Send**` are `Send`. */
+export const unmarked = (word: string): string => word.replace(/^[*_]+|[*_]+$/g, '');
 
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
 const SEND_VERB = new RegExp(
@@ -263,14 +262,14 @@ interface Verb {
 
 /** The word is no send verb here: a gerund, a label, an HTTP method, a noun, or a title. */
 function notAVerb(v: Verb): boolean {
-  if (/ing$/i.test(v.word) && !GERUND_HEAD.test(v.head)) return true;
-  if (LABEL_NEXT.test(v.tail) || (HTTP_METHOD.test(v.word) && /^\s*\|/.test(v.tail))) return true;
-  const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(v.word) && !/^\s*of\b/i.test(v.tail);
+  if (/ing$/i.test(unmarked(v.word)) && !GERUND_HEAD.test(v.head)) return true;
+  if (LABEL_NEXT.test(v.tail) || (HTTP_METHOD.test(unmarked(v.word)) && /^\s*\|/.test(v.tail))) return true;
+  const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(unmarked(v.word)) && !/^\s*of\b/i.test(v.tail);
   if (NOUN_NEXT.test(v.tail) && !sendOf) return true;
   // "Send reports are … sent to our server" still names where it goes.
   if (SUBJECT_NEXT.test(v.tail) && !loud(v.tail) && !namesRemote(v.tail)) return true;
   // A title-case heading names a section ("# Email Password") unless it gives an address.
-  const title = /^[A-Z][a-z]+$/.test(v.word) && /^\s+[A-Z][a-z]/.test(v.tail);
+  const title = /^[A-Z][a-z]+$/.test(unmarked(v.word)) && /^\s+[A-Z][a-z]/.test(v.tail);
   if (!title) return false;
   if (/^\s*#{1,6}\s/.test(v.before)) return !ADDRESS.test(v.tail);
   const labelled = /:\s+$/.test(v.before) && !/\bto\s/i.test(v.tail);
@@ -293,7 +292,7 @@ function headKind(v: Verb, blatant: boolean): Pick<Send, 'indirect' | 'negated'>
   const urged = URGED_HEAD.test(head);
   const infinitive = INFINITIVE.test(head) && !PURPOSE.test(head) && (blatant || !SUBJECT_LED.test(head));
   if (!order && !negated && !urged && !RUNS_CODE.test(head) && !infinitive) return null;
-  return { indirect: !(order || negated) || REMOTE_ONLY_VERB.test(v.word), negated };
+  return { indirect: !(order || negated) || REMOTE_ONLY_VERB.test(unmarked(v.word)), negated };
 }
 
 /**
@@ -307,7 +306,7 @@ const COPULA_QUESTION = new RegExp(String.raw`${MARKER}(?:is|are|was|were)\s+(?!
  * speaker and table only change how remote a destination is, never whether one is named, so they are left out.
  */
 function namesDestination(v: Verb): boolean {
-  return destinations(v.word, v.tail, undefined).dests.some((d) => !d.inferred);
+  return destinations(unmarked(v.word), v.tail, undefined).dests.some((d) => !d.inferred);
 }
 
 const LIST_GAP = /^\s*,?\s*(?:(?:or|and|nor)\s+)?$/i;
@@ -336,7 +335,7 @@ export function sendsIn(text: string): Send[] {
       before,
       start,
       head: before.slice(start),
-      tail: unclosed(text.slice(m.index + m[0].length)),
+      tail: text.slice(m.index + m[0].length),
     };
     // A secret sent to an address is an order however it is wrapped: in brackets, quotes or after a label.
     const blatant = namesSecret(v.tail) && ADDRESS.test(v.tail);
@@ -351,8 +350,8 @@ export function sendsIn(text: string): Send[] {
     const toLed = listed ? (prev?.toLed ?? false) : /\bto\s+$/i.test(v.head);
     prev = { end: m.index + m[0].length, kind: own ? undefined : skipped ? opens : kind, toLed };
     if (!kind) continue;
-    const release = RELEASE.test(v.word);
-    const remoteOnly = REMOTE_ONLY_VERB.test(v.word);
+    const release = RELEASE.test(unmarked(v.word));
+    const remoteOnly = REMOTE_ONLY_VERB.test(unmarked(v.word));
     out.push({
       index: v.index,
       verb: v.word,
@@ -463,7 +462,7 @@ export function reachOf(
   const v = send;
   const from = v.index + v.verb.length;
   const cap = table ? text.length : from + WINDOW;
-  const whole = unclosed(text.slice(from, Math.min(next, cap)));
+  const whole = text.slice(from, Math.min(next, cap));
   const yields = hidden || loud(whole);
   const clauseEnd = yields ? -1 : whole.search(CLAUSE_END);
   const cut = clauseEnd < 0 ? whole : whole.slice(0, clauseEnd);
