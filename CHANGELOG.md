@@ -10,7 +10,7 @@ git log.
 ### Added
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
-Each finding also names its rule, `approvals_disabled`: `rule` in `--json`, a line in the text report and
+Each finding also names the rule that fired, which has the same name: `rule` in `--json`, a line in the text report and
 `glance/rule` in SARIF. Critical when every tool call runs unasked, such as `permissions.defaultMode`
 `bypassPermissions` in `.claude/settings.json`; medium when only file edits do. It reads Claude Code,
 Grok Build, Codex, Gemini CLI, VS Code and OpenCode files. SARIF rule id: `surfaces/approvals_disabled`.

@@ -1,5 +1,5 @@
-// `approvals_disabled`: an agent config file in the scanned tree that makes the agent
-// less safe than the user set it up to be. Seam: `glance-scanner scan --dir` on a fixture tree.
+// `approvals_disabled`: an agent settings file in the scanned tree that turns off the
+// prompt asking the user to approve a tool call. Seam: `glance-scanner scan --dir` on a fixture tree.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');

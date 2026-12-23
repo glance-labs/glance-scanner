@@ -20,7 +20,7 @@ import { modularEnabled, unencryptedTransportFindings } from '../detectors';
 
 export interface RawFinding {
   category: Category;
-  /** The rule that fired, in a category that holds named rules. Not fingerprinted. */
+  /** The rule that fired, today only on an `approvals_disabled` finding. Not fingerprinted. */
   rule?: FindingRule;
   severity: Severity;
   surface: SurfaceKind;

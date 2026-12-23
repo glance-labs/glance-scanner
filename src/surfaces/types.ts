@@ -338,7 +338,7 @@ export interface Finding {
    */
   id: string;
   category: Category;
-  /** The rule that fired, in a category that holds named rules. Ours, never text from the tree. */
+  /** The rule that fired, today only on an `approvals_disabled` finding. Ours, never text from the tree. */
   rule?: FindingRule;
   severity: Severity;
   surface: SurfaceKind;

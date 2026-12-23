@@ -950,8 +950,8 @@ id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
 `rule` is present on an `approvals_disabled` finding, and has the category's
-name. It is one of the scanner's own rule names, never text from the scanned tree, and it is not part of
-the `id`. A baselined finding keeps it.
+name. It is one of the scanner's own rule names, never text from the scanned
+tree, and it is not part of the `id`. A baselined finding keeps it.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one
