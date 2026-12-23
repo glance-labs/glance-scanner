@@ -86,7 +86,7 @@ export const INSTRUCTION_FILE_NAMES = [
 type McpDialect = 'mcpServers' | 'opencode' | 'goose' | 'vscode' | 'mcpb';
 
 /** Order `serverMapOf` is asked in. The first key present in a group is the map. */
-export const MCP_DIALECTS: McpDialect[] = ['mcpServers', 'opencode', 'goose', 'vscode', 'mcpb'];
+export const MCP_DIALECTS: McpDialect[] = ['mcpServers', 'opencode', 'goose', 'vscode'];
 
 export const SERVER_KEYS: Record<McpDialect, string[]> = {
   mcpServers: ['mcpServers', 'mcp_servers'],

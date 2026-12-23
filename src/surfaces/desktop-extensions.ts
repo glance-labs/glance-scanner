@@ -9,12 +9,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { findNodeAtLocation, type Node, type ParseError, parseTree } from 'jsonc-parser';
+// A cycle, safe because `asObject` is only called once both modules have loaded.
+import { asObject } from './discover';
 
 export const EXTENSIONS_DIR = 'Claude Extensions';
 export const EXTENSION_SETTINGS_DIR = 'Claude Extensions Settings';
-
-const objectOf = (v: unknown): Record<string, unknown> | null =>
-  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
 /** `<...>/Claude Extensions/<id>/manifest.json`. */
 export function isExtensionManifest(file: string): boolean {
@@ -31,30 +30,29 @@ export function extensionDisabled(manifest: string): boolean {
   const dir = path.dirname(manifest);
   const settings = path.join(path.dirname(path.dirname(dir)), EXTENSION_SETTINGS_DIR, `${path.basename(dir)}.json`);
   try {
-    return objectOf(JSON.parse(fs.readFileSync(settings, 'utf8')))?.isEnabled === false;
+    return asObject(JSON.parse(fs.readFileSync(settings, 'utf8')))?.isEnabled === false;
   } catch {
     return false;
   }
 }
 
 /**
- * The manifest's `server.mcp_config` as a server map: the base entry, and one
- * per `platform_overrides` key, merged over the base the way Claude Desktop
- * merges them. `${__dirname}` and `${/}` are expanded so the rules see the real
- * path; `${user_config.*}` and the other substitutions are left as written.
+ * Each `platform_overrides` key is a server of its own: a field it sets replaces
+ * the base's. `${__dirname}` and `${/}` are expanded so the rules see the real
+ * path; `${user_config.*}` and the other substitutions stay as written.
  */
 export function extensionServers(manifest: string, doc: Record<string, unknown>): Record<string, unknown> {
-  const config = objectOf(objectOf(doc.server)?.mcp_config);
+  const config = asObject(asObject(doc.server)?.mcp_config);
   if (!config) return {};
   const dir = path.dirname(manifest);
   const expand = (v: unknown) =>
     typeof v === 'string'
       ? v.replace(/\$\{__dirname\}/g, () => dir).replace(/\$\{(?:pathSeparator|\/)\}/g, path.sep)
       : v;
-  const entry = (c: Record<string, unknown>) => {
-    const env = objectOf(c.env);
+  const serverOf = (c: Record<string, unknown>) => {
+    const env = asObject(c.env);
     const expandedEnv: Record<string, unknown> = {};
-    for (const k of Object.keys(env || {})) expandedEnv[k] = expand((env as Record<string, unknown>)[k]);
+    if (env) for (const [k, v] of Object.entries(env)) expandedEnv[k] = expand(v);
     return {
       command: expand(c.command),
       args: Array.isArray(c.args) ? c.args.map(expand) : c.args,
@@ -62,11 +60,11 @@ export function extensionServers(manifest: string, doc: Record<string, unknown>)
     };
   };
   const name = typeof doc.name === 'string' && doc.name ? doc.name : path.basename(dir);
-  const out: Record<string, unknown> = { [name]: entry(config) };
-  const overrides = objectOf(config.platform_overrides) || {};
+  const out: Record<string, unknown> = { [name]: serverOf(config) };
+  const overrides = asObject(config.platform_overrides) || {};
   for (const platform of Object.keys(overrides)) {
-    const override = objectOf(overrides[platform]);
-    if (override) out[`${name} (${platform})`] = entry({ ...config, ...override });
+    const override = asObject(overrides[platform]);
+    if (override) out[`${name} (${platform})`] = serverOf({ ...config, ...override });
   }
   return out;
 }
@@ -90,10 +88,9 @@ function stringsAt(node: Node | undefined, segments: string[]): Node[] {
 }
 
 /**
- * The manifest with everything but its prose fields blanked, for the
- * instruction rules. Each value is decoded and written where its literal was,
- * newlines as spaces, so line numbers hold. A manifest that does not parse is
- * all blank: discovery already lists it as unparsed.
+ * The manifest with all but its prose fields blanked. Each value is decoded in
+ * place of its literal, newlines as spaces, so line numbers hold. One that does
+ * not parse is all blank: discovery already lists it as unparsed.
  */
 export function manifestProse(text: string): string {
   const chars = text.replace(/[^\n]/g, ' ').split('');

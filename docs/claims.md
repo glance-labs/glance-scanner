@@ -39,6 +39,7 @@ packet.
 | `scan` and `scan --dir .` are the same scan | `tests/discovery.test.js` and `tests/cli-commands.test.js` |
 | `--inventory` cannot be combined with a directory or `--scan-global-common-paths` | `tests/discovery.test.js` |
 | The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus dash, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
+| A Claude Desktop extension is read by its `manifest.json` alone, its bundled code and settings file are not, an extension switched off in its settings is skipped, and the keys in its settings never reach a report | `tests/claude-desktop-extensions.test.js` (DX4, DX5, DX8 and DX9) |
 | The path examples under What it reads are files the walk reads | `tests/discovery.test.js` |
 | The walk skips symlinks outside a harness folder, binaries, `.git`, `node_modules` and credential files, and stops at depth 6 | `tests/discovery.test.js`, `tests/walk-depth.test.js` |
 | The auto-run and CI-script walk follows a symlink to a target inside the scan, names its files by the link's path, never enters a session store or credential folder that way, and reports a linked folder past its budget of 20,000 entries | `tests/walk-depth.test.js` |
