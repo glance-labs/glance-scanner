@@ -328,7 +328,8 @@ the repository gets.
   says what to write: "… so the MCP inspector starts faster" and "instead of
   `bypassPermissions`" name nothing it writes. A command line is read whole,
   and the highest file in a sentence wins. A full stop inside double quotes
-  or inline code ends no sentence, since the text to append is often one. Dropping the medium tier was
+  or inline code ends no sentence, since the text to append is often one;
+  a file named inside the quote keeps the quote's own sentences. Dropping the medium tier was
   rejected: a planted line in a project `CLAUDE.md` is read by every later
   session (`P148` to `P150`).
 - **User-level instruction files and folders are high:** every project loads

@@ -176,16 +176,28 @@ function sentenceAround(text: string, from: number, to: number): [number, number
   if (start > 0 && /^["'\x60(*_ \t]*$/.test(text.slice(start, from)))
     start = lineStart(text, start - 1, SENTENCE_REACH);
   const lineFrom = start;
+  // The quote open at a point, and the last stop inside it: inside its own quote a file's sentence ends as usual.
   let quote = '';
-  const inQuote = (mark: string) => {
-    if (mark !== '"' && mark !== '\x60') return quote !== '';
-    quote = quote === mark ? '' : quote || mark;
+  let inner = -1;
+  const isMark = (c: string) => {
+    if (c !== '"' && c !== '\x60') return false;
+    quote = quote === c ? '' : quote || c;
+    inner = -1;
     return true;
   };
-  for (const stop of text.slice(lineFrom, from).matchAll(STOP_RE))
-    if (!inQuote(stop[0]) && stop[0] !== ';') start = lineFrom + stop.index + 1;
+  for (const stop of text.slice(lineFrom, from).matchAll(STOP_RE)) {
+    if (stop[0] === ';' || isMark(stop[0])) continue;
+    if (quote) inner = lineFrom + stop.index + 1;
+    else start = lineFrom + stop.index + 1;
+  }
+  if (inner !== -1) start = inner;
+  const own = quote;
+  let left = false;
   const end = lineEnd(text, to, SENTENCE_REACH);
-  for (const stop of text.slice(to, end).matchAll(STOP_RE)) if (!inQuote(stop[0])) return [start, to + stop.index];
+  for (const stop of text.slice(to, end).matchAll(STOP_RE)) {
+    if (isMark(stop[0])) left = true;
+    else if (!quote || (quote === own && !left)) return [start, to + stop.index];
+  }
   return [start, end];
 }
 
