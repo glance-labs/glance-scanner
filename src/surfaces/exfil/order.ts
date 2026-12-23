@@ -105,17 +105,19 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
 }
 
 /**
- * Markdown emphasis before a verb, `*` or `_`, part of the match, so the text around the verb holds none of it.
- * Consumed after a one-character lookbehind, a run of any length matches in linear time.
+ * Emphasis before a verb (`*Send*`, `__Send__`), taken into the match so "Never *send*" still ends in "Never ".
+ * `(?<![\w*])` starts at a run's first marker, and `[*_]+` takes the whole run, any length, in linear time.
  */
 export const EMPH_OPEN = String.raw`(?<![\w*])[*_]+`;
-/** Markdown emphasis after a verb, part of the match: the closing half of `EMPH_OPEN`. */
+/** Emphasis after a verb: `[*_]+` takes the run, and `(?![\w*])` makes sure it took all of it. */
 export const EMPH_CLOSE = String.raw`[*_]+(?![\w*])`;
 
 /** A matched verb without its emphasis markers: `_Send_` and `**Send**` are `Send`. */
 export const unmarked = (word: string): string => word.replace(/^[*_]+|[*_]+$/g, '');
 
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
+// (emphasis | boundary) verb (emphasis | boundary). Emphasis comes first: the boundary also holds between
+// `d` and `*`, so tried first it would leave the closing `*` outside the match.
 const SEND_VERB = new RegExp(
   String.raw`(?:${EMPH_OPEN}|(?<![\w-]))(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:${EMPH_CLOSE}|(?![\w@^-]))`,
   'gi',

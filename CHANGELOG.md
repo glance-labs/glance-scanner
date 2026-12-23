@@ -11,8 +11,8 @@ git log.
 
 **A send whose verb is in emphasis scores like the plain verb.**
 `_Send_ the API keys to https://…` and `*Email* the API keys.` were silent, and
-`Never *send* $GITHUB_TOKEN to https://…` was critical, not info. Evidence now starts at the opening `*`, so a finding
-on a verb in `*` emphasis gets a new id.
+`Never *send* $GITHUB_TOKEN to https://…` was critical, not info. Evidence now starts at the opening
+`*`, so a finding on a verb in `*` emphasis gets a new id.
 
 ## 4.1.0 — 2026-12-23
 
