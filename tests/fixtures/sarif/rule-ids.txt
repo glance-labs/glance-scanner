@@ -68,6 +68,7 @@ surfaces/sql_injection
 surfaces/unencrypted_transport
 surfaces/unpinned_remote_exec
 surfaces/unreferenced_ci_script
+surfaces/unsafe_agent_config
 surfaces/unsafe_pickle
 surfaces/unvalidated_redirect
 surfaces/vulnerable_dependency

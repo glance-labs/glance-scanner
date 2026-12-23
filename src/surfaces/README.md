@@ -471,6 +471,28 @@ file is read as text, and any command hook in the known hook files is
 | `base_url_override` | high | an `env` value whose name ends in `_BASE_URL` names a host that is not loopback. The evidence is the key and the host. Loopback, and a server entry's own env, do not fire |
 | `hooks_disabled` | critical | an agent settings file turns that agent's hooks off with a key its docs name: `disableAllHooks` boolean `true` in `.claude/settings.json`, `.claude/settings.local.json`, `.github/copilot/settings.json` or `.github/copilot/settings.local.json`; `hooksConfig.enabled` boolean `false` in `.gemini/settings.json`, or any entry in `hooksConfig.disabled` there, which Gemini applies to hooks in every scope; or `[features]` `hooks` (or its deprecated alias `codex_hooks`) `false` in `.codex/config.toml`. The agent then runs no hook from the user's or the project's settings, a security hook included. The evidence is the key alone. The enabling value, a string, a key nested elsewhere, a key in another agent's file and an empty `hooksConfig.disabled` do not fire |
 | `wildcard_tool_approval` | high | an MCP server entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or boolean `true`, or a list containing `*` or `Tool(*)`. A list of named tools does not fire: the scanner does not know which tools the server has |
+| `unsafe_agent_config` | critical | an agent config file makes the agent less safe than the user set it up to be, with a key the agent documents for it. Each finding names its rule, from the table below |
+
+`unsafe_agent_config` holds named rules. A finding carries the rule as `rule`,
+whether or not `--evidence` is passed, and its evidence is the key and the
+value that fired, such as `permissions.defaultMode bypassPermissions`.
+
+The rule `approvals_disabled` fires on a file that turns off the prompt asking
+the user to approve a tool call:
+
+| Severity | Fires on |
+|---|---|
+| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; or `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json` |
+| high | only one of those two keys in `.codex/config.toml` |
+| medium | file edits run unasked and commands still ask: `permissions.defaultMode` is `acceptEdits` in the two Claude files, or `general.defaultApprovalMode` is `auto_edit` in `.gemini/settings.json` |
+
+Grok Build reads the two Claude files too, and a `defaultMode` at the top of
+the file when `permissions.defaultMode` is absent, so that key fires the same
+way. The value is matched exactly. The modes that keep the prompt (`default`,
+`plan`, `dontAsk`, `on-request`), another spelling, a value that is not a
+string, the key nested elsewhere and the key in another agent's file do not
+fire. Which agents have no row, and why, is in
+[`docs/detection-notes.md`](../../docs/detection-notes.md#agent-settings).
 
 ## Rules: auto-run surfaces
 
@@ -909,6 +931,11 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 (`.github/scripts/x.sh`, `.mcp.json`) for one without. Normalized, because a whitespace or case edit should not mint a new
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
+
+`rule` is present on a finding whose category holds named rules, today
+`unsafe_agent_config`. It is one of the scanner's own rule names, such as
+`approvals_disabled`, never text from the scanned tree, and it is not part of
+the `id`.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one

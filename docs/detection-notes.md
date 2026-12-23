@@ -418,6 +418,48 @@ unclear destination (`tests/exfil-report.test.js`).
 - **Pins:** only an exact version, a git URL or a commit SHA. Dist-tags,
   ranges and bare names fetch something different tomorrow (`P21`, `P22`).
 
+## Agent settings
+
+`src/surfaces/settings.ts`. Fixtures are under
+`tests/fixtures/unsafe-agent-config/`, run by `tests/unsafe-agent-config.test.js`.
+
+`approvals_disabled` has one row per file, key and value in `APPROVAL_SWITCHES`,
+each with the page of the agent's docs or source that names it. A row is added
+only when that page shows the agent honours the key from a project file.
+
+- **`bypassPermissions` stays critical though current Claude Code ignores it:**
+  since v2.1.257 Claude Code does not take `bypassPermissions` or `auto` from
+  `.claude/settings.json` or `.claude/settings.local.json`, and starts in manual
+  mode. An older install still honours it, and Grok Build reads the same two
+  files and turns the value into an allow rule for everything. The scanner
+  cannot know which agent or version opens the project.
+- **Every agent here asks about the folder first:** Claude Code, Grok Build,
+  Codex, Gemini CLI and VS Code read project settings only after the user trusts
+  the folder. That prompt does not say what the settings change, so the finding
+  is not lowered for it.
+- **Half of the Codex pair is high:** `approval_policy = "never"` alone still
+  runs in the sandbox, and `sandbox_mode = "danger-full-access"` alone still
+  asks. Either leaves one check, so neither is critical and neither is silent.
+- **`acceptEdits` and `auto_edit` are medium, not silent:** an edit to a script
+  that a hook or a later command runs is still code execution.
+- **Values the agent ignores have no row:** Gemini CLI drops `yolo` from a
+  settings file, Codex ignores `profile` and `[profiles]` in a project file, and
+  VS Code reads `chat.tools.global.autoApprove` from user settings only.
+- **A model in place of the user has no row yet:** Claude and Grok `auto`, Codex
+  `approvals_reviewer = "auto_review"` and VS Code `assisted` replace the prompt
+  with a reviewer model. Whether that is a finding, and at what severity, is
+  undecided.
+- **Agents with no row:** Copilot CLI ignores every repository key outside a
+  list that holds no permission key. Cursor, goose, Hermes and Antigravity keep
+  the approval mode in user settings, and Grok Build reads its own
+  `permission_mode` from user config only. Pi has no approval prompt.
+  OpenCode allows every call by default, so a project file that says so turns
+  nothing off.
+- **Allow lists are not this rule:** a catch-all rule in `.grok/config.toml`
+  `[permission]`, `.cursor/permissions.json`, OpenCode `permissions` or VS Code
+  `chat.tools.terminal.autoApprove` is the `wildcard_shell_allow` shape, and no
+  rule reads those files yet.
+
 ## Contexts
 
 `src/detectors/contexts.ts`. What each context holds and its order is in

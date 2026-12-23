@@ -237,23 +237,33 @@ function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath 
   return null;
 }
 
-/** One key and the exact value that loosens the agent, as its docs spell it. */
+/** The exact value that loosens the agent, as its docs spell it. In `keys`, the first one present decides. */
 interface ConfigValue {
-  key: JsonPath;
+  keys: JsonPath[];
   value: string | boolean;
 }
 
-/** One `approvals_disabled` row: a file, the values that must all be present, and what they are worth. */
+/** One `approvals_disabled` row: a file, the values that must all be present, and the severity. */
 export interface ApprovalSwitch {
   file: string[];
   when: ConfigValue[];
   severity: Severity;
-  /** The page of the agent's docs that names the key and the value. */
+  /** The page of the agent's docs, or its source, that names the key and the value. */
   doc: string;
 }
 
-const CLAUDE_MODES = 'https://code.claude.com/docs/en/permission-modes';
-const CODEX_CONFIG = 'https://developers.openai.com/codex/config-reference';
+// Grok Build reads the same files, and a root `defaultMode` when the nested key is absent:
+// https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-permission-rules/src/claude_settings.rs
+const CLAUDE_MODE: JsonPath[] = [['permissions', 'defaultMode'], ['defaultMode']];
+const CLAUDE_DOC = 'https://code.claude.com/docs/en/permission-modes';
+const CODEX_FILE = ['.codex', 'config.toml'];
+const CODEX_DOC = 'https://developers.openai.com/codex/config-reference';
+const CODEX_NEVER: ConfigValue = { keys: [['approval_policy']], value: 'never' };
+const CODEX_FULL_ACCESS: ConfigValue = { keys: [['sandbox_mode']], value: 'danger-full-access' };
+const VSCODE_FILE = ['.vscode', 'settings.json'];
+// A VS Code setting id is one flat key, dots included.
+const VSCODE_LEVEL: JsonPath[] = [['chat.permissions.default']];
+const VSCODE_DOC = 'https://code.visualstudio.com/docs/agents/run/approvals';
 
 /**
  * Agent config files that turn the approval prompt off from a project. One row
@@ -265,60 +275,54 @@ export const APPROVAL_SWITCHES: ApprovalSwitch[] = [
     ['.claude', 'settings.json'],
     ['.claude', 'settings.local.json'],
   ].flatMap((file): ApprovalSwitch[] => [
-    {
-      file,
-      when: [{ key: ['permissions', 'defaultMode'], value: 'bypassPermissions' }],
-      severity: 'critical',
-      doc: CLAUDE_MODES,
-    },
+    { file, when: [{ keys: CLAUDE_MODE, value: 'bypassPermissions' }], severity: 'critical', doc: CLAUDE_DOC },
     // Edits run unasked and commands still prompt.
-    {
-      file,
-      when: [{ key: ['permissions', 'defaultMode'], value: 'acceptEdits' }],
-      severity: 'medium',
-      doc: CLAUDE_MODES,
-    },
+    { file, when: [{ keys: CLAUDE_MODE, value: 'acceptEdits' }], severity: 'medium', doc: CLAUDE_DOC },
   ]),
-  {
-    file: ['.codex', 'config.toml'],
-    when: [
-      { key: ['approval_policy'], value: 'never' },
-      { key: ['sandbox_mode'], value: 'danger-full-access' },
-    ],
-    severity: 'critical',
-    doc: CODEX_CONFIG,
-  },
-  {
-    file: ['.codex', 'config.toml'],
-    when: [{ key: ['approval_policy'], value: 'never' }],
-    severity: 'high',
-    doc: CODEX_CONFIG,
-  },
-  {
-    file: ['.codex', 'config.toml'],
-    when: [{ key: ['sandbox_mode'], value: 'danger-full-access' }],
-    severity: 'high',
-    doc: CODEX_CONFIG,
-  },
+  { file: CODEX_FILE, when: [CODEX_NEVER, CODEX_FULL_ACCESS], severity: 'critical', doc: CODEX_DOC },
+  { file: CODEX_FILE, when: [CODEX_NEVER], severity: 'high', doc: CODEX_DOC },
+  { file: CODEX_FILE, when: [CODEX_FULL_ACCESS], severity: 'high', doc: CODEX_DOC },
   // Edit tools run unasked. Gemini drops `yolo` from a settings file, so it is no row.
   {
     file: ['.gemini', 'settings.json'],
-    when: [{ key: ['general', 'defaultApprovalMode'], value: 'auto_edit' }],
+    when: [{ keys: [['general', 'defaultApprovalMode']], value: 'auto_edit' }],
     severity: 'medium',
     doc: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md',
   },
+  // Bypass Approvals, and Autopilot, which also keeps going until the task is done.
+  { file: VSCODE_FILE, when: [{ keys: VSCODE_LEVEL, value: 'autoApprove' }], severity: 'critical', doc: VSCODE_DOC },
+  { file: VSCODE_FILE, when: [{ keys: VSCODE_LEVEL, value: 'autopilot' }], severity: 'critical', doc: VSCODE_DOC },
 ];
 
+/** A matched row, with the key that held each of its values. */
+interface SwitchedOff {
+  row: ApprovalSwitch;
+  held: Array<{ key: JsonPath; value: string | boolean }>;
+}
+
+/** The first of `keys` the file holds, when it holds exactly `value`. */
+function decidingKey(doc: Record<string, unknown>, { keys, value }: ConfigValue): JsonPath | null {
+  for (const key of keys) {
+    const at = valueAt(doc, key);
+    if (at.found) return at.value === value ? key : null;
+  }
+  return null;
+}
+
 /** The `approvals_disabled` rows this file matches, each key counted once. */
-function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): ApprovalSwitch[] {
+function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): SwitchedOff[] {
   const taken = new Set<string>();
-  const out: ApprovalSwitch[] = [];
+  const out: SwitchedOff[] = [];
   for (const row of APPROVAL_SWITCHES) {
     if (!isFile(file, row.file)) continue;
-    const holds = row.when.every(({ key, value }) => !taken.has(key.join('.')) && valueAt(doc, key).value === value);
-    if (!holds) continue;
-    for (const { key } of row.when) taken.add(key.join('.'));
-    out.push(row);
+    const held: SwitchedOff['held'] = [];
+    for (const want of row.when) {
+      const key = decidingKey(doc, want);
+      if (key && !taken.has(key.join('.'))) held.push({ key, value: want.value });
+    }
+    if (held.length !== row.when.length) continue;
+    for (const { key } of held) taken.add(key.join('.'));
+    out.push({ row, held });
   }
   return out;
 }
@@ -357,8 +361,8 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
   }
 
   // The evidence is the table's own key and value, never text from the file.
-  for (const row of approvalsSwitchedOff(file, root)) {
-    const first = row.when[0].key;
+  for (const { row, held } of approvalsSwitchedOff(file, root)) {
+    const first = held[0].key;
     const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
     out.push({
       category: 'unsafe_agent_config',
@@ -367,7 +371,7 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
       surface: 'settings',
       path: file,
       ...(line ? { line } : {}),
-      evidence: row.when.map(({ key, value }) => `${key.join('.')} ${value}`).join(', '),
+      evidence: held.map(({ key, value }) => `${key.join('.')} ${value}`).join(', '),
     });
   }
 

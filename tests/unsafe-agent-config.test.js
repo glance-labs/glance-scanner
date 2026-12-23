@@ -86,9 +86,23 @@ test('Gemini: general.defaultApprovalMode auto_edit is medium', () => {
   fires('gemini-auto-edit', [['.gemini/settings.json', 'medium', 'general.defaultApprovalMode auto_edit', 3]]);
 });
 
+test('Grok: the root defaultMode it still reads from a Claude settings file fires like the nested key', () => {
+  fires('grok-root-default-mode', [
+    ['a/.claude/settings.json', 'critical', 'defaultMode bypassPermissions', 1],
+    ['b/.claude/settings.local.json', 'medium', 'defaultMode acceptEdits', 2],
+  ]);
+});
+
+test('VS Code: chat.permissions.default autoApprove or autopilot in .vscode/settings.json is critical', () => {
+  fires('vscode-bypass', [
+    ['a/.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
+    ['b/.vscode/settings.json', 'critical', 'chat.permissions.default autopilot', 1],
+  ]);
+});
+
 // Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
 test("the safe modes, a value the agent ignores, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
-  quiet('quiet', 9));
+  quiet('quiet', 10));
 
 /** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
 function run(name, args) {
@@ -108,4 +122,16 @@ test('a SARIF result names the rule in its message and as glance/rule', () => {
   assert.strictEqual(result.ruleId, 'surfaces/unsafe_agent_config');
   assert.strictEqual(result.message.text, 'Unsafe agent configuration. Rule: approvals_disabled.');
   assert.strictEqual(result.properties['glance/rule'], 'approvals_disabled');
+});
+
+test('every approvals_disabled file, key and value is named in src/surfaces/README.md, with a source', () => {
+  const { APPROVAL_SWITCHES } = require('../dist/surfaces/settings.js');
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'src', 'surfaces', 'README.md'), 'utf8');
+  const missing = [];
+  for (const row of APPROVAL_SWITCHES) {
+    assert.match(row.doc, /^https:\/\//);
+    const names = [row.file.join('/'), ...row.when.flatMap((w) => [w.keys[0].join('.'), String(w.value)])];
+    for (const name of names) if (!doc.includes(`\`${name}\``)) missing.push(name);
+  }
+  assert.deepStrictEqual(missing, []);
 });
