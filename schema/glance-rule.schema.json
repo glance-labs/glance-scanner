@@ -13,7 +13,7 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "maxLength": 64,
-      "description": "Stable identifier, unique across every detector (ADR 0022). Must equal the file's basename. For its place in the finding id, see docs/DETECTORS.md, item 6."
+      "description": "Stable identifier, unique across every detector. Must equal the file's basename. For its place in the finding id, see docs/DETECTORS.md, item 6."
     },
     "category": { "$ref": "#/$defs/categoryId" },
     "severity": { "$ref": "#/$defs/severity", "description": "Base severity, before region and context resolution." },
