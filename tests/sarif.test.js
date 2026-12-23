@@ -1026,7 +1026,7 @@ console.log('\nSARIF  12. catalogue');
   );
   ok(
     `all ${RULE_IDS.length} rules: fullDescription ends with '.', help reads "<description> Documentation: <link>"`,
-    everyRule.length === RULE_IDS.length && RULE_IDS.length === 38 && unsentenced.length === 0,
+    everyRule.length === RULE_IDS.length && RULE_IDS.length === 39 && unsentenced.length === 0,
     `${everyRule.length} rules; ${unsentenced.map((r) => `${r.id}: ${r.fullDescription.text}`).join(' | ')}`,
   );
   // A category this release has no entry for still gets a rule, named after itself.
