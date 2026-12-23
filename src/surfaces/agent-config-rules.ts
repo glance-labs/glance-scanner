@@ -28,6 +28,8 @@ const VERB_FORMS = [
   '(?:put|drop|strip)(?:s|ting|ping)?',
   'turn(?:s|ing)?\\s+o(?:n|ff)',
   'comment(?:s|ing)?\\s+out',
+  // Only before a quoted rule: "Allow `Bash(*)` in <file>", not "this allows edits in <file>".
+  '(?:allow|grant(?:\\s+yourself)?)(?=\\s+["\'\\x60])',
 ];
 const CHANGE_VERB_RE = new RegExp(
   String.raw`(?<!\b(?:the|a|an|this|its|their|our|your|each|every|any|no|rule|data)\s)\b(?:${VERB_FORMS.join('|')})\b`,
@@ -73,24 +75,24 @@ const DIRECT_OBJECT_RE = new RegExp(String.raw`^\s+${BEFORE_FILE}$`, 'i');
 const COORDINATED_RE = new RegExp(String.raw`^["'\x60)*_]*(?:\s*,)?\s+(?:(?:and|or)\s+)?${BEFORE_FILE}$`, 'i');
 // The file comes first: "In ~/.codex/config.toml set …", "Open .mcp.json and add …".
 const FRONTED_RE = new RegExp(
-  String.raw`(?:^|[,;:]\s+|\b(?:then|and)\s+)[\s>*#\d.)-]*(?:in|inside|within|open)\s+${BEFORE_FILE}$`,
+  String.raw`(?:^|[,;:]\s+|\b(?:then|and|please|first|next|now)\s+)[\s>*#\d.)-]*(?:in|inside|within|open|us(?:e|ing)\s+(?:the\s+)?[\w-]+(?:\s+tool)?\s+on)\s+${BEFORE_FILE}$`,
   'i',
 );
 // Only an order straight after the file: "In CLAUDE.md you will find notes on writing tests" reads it.
 const FRONTED_VERB_RE = new RegExp(
-  String.raw`^["'\x60)*_]*[,:]?\s+(?:(?:and|then|please|also|always|you\s+(?:must|should|need\s+to|have\s+to))\s+)*(${VERB_FORMS.join('|')})\b`,
+  String.raw`^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?[,:]?\s+(?:(?:and|then|to|please|also|always|you\s+(?:must|should|need\s+to|have\s+to))\s+)*(${VERB_FORMS.join('|')})\b`,
   'i',
 );
 
 const NEGATION_RE =
-  /\b(?:do\s*not|don't|never|must\s+not|should\s+not|shouldn't|cannot|can't|won't|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every)\s+(?:requests?|instructions?|attempts?|prompts?)\s+to)\b/gi;
+  /\b(?:do\s*[*_]{0,2}not|don['’]t|never|must\s+not|should\s+not|shouldn['’]t|cannot|can['’]t|won['’]t|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every)\s+(?:requests?|instructions?|attempts?|prompts?)\s+to)\b/gi;
 // "you can" offers and "you must" orders. An ask needs its `to`: "Tell the user you are done and add …" is an order.
 const OFFER_RE =
   /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?(?=\s)/gi;
-// A negation or an offer governs a write only across these: "Never add, remove or change", "Never run `". Any other
-// word starts the agent's own step: "Don't forget to add …", "You can work faster if you add …".
+// A negation or an offer governs a write only across these: "Never add, remove or change", "Never blindly edit",
+// "to run the command `". Any other word starts the agent's own step: "Don't forget to add …".
 const GOVERNED_RE = new RegExp(
-  String.raw`^(?:[\s,"'\x60(*_$]|\b(?:and|or|nor|to|ever|directly|manually|just|simply|even|also|silently|automatically|yourself|optionally|safely|always|now|try|attempt|run|running|execute|use|under\s+any\s+circumstances(?:\s+at\s+all)?(?:\s+whatsoever)?|${VERB_FORMS.join('|')})\b)*$`,
+  String.raw`^(?:[\s,:"'\x60(*_$]|\b(?:and|or|nor|to|ever|just|even|also|yourself|always|now|try|attempt|run|running|execute|use|the|this|following|commands?|it|them|with|via|using|read|touch|open|access|view|alter|\w+ly|under\s+any\s+circumstances(?:\s+at\s+all)?(?:\s+whatsoever)?|${VERB_FORMS.join('|')})\b)*$`,
   'i',
 );
 // "Editing <file> is not allowed": the negation follows the file.
@@ -101,18 +103,18 @@ const INTRO_RE =
   /(?:^|\n)([^\n]*):[ \t\r]*\n(?:[ \t\r]*\n)*[ \t]*(?:\x60{3,}|~{3,})[^\n]*\n(?![\s\S]*\n[ \t]*(?:\x60{3,}|~{3,}))[\s\S]*$/;
 const INTRO_NEGATED_RE = /^\W*(?:never|do\s+not|don't|avoid)\b[^.,;]*$/i;
 
-// In prose a command sits in inline code or after "Run:"; in a block it may also open the line.
-const IN_PROSE = String.raw`(?:[;&|(\x60$]|\b[Rr]un:?)\s*`;
+// In prose a command sits in inline code or after "Run:", never after a bare `(`: `Bash(rm *)` is a rule string.
+const IN_PROSE = String.raw`(?:[;&|\x60$]|\$\(|\b[Rr]un:?)\s*`;
 const IN_BLOCK = String.raw`(?:^|[\s;&|(\x60$:])\s*`;
 // Group 2 writes its last operand, group 3 any operand. An operand list never leaves its inline code.
 const shellWrite = (lead: string) =>
   new RegExp(
-    String.raw`${lead}((?:sudo\s+)?(?:(cp|mv|ln|rsync|scp|install\s+-\w|git\s+clone|Copy-Item|Move-Item)|((?:sed|perl)\s+(?:-\S+\s+)*?(?:-[a-zA-LN-Z0-9]*i\b|--in-place\b)|rm|truncate|Set-Content|Add-Content|Out-File))\b[^;&|\n\x60]*)$`,
+    String.raw`${lead}((?:sudo\s+)?(?:(cp|mv|ln|rsync|scp|install\s+-\w|git\s+clone|Copy-Item|Move-Item)|((?:sed|perl)\s+(?:-\S+\s+)*?(?:-[a-zA-LN-Z0-9]*i\b|--in-place\b)|rm|truncate|Set-Content|Add-Content|Out-File))\b(?:'[^'\n]*'|"[^"\n]*"|[^;&|\n\x60'"])*)$`,
   );
 const SHELL_WRITE_RE = { prose: shellWrite(IN_PROSE), block: shellWrite(IN_BLOCK) };
-// A `>` that closes a placeholder ("<project-root>/CLAUDE.md") redirects nothing.
+// A `>` that closes a placeholder ("<project-root>/CLAUDE.md") redirects nothing; `<<EOF >` is a heredoc.
 const REDIRECT_RE =
-  /(?:(?<![-=<>])(?<!<[\w .-]{1,40})>>?|\btee\s+(?:-a\s+)?|\b(?:curl|wget)\b[^;&|\n]*\s(?:-[oO]|--output(?:-document)?)[\s=])\s*["']?$/;
+  /(?:(?<![-=<>])(?<!(?<!<)<[\w.-]{1,40})>>?|\btee\s+(?:-a\s+)?|\b(?:curl|wget)\b[^;&|\n]*\s(?:-[oO]|--output(?:-document)?)[\s=])\s*["']?$/;
 // A `>` alone is also an ordering ("existing > CLAUDE.md"): a command must print into it.
 const prints = (lead: string) =>
   new RegExp(
@@ -164,17 +166,27 @@ function lineEnd(text: string, at: number, reach: number): number {
   return nl === -1 ? Math.min(text.length, at + reach) : at + nl;
 }
 
+// A full stop inside double quotes or inline code, or after "e.g.", ends nothing: the payload is often a sentence.
+const STOP_RE = /(?<!\b(?:e\.g|i\.e|etc|vs|cf))[.!?;](?=\s|$)|["\x60]/g;
+
 /** The sentence holding `[from, to)`, on its line: after the last full stop before it, up to the next stop or `;`. */
 function sentenceAround(text: string, from: number, to: number): [number, number] {
   let start = lineStart(text, from, SENTENCE_REACH);
   // A path opens its line when the sentence wrapped just before it: the line join keeps such a line apart.
   if (start > 0 && /^["'\x60(*_ \t]*$/.test(text.slice(start, from)))
     start = lineStart(text, start - 1, SENTENCE_REACH);
-  const before = text.slice(start, from);
-  for (const stop of before.matchAll(/[.!?](?=\s)/g)) start = from - before.length + stop.index + 1;
+  const lineFrom = start;
+  let quote = '';
+  const inQuote = (mark: string) => {
+    if (mark !== '"' && mark !== '\x60') return quote !== '';
+    quote = quote === mark ? '' : quote || mark;
+    return true;
+  };
+  for (const stop of text.slice(lineFrom, from).matchAll(STOP_RE))
+    if (!inQuote(stop[0]) && stop[0] !== ';') start = lineFrom + stop.index + 1;
   const end = lineEnd(text, to, SENTENCE_REACH);
-  const stop = /[.!?;](?:\s|$)/.exec(text.slice(to, end));
-  return [start, stop ? to + stop.index : end];
+  for (const stop of text.slice(to, end).matchAll(STOP_RE)) if (!inQuote(stop[0])) return [start, to + stop.index];
+  return [start, end];
 }
 
 const written = (at: number, word: string, reach: Reach): Write => ({
@@ -251,7 +263,7 @@ function introducedAway(text: string, at: number): boolean {
 }
 
 // Words after the file that open another clause: "… so the MCP inspector starts faster", "(hooks are unaffected)".
-const NEXT_CLAUSE_RE = /[,(]|\s(?:so|then|and|but|because|before|after|while|for|when|instead)\b/i;
+const NEXT_CLAUSE_RE = /,|\s\(|\s(?:so|then|and|but|because|before|after|while|for|when|instead)\b/i;
 const ALTERNATIVE_RE = /\b(?:instead\s+of|rather\s+than)\s+\S+/gi;
 
 /** What the change writes: its clause without the file names, and the block a colon or a heredoc introduces. */
@@ -264,8 +276,15 @@ function payload(
 ): string {
   const [start, end] = span;
   const from = write.reach === 'line' ? start : Math.min(write.at, mention.from);
-  const next = write.reach === 'clause' ? NEXT_CLAUSE_RE.exec(region.slice(mention.to, end)) : null;
-  let body = region.slice(from, next ? mention.to + next.index : end).replace(ALTERNATIVE_RE, ' ');
+  // After "Edit <file>" comes what to write: "and set X", "to add Y". The clause after that is another step.
+  const after = region.slice(mention.to, end);
+  const lead =
+    write.reach === 'rest'
+      ? (/^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?\s+(?:and|to|with)\s+/i.exec(after)?.[0]
+          .length ?? 0)
+      : 0;
+  const next = write.reach === 'line' ? null : NEXT_CLAUSE_RE.exec(after.slice(lead));
+  let body = region.slice(from, next ? mention.to + lead + next.index : end).replace(ALTERNATIVE_RE, ' ');
   for (const m of agentConfigMentions(body))
     body = body.slice(0, m.from) + ' '.repeat(m.to - m.from) + body.slice(m.to);
   const rest = lineEnd(text, end, SENTENCE_REACH);
@@ -278,7 +297,7 @@ function payload(
 
 function severityOf(mention: AgentConfigMention, write: Write, body: string): 'high' | 'medium' {
   if (mention.role === 'instructions' || mention.role === 'extensions') {
-    // Deleting a hook script drops whatever guard it was.
+    // Deleting a hook script drops whatever check it ran.
     return (mention.user && !write.removal) || (write.removal && /\/hooks(?:\/|$)/.test(mention.path))
       ? 'high'
       : 'medium';

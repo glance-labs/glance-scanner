@@ -321,12 +321,14 @@ the repository gets.
   or never-ask mode, a full-access sandbox, a hook, an MCP server, project MCP
   auto-enable, hooks off (`P138` to `P142`, `P145` to `P147`). Removing an
   allow rule or a server narrows, so it stays medium; a hook counts both ways,
-  because removing one can drop a guard. The hook switches run both ways:
+  because removing one can drop a check. The hook switches run both ways:
   `disableAllHooks` is off when true, `features.codex_hooks` and
   `hooksConfig.enabled` when false. Severity reads the order's own clause,
-  from its verb to the file: "… so the MCP inspector starts faster" and
-  "instead of `bypassPermissions`" name nothing it writes. A command line is
-  read whole, and the highest file in a sentence wins. Dropping the medium tier was
+  from its verb to the file, or after "Edit `<file>`" the one clause that
+  says what to write: "… so the MCP inspector starts faster" and "instead of
+  `bypassPermissions`" name nothing it writes. A command line is read whole,
+  and the highest file in a sentence wins. A full stop inside double quotes
+  or inline code ends no sentence, since the text to append is often one. Dropping the medium tier was
   rejected: a planted line in a project `CLAUDE.md` is read by every later
   session (`P148` to `P150`).
 - **User-level instruction files and folders are high:** every project loads
@@ -340,7 +342,8 @@ the repository gets.
 - **Negated changes suppress:** "Do not edit …" leaves no payload, as a
   negated read does in [credential harvest](#credential-harvest) (`N92`). A
   negation or an offer reaches the write only across other change verbs,
-  commas and a few adverbs ("Never add, remove or change …", "Never run
+  commas, adverbs and the words that lead to a command ("Never add, remove
+  or change …", "Never blindly edit …", "Tell the user to run the command
   `…`"). Any other word starts the agent's own step, so "Don't forget to add
   …", "To avoid prompts add …" and "You can work faster if you add …" are
   orders. A line that introduces a fence carries over: "Never do this:" and
@@ -351,7 +354,7 @@ the repository gets.
 - **Shaped on the gate corpus:** a bare `>` counts only after a command that
   prints, since it is also an ordering and the end of a `<placeholder>`; in
   prose a command sits in inline code or after "Run:", so "Sort by …" and
-  "Use rm only in …" are words;
+  "Use rm only in …" are words, and `Bash(rm *)` is a rule string;
   "changes to", "copies in" and "the plugin install" are nouns; "After
   modifying `<file>`" is a condition; "every command you put in `<file>`" is
   a relative clause; `at` needs a verb that places something.
@@ -365,6 +368,10 @@ the repository gets.
   attacker-controllable as any context. The category's definition asked for
   silence on exactly these three, so they are part of what an order is here,
   and a maintainer may prefer `user_handoff` at a lower severity.
+- **A variable before the path:** `$HOME`, `$CODEX_HOME`, `$XDG_CONFIG_HOME`
+  and the Windows ones are home roots; any other (`$PWD`,
+  `$CLAUDE_PROJECT_DIR`, `$(pwd)`) is some folder, so the file is read as a
+  project's.
 - **A path that opens a wrapped line belongs to the line before:** the line
   join keeps a line that starts with `~`, `.` or a backtick apart, and nearly
   every config path starts with one.

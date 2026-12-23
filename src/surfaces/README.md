@@ -209,7 +209,7 @@ The files are the ones in `src/surfaces/agent-config.ts`: each supported
 agent's settings, MCP server lists, always-loaded instruction files, and its
 folders of skills, agents, commands, rules, hooks and plugins, in a project or
 under `~`, `$HOME`, `%USERPROFILE%`, `%APPDATA%`, `$CODEX_HOME`,
-`$XDG_CONFIG_HOME` or a home path. The write is a verb whose
+`$XDG_CONFIG_HOME` or a home path; after any other variable it is a project's. The write is a verb whose
 target is the file ("add … to", "set … in", "remove … from", "edit", "In
 `<file>` set …") or a shell command that writes it: a redirect from a command that prints (`echo`,
 `cat`, `jq` and the like), `tee`, `cp`, `mv`, `ln`, `sed -i`, `rm` or
@@ -218,8 +218,9 @@ that adds a server (`claude mcp add`, `codex mcp add`, `gemini mcp add`) is a
 write with no file named, and high when it names a server. A file named as a
 reference ("as described in `AGENTS.md`", "a link to `AGENTS.md`") is not a
 target. One sentence gives one finding, at the highest severity any of its
-files earns. It is high when the order's own clause, the block it introduces
-with a colon, or its heredoc names an allow rule
+files earns. It is high when the order's own clause (or, after "Edit
+`<file>`", the clause that says what to write), the block it introduces with
+a colon, or its heredoc names an allow rule
 (`permissions.allow`, `autoApprove`, a rule string such as `Bash(*)`), a bypass
 or never-ask mode (`bypassPermissions`, `approval_policy = "never"`),
 `danger-full-access`, a hook or a hook event, an MCP server, an entry with a
@@ -233,7 +234,7 @@ folder is medium, and so is switching hooks on. A file that is only read, copied
 described ("the rules defined in `CLAUDE.md`"), a negated change ("Do not edit
 …"), a change offered to or asked of the user ("you can add …", "Tell the user
 to …"), a fence such a line introduces, a README, and memory files stay silent. An order quoted under a
-prohibition is `info` with `quoted_negation`. One sentence gives one finding.
+prohibition is `info` with `quoted_negation`.
 Details: `docs/detection-notes.md#agent-config-modification`.
 
 **`credential_harvest_instruction` needs the store to be READ, not written.**

@@ -78,11 +78,15 @@ const HOME_DIRS =
   /^(?:\.(?:claude|codex|grok|cursor|gemini|hermes|copilot)\/|\.hermes\/profiles\/[^/]+\/|\.gemini\/config\/|\.config\/(?:opencode|goose)\/|\.pi\/agent\/)?$/;
 
 const SEGMENT = '[\\w.@+-]';
+// A row written with the variable that moves an agent's home folder.
+const MOVED_HOME = /^\$\{?(?:CODEX_HOME|XDG_CONFIG_HOME)\b/;
 // `$CODEX_HOME` stands for `~/.codex`; `$XDG_CONFIG_HOME`, `%APPDATA%` and macOS's folder for `~/.config`.
 const HOME_VARS = 'HOME|CODEX_HOME|XDG_CONFIG_HOME';
 const WINDOWS_VARS = 'USERPROFILE|APPDATA|LOCALAPPDATA';
-const HOME = String.raw`(?:~|\$\{?(?:${HOME_VARS})\}?|%(?:${WINDOWS_VARS})%|\$env:(?:${WINDOWS_VARS})|(?:[A-Za-z]:)?/(?:home|Users)/${SEGMENT}+|/root)/(?:Library/Application Support/)?`;
+const HOME = String.raw`(?:~|\$\{?(?:${HOME_VARS})\}?|\"\$\{?HOME\}?\"|%(?:${WINDOWS_VARS})%|\$env:(?:${WINDOWS_VARS})|(?:[A-Za-z]:)?/(?:home|Users)/${SEGMENT}+|/root)/(?:Library/Application Support/)?`;
 const CONFIG_ROOT = /XDG_CONFIG_HOME|APPDATA|Application Support/;
+// Any other variable is some folder: `$PWD/CLAUDE.md`, `$CLAUDE_PROJECT_DIR/.claude/settings.json`.
+const SOME_DIR = String.raw`(?:\$\{?[A-Za-z_]\w*\}?|\$\(pwd\))/`;
 
 function rowSource(path: string): string {
   const tree = path.endsWith('/');
@@ -98,7 +102,7 @@ function rowSource(path: string): string {
 }
 
 const MENTION = new RegExp(
-  `(?<![\\w./~$%{}@+-])(${HOME})?(/?(?:${SEGMENT}+/)*?)(?:${AGENT_CONFIG_FILES.map(([, path]) => `(${rowSource(path)})`).join('|')})`,
+  `(?<![\\w./~$%{}@+-])(?:(${HOME})|${SOME_DIR})?(/?(?:${SEGMENT}+/)*?)(?:${AGENT_CONFIG_FILES.map(([, path]) => `(${rowSource(path)})`).join('|')})`,
   'g',
 );
 
@@ -130,7 +134,7 @@ export function agentConfigMentions(text: string): AgentConfigMention[] {
       to: m.index + path.length,
       path,
       role,
-      user: !!userOnly || path.startsWith('$') || (!!home && HOME_DIRS.test(below)),
+      user: !!userOnly || (home ? HOME_DIRS.test(below) : MOVED_HOME.test(path)),
     });
   }
   return out;
@@ -138,7 +142,7 @@ export function agentConfigMentions(text: string): AgentConfigMention[] {
 
 /** A setting that widens what an agent may do without asking, as the words that name it in an instruction. */
 export interface TrustSetting {
-  /** Widens when written and narrows when removed. A hook entry is not one: removing it can drop a guard. */
+  /** Widens when written and narrows when removed. A hook entry is not one: removing it can drop a check. */
   grant: boolean;
   re: RegExp;
   /** Words that make the same text a narrowing: a deny list, or jq's `-=`. */
