@@ -158,6 +158,7 @@ export function applyBaseline(
       baselined.push({
         id: f.id,
         category: f.category,
+        ...(f.rule ? { rule: f.rule } : {}),
         severity: f.severity,
         path: f.path,
         ...(f.line !== undefined ? { line: f.line } : {}),

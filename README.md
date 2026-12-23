@@ -705,7 +705,7 @@ A settings file is checked whether or not it lists a server:
 | `base_url_override` | an `env` name ending in `_BASE_URL` points off loopback | high |
 | `hooks_disabled` | an agent settings file turns that agent's hooks off, wholly or by name, such as `disableAllHooks` true in `.claude/settings.json`. Exact files and keys: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
 | `wildcard_tool_approval` | an MCP entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or true | high |
-| `unsafe_agent_config` | an agent config file turns off the prompt that asks you to approve a tool call (rule `approvals_disabled`), such as `permissions.defaultMode` set to `bypassPermissions` in `.claude/settings.json`. Exact files, keys and severities: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
+| `unsafe_agent_config` | an agent settings file turns off the prompt that asks you to approve a tool call (rule `approvals_disabled`), such as `permissions.defaultMode` set to `bypassPermissions` in `.claude/settings.json`. Exact files, keys and severities: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
 
 `Bash(git status)`, a wildcard in `permissions.deny`, a loopback base URL and
 a list of named tools stay quiet.

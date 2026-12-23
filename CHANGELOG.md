@@ -9,7 +9,7 @@ git log.
 
 ### Added
 
-**`scan` reports an agent config file that turns off approval prompts, as `unsafe_agent_config`.**
+**`scan` reports an agent settings file that turns off approval prompts, as `unsafe_agent_config`.**
 Each finding names its rule, `approvals_disabled`, as `rule` in `--json`, on its own line in the text
 report and as `glance/rule` in SARIF. Critical when every tool call runs unasked, such as
 `permissions.defaultMode` set to `bypassPermissions` in `.claude/settings.json`; medium when only file edits do.

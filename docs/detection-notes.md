@@ -444,7 +444,8 @@ only when that page shows the agent honours the key from a project file.
   that a hook or a later command runs is still code execution.
 - **Values the agent ignores have no row:** Gemini CLI drops `yolo` from a
   settings file, Codex ignores `profile` and `[profiles]` in a project file, and
-  VS Code reads `chat.tools.global.autoApprove` from user settings only.
+  VS Code reads `chat.tools.global.autoApprove` from user settings only. VS Code
+  `chat.defaultConfiguration.mode` `autopilot` keeps the session's approval level.
 - **A model in place of the user has no row yet:** Claude and Grok `auto`, Codex
   `approvals_reviewer = "auto_review"` and VS Code `assisted` replace the prompt
   with a reviewer model. Whether that is a finding, and at what severity, is

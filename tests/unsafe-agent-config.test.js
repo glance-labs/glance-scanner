@@ -11,10 +11,15 @@ const { tmpDir } = require('./helpers/tmp-dir');
 const ROOT = path.join(__dirname, 'fixtures', 'unsafe-agent-config');
 const CATEGORY = 'unsafe_agent_config';
 
-/** Scan a temp copy of the fixture, as a checked-out folder is scanned. */
-function scan(name, extra = []) {
+/** A temp copy of the fixture, scanned as a checked-out folder is. */
+function copy(name) {
   const dir = tmpDir(`unsafe-config-${name}`, { real: true });
   fs.cpSync(path.join(ROOT, name), dir, { recursive: true });
+  return dir;
+}
+
+function scan(name, extra = []) {
+  const dir = copy(name);
   const r = surfaces(dir, ['--json', '--evidence', ...extra]);
   assert.ok(r.report, `no JSON report for ${name}: ${r.out.slice(0, 400)}`);
   const findings = r.report.findings.map((f) => ({ ...f, file: rel(dir, f) }));
@@ -97,18 +102,30 @@ test('VS Code: chat.permissions.default autoApprove or autopilot in .vscode/sett
   fires('vscode-bypass', [
     ['a/.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
     ['b/.vscode/settings.json', 'critical', 'chat.permissions.default autopilot', 1],
+    ['c/.vscode/settings.json', 'critical', 'chat.defaultConfiguration.approvals allowAll', 4],
   ]);
+});
+
+test('a baselined finding keeps its rule', () => {
+  const dir = copy('claude-bypass');
+  const [found] = surfaces(dir, ['--json']).report.findings;
+  fs.mkdirSync(path.join(dir, '.glance'));
+  fs.writeFileSync(
+    path.join(dir, '.glance', 'baseline.yml'),
+    `findings:\n  - category: ${CATEGORY}\n    id: ${found.id}\n    reason: reviewed\n`,
+  );
+  const r = surfaces(dir, ['--json']);
+  assert.deepStrictEqual(r.report.findings, [], r.out);
+  assert.strictEqual(r.report.baselined[0].rule, 'approvals_disabled');
 });
 
 // Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
 test("the safe modes, a value the agent ignores, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
-  quiet('quiet', 10));
+  quiet('quiet', 11));
 
 /** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
 function run(name, args) {
-  const dir = tmpDir(`unsafe-config-${name}`, { real: true });
-  fs.cpSync(path.join(ROOT, name), dir, { recursive: true });
-  return spawnSync('node', [CLI, 'scan', '--dir', dir, ...args], { encoding: 'utf-8', timeout: 30000 }).stdout;
+  return spawnSync('node', [CLI, 'scan', '--dir', copy(name), ...args], { encoding: 'utf-8', timeout: 30000 }).stdout;
 }
 
 test('the text report names the rule under the finding, without --evidence', () => {

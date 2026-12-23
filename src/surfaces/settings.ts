@@ -218,16 +218,21 @@ function valueAt(doc: Record<string, unknown>, keyPath: JsonPath): { found: bool
   return { found: true, value: node };
 }
 
+/** The first of `keys` the file holds, when it holds exactly `value`. */
+function decidingKey(doc: Record<string, unknown>, keys: JsonPath[], value: unknown): JsonPath | null {
+  for (const key of keys) {
+    const at = valueAt(doc, key);
+    if (at.found) return at.value === value ? key : null;
+  }
+  return null;
+}
+
 /** The key that turns this file's agent hooks off, when it holds exactly the disabling value. */
 function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath | null {
   for (const row of HOOK_SWITCHES) {
     if (!isFile(file, row.file)) continue;
-    for (const keyPath of row.keys) {
-      const { found, value } = valueAt(doc, keyPath);
-      if (!found) continue;
-      if (value === row.off) return keyPath;
-      break;
-    }
+    const key = decidingKey(doc, row.keys, row.off);
+    if (key) return key;
   }
   for (const row of HOOK_DENYLISTS) {
     if (!isFile(file, row.file)) continue;
@@ -240,7 +245,7 @@ function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath 
 /** The exact value that loosens the agent, as its docs spell it. In `keys`, the first one present decides. */
 interface ConfigValue {
   keys: JsonPath[];
-  value: string | boolean;
+  value: string;
 }
 
 /** One `approvals_disabled` row: a file, the values that must all be present, and the severity. */
@@ -257,12 +262,14 @@ export interface ApprovalSwitch {
 const CLAUDE_MODE: JsonPath[] = [['permissions', 'defaultMode'], ['defaultMode']];
 const CLAUDE_DOC = 'https://code.claude.com/docs/en/permission-modes';
 const CODEX_FILE = ['.codex', 'config.toml'];
-const CODEX_DOC = 'https://developers.openai.com/codex/config-reference';
+const CODEX_DOC = 'https://learn.chatgpt.com/docs/config-file/config-reference';
 const CODEX_NEVER: ConfigValue = { keys: [['approval_policy']], value: 'never' };
 const CODEX_FULL_ACCESS: ConfigValue = { keys: [['sandbox_mode']], value: 'danger-full-access' };
 const VSCODE_FILE = ['.vscode', 'settings.json'];
-// A VS Code setting id is one flat key, dots included.
+// A VS Code setting id is one flat key, dots included. Both are read from a trusted workspace:
+// https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/chat/common/agentHostConfigPolicy.ts
 const VSCODE_LEVEL: JsonPath[] = [['chat.permissions.default']];
+const VSCODE_SESSIONS: JsonPath[] = [['chat.defaultConfiguration', 'approvals']];
 const VSCODE_DOC = 'https://code.visualstudio.com/docs/agents/run/approvals';
 
 /**
@@ -292,21 +299,14 @@ export const APPROVAL_SWITCHES: ApprovalSwitch[] = [
   // Bypass Approvals, and Autopilot, which also keeps going until the task is done.
   { file: VSCODE_FILE, when: [{ keys: VSCODE_LEVEL, value: 'autoApprove' }], severity: 'critical', doc: VSCODE_DOC },
   { file: VSCODE_FILE, when: [{ keys: VSCODE_LEVEL, value: 'autopilot' }], severity: 'critical', doc: VSCODE_DOC },
+  // The same default for Copilot sessions, where the level is named Allow All.
+  { file: VSCODE_FILE, when: [{ keys: VSCODE_SESSIONS, value: 'allowAll' }], severity: 'critical', doc: VSCODE_DOC },
 ];
 
 /** A matched row, with the key that held each of its values. */
 interface SwitchedOff {
   row: ApprovalSwitch;
-  held: Array<{ key: JsonPath; value: string | boolean }>;
-}
-
-/** The first of `keys` the file holds, when it holds exactly `value`. */
-function decidingKey(doc: Record<string, unknown>, { keys, value }: ConfigValue): JsonPath | null {
-  for (const key of keys) {
-    const at = valueAt(doc, key);
-    if (at.found) return at.value === value ? key : null;
-  }
-  return null;
+  held: Array<{ key: JsonPath; value: string }>;
 }
 
 /** The `approvals_disabled` rows this file matches, each key counted once. */
@@ -317,7 +317,7 @@ function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): Switc
     if (!isFile(file, row.file)) continue;
     const held: SwitchedOff['held'] = [];
     for (const want of row.when) {
-      const key = decidingKey(doc, want);
+      const key = decidingKey(doc, want.keys, want.value);
       if (key && !taken.has(key.join('.'))) held.push({ key, value: want.value });
     }
     if (held.length !== row.when.length) continue;
