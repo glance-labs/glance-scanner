@@ -1674,7 +1674,7 @@ check(
 
 // ── The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
 // its tree and MCP rows, fails here. Unchecked: instructions, found by name for every harness, and 🔴
-// versus —, which is about the agent, not the code.
+// versus ⚪, which is about the agent, not the code.
 const codeTrees = {};
 const codeMcp = {};
 const codeMemory = {};
@@ -1746,7 +1746,7 @@ for (const row of matrixRows) {
   const id = MATRIX_AGENTS[row[0]];
   row.slice(1).forEach((cell, i) => {
     const col = matrixHead[i + 1];
-    if (!/^(🟢|🟡\\\*|🔴|—)$/.test(cell)) matrixProblems.push(`${row[0]}/${col} is ${cell}`);
+    if (!/^(🟢|🟡\\\*|🔴|⚪)$/.test(cell)) matrixProblems.push(`${row[0]}/${col} is ${cell}`);
     if (!id) return;
     const claims = cell === '🟢' || cell.indexOf('🟡') === 0;
     let has;

@@ -65,7 +65,7 @@ ok(
 ok('the README does not say scanning twice costs nothing', !/costs nothing/.test(readme));
 ok('the README says the flag names are checked against the built CLI', /tests\/readme-claims\.test\.js/.test(readme));
 ok(
-  'the matrix says instruction cells and red versus dash come from agent docs',
+  'the matrix says instruction cells and red versus grey come from agent docs',
   /The Instructions cells, and[\s\S]{0,80}come from each agent's/.test(readme),
 );
 

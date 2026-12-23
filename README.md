@@ -502,25 +502,26 @@ default locations:
 | Agent | Instructions | MCP | Skills | Plugins | Subagents | Commands | Rules | Hooks | Memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| Claude Desktop | — | 🟢 | — | 🔴 | — | — | — | — | — |
-| Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — |
-| Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | — | 🟢 | 🟢 |
+| Claude Desktop | ⚪ | 🟢 | ⚪ | 🔴 | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ |
+| Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ |
+| Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🔴 | ⚪ | 🟢 | 🟢 |
 | Grok | 🟡\* | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| OpenCode | 🟢 | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
-| Hermes | 🟡\* | 🟢 | 🟢 | 🟢 | — | — | 🟢 | 🟢 | 🟢 |
-| goose | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
-| Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
-| Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
+| OpenCode | 🟢 | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | ⚪ | ⚪ | ⚪ |
+| Hermes | 🟡\* | 🟢 | 🟢 | 🟢 | ⚪ | ⚪ | 🟢 | 🟢 | 🟢 |
+| goose | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ | 🟢 | 🟢 |
+| Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | ⚪ | ⚪ | ⚪ |
+| Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🔴 |
-| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | — |
+| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | 🔴 |
 
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
 - 🔴 the agent loads files of this kind, and `scan` does not read them yet.
-- — the agent has no file of this kind that we know of.
+- ⚪ the agent has no file of this kind. [Grey cells](#grey-cells) says what it
+  lacks.
 
 A test checks the agent rows, and the folder and MCP cells, against
-`discover.ts`. The Instructions cells, and 🔴 versus —, come from each agent's
+`discover.ts`. The Instructions cells, and 🔴 versus grey, come from each agent's
 documentation. Extra locations that a user adds in a setting or an environment
 variable are not read and are not marked.
 
@@ -532,14 +533,44 @@ variable are not read and are not marked.
 - goose's hooks are read through its plugins.
 - Antigravity's hooks are its `hooks.json` files.
 - Gemini CLI saves memory to `~/.gemini/GEMINI.md`, an instruction file.
-- Codex's `*.rules` files are command permissions, not instructions, so Codex
-  has no rules cell.
 
 </details>
+
+#### Grey cells
+
+- **Claude Desktop:** the chat and
+  [Cowork](https://claude.com/docs/cowork/overview) keep instructions, skills
+  and memory in the account on Anthropic's servers, not in local files, and
+  have no subagent, command, rule or hook files. Its
+  [Code tab](https://code.claude.com/docs/en/desktop) runs Claude Code, which
+  is the Claude Code row.
+- **Cursor:** memories were kept in the Cursor account, never as files, and
+  were [removed in 2.1](https://forum.cursor.com/t/are-my-memories-gone/144057).
+- **Codex:** its `*.rules` files are command permissions, not instructions, so
+  they are not rules files.
+- **OpenCode:** no [rules folder](https://opencode.ai/docs/rules/), only
+  `AGENTS.md`, `CLAUDE.md` and `instructions` globs in its config. Hooks exist
+  only inside [plugin](https://opencode.ai/docs/plugins/) code, the Plugins
+  cell. No memory.
+- **Hermes:** [subagents](https://hermesagent.com/docs/user-guide/features/delegation)
+  are spawned at runtime by `delegate_task`, with no definition files. Its
+  [slash commands](https://hermesagent.com/docs/user-guide/cli) are its skills,
+  the Skills cell, and `quick_commands` in `config.yaml`, which run shell
+  commands.
+- **goose:** [`.goosehints`](https://block.github.io/goose/docs/guides/using-goosehints)
+  and `AGENTS.md` are instruction files, the Instructions cell. No rules folder.
+- **Pi:** no [rules folder](https://docs.earendil.com/pi/latest/configuration),
+  only `AGENTS.md`, `CLAUDE.md` and `SYSTEM.md`. Hooks are only `pi.on()` calls
+  in [extension](https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/extensions.md)
+  code, the Plugins cell. No memory.
+- **Gemini CLI:** the [`GEMINI.md` hierarchy](https://geminicli.com/docs/cli/gemini-md/)
+  holds instruction files. No rules folder.
 
 #### Not read yet
 
 - **Claude Desktop:** desktop extensions.
+- **Codex:** custom prompts in `~/.codex/prompts`, deprecated but still
+  [loaded](https://learn.chatgpt.com/docs/custom-prompts).
 - **Grok, Hermes and Pi:** some case variants of `AGENTS.md` and `CLAUDE.md` in
   parent folders, and for Grok and Pi in the agent's home. Grok also skips file
   paths in `~/.grok/hooks-paths`, and Pi skips its extensions.
@@ -553,7 +584,9 @@ variable are not read and are not marked.
   user config, Copilot's own instruction, skill, agent, prompt, hook
   and MCP files under `.github/` and `~/.copilot/`, profile instruction files,
   hooks in Copilot's settings, Copilot plugins, and the Insiders and VSCodium
-  folders.
+  folders. Also not read: Copilot Chat's
+  [memory tool](https://code.visualstudio.com/docs/agents/run/memory.md)
+  memories in its global and workspace storage.
 
 ### What it reads
 
