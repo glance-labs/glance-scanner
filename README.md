@@ -527,9 +527,10 @@ variable are not read and are not marked.
 <details>
 <summary>Notes on single cells</summary>
 
-- Claude Desktop's plugins are its desktop extensions. Only each
-  extension's `manifest.json` is read: its MCP server, and its descriptions
-  and prompts as instructions. An extension switched off in Claude Desktop is
+- Claude Desktop's plugins are its desktop extensions. Of each extension's
+  files, only `manifest.json` is scanned: its MCP server, and its descriptions
+  and prompts as instructions. The bundled code is not read. Its settings file
+  is parsed for `isEnabled` only, and an extension switched off there is
   skipped.
 - Hermes reads rules only from `.cursor/rules`, so its rules cell is that
   folder.
