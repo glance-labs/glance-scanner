@@ -27,7 +27,7 @@ code scanning and in any SIEM fed from it.
 
 A mapping with one key, `findings`: a list of entries with `id`, `rule` and
 `reason`, all strings, and no other key. `category` may stand in for `rule`,
-never beside it, and is read as the rule of that name. It is read with
+never beside it, and is read as the rule of that name. The file is read with
 `js-yaml`, as `.glance/allow.yml` is (ADR 0002), and anchors, aliases, tags and
 a second document are refused. `rule` and `id` are the identity ADR 0013 makes
 public. `reason` says why the finding was accepted.

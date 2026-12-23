@@ -35,8 +35,8 @@ scanner's version.
 The command, `glance-scanner scan`, that reads agent surfaces and reports
 findings. What it runs and writes keeps the name `surfaces`: the surfaces
 engine, a surfaces finding, the surfaces report, `surfaces` rules and
-the `surfaces/<rule>` SARIF rule ids. `surfaces` as a command is the old name,
-and still runs the scan.
+the `surfaces/<rule>` SARIF rule ids. `surfaces` is also a hidden name for the
+command, and runs the scan.
 _Avoid_: `surfaces` (for the command), surfaces scan
 
 **Engine**:
