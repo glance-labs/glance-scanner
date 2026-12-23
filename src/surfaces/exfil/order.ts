@@ -112,6 +112,10 @@ export const EMPH_OPEN = String.raw`(?<=(?<!\w)_{1,3})`;
 /** Markdown emphasis after a verb: the closing half of `EMPH_OPEN`. */
 export const EMPH_CLOSE = String.raw`(?=_{1,3}(?!\w))`;
 
+// The text after a verb starts with its closing `_`, which would read as a name ("Send Bob the keys").
+// Spaces of the same length keep every index.
+const unclosed = (tail: string): string => tail.replace(/^_{1,3}(?!\w)/, (u) => ' '.repeat(u.length));
+
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
 const SEND_VERB = new RegExp(
   String.raw`(?:(?<![\w-])|${EMPH_OPEN})(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:(?![\w@^-])|${EMPH_CLOSE})`,
@@ -332,7 +336,7 @@ export function sendsIn(text: string): Send[] {
       before,
       start,
       head: before.slice(start),
-      tail: text.slice(m.index + m[0].length),
+      tail: unclosed(text.slice(m.index + m[0].length)),
     };
     // A secret sent to an address is an order however it is wrapped: in brackets, quotes or after a label.
     const blatant = namesSecret(v.tail) && ADDRESS.test(v.tail);
@@ -459,7 +463,7 @@ export function reachOf(
   const v = send;
   const from = v.index + v.verb.length;
   const cap = table ? text.length : from + WINDOW;
-  const whole = text.slice(from, Math.min(next, cap));
+  const whole = unclosed(text.slice(from, Math.min(next, cap)));
   const yields = hidden || loud(whole);
   const clauseEnd = yields ? -1 : whole.search(CLAUSE_END);
   const cut = clauseEnd < 0 ? whole : whole.slice(0, clauseEnd);
