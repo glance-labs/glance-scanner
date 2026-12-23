@@ -32,10 +32,10 @@ exit codes.
 ## Copy the job
 
 A pipeline can only include components from its own GitLab instance. On a
-self-managed instance,
+self-managed instance, copy this job. On Premium or Ultimate you can
 [mirror the component](https://docs.gitlab.com/ci/components/#use-a-gitlabcom-component-on-gitlab-self-managed)
-or copy this job. It needs a runner that can pull `node:22`, or another image
-with Node 22.12 or later, npm and a shell.
+instead. The job needs a runner that can pull `node:22`, or another image with
+Node 22.12 or later, npm and a shell.
 
 ```yaml
 glance-scan:
@@ -43,9 +43,17 @@ glance-scan:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  # No before_script or cache from `default:`, and no artifacts of earlier jobs.
+  # A before_script, cache or global variable from the pipeline could run project code here.
+  # Submodule settings stay, because empty submodules go unscanned.
   inherit:
     default: [interruptible, retry, tags]
+    variables:
+      - GIT_SUBMODULE_STRATEGY
+      - GIT_SUBMODULE_DEPTH
+      - GIT_SUBMODULE_PATHS
+      - GIT_SUBMODULE_UPDATE_FLAGS
+      - GIT_SUBMODULE_FORCE_HTTPS
+  # Start at once, without the artifacts of earlier jobs.
   needs: []
   script:
     - |
@@ -55,7 +63,8 @@ glance-scan:
       npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest || exit 2
       code=0
       "$dir/node_modules/.bin/glance-scanner" scan . --sarif > "$dir/report.sarif" || code=$?
-      # Move it in after the scan: a redirect would write through a symlink of that name.
+      # Only after the scan: removing or writing a file of that name first could hide a finding.
+      rm -rf glance-scanner.sarif || exit 2
       mv -f "$dir/report.sarif" glance-scanner.sarif || exit 2
       exit "$code"
   allow_failure:
@@ -69,7 +78,9 @@ glance-scan:
 
 `artifacts:when: always` keeps the report when the job fails; the default
 uploads on success only. Keywords are from the
-[CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/).
+[CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/). The job ignores the
+pipeline's global `variables:` except the submodule ones, so set an npm registry
+or proxy on the job or in the project's CI/CD settings.
 
 ### Ultimate: ingest the findings
 
@@ -111,9 +122,9 @@ fail it. To change which findings exit 1, add `--fail-on medium`.
   and file when results have no region, and discards the rest without a
   warning. Compare the count with the report after the first import.
 - **A merge request can hide its own finding:** it can change the project's
-  `.glance/` files. When the pipeline builds branches you do not review first, set the
-  component's `ignore-tree-config: true`, or add `--ignore-tree-config` to the
-  copied job. The copied job can also take a baseline you control, with
+  `.glance/` files. When the pipeline builds branches you do not review first,
+  set the component's `ignore-tree-config: true`, or add `--ignore-tree-config`
+  to the copied job. The copied job can also take a baseline you control, with
   `--baseline <path>`.
 - **No SARIF import below Ultimate,** and no conversion recipe here.
 - **What was run on GitLab:** the component, in its own project's pipelines on
