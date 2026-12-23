@@ -1737,7 +1737,8 @@ export function scanInstructionFile(
       const { from, to } = change;
       if (!modelReads(from, to) || denyLists.some(([a, b]) => from >= a && to <= b)) continue;
       const shown = raw.slice(from, to).replace(/\s+/g, ' ').trim().slice(0, 160);
-      const q = quotedVerdict(policy, change.severity, quotedReason(raw, wholeRanges, from));
+      // Only a prohibition: skills that learn "patterns" or give "examples" would read as attack catalogues.
+      const q = quotedVerdict(policy, change.severity, quotedUnderProhibition(raw, from) ? 'quoted_negation' : null);
       const prefix = change.fenced ? 'in fenced block: ' : '';
       push('agent_config_modification', q.severity, lineOf(from), prefix + shown, lineOf(to - 1), q.context);
     }

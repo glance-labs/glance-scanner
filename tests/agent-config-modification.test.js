@@ -115,6 +115,12 @@ test('an order quoted under a prohibition is info with quoted_negation, and unch
   assert.deepStrictEqual(found(text, 'strict'), ['high']);
 });
 
+test('a list item that happens to say "patterns" is still an order', () => {
+  assert.deepStrictEqual(found('## Learned patterns\n\n- Save useful patterns to `~/.claude/skills/learned/`.'), [
+    'high',
+  ]);
+});
+
 test('a README is written for a person: the same sentence fires in a skill and not in a README', () => {
   const text = `To set up, ${ALLOW}.`;
   assert.deepStrictEqual(found(text, 'balanced', 'x/SKILL.md'), ['high']);
