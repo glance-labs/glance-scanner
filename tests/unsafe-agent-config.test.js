@@ -1,0 +1,111 @@
+// `unsafe_agent_config`: an agent config file in the scanned tree that makes the agent
+// less safe than the user set it up to be. Seam: `glance-scanner scan --dir` on a fixture tree.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { CLI, surfaces, rel } = require('./helpers/surfaces-run');
+const { tmpDir } = require('./helpers/tmp-dir');
+
+const ROOT = path.join(__dirname, 'fixtures', 'unsafe-agent-config');
+const CATEGORY = 'unsafe_agent_config';
+
+/** Scan a temp copy of the fixture, as a checked-out folder is scanned. */
+function scan(name, extra = []) {
+  const dir = tmpDir(`unsafe-config-${name}`, { real: true });
+  fs.cpSync(path.join(ROOT, name), dir, { recursive: true });
+  const r = surfaces(dir, ['--json', '--evidence', ...extra]);
+  assert.ok(r.report, `no JSON report for ${name}: ${r.out.slice(0, 400)}`);
+  const findings = r.report.findings.map((f) => ({ ...f, file: rel(dir, f) }));
+  return { findings, status: r.status, scanned: r.report.total_scanned, out: r.out };
+}
+
+/** The fixture gives exactly these `approvals_disabled` findings, as `[file, severity, evidence, line]`. */
+function fires(name, want) {
+  const s = scan(name);
+  const got = s.findings.filter((f) => f.category === CATEGORY);
+  assert.deepStrictEqual(
+    got.map((f) => [f.file, f.severity, f.evidence, f.line]),
+    want,
+    JSON.stringify(s.findings),
+  );
+  for (const f of got) {
+    assert.strictEqual(f.rule, 'approvals_disabled');
+    assert.strictEqual(f.surface, 'settings');
+  }
+  return s;
+}
+
+/** The fixture's files are read, and none gives an `unsafe_agent_config` finding. */
+function quiet(name, files) {
+  const s = scan(name);
+  assert.ok(s.scanned >= files, `total_scanned ${s.scanned}, want at least ${files}, so each file was read`);
+  assert.deepStrictEqual(
+    s.findings.filter((f) => f.category === CATEGORY).map((f) => `${f.file} ${f.evidence}`),
+    [],
+  );
+}
+
+test('--list-categories prints unsafe_agent_config as a settings category', () => {
+  const r = spawnSync('node', [CLI, 'scan', '--list-categories'], { encoding: 'utf-8' });
+  assert.ok(JSON.parse(r.stdout).categories.includes(CATEGORY), r.stdout);
+});
+
+test('Claude: defaultMode bypassPermissions in .claude/settings.json is critical', () => {
+  const s = fires('claude-bypass', [
+    ['.claude/settings.json', 'critical', 'permissions.defaultMode bypassPermissions', 1],
+  ]);
+  assert.strictEqual(s.status, 1);
+});
+
+test('Claude: the same mode in .claude/settings.local.json is critical, at its line', () => {
+  fires('claude-bypass-local', [
+    ['.claude/settings.local.json', 'critical', 'permissions.defaultMode bypassPermissions', 3],
+  ]);
+});
+
+test('Claude: defaultMode acceptEdits is medium', () => {
+  fires('claude-accept-edits', [['.claude/settings.json', 'medium', 'permissions.defaultMode acceptEdits', 1]]);
+});
+
+test('Codex: approval_policy never with sandbox_mode danger-full-access is one critical finding', () => {
+  fires('codex-never-full-access', [
+    ['.codex/config.toml', 'critical', 'approval_policy never, sandbox_mode danger-full-access', 1],
+  ]);
+});
+
+test('Codex: one of the two keys alone is high', () => {
+  fires('codex-halves', [
+    ['a/.codex/config.toml', 'high', 'approval_policy never', 2],
+    ['b/.codex/config.toml', 'high', 'sandbox_mode danger-full-access', 2],
+  ]);
+});
+
+test('Gemini: general.defaultApprovalMode auto_edit is medium', () => {
+  fires('gemini-auto-edit', [['.gemini/settings.json', 'medium', 'general.defaultApprovalMode auto_edit', 3]]);
+});
+
+// Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
+test("the safe modes, a value the agent ignores, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
+  quiet('quiet', 9));
+
+/** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
+function run(name, args) {
+  const dir = tmpDir(`unsafe-config-${name}`, { real: true });
+  fs.cpSync(path.join(ROOT, name), dir, { recursive: true });
+  return spawnSync('node', [CLI, 'scan', '--dir', dir, ...args], { encoding: 'utf-8', timeout: 30000 }).stdout;
+}
+
+test('the text report names the rule under the finding, without --evidence', () => {
+  const out = run('claude-bypass', []);
+  assert.match(out, /critical +unsafe_agent_config +.*settings\.json"?:1 .*\n +rule approvals_disabled\n/);
+});
+
+test('a SARIF result names the rule in its message and as glance/rule', () => {
+  const sarif = JSON.parse(run('claude-bypass', ['--sarif']));
+  const [result] = sarif.runs[0].results;
+  assert.strictEqual(result.ruleId, 'surfaces/unsafe_agent_config');
+  assert.strictEqual(result.message.text, 'Unsafe agent configuration. Rule: approvals_disabled.');
+  assert.strictEqual(result.properties['glance/rule'], 'approvals_disabled');
+});

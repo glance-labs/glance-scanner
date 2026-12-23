@@ -569,6 +569,7 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
     console.log(
       `  ${renderField(f.severity).padEnd(8)} ${renderField(f.category).padEnd(24)} ${loc}  [${renderField(f.id, 16)}]`,
     );
+    if (f.rule) console.log(`           rule ${renderField(f.rule)}`);
     // Ours, computed: a count and line numbers, never text from the tree.
     if (f.entries !== undefined && Number.isInteger(f.entries) && f.entries > 1) {
       const lines = (f.entry_lines || []).filter((l) => Number.isInteger(l));

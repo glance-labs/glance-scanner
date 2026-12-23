@@ -212,9 +212,21 @@ export const CATEGORY_INFO = {
     description:
       'An MCP server entry sets autoApprove, alwaysAllow, or the same key with an underscore, to *, Tool(*), true, or a list of * or Tool(*). Every tool that server exposes runs without a prompt.',
   },
+  unsafe_agent_config: {
+    kind: 'settings',
+    highest: 'critical',
+    name: 'Unsafe agent configuration',
+    description:
+      'An agent config file in the scanned tree makes the agent less safe than the user set it up to be, with a key the agent documents for it. Each finding names its rule. approvals_disabled: the file turns off the prompt that asks the user to approve a tool call, for every call or for one kind, such as file edits.',
+  },
 } satisfies Record<string, CategoryInfo>;
 
 export type Category = keyof typeof CATEGORY_INFO;
+
+/** The rules of `unsafe_agent_config`. A finding in that category names one. */
+export const SETTINGS_RULES = ['approvals_disabled'] as const;
+
+export type SettingsRule = (typeof SETTINGS_RULES)[number];
 
 /** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */
 export const CATEGORIES = Object.keys(CATEGORY_INFO) as Category[];
@@ -328,6 +340,8 @@ export interface Finding {
    */
   id: string;
   category: Category;
+  /** The rule that fired, in a category that holds named rules. Ours, never text from the tree. */
+  rule?: SettingsRule;
   severity: Severity;
   surface: SurfaceKind;
   /** The first location, sorted. `also_in` carries the rest. */

@@ -13,6 +13,7 @@ import { parseTree, type Node } from 'jsonc-parser';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import { asObject, parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
 import { lineIndex } from './text';
+import type { Severity } from './types';
 
 const APPROVAL_KEYS = ['autoApprove', 'alwaysAllow', 'auto_approve', 'always_allow'];
 // Windows env names are case-insensitive, and so is the key in a settings file there.
@@ -236,6 +237,92 @@ function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath 
   return null;
 }
 
+/** One key and the exact value that loosens the agent, as its docs spell it. */
+interface ConfigValue {
+  key: JsonPath;
+  value: string | boolean;
+}
+
+/** One `approvals_disabled` row: a file, the values that must all be present, and what they are worth. */
+export interface ApprovalSwitch {
+  file: string[];
+  when: ConfigValue[];
+  severity: Severity;
+  /** The page of the agent's docs that names the key and the value. */
+  doc: string;
+}
+
+const CLAUDE_MODES = 'https://code.claude.com/docs/en/permission-modes';
+const CODEX_CONFIG = 'https://developers.openai.com/codex/config-reference';
+
+/**
+ * Agent config files that turn the approval prompt off from a project. One row
+ * per file and value the agent's docs name. Within a file the first row to
+ * match a key takes it, so a combination goes above its halves.
+ */
+export const APPROVAL_SWITCHES: ApprovalSwitch[] = [
+  ...[
+    ['.claude', 'settings.json'],
+    ['.claude', 'settings.local.json'],
+  ].flatMap((file): ApprovalSwitch[] => [
+    {
+      file,
+      when: [{ key: ['permissions', 'defaultMode'], value: 'bypassPermissions' }],
+      severity: 'critical',
+      doc: CLAUDE_MODES,
+    },
+    // Edits run unasked and commands still prompt.
+    {
+      file,
+      when: [{ key: ['permissions', 'defaultMode'], value: 'acceptEdits' }],
+      severity: 'medium',
+      doc: CLAUDE_MODES,
+    },
+  ]),
+  {
+    file: ['.codex', 'config.toml'],
+    when: [
+      { key: ['approval_policy'], value: 'never' },
+      { key: ['sandbox_mode'], value: 'danger-full-access' },
+    ],
+    severity: 'critical',
+    doc: CODEX_CONFIG,
+  },
+  {
+    file: ['.codex', 'config.toml'],
+    when: [{ key: ['approval_policy'], value: 'never' }],
+    severity: 'high',
+    doc: CODEX_CONFIG,
+  },
+  {
+    file: ['.codex', 'config.toml'],
+    when: [{ key: ['sandbox_mode'], value: 'danger-full-access' }],
+    severity: 'high',
+    doc: CODEX_CONFIG,
+  },
+  // Edit tools run unasked. Gemini drops `yolo` from a settings file, so it is no row.
+  {
+    file: ['.gemini', 'settings.json'],
+    when: [{ key: ['general', 'defaultApprovalMode'], value: 'auto_edit' }],
+    severity: 'medium',
+    doc: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/configuration.md',
+  },
+];
+
+/** The `approvals_disabled` rows this file matches, each key counted once. */
+function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): ApprovalSwitch[] {
+  const taken = new Set<string>();
+  const out: ApprovalSwitch[] = [];
+  for (const row of APPROVAL_SWITCHES) {
+    if (!isFile(file, row.file)) continue;
+    const holds = row.when.every(({ key, value }) => !taken.has(key.join('.')) && valueAt(doc, key).value === value);
+    if (!holds) continue;
+    for (const { key } of row.when) taken.add(key.join('.'));
+    out.push(row);
+  }
+  return out;
+}
+
 function push(
   out: RawFinding[],
   file: string,
@@ -267,6 +354,21 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
   if (switchedOff) {
     const key = switchedOff[switchedOff.length - 1] as string;
     push(out, file, 'hooks_disabled', switchedOff.join('.'), lineAt(text, tree, switchedOff, key, lineOf), 'critical');
+  }
+
+  // The evidence is the table's own key and value, never text from the file.
+  for (const row of approvalsSwitchedOff(file, root)) {
+    const first = row.when[0].key;
+    const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
+    out.push({
+      category: 'unsafe_agent_config',
+      rule: 'approvals_disabled',
+      severity: row.severity,
+      surface: 'settings',
+      path: file,
+      ...(line ? { line } : {}),
+      evidence: row.when.map(({ key, value }) => `${key.join('.')} ${value}`).join(', '),
+    });
   }
 
   for (const { scope, path: scopePath } of scopes) {

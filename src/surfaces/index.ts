@@ -410,6 +410,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       surface: r.surface,
       path: r.path,
     };
+    if (r.rule) f.rule = r.rule;
     if (r.line !== undefined) f.line = r.line;
     if (r.endLine !== undefined && r.endLine !== r.line) f.end_line = r.endLine;
     // Printed form only: the id above is over the raw evidence (ADR 0005, ADR 0013).
