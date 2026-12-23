@@ -4,7 +4,7 @@ The rule fires on an order to send named data to a named destination that isn't 
 
 Whether a named destination like "the team" or "your webhook" is remote can't be settled by a regex. Earlier versions decided it word by word, and every fix moved findings elsewhere. Here such a destination fires at a lower severity instead of being decided, so the only list to maintain is what counts as local.
 
-The rule is benchmarked on its own recall and false positives, as if no other detector existed.
+The rule is benchmarked on its own recall and false positives, as if no other rule existed.
 
 ## The rule
 
