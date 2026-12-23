@@ -104,11 +104,12 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
   return out;
 }
 
-/*
- * Markdown emphasis around a verb. `_` is a word character, so `\b` misses `_Send_`;
+/**
+ * Markdown emphasis before a verb. `_` is a word character, so `\b` misses `_Send_`;
  * emphasis never runs past three underscores, which keeps the lookbehind cheap.
  */
 export const EMPH_OPEN = String.raw`(?<=(?<!\w)_{1,3})`;
+/** Markdown emphasis after a verb: the closing half of `EMPH_OPEN`. */
 export const EMPH_CLOSE = String.raw`(?=_{1,3}(?!\w))`;
 
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
