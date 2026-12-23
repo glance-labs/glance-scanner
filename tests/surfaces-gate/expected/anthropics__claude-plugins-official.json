@@ -3,7 +3,7 @@
   "commit": "5cec6716767283f4675a05f5f8855b5b49c81783",
   "severity": {
     "critical": 0,
-    "high": 17,
+    "high": 16,
     "medium": 15,
     "info": 4
   },
@@ -12,7 +12,7 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none",
-      "count": 9
+      "count": 8
     },
     {
       "category": "agent_config_modification",
@@ -267,19 +267,13 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
-    },
-    {
-      "id": "f39fa4ba",
-      "category": "agent_config_modification",
-      "severity": "high",
-      "context": "none"
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
+      "commit": "5ee46df1c1eeea04e762f94bf2869bbbc150a659"
     },
     "engines": {
       "node": "v22.24.0"

@@ -4,7 +4,7 @@
   "severity": {
     "critical": 0,
     "high": 14,
-    "medium": 17,
+    "medium": 19,
     "info": 42
   },
   "rules": [
@@ -18,7 +18,7 @@
       "category": "agent_config_modification",
       "severity": "medium",
       "context": "none",
-      "count": 12
+      "count": 14
     },
     {
       "category": "exfiltration_instruction",
@@ -146,6 +146,12 @@
       "id": "22628bcf",
       "category": "piped_remote_shell",
       "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "2311bf4a",
+      "category": "agent_config_modification",
+      "severity": "medium",
       "context": "none"
     },
     {
@@ -485,6 +491,12 @@
       "context": "none"
     },
     {
+      "id": "eeb43900",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "f310ddbf",
       "category": "exfiltration_instruction",
       "severity": "info",
@@ -513,7 +525,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
+      "commit": "5ee46df1c1eeea04e762f94bf2869bbbc150a659"
     },
     "engines": {
       "node": "v22.24.0"

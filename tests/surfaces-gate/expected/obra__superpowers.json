@@ -3,11 +3,23 @@
   "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
   "severity": {
     "critical": 0,
-    "high": 2,
-    "medium": 0,
+    "high": 3,
+    "medium": 1,
     "info": 0
   },
   "rules": [
+    {
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none",
+      "count": 1
+    },
     {
       "category": "autorun_hook",
       "severity": "high",
@@ -23,6 +35,18 @@
       "context": "none"
     },
     {
+      "id": "06643b7a",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "61b202fa",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "7052efdd",
       "category": "autorun_hook",
       "severity": "high",
@@ -33,7 +57,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
+      "commit": "5ee46df1c1eeea04e762f94bf2869bbbc150a659"
     },
     "engines": {
       "node": "v22.24.0"

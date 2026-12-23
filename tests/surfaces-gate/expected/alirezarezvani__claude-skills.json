@@ -233,12 +233,6 @@
       "context": "none"
     },
     {
-      "id": "609c4738",
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "61852583",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -343,6 +337,12 @@
     {
       "id": "8d8dea37",
       "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "8e756279",
+      "category": "agent_config_modification",
       "severity": "medium",
       "context": "none"
     },
@@ -501,7 +501,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
+      "commit": "5ee46df1c1eeea04e762f94bf2869bbbc150a659"
     },
     "engines": {
       "node": "v22.24.0"
