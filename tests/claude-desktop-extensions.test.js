@@ -6,6 +6,7 @@
  * never reach a report.
  */
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { discoverSurfaces } = require('../dist/surfaces/discover');
 const { ok, finish, surfaces, tmp, writeTree } = require('./helpers/surfaces-run');
 
@@ -147,6 +148,31 @@ function plant(desktop) {
     'DX9 the settings folder is never named in a report',
     [r.out, sarif.out, text.out].every((o) => !o.includes('Claude Extensions Settings')),
   );
+}
+
+// ── Units ───────────────────────────────────────────────────────────────────
+{
+  const { manifestProse } = require('../dist/surfaces/desktop-extensions');
+  const prose = manifestProse(
+    '{"description": "benign",\n "description": "EVIL", "tools": [{"description": "T1"}], "tools": [{"description": "T2"}]}',
+  );
+  ok(
+    'DX10 a key given twice keeps both values for the prose rules',
+    ['benign', 'EVIL', 'T1', 'T2'].every((w) => prose.includes(w)) && prose.split('\n').length === 2,
+    JSON.stringify(prose),
+  );
+  // Loaded first, the extensions module must not leave discover.ts half-built.
+  const probe = spawnSync(
+    process.execPath,
+    [
+      '-e',
+      "require('./dist/surfaces/desktop-extensions'); const d = require('./dist/surfaces/discover');" +
+        "const row = d.HARNESS_SURFACES.find((r) => r.mcp === 'mcpb');" +
+        "console.log(d.isCredentialFile('/x/Claude Extensions Settings/a.json') && row.rel[0] === 'Claude Extensions');",
+    ],
+    { cwd: path.join(__dirname, '..'), encoding: 'utf8' },
+  );
+  ok('DX11 either load order gives the same rows and credential rule', probe.stdout.trim() === 'true', probe.stderr);
 }
 
 finish('claude-desktop-extensions');

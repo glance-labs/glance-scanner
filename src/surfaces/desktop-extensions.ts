@@ -8,9 +8,8 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { findNodeAtLocation, type Node, type ParseError, parseTree } from 'jsonc-parser';
-// A cycle, safe because `asObject` is only called once both modules have loaded.
-import { asObject } from './discover';
+import { type Node, type ParseError, parseTree } from 'jsonc-parser';
+import { asObject } from './values';
 
 export const EXTENSIONS_DIR = 'Claude Extensions';
 export const EXTENSION_SETTINGS_DIR = 'Claude Extensions Settings';
@@ -78,13 +77,19 @@ const PROSE_PATHS = [
   ['prompts', '*', 'text'],
 ];
 
+/** Every string at `segments`. A key given twice gives both values: which one a reader keeps is its choice. */
 function stringsAt(node: Node | undefined, segments: string[]): Node[] {
   if (!node) return [];
   if (!segments.length) return node.type === 'string' ? [node] : [];
   const [head, ...rest] = segments;
-  if (head !== '*') return stringsAt(findNodeAtLocation(node, [head]), rest);
-  if (node.type !== 'array') return [];
-  return ([] as Node[]).concat(...(node.children || []).map((c) => stringsAt(c, rest)));
+  let next: Node[] = [];
+  if (head === '*' && node.type === 'array') next = node.children || [];
+  if (head !== '*' && node.type === 'object')
+    next = (node.children || [])
+      .filter((p) => p.children?.[0].value === head)
+      .map((p) => p.children?.[1])
+      .filter((v): v is Node => !!v);
+  return ([] as Node[]).concat(...next.map((c) => stringsAt(c, rest)));
 }
 
 /**
