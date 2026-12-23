@@ -7,6 +7,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { CLI, surfaces, rel } = require('./helpers/surfaces-run');
 const { tmpDir } = require('./helpers/tmp-dir');
+const { notNamed } = require('./helpers/readme-names');
 
 const ROOT = path.join(__dirname, 'fixtures', 'unsafe-agent-config');
 const CATEGORY = 'unsafe_agent_config';
@@ -42,19 +43,21 @@ function fires(name, want) {
   return s;
 }
 
-/** The fixture's files are read, and none gives an `unsafe_agent_config` finding. */
+/** Each of `files` is in the fixture and read, and none gives an `unsafe_agent_config` finding. */
 function quiet(name, files) {
+  for (const file of files) assert.ok(fs.existsSync(path.join(ROOT, name, file)), `fixture file missing: ${file}`);
   const s = scan(name);
-  assert.ok(s.scanned >= files, `total_scanned ${s.scanned}, want at least ${files}, so each file was read`);
+  assert.ok(s.scanned >= files.length, `total_scanned ${s.scanned}, want at least ${files.length}`);
   assert.deepStrictEqual(
     s.findings.filter((f) => f.category === CATEGORY).map((f) => `${f.file} ${f.evidence}`),
     [],
   );
 }
 
-test('--list-categories prints unsafe_agent_config as a settings category', () => {
+test('--list-categories prints unsafe_agent_config, and its surface kind is settings', () => {
   const r = spawnSync('node', [CLI, 'scan', '--list-categories'], { encoding: 'utf-8' });
   assert.ok(JSON.parse(r.stdout).categories.includes(CATEGORY), r.stdout);
+  assert.strictEqual(require('../dist/surfaces').CATEGORY_INFO[CATEGORY].kind, 'settings');
 });
 
 test('Claude: defaultMode bypassPermissions in .claude/settings.json is critical', () => {
@@ -103,6 +106,15 @@ test('VS Code: chat.permissions.default autoApprove or autopilot in .vscode/sett
     ['a/.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
     ['b/.vscode/settings.json', 'critical', 'chat.permissions.default autopilot', 1],
     ['c/.vscode/settings.json', 'critical', 'chat.defaultConfiguration.approvals allowAll', 4],
+    ['d/.vscode/settings.json', 'critical', 'chat.defaultConfiguration.approvals autoApprove', 1],
+  ]);
+});
+
+test('OpenCode: a rule that allows every action, in either config form, is critical', () => {
+  fires('opencode-allow', [
+    ['a/opencode.json', 'critical', 'permission allow', 1],
+    ['b/opencode.jsonc', 'critical', 'permission.* allow', 5],
+    ['c/.opencode/opencode.json', 'critical', 'permissions * * allow', 2],
   ]);
 });
 
@@ -121,7 +133,22 @@ test('a baselined finding keeps its rule', () => {
 
 // Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
 test("the safe modes, a value the agent ignores, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
-  quiet('quiet', 11));
+  quiet('quiet', [
+    'a/.claude/settings.json',
+    'b/.claude/settings.json',
+    'c/.codex/config.toml',
+    'd/.claude/settings.json',
+    'e/.claude/settings.local.json',
+    'f/.vscode/settings.json',
+    'g/.codex/config.toml',
+    'h/.gemini/settings.json',
+    'i/.gemini/settings.json',
+    'j/.vscode/settings.json',
+    'k/.vscode/settings.json',
+    'l/.claude/settings.json',
+    'm/opencode.json',
+    'n/opencode.json',
+  ]));
 
 /** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
 function run(name, args) {
@@ -141,14 +168,20 @@ test('a SARIF result names the rule in its message and as glance/rule', () => {
   assert.strictEqual(result.properties['glance/rule'], 'approvals_disabled');
 });
 
-test('every approvals_disabled file, key and value is named in src/surfaces/README.md, with a source', () => {
+test('every approvals_disabled file, key and value is named in its section of src/surfaces/README.md, with a source', () => {
   const { APPROVAL_SWITCHES } = require('../dist/surfaces/settings.js');
   const doc = fs.readFileSync(path.join(__dirname, '..', 'src', 'surfaces', 'README.md'), 'utf8');
-  const missing = [];
+  const from = doc.indexOf('The rule `approvals_disabled` fires');
+  const to = doc.indexOf('\n## ', from);
+  assert.ok(from !== -1 && to > from, 'the approvals_disabled section is in the README');
+  const names = new Set();
   for (const row of APPROVAL_SWITCHES) {
     assert.match(row.doc, /^https:\/\//);
-    const names = [row.file.join('/'), ...row.when.flatMap((w) => [w.keys[0].join('.'), String(w.value)])];
-    for (const name of names) if (!doc.includes(`\`${name}\``)) missing.push(name);
+    names.add(row.file.join('/'));
+    for (const want of row.when) {
+      for (const key of want.keys) names.add(key.join('.'));
+      for (const value of typeof want.value === 'string' ? [want.value] : Object.values(want.value)) names.add(value);
+    }
   }
-  assert.deepStrictEqual(missing, []);
+  assert.deepStrictEqual(notNamed(doc.slice(from, to), [...names]), []);
 });

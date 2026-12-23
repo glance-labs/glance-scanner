@@ -218,11 +218,22 @@ function valueAt(doc: Record<string, unknown>, keyPath: JsonPath): { found: bool
   return { found: true, value: node };
 }
 
-/** The first of `keys` the file holds, when it holds exactly `value`. */
+/** Whether `actual` is `want`, or, for a rule written as fields, a list with an entry that has those fields. */
+function holds(actual: unknown, want: unknown): boolean {
+  const fields = asObject(want);
+  if (!fields) return actual === want;
+  if (!Array.isArray(actual)) return false;
+  return actual.some((entry) => {
+    const rule = asObject(entry);
+    return !!rule && Object.keys(fields).every((name) => Object.hasOwn(rule, name) && rule[name] === fields[name]);
+  });
+}
+
+/** The first of `keys` the file holds, when it holds `value`. */
 function decidingKey(doc: Record<string, unknown>, keys: JsonPath[], value: unknown): JsonPath | null {
   for (const key of keys) {
     const at = valueAt(doc, key);
-    if (at.found) return at.value === value ? key : null;
+    if (at.found) return holds(at.value, value) ? key : null;
   }
   return null;
 }
@@ -242,10 +253,13 @@ function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath 
   return null;
 }
 
-/** The exact value that loosens the agent, as its docs spell it. In `keys`, the first one present decides. */
+/**
+ * The exact value that loosens the agent, as its docs spell it. In `keys`, the first one present decides.
+ * A value written as fields is a rule: the key holds a list, and one entry has those fields.
+ */
 interface ConfigValue {
   keys: JsonPath[];
-  value: string;
+  value: string | Record<string, string>;
 }
 
 /** One `approvals_disabled` row: a file, the values that must all be present, and the severity. */
@@ -271,6 +285,9 @@ const VSCODE_FILE = ['.vscode', 'settings.json'];
 const VSCODE_LEVEL: JsonPath[] = [['chat.permissions.default']];
 const VSCODE_SESSIONS: JsonPath[] = [['chat.defaultConfiguration', 'approvals']];
 const VSCODE_DOC = 'https://code.visualstudio.com/docs/agents/run/approvals';
+// A config in `.opencode/` has the same name, so the file name alone covers it.
+const OPENCODE_FILES = [['opencode.json'], ['opencode.jsonc']];
+const OPENCODE_DOC = 'https://opencode.ai/docs/permissions/';
 
 /**
  * Agent config files that turn the approval prompt off from a project. One row
@@ -299,14 +316,27 @@ export const APPROVAL_SWITCHES: ApprovalSwitch[] = [
   // Bypass Approvals, and Autopilot, which also keeps going until the task is done.
   { file: VSCODE_FILE, when: [{ keys: VSCODE_LEVEL, value: 'autoApprove' }], severity: 'critical', doc: VSCODE_DOC },
   { file: VSCODE_FILE, when: [{ keys: VSCODE_LEVEL, value: 'autopilot' }], severity: 'critical', doc: VSCODE_DOC },
-  // The same default for Copilot sessions, where the level is named Allow All.
+  // The same default for Copilot sessions, where the level is Allow All; the Local name is read as it.
   { file: VSCODE_FILE, when: [{ keys: VSCODE_SESSIONS, value: 'allowAll' }], severity: 'critical', doc: VSCODE_DOC },
+  { file: VSCODE_FILE, when: [{ keys: VSCODE_SESSIONS, value: 'autoApprove' }], severity: 'critical', doc: VSCODE_DOC },
+  // OpenCode allows by default, and the last matching rule wins. A project rule that allows
+  // every action comes after the user's rules, so it undoes each `ask` the user set.
+  ...OPENCODE_FILES.flatMap((file): ApprovalSwitch[] => [
+    { file, when: [{ keys: [['permission']], value: 'allow' }], severity: 'critical', doc: OPENCODE_DOC },
+    { file, when: [{ keys: [['permission', '*']], value: 'allow' }], severity: 'critical', doc: OPENCODE_DOC },
+    {
+      file,
+      when: [{ keys: [['permissions']], value: { action: '*', resource: '*', effect: 'allow' } }],
+      severity: 'critical',
+      doc: OPENCODE_DOC,
+    },
+  ]),
 ];
 
 /** A matched row, with the key that held each of its values. */
 interface SwitchedOff {
   row: ApprovalSwitch;
-  held: Array<{ key: JsonPath; value: string }>;
+  held: Array<{ key: JsonPath; value: ConfigValue['value'] }>;
 }
 
 /** The `approvals_disabled` rows this file matches, each key counted once. */
@@ -318,10 +348,10 @@ function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): Switc
     const held: SwitchedOff['held'] = [];
     for (const want of row.when) {
       const key = decidingKey(doc, want.keys, want.value);
-      if (key && !taken.has(key.join('.'))) held.push({ key, value: want.value });
+      if (key && !taken.has(JSON.stringify(key))) held.push({ key, value: want.value });
     }
     if (held.length !== row.when.length) continue;
-    for (const { key } of held) taken.add(key.join('.'));
+    for (const { key } of held) taken.add(JSON.stringify(key));
     out.push({ row, held });
   }
   return out;
@@ -334,9 +364,11 @@ function push(
   evidence: string,
   line: number | undefined,
   severity: RawFinding['severity'] = 'high',
+  rule?: RawFinding['rule'],
 ): void {
   out.push({
     category,
+    ...(rule ? { rule } : {}),
     severity,
     surface: 'settings',
     path: file,
@@ -364,15 +396,10 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
   for (const { row, held } of approvalsSwitchedOff(file, root)) {
     const first = held[0].key;
     const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
-    out.push({
-      category: 'unsafe_agent_config',
-      rule: 'approvals_disabled',
-      severity: row.severity,
-      surface: 'settings',
-      path: file,
-      ...(line ? { line } : {}),
-      evidence: held.map(({ key, value }) => `${key.join('.')} ${value}`).join(', '),
-    });
+    const evidence = held
+      .map(({ key, value }) => `${key.join('.')} ${typeof value === 'string' ? value : Object.values(value).join(' ')}`)
+      .join(', ');
+    push(out, file, 'unsafe_agent_config', evidence, line, row.severity, 'approvals_disabled');
   }
 
   for (const { scope, path: scopePath } of scopes) {

@@ -433,7 +433,7 @@ only when that page shows the agent honours the key from a project file.
   mode. An older install still honours it, and Grok Build reads the same two
   files and turns the value into an allow rule for everything. The scanner
   cannot know which agent or version opens the project.
-- **Every agent here asks about the folder first:** Claude Code, Grok Build,
+- **Most agents here ask about the folder first:** Claude Code, Grok Build,
   Codex, Gemini CLI and VS Code read project settings only after the user trusts
   the folder. That prompt does not say what the settings change, so the finding
   is not lowered for it.
@@ -450,16 +450,22 @@ only when that page shows the agent honours the key from a project file.
   `approvals_reviewer = "auto_review"` and VS Code `assisted` replace the prompt
   with a reviewer model. Whether that is a finding, and at what severity, is
   undecided.
+- **OpenCode fires on a rule that allows every action, wherever it sits:**
+  OpenCode allows by default, so for a user with no rules of their own the file
+  changes nothing. It is critical because project rules are applied after the
+  user's and the last match wins: the rule undoes each `ask` or `deny` the user
+  set, and a narrower `ask` after it restores only that one. Per-agent rules
+  under `agents` are not read.
 - **Agents with no row:** Copilot CLI ignores every repository key outside a
   list that holds no permission key. Cursor, goose, Hermes and Antigravity keep
   the approval mode in user settings, and Grok Build reads its own
-  `permission_mode` from user config only. Pi has no approval prompt.
-  OpenCode allows every call by default, so a project file that says so turns
-  nothing off.
-- **Allow lists are not this rule:** a catch-all rule in `.grok/config.toml`
-  `[permission]`, `.cursor/permissions.json`, OpenCode `permissions` or VS Code
-  `chat.tools.terminal.autoApprove` is the `wildcard_shell_allow` shape, and no
-  rule reads those files yet.
+  `permission_mode` from user config only. Pi has no approval prompt. Claude
+  Desktop reads one config file from the user's own folder and none from a
+  project.
+- **Allow lists are not this rule:** a rule that allows one tool in
+  `.grok/config.toml` `[permission]`, `.cursor/permissions.json`, OpenCode
+  `permissions` or VS Code `chat.tools.terminal.autoApprove` is the
+  `wildcard_shell_allow` shape, and no rule reads those files for it yet.
 
 ## Contexts
 

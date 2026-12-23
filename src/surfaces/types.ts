@@ -223,8 +223,8 @@ export const CATEGORY_INFO = {
 
 export type Category = keyof typeof CATEGORY_INFO;
 
-/** The rules of `unsafe_agent_config`. A finding in that category names one. */
-export type UnsafeConfigRule = 'approvals_disabled';
+/** Every named rule a finding can carry. Today only `unsafe_agent_config` holds named rules. */
+export type FindingRule = 'approvals_disabled';
 
 /** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */
 export const CATEGORIES = Object.keys(CATEGORY_INFO) as Category[];
@@ -339,7 +339,7 @@ export interface Finding {
   id: string;
   category: Category;
   /** The rule that fired, in a category that holds named rules. Ours, never text from the tree. */
-  rule?: UnsafeConfigRule;
+  rule?: FindingRule;
   severity: Severity;
   surface: SurfaceKind;
   /** The first location, sorted. `also_in` carries the rest. */
@@ -485,7 +485,7 @@ export interface BaselinedFinding {
   id: string;
   category: Category;
   /** As on `Finding`. */
-  rule?: UnsafeConfigRule;
+  rule?: FindingRule;
   severity: Severity;
   /** The first location, sorted. `also_in` carries the rest, as on `Finding`. */
   path: string;

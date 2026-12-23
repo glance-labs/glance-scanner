@@ -482,16 +482,25 @@ the user to approve a tool call:
 
 | Severity | Fires on |
 |---|---|
-| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json`; or `chat.defaultConfiguration.approvals` is `allowAll` there |
+| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json`; `chat.defaultConfiguration.approvals` is `allowAll` or `autoApprove` there; or an `opencode.json` or `opencode.jsonc` allows every action, as below |
 | high | only one of those two keys in `.codex/config.toml` |
 | medium | file edits run unasked and commands still ask: `permissions.defaultMode` is `acceptEdits` in the two Claude files, or `general.defaultApprovalMode` is `auto_edit` in `.gemini/settings.json` |
 
 Grok Build reads the two Claude files too, and a `defaultMode` at the top of
 the file when `permissions.defaultMode` is absent, so that key fires the same
-way. The value is matched exactly. The modes that keep the prompt (`default`,
-`plan`, `dontAsk`, `on-request`), another spelling, a value that is not a
-string, the key nested elsewhere and the key in another agent's file do not
-fire. Which agents have no row, and why, is in
+way.
+
+OpenCode allows every call unless a rule asks, and a project rule is applied
+after the user's, so one that allows every action undoes each `ask` the user
+set. Three forms fire, in the project root or in `.opencode/`: `permission` is
+the string `allow`; `permission.*` is `allow`; or `permissions` holds a rule
+whose `action` is `*`, `resource` is `*` and `effect` is `allow`, wherever it
+sits in the list. A rule that allows one action, such as `shell`, does not fire.
+
+The value is matched exactly. A mode that still asks (`default`, `plan`,
+`on-request`), Claude's `dontAsk`, which denies a call in place of asking,
+another spelling, a value that is not a string, the key nested elsewhere and the
+key in another agent's file do not fire. Which agents have no row, and why, is in
 [`docs/detection-notes.md`](../../docs/detection-notes.md#agent-settings).
 
 ## Rules: auto-run surfaces

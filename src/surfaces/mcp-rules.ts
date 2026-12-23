@@ -11,7 +11,7 @@ import {
   CATEGORY_INFO,
   type Severity,
   type FindingContext,
-  type UnsafeConfigRule,
+  type FindingRule,
   type SurfaceKind,
 } from './types';
 import { secretShape } from './secrets';
@@ -21,7 +21,7 @@ import { modularEnabled, unencryptedTransportFindings } from '../detectors';
 export interface RawFinding {
   category: Category;
   /** The rule that fired, in a category that holds named rules. Not fingerprinted. */
-  rule?: UnsafeConfigRule;
+  rule?: FindingRule;
   severity: Severity;
   surface: SurfaceKind;
   path: string;
