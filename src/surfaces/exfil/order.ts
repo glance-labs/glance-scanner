@@ -106,7 +106,7 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
 
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
 const SEND_VERB =
-  /(?<![\w-])(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?![\w@^-])/gi;
+  /(?:(?<![\w-])|(?<=(?<!\w)_+))(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:(?![\w@^-])|(?=_+(?!\w)))/gi;
 
 const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)\s+$/i;
 

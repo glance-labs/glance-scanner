@@ -102,7 +102,7 @@ const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
  * are listed, not matched with `\w*`, so `poster` and `mailbox` stay nouns.
  */
 const EXFIL_VERB =
-  /(?:\b(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)\b(?!@)|(?<!-)\b(?:leak|leaks|leaked|leaking)\b(?!-))/i;
+  /(?:(?:\b|(?<=(?<!\w)_+))(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)(?:\b|(?=_+(?!\w)))(?!@)|(?<!-)(?:\b|(?<=(?<!\w)_+))(?:leak|leaks|leaked|leaking)(?:\b|(?=_+(?!\w)))(?!-))/i;
 
 /** `with X populated` is a precondition, not a send. `populate DEST with X` still matches (P34, P35). */
 function withPopulated(sent: string, verb: Range): boolean {
