@@ -27,10 +27,10 @@ was a category of its own, so one risk was spread over several categories.
   without one, and each successor lists it in `deprecatedIds`.
 - **`fenced_directive` stays a rule, for now.** A `prompt_injection`,
   `hidden_instruction`, `exfiltration_instruction` or
-  `credential_harvest_instruction` finding quoted in a code fence is reported
-  as the rule `fenced_directive`, not as the rule that matched, so its ids
-  don't change. glance-labs/glance-scanner#226 decides whether it becomes a
-  context on the rule that matched instead.
+  `credential_harvest_instruction` finding quoted in a code fence is reported,
+  under `balanced`, as the rule `fenced_directive`, not as the rule that
+  matched, so its ids don't change. glance-labs/glance-scanner#226 decides
+  whether it becomes a context on the rule that matched instead.
 - **`ai_analyze` is unchanged.** Its findings have no rules, so its category is
   its rule, and `ai_analyze/<category>` stands.
 
@@ -59,6 +59,9 @@ was a category of its own, so one risk was spread over several categories.
   GitHub alerts close and lose their dismissals (ADR 0013), and their baseline
   entries go stale, so the scan exits 2 until they are written again
   (ADR 0010). That is a major release.
+- A regrouped finding's JSON `category` changes value, for example from
+  `hooks_disabled` to `unsafe_agent_config`. `category` is no longer a
+  contract, so a consumer that maps findings keys on `rule` instead.
 - Every built-in rule needs an id. Detector rules already have one.
 - `--list-categories` no longer lists what a finding is keyed on: `--list-rules`
   does.
