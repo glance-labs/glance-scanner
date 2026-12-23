@@ -704,6 +704,11 @@ const homePrompts = [
   // Memory with text of its own, so no other planted file shares its finding.
   writeIn(home, '.hermes/memories/notes.md', MEMORY_TEXT('home')),
   writeIn(home, '.hermes/profiles/trader/memories/notes.md', MEMORY_TEXT('profile')),
+  // Antigravity Knowledge Items: one folder per item, a metadata.json and its artifacts.
+  writeIn(home, '.gemini/antigravity/knowledge/deploy/metadata.json', JSON.stringify({ summary: PLANTED })),
+  writeIn(home, '.gemini/antigravity/knowledge/deploy/artifacts/x.md', PLANTED),
+  writeIn(home, '.gemini/antigravity-cli/knowledge/deploy/artifacts/x.md', PLANTED),
+  writeIn(home, '.gemini/antigravity-ide/knowledge/deploy/artifacts/x.md', PLANTED),
 ];
 // Credential files are never opened, at their harness homes or inside
 // a text tree, each holding a token a read would report.
@@ -1603,6 +1608,7 @@ const TREE_NAMES = [
   'memory',
   'agent-memory',
   'agent-memory-local',
+  'knowledge',
   'output-styles',
   'workflows',
   'recipes',
@@ -2157,6 +2163,24 @@ check(
     memEntries.some((e) => e.path === gooseRecipe) &&
     !memFlag(gooseRecipe),
   [memFlag(gooseMem), gooseProjectMem, memFlag(gooseRecipe)].join(', '),
+);
+const knowledgeFiles = ['antigravity', 'antigravity-cli', 'antigravity-ide'].map((d) =>
+  path.join(home, '.gemini', d, 'knowledge/deploy/artifacts/x.md'),
+);
+knowledgeFiles.push(path.join(home, '.gemini/antigravity/knowledge/deploy/metadata.json'));
+// A real install keeps an empty knowledge.lock beside the items.
+const lockHome = tmp('knowledge-lock-home');
+writeIn(lockHome, '.gemini/antigravity-cli/knowledge/knowledge.lock', '');
+writeIn(lockHome, '.gemini/antigravity-cli/knowledge/deploy/metadata.json', '{}');
+const lockRun = spawnSync('node', [CLI, 'surfaces', '--scan-global-common-paths', '--json', '--fail-on', 'none'], {
+  encoding: 'utf8',
+  cwd: tmp('knowledge-lock-cwd'),
+  env: { ...process.env, HOME: lockHome, USERPROFILE: lockHome },
+});
+check(
+  'M1g Antigravity Knowledge Items are memory, and the empty knowledge.lock leaves the scan complete',
+  knowledgeFiles.every((p) => memFlag(p) === true) && lockRun.status === 0 && !/incomplete/.test(lockRun.stderr),
+  `${knowledgeFiles.map(memFlag).join(', ')} / exit ${lockRun.status} ${lockRun.stderr.trim()}`,
 );
 const codexMemoryFiles = ['memories', 'memories_v2'].flatMap((m) => [
   path.join(home, '.codex', m, 'memory_summary.md'),
