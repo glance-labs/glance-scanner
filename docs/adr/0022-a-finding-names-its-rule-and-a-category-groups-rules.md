@@ -1,29 +1,31 @@
 # A finding names its rule, and a category groups rules
 
 A rule is one named detection: it reports into one category and may combine any
-number of patterns, guards and contexts. The scan used to report only the
-category. The SARIF rule id was `surfaces/<category>`, so the seven
+number of patterns, guards and contexts. The `surfaces` report used to name only
+the category. Its SARIF rule id was `surfaces/<category>`, so the seven
 `prompt_injection` rules showed as one alert type, and a finding could not say
-which rule fired. At the same time `hooks_disabled` and each `autorun_*` check
+which rule fired. At the same time `hooks_disabled` and each `autorun_*` rule
 was a category of its own, so one risk was spread over several categories.
 
 ## Decisions
 
-- **The rule is identity.** Every finding names its rule. The SARIF rule id is
-  `<report>/<rule>`, for example `surfaces/hooks_disabled`. The fingerprint
-  inputs (ADR 0005, ADR 0013) and baseline entries (ADR 0010) use the rule
-  where they used the category.
+- **The rule is identity.** Every `surfaces` finding names its rule. The SARIF
+  rule id is `surfaces/<rule>`, for example `surfaces/hooks_disabled`. The
+  fingerprint (ADR 0005) and baseline entries (ADR 0010) use the rule where
+  they used the category.
 - **A category groups rules by risk and is not identity.** A finding carries its
   category in JSON `category`, and in SARIF as a rule tag and
   `properties.glance/category`. Moving a rule to another category changes no
   rule id and no finding id. A category may hold rules of several surface kinds.
 - **Rule ids are flat and global.** A rule id does not contain its category, and
-  no two rules share an id. A retired rule or category id is never reused.
+  no two rules share one. A retired SARIF rule id is never reused as a rule id.
 - **Migration keeps what it can.** A category that becomes one rule keeps its
-  name as the rule id, so its SARIF rule id and its finding ids are unchanged.
-  A category split into several rules retires its id, and each successor lists
-  it in `deprecatedIds`. A baseline entry that names a former category still
-  matches the rule that replaced it.
+  name as that rule's id, and a detector rule in that place is renamed to
+  match. Its SARIF rule id and finding ids are unchanged, so its alerts and
+  baseline entries still hold. A category split into several rules retires its
+  SARIF rule id, and each successor lists it in `deprecatedIds`.
+- **`ai_analyze` is unchanged.** Its findings have no rules, so its category is
+  its rule, and `ai_analyze/<category>` stands.
 
 ## Considered options
 
@@ -37,16 +39,19 @@ was a category of its own, so one risk was spread over several categories.
   and the spec reads extra `/` parts as narrowing one rule, not as a group of
   rules.
 - **Report only rules, with no categories.** Checkov and Gitleaks do. A user
-  then loses the risk-level view for filtering and for `--list-rules`, and the
-  richer scanners all keep one.
+  then loses the risk-level view, and the richer scanners all keep one.
 - **Carry the category in a SARIF taxonomy only.** The spec prefers it, but
   GitHub documents filtering on tags and says nothing about taxonomies, so the
   category is a tag as well.
+- **Keep the old finding ids of a split category.** Its findings would have to
+  hash a category they no longer belong to, for good. The break is paid once.
 
 ## Consequences
 
-- A category split into several rules closes its open GitHub alerts once and
-  loses their dismissals (ADR 0013). That is a major release, done once.
+- A category split into several rules gives its findings new ids, once. Their
+  GitHub alerts close and lose their dismissals (ADR 0013), and their baseline
+  entries go stale, so the scan exits 2 until they are written again
+  (ADR 0010). That is a major release.
 - Every built-in rule needs an id. Detector rules already have one.
 - `--list-categories` no longer lists what a finding is keyed on: `--list-rules`
   does.

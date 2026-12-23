@@ -34,8 +34,8 @@ scanner's version.
 **Scan**:
 The command, `glance-scanner scan`, that reads agent surfaces and reports
 findings. What it runs and writes keeps the name `surfaces`: the surfaces
-engine, a surfaces finding, the surfaces report, `surfaces` categories and the
-`surfaces/<category>` SARIF rule ids. `surfaces` as a command is the old name,
+engine, a surfaces finding, the surfaces report, `surfaces` rules and
+the `surfaces/<rule>` SARIF rule ids. `surfaces` as a command is the old name,
 and still runs the scan.
 _Avoid_: `surfaces` (for the command), surfaces scan
 
@@ -71,14 +71,14 @@ host's agent the resulting findings. It holds no detection logic, and it lives
 outside this repo.
 
 **Finding**:
-One problem the scanner reports, with a category, a severity, a location and
-an id.
+One problem the scanner reports, with a rule, a category, a severity, a
+location and an id.
 _Avoid_: issue, alert (GitHub's name for an uploaded SARIF result)
 
 **Severity**:
 How serious a finding is, from highest to lowest: critical, high, medium, low,
-info. A surfaces finding is critical, high, medium or info. Each `surfaces` category has a highest severity
-it can report.
+info. A surfaces finding is critical, high, medium or info. Each `surfaces`
+rule has a highest severity it can report.
 
 **Occurrence**:
 One path at which a `surfaces` finding was reached. The same finding at several
@@ -89,8 +89,8 @@ occurrence, not occurrences.
 **Category**:
 The risk a finding reports, such as `prompt_injection`: a group of rules. A
 category is not part of a finding's identity, and may hold rules of several
-surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A `scanner-ai-analyze` report has its
-own categories, such as `sql_injection`.
+surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A
+`scanner-ai-analyze` report has its own categories, such as `sql_injection`.
 _Avoid_: check
 
 **Surface kind**:
@@ -102,8 +102,8 @@ _Avoid_: surface (alone), which names an agent surface
 **Rule**:
 One named detection that produces findings in a single category. It may combine
 any number of patterns, guards and contexts. A rule is either built into the
-scanner or shipped in a detector. Its id is the SARIF rule id, and every finding
-names it (ADR 0022).
+scanner or shipped in a detector. Every finding names its rule, and its SARIF
+rule id is `<report>/<rule>` (ADR 0022).
 _Avoid_: check, signature, detector
 
 **Detector**:
@@ -122,7 +122,7 @@ _Avoid_: level, which names a severity
 
 **Baseline**:
 Findings a project has reviewed and does not want reported, listed one by
-`category` and `id` in the baseline configuration (default
+`rule` and `id` in the baseline configuration (default
 `.glance/baseline.yml`). A baselined finding is not counted and is not a SARIF
 result, but it is still listed at every location. It matches a finding id, not
 a script's bytes.
@@ -158,9 +158,9 @@ upload-sarif's own `category:` input.
 
 **Auto-run surface**:
 A file that makes an editor or agent run a command when a folder or session
-opens, without anyone typing it. The categories are `autorun_on_open`,
+opens, without anyone typing it. Its rules are `autorun_on_open`,
 `autorun_hook`, `autorun_repo_script` and `autorun_agent_rule`.
-`unreferenced_ci_script` and `oversized_file` are not auto-run categories.
+`unreferenced_ci_script` and `oversized_file` are not auto-run rules.
 _Avoid_: autorun (alone)
 
 **Known gap**:

@@ -26,20 +26,20 @@ code scanning and in any SIEM fed from it.
 ## The file
 
 A mapping with one key, `findings`: a list of entries with exactly `id`,
-`rule` and `reason`, all strings. An entry that names a former category as
-`category` still matches the rule that replaced it (ADR 0022). It is read with `js-yaml`, as
-`.glance/allow.yml` is (ADR 0002), and anchors, aliases, tags and a second
-document are refused. `rule` and `id` are the identity ADR 0013 makes
+`rule` and `reason`, all strings. An entry written before ADR 0022 may give
+`category` in place of `rule`, read as the rule of that name. It is read with
+`js-yaml`, as `.glance/allow.yml` is (ADR 0002), and anchors, aliases, tags and
+a second document are refused. `rule` and `id` are the identity ADR 0013 makes
 public. `reason` says why the finding was accepted.
 
 ## Decisions
 
-- **One finding per entry.** Never a category, a path or a glob. That keeps the
-  "no `off` policy" rule: a new instance of a category still alerts.
+- **One finding per entry.** Never a rule, a category, a path or a glob. That
+  keeps the "no `off` policy" rule: a new instance of a rule still alerts.
 - **Separate from the allowlist.** `.glance/allow.yml` says an auto-run item is
   ours, matches what it runs, and keeps it visible. The baseline says we
-  reviewed this exact finding, and covers every category and severity.
-- **Every entry must match.** A shape error, an unknown category, a repeat, or
+  reviewed this exact finding, and covers every rule and severity.
+- **Every entry must match.** A shape error, an unknown rule, a repeat, or
   an entry that matches no finding in the scan exits 2 and writes no report. A
   typo'd id cannot be told from a stale one, and neither may miss in silence.
 - **Visible, not a result.** A baselined finding is removed from `findings` and

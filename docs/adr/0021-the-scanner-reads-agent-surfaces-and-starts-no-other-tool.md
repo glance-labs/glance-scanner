@@ -6,7 +6,7 @@ Until 4.0 a second command, `analyze`, ran semgrep, npm audit, pip-audit, bandit
 
 Code findings still reach a report through the skills. `triage-findings` asks whether to include results from tools the user ran themselves, and `scanner-ai-analyze` hunts code with the agent's own model. `ai-analyze-check` keeps its report schema, which now belongs to that skill.
 
-The scan was named `surfaces` while there were two commands. It is `scan` now, and `surfaces` stays as a hidden name that hands its arguments to `scan`. The report, the engine, the rule ids (`surfaces/<category>`) and the default SARIF category keep the name `surfaces`: they are a public contract (ADR 0013), and renaming them would close every open code scanning alert. Every `analyze/<category>` rule id is retired with no replacement.
+The scan was named `surfaces` while there were two commands. It is `scan` now, and `surfaces` stays as a hidden name that hands its arguments to `scan`. The report, the engine, the rule ids (`surfaces/<rule>`, ADR 0022) and the default SARIF category keep the name `surfaces`: they are a public contract (ADR 0013), and renaming them would close every open code scanning alert. Every `analyze/<category>` rule id is retired with no replacement.
 
 ## Considered options
 
