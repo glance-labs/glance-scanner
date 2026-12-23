@@ -118,6 +118,9 @@ test('OpenCode: a rule that allows every action, when it is the last such rule i
     ['c/.opencode/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
     ['d/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 5],
     ['e/opencode.json', 'critical', 'tools.* true', 3],
+    ['f/opencode.json', 'critical', 'permission.*.* allow', 4],
+    // The second entry's effect is none OpenCode knows, so it is no rule and overrides nothing.
+    ['g/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
   ]);
 });
 
@@ -155,6 +158,7 @@ test("the safe modes, a value the agent ignores or a later rule overrides, anoth
     'p/opencode.json',
     'q/opencode.jsonc',
     'r/opencode.json',
+    's/opencode.json',
   ]));
 
 /** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
@@ -191,6 +195,7 @@ test('every approvals_disabled file, key and value is named in its section of sr
     }
   }
   assert.match(OPENCODE_SWITCH.doc, /^https:\/\//);
-  for (const name of [...OPENCODE_SWITCH.files, ...OPENCODE_SWITCH.keys]) names.add(name);
+  for (const file of OPENCODE_SWITCH.files) names.add(file);
+  for (const place of OPENCODE_SWITCH.places) names.add(place.join('.'));
   assert.deepStrictEqual(notNamed(doc.slice(from, to), [...names]), []);
 });

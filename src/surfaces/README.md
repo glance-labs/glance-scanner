@@ -494,14 +494,16 @@ way.
 
 OpenCode allows every call unless a rule asks, and a project rule is applied
 after the user's, so one that allows every action undoes each `ask` the user
-set. A rule for every action can sit in three places of an `opencode.json` or
+set. A rule for every action can sit in five places of an `opencode.json` or
 `opencode.jsonc`, in the project root or in `.opencode/`, and OpenCode applies
-them in this order: `tools.*` (`true` allows, `false` denies); `permission` as
-a string, or `permission.*`; then each rule in the `permissions` list whose
-`action` and `resource` are both `*`. The last of them decides. The file gives
-one finding, at that rule, when its effect is `allow`. A later `ask` or `deny`
-for every action silences an earlier `allow`, and a rule for one action, such
-as `shell`, neither fires nor silences.
+them in this order: `tools.*`, a boolean, where `true` allows and `false`
+denies; `permission` as a string; `permission.*` as a string; `permission.*.*`,
+the same rule written per resource; then each entry of the `permissions` list
+whose `action` and `resource` are both `*`. The effect is `allow`, `ask` or
+`deny`, and an entry with any other value is no rule. The last of them
+decides, and the file gives one finding, at that rule, when its effect is
+`allow`. A later `ask` or `deny` for every action silences an earlier `allow`,
+and a rule for one action, such as `shell`, neither fires nor silences.
 
 The value is matched exactly. A mode that still asks (`default`, `plan`,
 `on-request`), Claude's `dontAsk`, which denies a call in place of asking,

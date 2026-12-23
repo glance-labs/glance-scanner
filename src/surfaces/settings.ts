@@ -330,13 +330,13 @@ function approvalsSwitchedOff(file: string, doc: Record<string, unknown>): Switc
 
 /**
  * OpenCode's `approvals_disabled` switch, apart from the table: its rules are ordered, so no one key decides.
- * `keys` are the three places a rule for every action can sit, in the order OpenCode applies them:
+ * `places` is each key that can hold a rule for every action, in the order OpenCode applies them:
  * https://github.com/anomalyco/opencode/blob/dev/packages/core/src/config/normalize.ts
  */
-export const OPENCODE_SWITCH = {
+export const OPENCODE_SWITCH: { files: string[]; places: JsonPath[]; doc: string } = {
   // A config in `.opencode/` has the same name, so the file name alone covers it.
   files: ['opencode.json', 'opencode.jsonc'],
-  keys: ['tools.*', 'permission', 'permissions'],
+  places: [['tools', '*'], ['permission'], ['permission', '*'], ['permission', '*', '*'], ['permissions']],
   doc: 'https://opencode.ai/docs/permissions/',
 };
 
@@ -364,20 +364,22 @@ function opencodeWildcardRules(doc: Record<string, unknown>): WildcardRule[] {
   const add = (effect: unknown, path: JsonPath, evidence: string) => {
     if (typeof effect === 'string' && OPENCODE_EFFECTS.includes(effect)) out.push({ effect, path, evidence });
   };
-  const tool = valueAt(doc, ['tools', '*']).value;
-  if (typeof tool === 'boolean') add(tool ? 'allow' : 'deny', ['tools', '*'], `tools.* ${tool}`);
-  const legacy = doc.permission;
-  if (typeof legacy === 'string') add(legacy, ['permission'], `permission ${legacy}`);
-  const every = valueAt(doc, ['permission', '*']).value;
-  if (typeof every === 'string') add(every, ['permission', '*'], `permission.* ${every}`);
-  const byResource = valueAt(doc, ['permission', '*', '*']).value;
-  add(byResource, ['permission', '*', '*'], `permission.*.* ${byResource}`);
-  if (Array.isArray(doc.permissions)) {
-    doc.permissions.forEach((entry, index) => {
-      const rule = asObject(entry);
-      if (rule?.action !== '*' || rule.resource !== '*') return;
-      add(rule.effect, ['permissions', index], listRuleEvidence(String(rule.effect)));
-    });
+  for (const place of OPENCODE_SWITCH.places) {
+    const { value } = valueAt(doc, place);
+    const key = place.join('.');
+    if (place[0] === 'permissions') {
+      if (!Array.isArray(value)) continue;
+      value.forEach((entry, index) => {
+        const rule = asObject(entry);
+        if (rule?.action !== '*' || rule.resource !== '*') return;
+        add(rule.effect, [...place, index], listRuleEvidence(String(rule.effect)));
+      });
+    } else if (place[0] === 'tools') {
+      // The legacy `tools` map holds booleans: `true` allows and `false` denies.
+      if (typeof value === 'boolean') add(value ? 'allow' : 'deny', place, `${key} ${value}`);
+    } else if (typeof value === 'string') {
+      add(value, place, `${key} ${value}`);
+    }
   }
   return out;
 }
