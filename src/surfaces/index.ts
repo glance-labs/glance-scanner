@@ -33,6 +33,7 @@ import { type Unlisted, walkScanTree } from './tree-walk';
 import { createTreeListing, type TreeListing } from './listing';
 import { DEFAULT_MAX_FILE_BYTES, scanOversized } from './oversized';
 import { scanSkillBinaries } from './skill-binary';
+import { isExtensionManifest, manifestProse } from './desktop-extensions';
 import { fileKey } from './paths';
 import { applyBaseline, baselineWarning, type Baseline } from './baseline';
 import type { CheckedLocation, PluginConfig } from './discover';
@@ -284,8 +285,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       const text = fs.readFileSync(p.path, 'utf8');
       contentKey[p.path] = crypto.createHash('sha256').update(text).digest('hex');
       const configRun = configRuns.has(fileKey(p.path));
-      const key = `${contentKey[p.path]}:${configRun || SHELL_PATH_RE.test(p.path)}`;
-      const found = byContent.get(key) || scanInstructionFile(p.path, text, policy, configRun);
+      // An extension manifest is JSON: only its prose fields are instructions.
+      const manifest = isExtensionManifest(p.path);
+      const prose = manifest ? manifestProse(text) : text;
+      const key = `${contentKey[p.path]}:${configRun || SHELL_PATH_RE.test(p.path)}:${manifest}`;
+      const found = byContent.get(key) || scanInstructionFile(p.path, prose, policy, configRun);
       byContent.set(key, found);
       // A loop, not a spread: a 16 MiB file yields more findings than a call takes arguments.
       for (const f of found) raws.push(f.path === p.path ? f : { ...f, path: p.path });

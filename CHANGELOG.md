@@ -9,6 +9,12 @@ git log.
 
 ### Added
 
+**Claude Desktop extensions are read, by their manifest alone.**
+With `--scan-global-common-paths`, each `Claude Extensions/<id>/manifest.json` in Claude Desktop's data
+folder is an MCP config, and its descriptions and prompts are scanned as instructions. The bundled code
+is not read. The extension's settings file, which holds the keys typed into the extension, is parsed for
+`isEnabled` only, and an extension switched off there is skipped.
+
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
 for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
