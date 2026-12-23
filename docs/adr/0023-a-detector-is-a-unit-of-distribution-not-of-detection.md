@@ -21,7 +21,8 @@ publishes them and how they ship, and says nothing about a finding.
   documentation and external taxonomy entries are on the rule, and a finding
   takes them from its rule alone.
 - **The manifest describes the package and bounds its rules.** It holds the
-  publisher, version, license, distribution, capabilities and engine. Its
+  publisher (`author`), version, license, distribution, capabilities and
+  engine. Its
   category, surface kinds and highest severity are limits: the loader refuses
   a rule that reaches past them. Its `taxonomy`, `reasons` and `display`
   fields describe the package, and no finding carries them.

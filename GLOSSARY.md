@@ -119,9 +119,10 @@ _Avoid_: rule package, detector (for one rule)
 
 **Policy**:
 The scan's strictness setting, `balanced` (the default) or `strict`. A rule may
-read it to decide how to report a finding. Today, under `balanced`, a directive in a code fence is `fenced_directive` at medium, and one the text
-forbids or lists as a pattern drops to info; `strict` reports both as found.
-No policy turns a category off. It is never read from the scanned tree.
+read it to decide how to report a finding. Today, under `balanced`, a directive
+in a code fence is `fenced_directive` at medium, and one the text forbids or
+lists as a pattern drops to info; `strict` reports both as found. No policy
+turns a category off. It is never read from the scanned tree.
 _Avoid_: level, which names a severity
 
 **Baseline**:
