@@ -9,6 +9,11 @@ git log.
 
 ### Added
 
+**VS Code prompt files are read.**
+`scan` reads `*.prompt.md` slash commands in `.github/prompts`, and with `--scan-global-common-paths`
+the user `prompts` folder and each profile's `profiles/<id>/prompts`. The user folders' instruction
+and agent files are read too.
+
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
 for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on

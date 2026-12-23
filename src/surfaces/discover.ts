@@ -944,6 +944,11 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // (https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
   { harness: 'vscode', root: 'vscode-user', rel: ['mcp.json'], kind: 'file', mcp: 'vscode' },
   { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'mcp.json'], kind: 'file', mcp: 'vscode' },
+  // Prompt files (`*.prompt.md`), loaded as slash commands. The user folder also
+  // holds the user's `*.instructions.md` and `*.agent.md` files.
+  { harness: 'vscode', root: 'project', rel: ['.github', 'prompts'], kind: 'tree' },
+  { harness: 'vscode', root: 'vscode-user', rel: ['prompts'], kind: 'tree' },
+  { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'prompts'], kind: 'tree' },
 ];
 
 /** A row's path below the home or project directory, before any override moves it. */

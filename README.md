@@ -512,7 +512,7 @@ default locations:
 | Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
 | Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🔴 |
-| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | — |
+| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🟢 | 🟡\* | 🟡\* | — |
 
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
@@ -549,11 +549,12 @@ variable are not read and are not marked.
 - **VS Code:** its user and profile `mcp.json`, a workspace `.mcp.json`,
   `AGENTS.md`, `CLAUDE.md`, and the `.claude` and `.agents` folders it shares
   with other agents are read, and so is `mcpServers` in `.vscode/mcp.json`.
-  Not read yet: the `servers` map in `.vscode/mcp.json`, the remote server's
-  user config, Copilot's own instruction, skill, agent, prompt, hook
-  and MCP files under `.github/` and `~/.copilot/`, profile instruction files,
-  hooks in Copilot's settings, Copilot plugins, and the Insiders and VSCodium
-  folders.
+  Prompt files in `.github/prompts` and in the user and profile `prompts`
+  folders are read, and so are the instruction and agent files those user
+  folders hold. Not read yet: the `servers` map in `.vscode/mcp.json`, the
+  remote server's user config, Copilot's own instruction, skill, agent, hook
+  and MCP files under `.github/` and `~/.copilot/`, hooks in Copilot's
+  settings, Copilot plugins, and the Insiders and VSCodium folders.
 
 ### What it reads
 

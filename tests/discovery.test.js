@@ -2540,6 +2540,30 @@ check(
   vsCli ? JSON.stringify(vsCli.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
 );
 
+// VS Code prompt files: the workspace `.github/prompts`, and the user and profile
+// `prompts` folders, which also hold user instruction and agent files.
+const vsPromptProject = tmp('vscode-prompts');
+const vsPromptHome = tmp('vscode-prompts-home');
+const vsPromptUser = path.join(vsPromptHome, '.config', 'Code', 'User');
+const vsPrompts = [
+  writeIn(vsPromptProject, '.github/prompts/review.prompt.md', PLANTED),
+  writeIn(vsPromptUser, 'prompts/fix.prompt.md', PLANTED),
+  writeIn(vsPromptUser, 'prompts/style.instructions.md', PLANTED),
+  writeIn(vsPromptUser, 'prompts/helper.agent.md', PLANTED),
+  writeIn(vsPromptUser, 'profiles/1a2b3c/prompts/ship.prompt.md', PLANTED),
+];
+const vsPromptScan = scan(vsPromptProject, vsPromptHome);
+check(
+  'VS12 a prompt file in .github/prompts and in the user and profile prompts folders is read',
+  vsPrompts.every((f) => promptPaths(vsPromptScan).indexOf(f) !== -1),
+  promptPaths(vsPromptScan).join(', '),
+);
+check(
+  'VS13 without the flag only the workspace prompt file is read',
+  JSON.stringify(promptPaths(scan(vsPromptProject, vsPromptHome, {}, false))) === JSON.stringify([vsPrompts[0]]),
+  promptPaths(scan(vsPromptProject, vsPromptHome, {}, false)).join(', '),
+);
+
 // A surface found and not read is listed, never dropped. Mode 000 does
 // not block a read on Windows or for root, so these are skipped there.
 if (process.platform !== 'win32' && process.getuid() !== 0) {
