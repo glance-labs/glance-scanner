@@ -324,6 +324,7 @@ const scan = program
         onVerbose: verboseLog,
         listing,
         unlisted: unlistedInto(unlistedDirs),
+        unscannedFiles: discovery?.unscanned_files,
       });
       if (discovery && unlistedDirs.size) discovery.unscanned_dirs = [...unlistedDirs].sort();
       // An inventory may list source files; the scan never reads

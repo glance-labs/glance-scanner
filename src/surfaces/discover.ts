@@ -22,7 +22,7 @@ import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
-import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList } from './types';
+import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList, couldNotScan } from './types';
 import { HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
 
 export const INSTRUCTION_FILE_NAMES = [
@@ -590,6 +590,8 @@ export interface Discovery {
    * by the walk only: an inventory names files, and carries no such list.
    */
   unscanned_dirs?: string[];
+  /** Links an agent loads as a surface, not read for where they lead, sorted. Omitted when there are none. */
+  unscanned_files?: string[];
   /** Hook files, MCP configs, Cursor rules and skills of the plugins the walk found, for the auto-run check. */
   plugin_configs?: PluginConfig[];
   /** Skill folders and plugin roots the walk entered, sorted. */
@@ -990,8 +992,10 @@ type RowLookup = (p: string) => HarnessSurface | undefined;
 
 /** Called with each file, the walk it is in, and what auto-runs it when it is a plugin's own. */
 // `bundle` hears each skill folder and plugin root entered, for the native-binary check.
+// `link` hears each project link the walk did not follow, with the depth of the folder holding it.
 type Visit = ((file: string, walked: Walked, config?: PluginConfig['kind']) => void) & {
   bundle?: (dir: string) => void;
+  link?: (full: string, walked: Walked, depth: number) => void;
 };
 
 /** What a manifest may point at instead of the default folder, and how each is read. */
@@ -1085,6 +1089,17 @@ function harnessTreeAt(dir: string, projectDir: string): HarnessSurface | undefi
   return (globalRow || matches[0]).row;
 }
 
+/**
+ * The part of a harness tree's trailing path that `dir` ends with, such as `.claude` or
+ * `.claude/skills`, or undefined. A link there is a folder an agent loads from.
+ */
+function harnessFolderAt(dir: string): string | undefined {
+  for (const { segments } of HARNESS_TREES)
+    for (let n = segments.length; n > 0; n--)
+      if (endsWithPath(dir, segments.slice(0, n))) return segments.slice(0, n).join('/');
+  return undefined;
+}
+
 /** The harness and root a walked directory matches. */
 export function harnessTreeMatch(dir: string, projectDir: string): { harness: string; root: string } | undefined {
   const row = harnessTreeAt(dir, projectDir);
@@ -1106,9 +1121,9 @@ const HARNESS_TREE_WALK = { depth: HARNESS_WALK_DEPTH, skip: NEVER_ENTER };
 
 /**
  * Bounded walk: calls `visit` with every file and the walk it was found in. Both
- * kinds of walk have a depth. A symlink is followed only in a harness tree, and
- * only to what the agent loads (`linkedKind`); no link inside a followed folder
- * is followed. A harness tree is walked by its own
+ * kinds of walk have a depth. In a harness tree a symlink is followed only to
+ * what the agent loads (`linkedKind`), and no link inside a folder followed that
+ * way is. A project's own links go to `visit.link`. A harness tree is walked by its own
  * rules (`treeAt`); inside one, a folder holding `SKILL.md` is read whole, at any
  * depth. A directory that will not list goes to `unlisted`, not away, and
  * a permissions change mid-walk never fails the scan.
@@ -1160,10 +1175,12 @@ function walk(
       visit(full, walked, walked.rules && /\.mdc$/i.test(e.name) ? 'rule' : undefined);
       continue;
     }
+    const project = !walked.row || walked.row === CLONED_PLUGIN;
+    if (kind === NEITHER && project && !viaLink) visit.link?.(full, below, depth);
     if (!kind.isDirectory() || skipsDir(full, walked.root, limits.skip)) continue;
     if (depth === 0 && walked.row && (walked.row.skipChildren || []).indexOf(e.name) !== -1) continue;
     // A plugin the directory walk found is still a project, with its own agent folders.
-    const row = !walked.row || walked.row === CLONED_PLUGIN ? treeAt(full) : undefined;
+    const row = project ? treeAt(full) : undefined;
     if (row) {
       walk(full, enterTree(full, row), treeAt, visit, unlisted, list, 0, linked, viaLink);
       continue;
@@ -1471,18 +1488,34 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // home scanned with the global locations, reaches a file twice. Two separate
   // SKILL.md files still both count.
   const seen = new Set<string>();
+  const unscannedFiles = new Set<string>();
+  const realDir = realPath(dir);
+  // A project link is not opened when it leaves the scanned folder or names a credential file.
+  const offLimits = (real: string): string | undefined => {
+    if (!pathIsInside(realDir, real)) return 'it is a link out of the scanned folder';
+    return isCredentialFile(real, [realDir]) ? 'it is a link to a credential file' : undefined;
+  };
   const plugin_configs: PluginConfig[] = [];
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
-  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind']): void => {
+  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind'], projectLink = false): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
     const isInstruction = !dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked)));
     if (!dialect && !isInstruction) return;
     const real = realPath(file);
-    if (seen.has(real)) return;
-    seen.add(real);
+    // A project link can load as instructions a file read as an MCP config, or the reverse.
+    const as = `${real}\0${dialect ? 'mcp' : 'instruction'}`;
+    if (seen.has(projectLink ? as : real)) return;
+    const refused = projectLink && offLimits(real);
+    if (refused) {
+      unscannedFiles.add(file);
+      // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+      console.error(`scan incomplete: ${couldNotScan(dialect ? 'mcp' : 'instruction', file, refused)}`);
+      return;
+    }
+    seen.add(real).add(as);
     if (config && walked?.plugin) plugin_configs.push({ path: file, kind: config, root: walked.plugin });
     // A plugin skill's or command file's frontmatter hooks resolve `${CLAUDE_PLUGIN_ROOT}` from the plugin.
     else if (walked?.plugin && isPluginFrontmatterFile(file, walked.plugin))
@@ -1506,7 +1539,11 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     instruction_files.push(entry);
   };
 
-  const visit: Visit = Object.assign(classify, {
+  const links: Array<{ full: string; walked: Walked; depth: number }> = [];
+  const visit: Visit = Object.assign((f: string, w: Walked, c?: PluginConfig['kind']) => classify(f, w, c), {
+    link: (full: string, walked: Walked, depth: number) => {
+      links.push({ full, walked, depth });
+    },
     bundle: (d: string) => {
       const real = realPath(d);
       if (!bundles.has(real)) bundles.set(real, d);
@@ -1543,6 +1580,35 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     global_common_paths = { checked: true, locations: checked };
   }
 
+  // Last, so a file keeps the path it is read by without a link. Following a folder can add
+  // links; `followed` holds each folder and agent path once, so a loop ends.
+  const followed = new Set<string>();
+  const linkedSkills = new Set<string>();
+  for (const { full, walked, depth } of links) {
+    let stat: fs.Stats | undefined;
+    try {
+      stat = fs.statSync(full);
+    } catch (e) {
+      // Dangling, or a loop: an agent loads nothing from it. Any other error fails the read, which names it.
+      if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes((e as NodeJS.ErrnoException).code || '')) continue;
+    }
+    if ((!stat || stat.isFile()) && !walked.row) classify(full, walked, undefined, true);
+    const folder = !stat || stat.isDirectory() ? harnessFolderAt(full) : undefined;
+    if (!folder || skipsDir(full, walked.root)) continue;
+    const real = realPath(full);
+    const key = `${real}\0${folder}`;
+    if (followed.has(key)) continue;
+    followed.add(key);
+    // `-` stands for any file in it: all of them are credentials in a `.ssh` folder.
+    const refused = offLimits(path.join(real, '-'));
+    if (refused) {
+      unlisted(full, refused);
+      continue;
+    }
+    const row = treeAt(full);
+    walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, list, row ? 0 : depth + 1, linkedSkills);
+  }
+
   // By real path, so a home directory reached through a symlink still counts.
   const dir_is_home = realPath(dir) === realPath(opts.home || os.homedir());
 
@@ -1556,6 +1622,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     inventory,
     global_common_paths,
     ...(unscannedDirs.size ? { unscanned_dirs: [...unscannedDirs].sort() } : {}),
+    ...(unscannedFiles.size ? { unscanned_files: [...unscannedFiles].sort() } : {}),
     ...(plugin_configs.length ? { plugin_configs } : {}),
     ...(bundles.size ? { bundle_roots: [...bundles.values()].sort() } : {}),
   };

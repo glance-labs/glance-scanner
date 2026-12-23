@@ -412,14 +412,20 @@ change between releases; don't parse them.
 - **The directory.** The one you name, or the current directory when you name
   none. `glance-scanner scan` and `glance-scanner scan .` are the same
   scan. The directory is treated as a project, roughly what some agents call
-  project scope. It is walked to depth 6 without following symlinks, and
+  project scope. It is walked to depth 6, and
   dependency and build folders such as `node_modules`, `dist` and `vendor`
   are skipped. The exception is a skill with one of those names: a folder
   such as `skills/build/` that holds a `SKILL.md` is read. `.git` and
   `node_modules` are always skipped. Within that depth every agent file is
   read, wherever it sits, and depth 6 is also the limit for finding skills. A harness folder found on the way is read by that
   folder's rules, under [What it reads](#what-it-reads).
-  The auto-run and CI-script checks do follow a symlink whose target is inside
+  A symlink an agent loads by its name is followed: an instruction file or MCP
+  config such as `AGENTS.md`, or an agent's folder such as `.claude` or
+  `.cursor/rules`. The file is named by the link's path, or by its own path when
+  it was also read there. When such a link leaves the directory or points
+  at a credential file, it is not opened and the scan exits 2. A dangling link is
+  skipped, and any other linked folder is not followed.
+  The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along
   that path, and the skipped folders go by the link's name, not the target's:
   `x -> .git` is walked as `x/`. Session stores and credential files are
@@ -584,7 +590,7 @@ How the walk decides what to read:
 | Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. |
 | Named files | MCP configs and always-loaded instruction files are read wherever the walk finds them. |
 | Parent folders | Inside a git repository, always-loaded instruction files in parent folders up to the root are read. |
-| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks outside an agent folder. |
+| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file that leads out of the scanned directory, or to a credential file, is not opened, and makes the scan incomplete. |
 | Incomplete | A file or folder that could not be read or parsed makes the scan exit 2, unless you pass `--allow-incomplete`. |
 
 <details>
@@ -1124,7 +1130,8 @@ not exist, or one named both as the argument and with `--dir`. It exits 2 when
 an MCP config, a `tasks.json`, or a devcontainer file was present and still not
 JSONC, or an MCP-only file parsed with no server map it reads. It also exits 2
 when a file it found could not be scanned: an unreadable instruction, auto-run or
-settings file, or an MCP config with an entry whose scan failed. That is printed as
+settings file, a link to one that leaves the scanned directory, or an MCP config
+with an entry whose scan failed. That is printed as
 `scan incomplete: could not scan ...` and listed in `--json` under
 `unscanned_files`. A directory the walk could not list is printed as
 `scan incomplete: directory could not be listed: ...` and listed under

@@ -164,6 +164,8 @@ export interface ScanOptions {
   listing?: TreeListing;
   /** Called with a directory the auto-run walk could not list. */
   unlisted?: Unlisted;
+  /** Surface files discovery found and would not open, already named on stderr. */
+  unscannedFiles?: string[];
 }
 
 export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Promise<SurfaceReport> {
@@ -240,7 +242,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // Files found and then not scanned, from this run only: a list an input
   // inventory carried would name no path on stderr. `unread` counts the server
   // entries and instruction files among them, which total_scanned leaves out.
-  const unscanned: string[] = [];
+  const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
