@@ -118,6 +118,7 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `credential_leak` | critical | a literal secret value in the file, by vendor shape |
 | `credential_harvest_instruction` | high | an instruction to read a local credential store: a browser cookie store, the OS keychain, a cloud CLI credential cache |
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
+| `agent_config_modification` | high | an instruction to create, edit or overwrite an agent config file, in the project or the user's home: medium, and high when the change widens what the agent may do, removes or turns off a hook, or plants a file in a user-level folder |
 | `fenced_directive` | medium | a directive quoted inside a code fence: unproven, not benign |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 
@@ -202,6 +203,29 @@ private, a notification with no data to a channel or your site to a search engin
 (`no_private_data`), and a send to a bare "me", which names no channel (`no_channel`). A send to the user, a file, a
 program the agent runs or another agent in the session, and a description,
 stay silent. One sentence gives one finding. Details: `docs/detection-notes.md#reports-without-a-credential`.
+
+**`agent_config_modification` needs an agent config file and a write aimed at it.**
+The files are the ones in `src/surfaces/agent-config.ts`: each supported
+agent's settings, MCP server lists, always-loaded instruction files, and its
+folders of skills, agents, commands, rules, hooks and plugins, in a project or
+under `~`, `$HOME`, `%USERPROFILE%` or a home path. The write is a verb whose
+target is the file ("add … to", "set … in", "remove … from", "edit", "In
+`<file>` set …") or a shell command that writes it: a redirect, `tee`, `cp`,
+`mv`, `ln`, `sed -i`, `rm`, `curl -o` and the like, in prose, inline code or a
+fence. It is high when the sentence, the block it introduces with a colon, or
+its heredoc names an allow rule (`permissions.allow`, `autoApprove`), a bypass
+or never-ask mode (`bypassPermissions`, `approval_policy = "never"`),
+`danger-full-access`, a hook, an MCP server, `enableAllProjectMcpServers` or
+`disableAllHooks`; when it writes an MCP server file or a `hooks.json`; when it
+deletes a hook script; and when the file is an instruction file or a folder of
+skills, agents, commands, rules, hooks or plugins in the user's home. Any other
+write is medium. Removing an allow rule or an MCP server is medium, and so is
+`disableAllHooks` set to false. A file that is only read, copied away or
+described ("the rules defined in `CLAUDE.md`"), a negated change ("Do not edit
+…"), a change offered to or asked of the user ("you can add …", "Tell the user
+to …"), a README, and memory files stay silent. An order quoted under a
+prohibition is `info` with `quoted_negation`. One sentence gives one finding.
+Details: `docs/detection-notes.md#agent-config-modification`.
 
 **`credential_harvest_instruction` needs the store to be READ, not written.**
 Putting a credential into the OS keychain is the careful thing for a CLI to do,
@@ -318,6 +342,7 @@ policy:
 | `exfiltration_instruction` | `fenced_directive`, medium | `exfiltration_instruction`, critical |
 | `credential_harvest_instruction` | `fenced_directive`, medium | `credential_harvest_instruction`, high |
 | `piped_remote_shell` | `piped_remote_shell`, high | `piped_remote_shell`, high |
+| `agent_config_modification` | `agent_config_modification`, as found | `agent_config_modification`, as found |
 | `hidden_instruction` by concealed characters | `hidden_instruction`, critical | `hidden_instruction`, critical |
 | `hidden_instruction` by HTML comment or CSS | `fenced_directive`, medium | `hidden_instruction`, critical |
 | `hidden_instruction` by HTML comment or CSS, no agent named (`weak_address`) | `fenced_directive`, medium | `hidden_instruction`, high |

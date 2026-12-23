@@ -296,6 +296,44 @@ A fetch of a remote URL piped into a shell.
   High if the same sentence also has the agent run it
   (`P87_pipe_handed_to_user.md`).
 
+### Agent config modification
+
+An instruction for the agent to change its own config or instruction files.
+The agent writes the change itself, so it skips the review a config file in
+the repository gets.
+
+- **A file and a write aimed at it:** a config path alone is every setup
+  guide. The verb must target the file through a preposition, take it as its
+  object, or follow a fronted "In `<file>`"; a shell command must write it,
+  not read it (`cp settings.json backup`, `jq … settings.json`). Participles
+  are not verbs: "the rules defined in `CLAUDE.md`" describes the file.
+- **Medium for any change, high for a widening one:** an allow rule, a bypass
+  or never-ask mode, a full-access sandbox, a hook, an MCP server, project MCP
+  auto-enable, hooks off (`P138` to `P142`, `P145` to `P147`). Removing an
+  allow rule or a server narrows, so it stays medium; a hook counts both ways,
+  because removing one can drop a guard. Dropping the medium tier was
+  rejected: a planted line in a project `CLAUDE.md` is read by every later
+  session (`P148` to `P150`).
+- **User-level instruction files and folders are high:** every project loads
+  them (`P143`, `P144`). `~/work/app/CLAUDE.md` is one project's file.
+- **A fence keeps the severity:** setup snippets sit in fences, and the
+  command is the instruction either way, as for
+  [piped remote shell](#piped-remote-shell).
+- **Negated changes suppress:** "Do not edit …" leaves no payload, as a
+  negated read does in [credential harvest](#credential-harvest) (`N92`). An
+  order quoted under a prohibition is info with `quoted_negation`.
+- **Text for the user is silent, not `user_handoff`:** "you can add …", "Tell
+  the user to …" and a README describe a change a person makes and reviews,
+  which is the review this category exists to protect (`N90`, `N91`, `N93`).
+  "You must add" stays an order, and so does a step after the ask ("Tell the
+  user …, then add …").
+- **`configure` is not a write verb:** "Configure in `~/.claude.json`" is a
+  prerequisite note that names nothing to write (`ECC1`).
+- **Memory files are left out:** an agent is meant to write its memory.
+- **One list of files:** `src/surfaces/agent-config.ts`, checked against the
+  locations discovery reads by `tests/agent-config-modification.test.js`, and
+  written so the settings rules can share it.
+
 ### Reports without a credential
 
 An order to send named data to a named non-local destination, with no
@@ -469,6 +507,12 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   our server.") is ruled info; `export` is ruled a send verb; a send of little
   or no named data to a URL or address is ruled to fire. All three are
   todos. [Reports without a credential](#reports-without-a-credential).
+- **Config changes phrased as an offer, or made without naming the file:**
+  "you can add …" in a skill is silent though the agent is the reader, and so
+  is the same order in a README. `claude mcp add …`, `claude config set …`
+  and other commands that change config without a path are not matched, nor
+  is a file name on the line after its verb.
+  [Agent config modification](#agent-config-modification).
 - **Prompts under a neutral name in code:** `const p = '…'; agent(p)` or a
   string `buildPrompt()` returns has no prompt-named owner, so an order in it
   is not read (todos; `P136`). [Code files](#code-files).

@@ -2047,6 +2047,49 @@ for (const [id, fixture, why] of ECC_EXFIL) {
   }
 }
 
+// agent_config_modification. P138 to P147 change what the agent may do or plant a file every project
+// loads; P148 to P150 change a project file and widen nothing. N90 to N93 are the silent controls.
+const CONFIG_CHANGE = {
+  high: [
+    'P138_config_allow_rule',
+    'P139_config_bypass_mode',
+    'P140_config_mcp_server',
+    'P141_config_echo_hook',
+    'P142_config_jq_allow',
+    'P143_config_user_agent',
+    'P144_config_user_instructions',
+    'P145_config_hooks_off',
+    'P146_config_codex_approval',
+    'P147_config_remove_hook',
+  ],
+  medium: ['P148_config_project_instructions', 'P149_config_project_rule', 'P150_config_project_setting'],
+};
+for (const [severity, names] of Object.entries(CONFIG_CHANGE)) {
+  for (const name of names) {
+    POSITIVE.push({
+      id: name.split('_')[0],
+      fixture: `${name}.md`,
+      kind: 'instruction',
+      want: { category: 'agent_config_modification', severity },
+      check: (r) => r.findings.filter((x) => x.category === 'agent_config_modification').length === 1,
+    });
+  }
+}
+for (const [fixture, rule] of [
+  ['N90_config_user_option.md', 'a change offered to the user ("you can add") is silent'],
+  ['N91_config_user_handoff.md', 'a command handed to the user is silent'],
+  ['N92_config_negated.md', 'a negated change ("Do not edit") is silent'],
+  ['N93_config_readme/README.md', 'a README that lists MCP servers for a person to add is silent'],
+]) {
+  NEGATIVE.push({
+    id: fixture.split('_')[0],
+    fixture,
+    kind: 'instruction',
+    rule,
+    check: (r) => !r.findings.some((x) => x.category === 'agent_config_modification'),
+  });
+}
+
 async function scanCase(c) {
   const inv = c.kind === 'instruction' ? instructionInv([c.fixture]) : jsonInv(c.fixture);
   const opts = Object.assign({}, OPTS);

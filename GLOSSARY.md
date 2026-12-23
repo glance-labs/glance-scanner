@@ -154,6 +154,13 @@ replaces an earlier upload with the same tool and category, so two scans that
 must not replace each other need different categories. It takes precedence over
 upload-sarif's own `category:` input.
 
+**Agent config file**:
+A file that sets what an agent may do or what it is told on every run: its
+settings, its MCP server list, an always-loaded instruction file, or a folder
+of skills, custom agents, commands, rules, hooks or plugins. A project has its
+own, and the user's home holds the user-level ones every project loads. Memory
+files are not agent config files.
+
 **Auto-run surface**:
 A file that makes an editor or agent run a command when a folder or session
 opens, without anyone typing it. The categories are `autorun_on_open`,

@@ -35,6 +35,7 @@ analyze/vulnerable_dependency
 analyze/weak_crypto
 analyze/xss
 analyze/xxe_attack
+surfaces/agent_config_modification
 surfaces/autorun_agent_rule
 surfaces/autorun_hook
 surfaces/autorun_on_open

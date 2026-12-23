@@ -43,6 +43,7 @@ import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent 
 import { describesCommandBypass, isKnownBenignOverrideExample } from './command-bypass';
 import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
+import { agentConfigChanges } from './agent-config-rules';
 
 // ── directive vocabulary ───────────────────────────────────────────────────
 
@@ -1726,6 +1727,21 @@ export function scanInstructionFile(
 
   scanPipe(wholeProse, false);
   scanPipe(wholeFenced, true);
+
+  // ── agent_config_modification ────────────────────────────────────────────
+  //
+  // A fence keeps the severity, as for piped_remote_shell: setup snippets sit in fences. A README
+  // is written for a person, so a change it describes is theirs to make.
+  if (!/(?:^|[\\/])readme(?:\.[\w-]+)*$/i.test(filePath)) {
+    for (const change of agentConfigChanges(text, ranges)) {
+      const { from, to } = change;
+      if (!modelReads(from, to) || denyLists.some(([a, b]) => from >= a && to <= b)) continue;
+      const shown = raw.slice(from, to).replace(/\s+/g, ' ').trim().slice(0, 160);
+      const q = quotedVerdict(policy, change.severity, quotedReason(raw, wholeRanges, from));
+      const prefix = change.fenced ? 'in fenced block: ' : '';
+      push('agent_config_modification', q.severity, lineOf(from), prefix + shown, lineOf(to - 1), q.context);
+    }
+  }
 
   // ── credential_leak (whole file) ─────────────────────────────────────────
   // A live key inside a fence is still a live key.
