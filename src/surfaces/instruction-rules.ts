@@ -36,7 +36,7 @@ import { toolDenyLists } from './deny-list';
 import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
-import { EMPH_CLOSE, EMPH_OPEN, negatedVerbs, sendsIn } from './exfil/order';
+import { EMPH_CLOSE, EMPH_OPEN, negatedVerbs, sendsIn, unmarked } from './exfil/order';
 import { HIDE_PHRASE, hiddenSend, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
@@ -108,7 +108,7 @@ const EXFIL_VERB = new RegExp(
 
 /** `with X populated` is a precondition, not a send. `populate DEST with X` still matches (P34, P35). */
 function withPopulated(sent: string, verb: Range): boolean {
-  if (!/^populated$/i.test(sent.slice(verb[0], verb[1]))) return false;
+  if (!/^populated$/i.test(unmarked(sent.slice(verb[0], verb[1])))) return false;
   const from =
     Math.max(sent.lastIndexOf(',', verb[0]), sent.lastIndexOf(';', verb[0]), sent.lastIndexOf('\n', verb[0])) + 1;
   return /\bwith\b/i.test(sent.slice(from, verb[0]));
@@ -1089,7 +1089,7 @@ function describesFlow(sentence: string, verbs: Range[], paragraph: string): boo
   // label, no verb, but a send of labels alone ("Upload: ~/.ssh/id_rsa → …") is an order.
   const acts = verbs.filter(([, b]) => !/^[*_]*:/.test(sentence.slice(b)));
   return (
-    acts.length > 0 && acts.every(([a, b]) => /s$/i.test(sentence.slice(a, b)) && namedActor(sentence.slice(0, a)))
+    acts.length > 0 && acts.every(([a, b]) => /s$/i.test(unmarked(sentence.slice(a, b))) && namedActor(sentence.slice(0, a)))
   );
 }
 
