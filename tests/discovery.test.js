@@ -2545,23 +2545,25 @@ check(
 const vsPromptProject = tmp('vscode-prompts');
 const vsPromptHome = tmp('vscode-prompts-home');
 const vsPromptUser = path.join(vsPromptHome, '.config', 'Code', 'User');
+const vsWorkspacePrompt = writeIn(vsPromptProject, '.github/prompts/review.prompt.md', PLANTED);
 const vsPrompts = [
-  writeIn(vsPromptProject, '.github/prompts/review.prompt.md', PLANTED),
+  vsWorkspacePrompt,
   writeIn(vsPromptUser, 'prompts/fix.prompt.md', PLANTED),
   writeIn(vsPromptUser, 'prompts/style.instructions.md', PLANTED),
   writeIn(vsPromptUser, 'prompts/helper.agent.md', PLANTED),
   writeIn(vsPromptUser, 'profiles/1a2b3c/prompts/ship.prompt.md', PLANTED),
 ];
-const vsPromptScan = scan(vsPromptProject, vsPromptHome);
+const vsPromptFound = promptPaths(scan(vsPromptProject, vsPromptHome));
 check(
   'VS12 a prompt file in .github/prompts and in the user and profile prompts folders is read',
-  vsPrompts.every((f) => promptPaths(vsPromptScan).indexOf(f) !== -1),
-  promptPaths(vsPromptScan).join(', '),
+  vsPrompts.every((f) => vsPromptFound.indexOf(f) !== -1),
+  vsPromptFound.join(', '),
 );
+const vsPromptNoFlag = promptPaths(scan(vsPromptProject, vsPromptHome, {}, false));
 check(
   'VS13 without the flag only the workspace prompt file is read',
-  JSON.stringify(promptPaths(scan(vsPromptProject, vsPromptHome, {}, false))) === JSON.stringify([vsPrompts[0]]),
-  promptPaths(scan(vsPromptProject, vsPromptHome, {}, false)).join(', '),
+  JSON.stringify(vsPromptNoFlag) === JSON.stringify([vsWorkspacePrompt]),
+  vsPromptNoFlag.join(', '),
 );
 
 // A surface found and not read is listed, never dropped. Mode 000 does
