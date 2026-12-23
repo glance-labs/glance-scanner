@@ -9,6 +9,12 @@
   },
   "rules": [
     {
+      "category": "approvals_disabled",
+      "severity": "critical",
+      "context": "none",
+      "count": 1
+    },
+    {
       "category": "autorun_hook",
       "severity": "high",
       "context": "none",
@@ -81,12 +87,6 @@
       "count": 3
     },
     {
-      "category": "unsafe_agent_config",
-      "severity": "critical",
-      "context": "none",
-      "count": 1
-    },
-    {
       "category": "wildcard_shell_allow",
       "severity": "high",
       "context": "none",
@@ -94,6 +94,12 @@
     }
   ],
   "findings": [
+    {
+      "id": "056e4664",
+      "category": "approvals_disabled",
+      "severity": "critical",
+      "context": "none"
+    },
     {
       "id": "0bb1bcb9",
       "category": "autorun_hook",
@@ -164,12 +170,6 @@
       "id": "47e49e4e",
       "category": "autorun_hook",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "49eb25a2",
-      "category": "unsafe_agent_config",
-      "severity": "critical",
       "context": "none"
     },
     {
@@ -345,10 +345,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "7cfb6810a9fb88dad1cf7c5a882ea9e82d8b618f"
+      "commit": "ece7569ec61003624fc1ae0d024b58ac99cad0fe"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }
