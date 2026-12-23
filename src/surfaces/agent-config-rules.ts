@@ -208,7 +208,8 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
       !(/[^s]s$/i.test(v[0]) && WATCHED_RE.test(before.slice(0, v.index))),
   );
   const prep = TARGET_PREP_RE.exec(before);
-  if (prep && !/\bnot\s+$/i.test(before.slice(0, prep.index)) && !POINTER_RE.test(before.slice(0, prep.index))) {
+  const pointed = prep?.[1].toLowerCase() === 'to' && POINTER_RE.test(before.slice(0, prep.index));
+  if (prep && !pointed && !/\bnot\s+$/i.test(before.slice(0, prep.index))) {
     const word = prep[1].toLowerCase();
     const reference = REFERENCE_PREP_RE.test(word) && REFERENCE_RE.test(before.slice(0, prep.index));
     if (!reference && (word !== 'of' || PART_OF_RE.test(before.slice(0, prep.index + 3)))) {
@@ -269,7 +270,9 @@ function payload(
     body = body.slice(0, m.from) + ' '.repeat(m.to - m.from) + body.slice(m.to);
   const rest = lineEnd(text, end, SENTENCE_REACH);
   if (HEREDOC_RE.test(body)) return body + text.slice(rest, rest + BLOCK_REACH);
-  const block = /:\s*$/.test(body) ? FENCE_NEXT_RE.exec(text.slice(rest + 1, rest + BLOCK_REACH)) : null;
+  const block = /:\s*$/.test(region.slice(from, end))
+    ? FENCE_NEXT_RE.exec(text.slice(rest + 1, rest + BLOCK_REACH))
+    : null;
   return block ? body + block[2] : body;
 }
 
