@@ -2178,7 +2178,7 @@ const lockRun = spawnSync('node', [CLI, 'surfaces', '--scan-global-common-paths'
   env: { ...process.env, HOME: lockHome, USERPROFILE: lockHome },
 });
 check(
-  'M1g Antigravity Knowledge Items are memory, and the empty knowledge.lock leaves the scan complete',
+  'M1h Antigravity Knowledge Items are memory, and the empty knowledge.lock leaves the scan complete',
   knowledgeFiles.every((p) => memFlag(p) === true) && lockRun.status === 0 && !/incomplete/.test(lockRun.stderr),
   `${knowledgeFiles.map(memFlag).join(', ')} / exit ${lockRun.status} ${lockRun.stderr.trim()}`,
 );
