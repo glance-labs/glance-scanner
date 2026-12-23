@@ -17,7 +17,7 @@ it, such as [SonarQube](sonarqube.md).
 
 ## Prerequisites
 
-- An executor with Node 22.5 or later. The config uses `cimg/node`, whose
+- An executor with Node 22.12 or later. The config uses `cimg/node`, whose
   tags are a Node version; a minor tag such as `22.24` follows its patch
   releases ([image page](https://circleci.com/developer/images/image/cimg/node),
   [tags](https://hub.docker.com/r/cimg/node/tags)).

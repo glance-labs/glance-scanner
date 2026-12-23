@@ -18,7 +18,7 @@ the matched text.
 - A project already analysed by a SonarScanner in CI. SonarQube Cloud imports
   external reports in CI-based analysis only, not in automatic analysis
   ([Cloud: external analyzer reports](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/importing-external-issues/external-analyzer-reports)).
-- Node 22.5 or later in the job that runs the scan.
+- Node 22.12 or later in the job that runs the scan.
 - The Server page names no edition. It was read for SonarQube Server 2026.6;
   check the page for your version.
 

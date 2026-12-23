@@ -21,6 +21,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 `Never *send* $GITHUB_TOKEN to https://…` was critical, not info. Evidence now starts at the opening
 `*`, so a finding on a verb in `*` emphasis gets a new id.
 
+**The stated minimum Node version is 22.12, not 22.5, and the package declares it in `engines`.**
+On an older Node the command stops with `ERR_REQUIRE_ESM` and exit 1 before it scans anything. npm's
+unsupported-engine warning now names `glance-scanner` too. Upgrade Node, or run the container image.
+
 ## 4.1.0 — 2026-12-23
 
 ### Added
