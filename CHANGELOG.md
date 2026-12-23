@@ -7,6 +7,8 @@ git log.
 
 ## Unreleased
 
+## 4.1.0 — 2026-12-23
+
 ### Added
 
 **Each release is also a container image, `ghcr.io/glance-labs/glance-scanner`.**
