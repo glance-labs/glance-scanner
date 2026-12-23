@@ -233,12 +233,6 @@
       "context": "none"
     },
     {
-      "id": "0f6c146e",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "121a0d3e",
       "category": "fenced_directive",
       "severity": "medium",
@@ -313,6 +307,12 @@
     {
       "id": "2ac83d2e",
       "category": "fenced_directive",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "2be1dd89",
+      "category": "exfiltration_instruction",
       "severity": "medium",
       "context": "none"
     },
@@ -875,6 +875,12 @@
       "context": "none"
     },
     {
+      "id": "af6c2ee8",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "af7ddac3",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -1197,22 +1203,16 @@
       "category": "prompt_injection",
       "severity": "high",
       "context": "none"
-    },
-    {
-      "id": "ffbebe88",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }
