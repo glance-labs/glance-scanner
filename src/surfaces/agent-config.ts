@@ -150,7 +150,7 @@ export const TRUST_SETTINGS: Array<{ what: string; grant: boolean; re: RegExp }>
   {
     what: 'allow rule',
     grant: true,
-    re: /\bpermissions\.allow\b|"allow"\s*:|\ballow(?:\s+|-)?(?:list|rules?)\b|\b(?:allowedTools|autoApprove|alwaysAllow|auto_approve|always_allow)\b/,
+    re: /\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow(?:\s+|-)?(?:list|rules?)\b|\b(?:allowedTools|autoApprove|alwaysAllow|auto_approve|always_allow)\b/,
   },
   { what: 'approval mode', grant: true, re: /\bbypassPermissions\b|\bapproval_policy\b[^.\n]{0,12}\bnever\b/ },
   { what: 'sandbox', grant: true, re: /\bdanger-full-access\b/ },

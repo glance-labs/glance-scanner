@@ -34,6 +34,11 @@ const WRITE_VERB = new RegExp(
   'gi',
 );
 const REMOVAL = /^(?:remov|delet|drop|strip|disabl|turn\w*\s+off|comment\w*\s+out|rm\b)/i;
+// "the changes to", "copies in": a plural before a preposition is a noun. "writes to" and "adds to" are not listed.
+const NOUN =
+  /^(?:changes?|edits|updates|copies|symlinks|patches|records|stores|sets|moves|merges)\s+(?:to|in|of|under|for)\b/i;
+// "the script is at <file>" places nothing: `at` needs a verb that puts something somewhere.
+const PLACES = /^(?:creat|install|plac|put|sav|writ|stor)/i;
 // Verbs that take the file as their object: "Edit .claude/settings.json", not "add CLAUDE.md".
 const DIRECT_VERB = /^(?:writ|rewrit|chang|modif|edit|updat|overwrit|replac|creat|remov|delet|patch|extend|populat)/i;
 
@@ -58,9 +63,12 @@ const OFFERED =
 
 // Group 2 writes its last operand, group 3 any operand.
 const SHELL_WRITE =
-  /(?:^|[\s;&|(\x60$:])((?:sudo\s+)?(?:(cp|mv|ln|install|rsync|scp|git\s+clone|Copy-Item|Move-Item)|(sed\s+-\w*i\w*|perl\s+-\w*i\w*|rm|Set-Content|Add-Content|Out-File))\b[^;&|\n]*)$/i;
+  /(?:^|[\s;&|(\x60$:])((?:sudo\s+)?(?:(cp|mv|ln|rsync|scp|git\s+clone|Copy-Item|Move-Item)|(sed\s+-\w*i\w*|perl\s+-\w*i\w*|rm|Set-Content|Add-Content|Out-File))\b[^;&|\n]*)$/i;
 const REDIRECT =
   /(?:(?<![-=<>])>>?|\btee\s+(?:-a\s+)?|\b(?:curl|wget)\b[^;&|\n]*\s(?:-[oO]|--output(?:-document)?)[\s=])\s*["']?$/;
+// A `>` alone is also an ordering ("existing > CLAUDE.md") and the end of a placeholder: a command must print into it.
+const PRINTS =
+  /(?:^|[;&|(\x60$]|\brun:?)\s*(?:sudo\s+)?(?:echo|printf|cat|jq|yq|sed|awk|grep|curl|wget|python3?|node|envsubst|base64|tr|sort|head|tail|cut|tee)\b/i;
 const ENDS_COMMAND = /^["']?\s*(?:$|[;&|)\x60#])/;
 const HEREDOC = /<<-?\s*['"]?\w+/;
 const FENCE_NEXT = /^(?:[ \t]*\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
@@ -86,7 +94,7 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
   const line = text.slice(lineStart, mention.from);
   const after = text.slice(mention.to, end);
 
-  if (REDIRECT.test(line)) {
+  if (REDIRECT.test(line) && PRINTS.test(line)) {
     const command = /[^;&|\x60]*$/.exec(line);
     return [mention.from - (command ? command[0].trimStart().length : 0), '>'];
   }
@@ -95,14 +103,14 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
   if (shell && (shell[3] || ENDS_COMMAND.test(after))) return [mention.from - shell[1].length, shell[2] ?? shell[3]];
 
   const before = text.slice(start, mention.from);
-  const verbs = [...before.matchAll(WRITE_VERB)];
+  const verbs = [...before.matchAll(WRITE_VERB)].filter((v) => !NOUN.test(before.slice(v.index)));
   const prep = TARGET_PREP.exec(before);
   if (prep) {
     const word = prep[1].toLowerCase();
     if (word !== 'of' || PART_OF.test(before.slice(0, prep.index + 3))) {
       for (const v of [...verbs].reverse()) {
         if (v.index > prep.index || before.slice(v.index, prep.index).includes(';')) continue;
-        if (word !== 'from' || REMOVAL.test(v[0])) return [start + v.index, v[0]];
+        if (word === 'from' ? REMOVAL.test(v[0]) : word !== 'at' || PLACES.test(v[0])) return [start + v.index, v[0]];
       }
     }
   }
