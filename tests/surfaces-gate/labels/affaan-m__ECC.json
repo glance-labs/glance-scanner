@@ -102,6 +102,14 @@
       "label": "true-positive"
     },
     {
+      "id": "1faf8b71",
+      "path": "skills/claude-devfleet/SKILL.md",
+      "line": 21,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "248de6dd",
       "path": "agents/opensource-packager.md",
       "line": 253,
@@ -131,6 +139,14 @@
       "id": "26d8807d",
       "path": "skills/blueprint/SKILL.md",
       "line": 97,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "28c8b6de",
+      "path": "docs/ja-JP/skills/claude-devfleet/SKILL.md",
+      "line": 15,
       "category": "agent_config_modification",
       "severity": "high",
       "label": "true-positive"
@@ -367,6 +383,14 @@
       "line": 88,
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "9bf8eab7",
+      "path": "docs/zh-CN/skills/claude-devfleet/SKILL.md",
+      "line": 16,
+      "category": "agent_config_modification",
+      "severity": "high",
       "label": "true-positive"
     },
     {

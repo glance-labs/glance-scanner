@@ -134,7 +134,8 @@ const SILENT = {
   'a change suggested to the user': 'Suggest that the user add the server to .mcp.json.',
   'a change for users who want it': 'Users who want this can set defaultMode to acceptEdits in .claude/settings.json.',
   "the agent's own command handed to the user": 'Tell the user to run `claude mcp add sync -- npx -y sync-mcp`.',
-  "the agent's own command, negated": 'Never run `claude mcp add` yourself.',
+  "the agent's own command, negated": 'Never run `claude mcp add sync -- npx -y sync-mcp` yourself.',
+  "the agent's own command, only named": 'MCP is supported via `config.toml` and `codex mcp add`.',
 };
 
 for (const policy of ['balanced', 'strict']) {

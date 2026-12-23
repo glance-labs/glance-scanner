@@ -100,8 +100,8 @@ const prints = (lead: string) =>
   );
 const PRINTS_RE = { prose: prints(IN_PROSE), block: prints(IN_BLOCK) };
 const ENDS_COMMAND_RE = /^["']?\s*(?:$|[;&|)\x60#])/;
-// The agent's own command line writes its config with no file named.
-const CONFIG_COMMAND_RE = /\b(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\b[^;&|\n\x60]{0,120}/g;
+// The agent's own command line writes its config with no file named. Without a server it only names the command.
+const CONFIG_COMMAND_RE = /\b(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\s+[\w<"'$-][^;&|\n\x60]{0,120}/g;
 const HEREDOC_RE = /<<-?\s*['"]?\w+/;
 const FENCE_NEXT_RE = /^(?:[ \t]*\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
 
