@@ -16,18 +16,19 @@ These decisions apply to the `surfaces` report. The last one covers
   report before it: `surfaces/hooks_disabled`. The fingerprint (ADR 0005) and
   baseline entries (ADR 0010) use the rule id.
 - **A category is not part of identity.** A rule belongs to one category. A
-  finding's JSON `category` holds it, and SARIF carries it on the rule, as a tag
-  and as `properties.glance/category`. Moving a rule to another category changes
-  no rule id and no finding id.
+  finding's JSON `category` holds its rule's category, and SARIF carries the
+  category on the rule, as a tag and as `properties.glance/category`. Moving a
+  rule to another category changes no rule id and no finding id.
 - **Rule ids are flat and global.** No two rules share an id, and an id has no
   part for a category or a publisher. A rule never takes a retired id. A rule id
   holds only lower-case letters, digits and `_`.
 - **The loader refuses a rule id that is taken.** A detector does not load when
-  one of its rules has the id of another detector's rule or of a first-party
-  rule, and the loader reports both rules. A first-party detector may ship a
-  rule under the id of a built-in rule. It is then that same rule. The loader
-  takes only first-party detectors. If it ever takes others, it loads
-  first-party rules first, so no other publisher can take one.
+  one of its rules has the id of a rule in another detector, and the loader
+  reports both rules. A first-party detector may ship a rule under the id of a
+  built-in rule. It is then that same rule, not a second one. The loader takes
+  only first-party detectors. If it ever takes others, it loads first-party
+  rules first, so another publisher's detector cannot take or replace a
+  first-party rule.
 - **Ids are spelled out.** A rule id and a category id use whole words in
   snake_case. The only short forms are acronyms, such as `mcp` and `url`, and
   two words the scanned tools use themselves, `config` (never `configuration`)
