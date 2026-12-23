@@ -3,8 +3,8 @@
   "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
   "severity": {
     "critical": 0,
-    "high": 24,
-    "medium": 34,
+    "high": 27,
+    "medium": 33,
     "info": 12
   },
   "rules": [
@@ -12,13 +12,13 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none",
-      "count": 21
+      "count": 24
     },
     {
       "category": "agent_config_modification",
       "severity": "medium",
       "context": "none",
-      "count": 25
+      "count": 24
     },
     {
       "category": "autorun_hook",
@@ -131,9 +131,9 @@
       "context": "none"
     },
     {
-      "id": "248de6dd",
+      "id": "1faf8b71",
       "category": "agent_config_modification",
-      "severity": "medium",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -150,6 +150,12 @@
     },
     {
       "id": "26d8807d",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "28c8b6de",
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
@@ -329,6 +335,12 @@
       "context": "none"
     },
     {
+      "id": "9bf8eab7",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "9d8964b0",
       "category": "agent_config_modification",
       "severity": "medium",
@@ -483,7 +495,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "88c3c0cf5761d1c2495c59644f912a92c780988d"
+      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
     },
     "engines": {
       "node": "v22.24.0"

@@ -3,7 +3,7 @@
   "commit": "161342d0b9e81be7a12f80daf3728ccfd9c4a9a0",
   "severity": {
     "critical": 1,
-    "high": 14,
+    "high": 30,
     "medium": 6,
     "info": 5
   },
@@ -12,7 +12,7 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none",
-      "count": 8
+      "count": 24
     },
     {
       "category": "agent_config_modification",
@@ -95,6 +95,12 @@
   ],
   "findings": [
     {
+      "id": "0ed09110",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "111c1f61",
       "category": "agent_config_modification",
       "severity": "high",
@@ -107,7 +113,25 @@
       "context": "none"
     },
     {
+      "id": "159700ef",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "207e02de",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "21df035e",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "2bb955bb",
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
@@ -125,6 +149,30 @@
       "context": "none"
     },
     {
+      "id": "3d83b8d7",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "416b910c",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "48841d9b",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "4bd4444b",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "4c46b003",
       "category": "exfiltration_instruction",
       "severity": "critical",
@@ -137,7 +185,19 @@
       "context": "none"
     },
     {
+      "id": "52c04fbf",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "5a333f51",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "5b1ef84a",
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
@@ -149,8 +209,20 @@
       "context": "pattern_enumeration"
     },
     {
+      "id": "79574117",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "7eea6106",
       "category": "autorun_on_open",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "84c011b0",
+      "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
     },
@@ -185,6 +257,12 @@
       "context": "none"
     },
     {
+      "id": "a89c3138",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "aa3120bc",
       "category": "unpinned_remote_exec",
       "severity": "medium",
@@ -209,10 +287,22 @@
       "context": "none"
     },
     {
+      "id": "d204a1f2",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "d89970b8",
       "category": "prompt_injection",
       "severity": "info",
       "context": "pattern_enumeration"
+    },
+    {
+      "id": "dcd54c61",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
     },
     {
       "id": "e06007d8",
@@ -223,6 +313,12 @@
     {
       "id": "eae5fc5f",
       "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "eb7dad2d",
+      "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
     },
@@ -255,7 +351,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "88c3c0cf5761d1c2495c59644f912a92c780988d"
+      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
     },
     "engines": {
       "node": "v22.24.0"

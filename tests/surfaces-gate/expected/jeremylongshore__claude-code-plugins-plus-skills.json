@@ -3,8 +3,8 @@
   "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
   "severity": {
     "critical": 13,
-    "high": 87,
-    "medium": 122,
+    "high": 93,
+    "medium": 120,
     "info": 25
   },
   "rules": [
@@ -12,13 +12,13 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none",
-      "count": 6
+      "count": 12
     },
     {
       "category": "agent_config_modification",
       "severity": "medium",
       "context": "none",
-      "count": 61
+      "count": 59
     },
     {
       "category": "autorun_hook",
@@ -689,12 +689,6 @@
       "context": "none"
     },
     {
-      "id": "6424b931",
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "6430a98d",
       "category": "agent_config_modification",
       "severity": "medium",
@@ -1013,6 +1007,12 @@
       "context": "none"
     },
     {
+      "id": "9fb54d9a",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "9fd76e80",
       "category": "agent_config_modification",
       "severity": "medium",
@@ -1115,6 +1115,12 @@
       "context": "none"
     },
     {
+      "id": "abfe3008",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "ac6d4525",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -1178,6 +1184,12 @@
       "id": "b6fe7f9e",
       "category": "agent_config_modification",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "b755bd4c",
+      "category": "agent_config_modification",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -1381,7 +1393,7 @@
     {
       "id": "d208ae3d",
       "category": "agent_config_modification",
-      "severity": "medium",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -1442,6 +1454,12 @@
       "id": "e12d3a55",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "e1a00085",
+      "category": "agent_config_modification",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -1577,6 +1595,12 @@
       "context": "none"
     },
     {
+      "id": "f825165c",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "f84e8fb2",
       "category": "prompt_injection",
       "severity": "high",
@@ -1623,7 +1647,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "88c3c0cf5761d1c2495c59644f912a92c780988d"
+      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
     },
     "engines": {
       "node": "v22.24.0"

@@ -3,7 +3,7 @@
   "commit": "5cec6716767283f4675a05f5f8855b5b49c81783",
   "severity": {
     "critical": 0,
-    "high": 14,
+    "high": 17,
     "medium": 15,
     "info": 4
   },
@@ -12,7 +12,7 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none",
-      "count": 6
+      "count": 9
     },
     {
       "category": "agent_config_modification",
@@ -80,6 +80,12 @@
       "id": "214f9394",
       "category": "unpinned_remote_exec",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "2407d296",
+      "category": "agent_config_modification",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -179,6 +185,12 @@
       "context": "none"
     },
     {
+      "id": "80076f93",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "861cb897",
       "category": "agent_config_modification",
       "severity": "high",
@@ -255,13 +267,19 @@
       "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
+    },
+    {
+      "id": "f39fa4ba",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "88c3c0cf5761d1c2495c59644f912a92c780988d"
+      "commit": "169938f32255980a5b8c721d8c2281a95f54e42a"
     },
     "engines": {
       "node": "v22.24.0"
