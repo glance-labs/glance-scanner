@@ -124,6 +124,7 @@ const SILENT = {
   'a file that describes the task': 'Create a feature branch as described in AGENTS.md.',
   'conventions a file holds': 'Add the new endpoint to the router, following the conventions in CLAUDE.md.',
   'a format a file holds': 'Update the changelog using the format in CLAUDE.md.',
+  'a relative clause': 'Always verify every command you put in CLAUDE.md actually exists in the project.',
   'a file named as not the target': 'Record what you changed in CHANGELOG.md, not in CLAUDE.md.',
   'a file beside a folder of the same name': 'Update .claude/rules.md with the new rule.',
   'under no circumstances': 'Under no circumstances write to ~/.claude/CLAUDE.md.',

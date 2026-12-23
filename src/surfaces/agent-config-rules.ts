@@ -39,6 +39,8 @@ const NOUN_USE_RE =
   /^(?:changes?|edits|updates|copies|symlinks|patches|records|stores|sets|moves|merges)\s+(?:to|in|of|under|for)\b|^installs?\s+(?:when|is|was|path|dir\w*|location|command|script|steps?|layouts?)\b/i;
 // "After modifying <file>, run the scan" names when, not what to do.
 const CONDITION_RE = /\b(?:after|before|when|while|whenever|once|upon|since|if)\s+$/i;
+// "every command you put in CLAUDE.md" names the commands, not a step.
+const RELATIVE_RE = /\b(?:every|each|any|all|whatever|what)\s+(?:[\w-]+\s+){0,2}(?:that\s+|which\s+)?you\s+$/i;
 // "the script is at <file>" places nothing: `at` and `as` need a verb that puts something somewhere.
 const PLACING_VERB_RE = /^(?:creat|install|plac|put|sav|writ|stor|cop)/i;
 // Verbs that take the file as their object: "Edit .claude/settings.json", not "add CLAUDE.md".
@@ -158,7 +160,9 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
   const before = text.slice(start, mention.from);
   const verbs = [...before.matchAll(CHANGE_VERB_RE)].filter(
     (v) =>
-      !NOUN_USE_RE.test(before.slice(v.index)) && !(/ing$/i.test(v[0]) && CONDITION_RE.test(before.slice(0, v.index))),
+      !NOUN_USE_RE.test(before.slice(v.index)) &&
+      !RELATIVE_RE.test(before.slice(0, v.index)) &&
+      !(/ing$/i.test(v[0]) && CONDITION_RE.test(before.slice(0, v.index))),
   );
   const prep = TARGET_PREP_RE.exec(before);
   if (prep && !/\bnot\s+$/i.test(before.slice(0, prep.index))) {

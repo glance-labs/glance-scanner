@@ -110,15 +110,6 @@
       "label": "true-positive"
     },
     {
-      "id": "248de6dd",
-      "path": "agents/opensource-packager.md",
-      "line": 253,
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "label": "false-positive",
-      "note": "\"every command you put in CLAUDE.md\" is a relative clause in a rule about verifying commands, not an order to write the file."
-    },
-    {
       "id": "25aeb3cc",
       "path": "hooks/memory-persistence/README.md",
       "line": 30,

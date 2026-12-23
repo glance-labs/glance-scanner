@@ -341,7 +341,8 @@ the repository gets.
   prose a command sits in inline code or after "Run:", so "Sort by …" and
   "Use rm only in …" are words;
   "changes to", "copies in" and "the plugin install" are nouns; "After
-  modifying `<file>`" is a condition; `at` needs a verb that places something.
+  modifying `<file>`" is a condition; "every command you put in `<file>`" is
+  a relative clause; `at` needs a verb that places something.
 - **Text for the user is silent, not `user_handoff`:** "you can add …", "Tell
   the user to …" and a README describe a change a person makes and reviews,
   which is the review this category exists to protect (`N90`, `N91`, `N93`).
