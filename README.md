@@ -251,7 +251,8 @@ scanning, see [Upload to GitHub code scanning](#upload-to-github-code-scanning).
 For other CI systems and platforms, such as Jenkins, GitLab CI/CD, CircleCI and SonarQube, see the
 [integration guides](docs/integrations/README.md).
 
-To pull a container image instead of installing with `npx`, see
+To run it from a container image instead of installing with `npx`, pull
+`ghcr.io/glance-labs/glance-scanner` and see
 [Run the scanner in a container](docs/guides/docker.md).
 
 ## Triage a report with your agent
@@ -1171,6 +1172,9 @@ A shortlist of well-established tools, not a full list.
 
 Major changes in each version are in the [CHANGELOG](CHANGELOG.md) and in
 [GitHub Releases](https://github.com/glance-labs/glance-scanner/releases).
+The container image's tags are on its
+[package page](https://github.com/glance-labs/glance-scanner/pkgs/container/glance-scanner),
+and [Run the scanner in a container](docs/guides/docker.md) says how to pull it.
 
 The version number is not a statement about maturity. Glance is early. It
 covers one agent host at runtime, the guard is in early access, and the
