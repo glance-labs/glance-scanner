@@ -551,7 +551,8 @@ variable are not read and are not marked.
 - **OpenCode:** no [rules folder](https://opencode.ai/docs/rules/), only
   `AGENTS.md`, `CLAUDE.md` and `instructions` globs in its config. Hooks exist
   only inside [plugin](https://opencode.ai/docs/plugins/) code, the Plugins
-  cell. No memory.
+  cell. Its [config](https://opencode.ai/docs/config/) has no memory setting
+  or file.
 - **Hermes:** [subagents](https://hermesagent.com/docs/user-guide/features/delegation)
   are spawned at runtime by `delegate_task`, with no definition files. Its
   [slash commands](https://hermesagent.com/docs/user-guide/cli) are its skills,
@@ -559,10 +560,11 @@ variable are not read and are not marked.
   commands.
 - **goose:** [`.goosehints`](https://goose-docs.ai/docs/guides/context-engineering/using-goosehints/)
   and `AGENTS.md` are instruction files, the Instructions cell. No rules folder.
-- **Pi:** no [rules folder](https://docs.earendil.com/pi/latest/configuration),
-  only `AGENTS.md`, `CLAUDE.md` and `SYSTEM.md`. Hooks are only `pi.on()` calls
-  in [extension](https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/extensions.md)
-  code, the Plugins cell. No memory.
+- **Pi:** its [configuration](https://docs.earendil.com/pi/latest/configuration)
+  lists only `AGENTS.md`, `CLAUDE.md` and `SYSTEM.md`: no rules folder and no
+  memory file. Hooks are only `pi.on()` calls in
+  [extension](https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/extensions.md)
+  code, the Plugins cell.
 - **Gemini CLI:** the [`GEMINI.md` hierarchy](https://geminicli.com/docs/cli/gemini-md/)
   holds instruction files. No rules folder.
 
