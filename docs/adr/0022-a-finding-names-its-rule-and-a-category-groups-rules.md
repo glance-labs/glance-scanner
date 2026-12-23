@@ -7,6 +7,10 @@ the category. Its SARIF rule id was `surfaces/<category>`, so the seven
 which rule fired. At the same time `hooks_disabled` and each `autorun_*` rule
 was a category of its own, so one risk was spread over several categories.
 
+The steps in glance-labs/glance-scanner#226 implement this. Until the last of
+them ships, in a major release, the scanner still reports and hashes the
+category.
+
 ## Decisions
 
 - **The rule is identity.** Every `surfaces` finding names its rule. The SARIF
@@ -26,12 +30,31 @@ was a category of its own, so one risk was spread over several categories.
   rules load first, so another publisher's detector can never take or replace
   one. A rule id holds only lower-case letters, digits and `_`, which leaves a
   separator free if a publisher ever has to be part of the id.
-- **Migration changes an id only when a category is split.** A category that becomes one rule keeps its
+- **Migration changes an id only when a category is split or renamed.** A category that becomes one rule keeps its
   name as that rule's id, and a detector rule in that place is renamed to
   match. Its SARIF rule id and finding ids are unchanged, so its alerts and
   baseline entries still match. A category split into several rules retires its
   SARIF rule id with no single replacement: the retired-id list records it
-  without one, and each successor lists it in `deprecatedIds`.
+  without one, and each successor lists it in `deprecatedIds`. Two categories
+  become one rule under a new name, to fit the naming decision below:
+  `unpinned_remote_exec` becomes `unpinned_remote_execution`, and
+  `command_injection_risk` becomes `command_injection`. Each retires its SARIF
+  rule id with the new id as its replacement.
+- **Ids are spelled out.** A rule id and a category id use whole words in
+  snake_case. A short form is used only for an acronym, such as `mcp`, `url`,
+  `html` or `ci`, and for the scanned thing's own name: `config`, never
+  `configuration`, and `autorun`. A risk or an action is spelled out, so
+  `execution` and `exfiltration`, never `exec` or `exfil`. A rule id does not
+  repeat its category's name, unless it is the category's only rule. An id is
+  singular unless the plural reads better, as in `hooks_disabled`.
+- **Identity changes in one release.** Every step before it only adds. No SARIF
+  rule id, finding id, JSON `category` value or baseline changes until the
+  major release that moves identity to the rule.
+- **A YAML rule is one file.** A rule is split only when it covers two separate
+  concerns, never to fit the format.
+- **External taxonomies are metadata on a rule, never categories.** A rule maps
+  to OWASP LLM, OWASP Agentic, MITRE ATLAS and CWE entries, and SARIF carries
+  them as tags.
 - **`fenced_directive` stays a rule, for now.** A `prompt_injection`,
   `hidden_instruction`, `exfiltration_instruction` or
   `credential_harvest_instruction` finding quoted in a code fence is reported,
@@ -62,13 +85,19 @@ was a category of its own, so one risk was spread over several categories.
 - **Carry the category in a SARIF taxonomy only.** The spec prefers it, but
   GitHub documents filtering on tags and says nothing about taxonomies, so the
   category is a tag.
+- **Use an external taxonomy as the categories.** No scanner surveyed does, and
+  each list is too coarse for it, at about 10 entries.
+- **Keep `unpinned_remote_exec` and allow `exec` as a short form.** New ids
+  would then use `exec` too, as in `untrusted_code_exec`. CWE and MITRE ATT&CK
+  spell these words out, and one more renamed id costs little in a release that
+  already changes ids.
 - **Keep the old finding ids of a split category.** Its findings would have to
   hash a category they no longer belong to, in every later release. Splitting
   changes the ids once.
 
 ## Consequences
 
-- A category split into several rules gives its findings new ids, once. Their
+- A category that is split or renamed gives its findings new ids, once. Their
   GitHub alerts close and lose their dismissals (ADR 0013), and their baseline
   entries go stale, so the scan exits 2 until they are written again
   (ADR 0010). That is a major release.
