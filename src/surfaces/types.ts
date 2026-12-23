@@ -212,18 +212,18 @@ export const CATEGORY_INFO = {
     description:
       'An MCP server entry sets autoApprove, alwaysAllow, or the same key with an underscore, to *, Tool(*), true, or a list of * or Tool(*). Every tool that server exposes runs without a prompt.',
   },
-  unsafe_agent_config: {
+  approvals_disabled: {
     kind: 'settings',
     highest: 'critical',
-    name: 'Unsafe agent configuration',
+    name: 'Approval prompts disabled',
     description:
-      'An agent settings file in the scanned tree makes the agent less safe than the user set it up to be, with a key the agent documents for it. Each finding names its rule. approvals_disabled: the file turns off the prompt that asks the user to approve a tool call, for every call or for one kind, such as file edits.',
+      'An agent settings file in the scanned tree turns off the prompt that asks the user to approve a tool call, for every call or for one kind, such as file edits, with a key the agent documents for it.',
   },
 } satisfies Record<string, CategoryInfo>;
 
 export type Category = keyof typeof CATEGORY_INFO;
 
-/** Every named rule a finding can carry. Today only `unsafe_agent_config` holds named rules. */
+/** Every named rule a finding can carry. Today only `approvals_disabled` findings carry one, named like their category. */
 export type FindingRule = 'approvals_disabled';
 
 /** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */

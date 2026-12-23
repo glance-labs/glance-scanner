@@ -421,7 +421,7 @@ unclear destination (`tests/exfil-report.test.js`).
 ## Agent settings
 
 `src/surfaces/settings.ts`. Fixtures are under
-`tests/fixtures/unsafe-agent-config/`, run by `tests/unsafe-agent-config.test.js`.
+`tests/fixtures/approvals-disabled/`, run by `tests/approvals-disabled.test.js`.
 
 `approvals_disabled` has one row per file, key and value in `APPROVAL_SWITCHES`,
 each with the page of the agent's docs or source that names it. A row is added

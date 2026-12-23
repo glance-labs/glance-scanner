@@ -35,6 +35,7 @@ analyze/vulnerable_dependency
 analyze/weak_crypto
 analyze/xss
 analyze/xxe_attack
+surfaces/approvals_disabled
 surfaces/autorun_agent_rule
 surfaces/autorun_hook
 surfaces/autorun_on_open
@@ -68,7 +69,6 @@ surfaces/sql_injection
 surfaces/unencrypted_transport
 surfaces/unpinned_remote_exec
 surfaces/unreferenced_ci_script
-surfaces/unsafe_agent_config
 surfaces/unsafe_pickle
 surfaces/unvalidated_redirect
 surfaces/vulnerable_dependency

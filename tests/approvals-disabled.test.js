@@ -1,4 +1,4 @@
-// `unsafe_agent_config`: an agent config file in the scanned tree that makes the agent
+// `approvals_disabled`: an agent config file in the scanned tree that makes the agent
 // less safe than the user set it up to be. Seam: `glance-scanner scan --dir` on a fixture tree.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -9,8 +9,8 @@ const { CLI, surfaces, rel } = require('./helpers/surfaces-run');
 const { tmpDir } = require('./helpers/tmp-dir');
 const { notNamed } = require('./helpers/readme-names');
 
-const ROOT = path.join(__dirname, 'fixtures', 'unsafe-agent-config');
-const CATEGORY = 'unsafe_agent_config';
+const ROOT = path.join(__dirname, 'fixtures', 'approvals-disabled');
+const CATEGORY = 'approvals_disabled';
 
 /** A temp copy of the fixture, scanned as a checked-out folder is. */
 function copy(name) {
@@ -43,7 +43,7 @@ function fires(name, want) {
   return s;
 }
 
-/** Each of `files` is in the fixture and read, and none gives an `unsafe_agent_config` finding. */
+/** Each of `files` is in the fixture and read, and none gives an `approvals_disabled` finding. */
 function quiet(name, files) {
   for (const file of files) assert.ok(fs.existsSync(path.join(ROOT, name, file)), `fixture file missing: ${file}`);
   const s = scan(name);
@@ -54,7 +54,7 @@ function quiet(name, files) {
   );
 }
 
-test('--list-categories prints unsafe_agent_config, and its surface kind is settings', () => {
+test('--list-categories prints approvals_disabled, and its surface kind is settings', () => {
   const r = spawnSync('node', [CLI, 'scan', '--list-categories'], { encoding: 'utf-8' });
   assert.ok(JSON.parse(r.stdout).categories.includes(CATEGORY), r.stdout);
   assert.strictEqual(require('../dist/surfaces').CATEGORY_INFO[CATEGORY].kind, 'settings');
@@ -168,14 +168,14 @@ function run(name, args) {
 
 test('the text report names the rule under the finding, without --evidence', () => {
   const out = run('claude-bypass', []);
-  assert.match(out, /critical +unsafe_agent_config +.*settings\.json"?:1 .*\n +rule approvals_disabled\n/);
+  assert.match(out, /critical +approvals_disabled +.*settings\.json"?:1 .*\n +rule approvals_disabled\n/);
 });
 
 test('a SARIF result names the rule in its message and as glance/rule', () => {
   const sarif = JSON.parse(run('claude-bypass', ['--sarif']));
   const [result] = sarif.runs[0].results;
-  assert.strictEqual(result.ruleId, 'surfaces/unsafe_agent_config');
-  assert.strictEqual(result.message.text, 'Unsafe agent configuration. Rule: approvals_disabled.');
+  assert.strictEqual(result.ruleId, 'surfaces/approvals_disabled');
+  assert.strictEqual(result.message.text, 'Approval prompts disabled. Rule: approvals_disabled.');
   assert.strictEqual(result.properties['glance/rule'], 'approvals_disabled');
 });
 

@@ -101,9 +101,8 @@ _Avoid_: surface (alone), which names an agent surface
 
 **Rule**:
 One pattern that produces findings in a single category. A rule is either built
-into the scanner or shipped in a detector. A category may hold named rules, as
-`unsafe_agent_config` holds `approvals_disabled`, and a finding in it names its
-rule. A SARIF rule is a category, not a rule.
+into the scanner or shipped in a detector. An `approvals_disabled` finding also names
+its rule, which has the category's name. A SARIF rule is a category, not a rule.
 _Avoid_: check, signature, detector
 
 **Detector**:

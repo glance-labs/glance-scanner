@@ -433,13 +433,13 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
     const first = held[0].key;
     const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
     const evidence = held.map(({ key, value }) => `${key.join('.')} ${value}`).join(', ');
-    push(out, file, 'unsafe_agent_config', evidence, line, row.severity, 'approvals_disabled');
+    push(out, file, 'approvals_disabled', evidence, line, row.severity, 'approvals_disabled');
   }
   const allowsAll = isOpencodeConfig(file) ? opencodeAllowsAll(root) : null;
   if (allowsAll) {
     const { path: at, evidence } = allowsAll;
     const line = lineAt(text, tree, at, String(at[0]), lineOf);
-    push(out, file, 'unsafe_agent_config', evidence, line, 'critical', 'approvals_disabled');
+    push(out, file, 'approvals_disabled', evidence, line, 'critical', 'approvals_disabled');
   }
 
   for (const { scope, path: scopePath } of scopes) {
