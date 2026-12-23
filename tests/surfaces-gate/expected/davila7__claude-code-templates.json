@@ -3,11 +3,29 @@
   "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
   "severity": {
     "critical": 1,
-    "high": 17,
-    "medium": 16,
-    "info": 0
+    "high": 27,
+    "medium": 29,
+    "info": 2
   },
   "rules": [
+    {
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none",
+      "count": 10
+    },
+    {
+      "category": "agent_config_modification",
+      "severity": "info",
+      "context": "quoted_negation",
+      "count": 2
+    },
+    {
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none",
+      "count": 13
+    },
     {
       "category": "autorun_hook",
       "severity": "high",
@@ -59,9 +77,57 @@
   ],
   "findings": [
     {
+      "id": "04a5f2ff",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "0e928058",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "0fe15f5b",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "1013ec9f",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "1480e4d9",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "20385032",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "context": "quoted_negation"
+    },
+    {
+      "id": "21e4ee6a",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "2260f945",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "233354ce",
+      "category": "agent_config_modification",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -83,6 +149,54 @@
       "context": "none"
     },
     {
+      "id": "3b1bfd61",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "3bc69ee7",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "3f9ddf7e",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "41f40630",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "4c849587",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "4cc8c018",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "52370930",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "5940566b",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "5fda1f14",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -91,6 +205,18 @@
     {
       "id": "615f22a3",
       "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "679a0583",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "67d61b25",
+      "category": "agent_config_modification",
       "severity": "medium",
       "context": "none"
     },
@@ -131,6 +257,18 @@
       "context": "none"
     },
     {
+      "id": "84a09496",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "85d20315",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "860bcb79",
       "category": "piped_remote_shell",
       "severity": "high",
@@ -145,6 +283,12 @@
     {
       "id": "8a3d5545",
       "category": "piped_remote_shell",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "8b6a988f",
+      "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
     },
@@ -173,6 +317,12 @@
       "context": "none"
     },
     {
+      "id": "a5c73c4a",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "a7e983a0",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -194,6 +344,12 @@
       "id": "b4c80634",
       "category": "autorun_hook",
       "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "bc34d33b",
+      "category": "agent_config_modification",
+      "severity": "medium",
       "context": "none"
     },
     {
@@ -227,6 +383,12 @@
       "context": "none"
     },
     {
+      "id": "e154cdbd",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "e5f59022",
       "category": "piped_remote_shell",
       "severity": "high",
@@ -242,6 +404,12 @@
       "id": "ec24a8fd",
       "category": "piped_remote_shell",
       "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "f69a98c9",
+      "category": "agent_config_modification",
+      "severity": "medium",
       "context": "none"
     },
     {
@@ -266,11 +434,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "88c3c0cf5761d1c2495c59644f912a92c780988d"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

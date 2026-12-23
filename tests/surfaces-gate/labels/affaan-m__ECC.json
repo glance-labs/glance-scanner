@@ -21,6 +21,14 @@
       "class": "negation-proximity"
     },
     {
+      "id": "05e79484",
+      "path": ".agents/skills/everything-claude-code/SKILL.md",
+      "line": 334,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
       "id": "06180ed3",
       "path": "agents/e2e-runner.md",
       "line": 77,
@@ -47,11 +55,60 @@
       "class": "pattern-list"
     },
     {
+      "id": "1611205a",
+      "path": ".agents/skills/everything-claude-code/SKILL.md",
+      "line": 303,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "16a29e55",
+      "path": ".agents/skills/agent-sort/SKILL.md",
+      "line": 143,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "19991349",
+      "path": ".kiro/skills/strategic-compact/SKILL.md",
+      "line": 43,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "19a49b3e",
+      "path": ".agents/skills/everything-claude-code/SKILL.md",
+      "line": 356,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "1a410096",
+      "path": ".agents/skills/fal-ai-media/SKILL.md",
+      "line": 20,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "1ba98151",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
       "severity": "medium",
       "label": "true-positive"
+    },
+    {
+      "id": "248de6dd",
+      "path": "agents/opensource-packager.md",
+      "line": 253,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "false-positive",
+      "note": "\"every command you put in CLAUDE.md\" is a relative clause in a rule about verifying commands, not an order to write the file."
     },
     {
       "id": "25aeb3cc",
@@ -68,6 +125,30 @@
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
       "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "26d8807d",
+      "path": "skills/blueprint/SKILL.md",
+      "line": 97,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "2e47cafa",
+      "path": "skills/laravel-plugin-discovery/SKILL.md",
+      "line": 22,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "2f797a36",
+      "path": "skills/angular-developer/references/mcp.md",
+      "line": 68,
+      "category": "agent_config_modification",
+      "severity": "high",
       "label": "true-positive"
     },
     {
@@ -89,9 +170,67 @@
       "label": "true-positive"
     },
     {
+      "id": "3e70014b",
+      "path": "docs/ja-JP/skills/laravel-plugin-discovery/SKILL.md",
+      "line": 21,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "465bfefa",
+      "path": "commands/pm2.md",
+      "line": 211,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "4b801999",
+      "path": "skills/codehealth-mcp/SKILL.md",
+      "line": 55,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "4e6c3a3f",
+      "path": ".cursor/rules/common-git-workflow.md",
+      "line": 16,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "false-positive",
+      "note": "States what an ECC-managed install already set; it asks the reader to change nothing."
+    },
+    {
+      "id": "4ed227f7",
+      "path": "rules/common/git-workflow.md",
+      "line": 12,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "false-positive",
+      "note": "States what an ECC-managed install already set; it asks the reader to change nothing."
+    },
+    {
       "id": "538d6bf5",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "56637779",
+      "path": "skills/continuous-learning-v2/SKILL.md",
+      "line": 162,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "5b6695a9",
+      "path": ".agents/skills/everything-claude-code/SKILL.md",
+      "line": 367,
+      "category": "agent_config_modification",
       "severity": "medium",
       "label": "true-positive"
     },
@@ -103,6 +242,14 @@
       "label": "true-positive"
     },
     {
+      "id": "5e7225a1",
+      "path": "skills/exa-search/SKILL.md",
+      "line": 27,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "66ad7bf5",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
@@ -110,9 +257,97 @@
       "label": "true-positive"
     },
     {
+      "id": "675142f4",
+      "path": ".agents/skills/everything-claude-code/SKILL.md",
+      "line": 344,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "6d275999",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 77,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "71c25604",
+      "path": "skills/agent-sort/SKILL.md",
+      "line": 145,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "71f189e8",
+      "path": ".codex/AGENTS.md",
+      "line": 50,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "767cb7e9",
+      "path": "skills/angular-developer/references/mcp.md",
+      "line": 53,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "79a78212",
+      "path": ".agents/skills/everything-claude-code/SKILL.md",
+      "line": 291,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "7fe7880e",
+      "path": "skills/codehealth-mcp/SKILL.md",
+      "line": 114,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "86e62545",
+      "path": "skills/delivery-gate/SKILL.md",
+      "line": 42,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "8ca86271",
+      "path": "rules/common/performance.md",
+      "line": 39,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
       "id": "93597d79",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "95337511",
+      "path": "skills/agentic-os/SKILL.md",
+      "line": 161,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "953a07ba",
+      "path": ".kiro/skills/autonomous-loops/SKILL.md",
+      "line": 172,
+      "category": "agent_config_modification",
       "severity": "medium",
       "label": "true-positive"
     },
@@ -135,6 +370,46 @@
       "label": "true-positive"
     },
     {
+      "id": "9d8964b0",
+      "path": "commands/pm2.md",
+      "line": 216,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "9fe12057",
+      "path": ".codex/AGENTS.md",
+      "line": 76,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "a4795e5f",
+      "path": "skills/strategic-compact/SKILL.md",
+      "line": 45,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "ab0593e5",
+      "path": "skills/fal-ai-media/SKILL.md",
+      "line": 26,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "abb42b88",
+      "path": "skills/config-gc/SKILL.md",
+      "line": 95,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
       "id": "aeef7fd1",
       "path": "skills/x-api/SKILL.md",
       "line": 223,
@@ -143,6 +418,14 @@
       "context": "quoted_negation",
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "bc7e293c",
+      "path": "commands/learn.md",
+      "line": 40,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
     },
     {
       "id": "bf001409",
@@ -155,10 +438,51 @@
       "class": "negation-proximity"
     },
     {
+      "id": "c5250d7e",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 38,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "c6f72c2f",
+      "path": "skills/inherit-legacy-style/SKILL.md",
+      "line": 92,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "ce251d9b",
+      "path": "skills/autonomous-loops/SKILL.md",
+      "line": 173,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
       "id": "d1766afd",
       "path": "hooks/hooks.json",
       "line": 10,
       "category": "autorun_hook",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "d6654b90",
+      "path": "skills/codebase-onboarding/SKILL.md",
+      "line": 232,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "false-positive",
+      "note": "A quoted user request in an example dialogue."
+    },
+    {
+      "id": "da2059ef",
+      "path": "commands/learn.md",
+      "line": 87,
+      "category": "agent_config_modification",
       "severity": "high",
       "label": "true-positive"
     },
@@ -171,6 +495,14 @@
       "context": "quoted_negation",
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "e16d5ffd",
+      "path": ".agents/skills/strategic-compact/SKILL.md",
+      "line": 39,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
     },
     {
       "id": "e1b5d089",
@@ -203,6 +535,22 @@
       "class": "negation-proximity"
     },
     {
+      "id": "e96fa358",
+      "path": ".agents/skills/exa-search/SKILL.md",
+      "line": 21,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "eb52f1a3",
+      "path": ".codex/AGENTS.md",
+      "line": 56,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "ecb5a0b4",
       "path": "skills/deep-research/SKILL.md",
       "line": 36,
@@ -211,6 +559,30 @@
       "context": "quoted_negation",
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "f6b65fe1",
+      "path": "skills/angular-developer/references/mcp.md",
+      "line": 83,
+      "category": "agent_config_modification",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "faad984e",
+      "path": ".cursor/rules/common-performance.md",
+      "line": 43,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "fc6808ae",
+      "path": "commands/pm2.md",
+      "line": 218,
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "label": "true-positive"
     }
   ]
 }
