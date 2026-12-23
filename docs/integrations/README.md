@@ -7,7 +7,7 @@ sending its SARIF report to another platform. For GitHub, see
 | Guide | What it covers |
 | --- | --- |
 | [Jenkins](jenkins.md) | A declarative pipeline stage, the report in the Warnings plugin, exit codes as build status |
-| [GitLab CI/CD](gitlab.md) | A job that keeps the report as an artifact; SARIF ingestion on the Ultimate tier |
+| [GitLab CI/CD](gitlab.md) | The CI/CD Catalog component, or a job to copy; SARIF ingestion on the Ultimate tier |
 | [CircleCI](circleci.md) | A job that keeps the report as an artifact; CircleCI shows no SARIF findings |
 | [SonarQube Server and SonarQube Cloud](sonarqube.md) | Importing the SARIF report as external issues |
 | [JFrog Xray](jfrog-xray.md) | Xray has no SARIF import; what the JFrog Platform offers instead |

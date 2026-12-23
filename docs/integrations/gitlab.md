@@ -1,25 +1,41 @@
 # GitLab CI/CD
 
-Run the scan as a job and keep the SARIF report as a job artifact. On the
-Ultimate tier, GitLab 19.2 or later can also ingest the report as
+Run the scan as a job and keep the SARIF report as a job artifact. On
+GitLab.com, include the [component](#use-the-component). On a self-managed
+instance, or to keep the whole job in your own file,
+[copy the job](#copy-the-job).
+
+On the Ultimate tier, GitLab 19.2 or later can also ingest the report as
 vulnerabilities, through
 [`artifacts:reports:sarif`](https://docs.gitlab.com/ci/yaml/artifacts_reports/).
+The findings then show in the pipeline Security tab, the vulnerability report
+and the merge request security widget. Setting this up takes the Maintainer or
+Owner role ([SARIF reports](https://docs.gitlab.com/user/application_security/detect/sarif/)).
 
-## What you get
+## Use the component
 
-- A job that passes with a warning when the scan has findings at or above
-  `--fail-on`, and fails when the scan is incomplete.
-- `glance-scanner.sarif` to download from the job, on every tier.
-- On Ultimate, with the variant below: findings in the pipeline Security tab,
-  the vulnerability report and the merge request security widget.
+Add this to `.gitlab-ci.yml`:
 
-## Prerequisites
+```yaml
+include:
+  - component: gitlab.com/glance-labs/glance-scanner-component/scan@~latest
+```
 
-- A runner that can pull `node:22`, or any image with Node 22.5 or later.
-- For ingestion: Ultimate, GitLab 19.2 or later, and the Maintainer or Owner
-  role ([SARIF reports](https://docs.gitlab.com/user/application_security/detect/sarif/)).
+It adds a `glance-scan` job that prints the report, keeps
+`glance-scanner.sarif` as an artifact, and fails on a high or critical finding
+or an incomplete scan. The inputs are on its
+[CI/CD Catalog page](https://gitlab.com/explore/catalog/glance-labs/glance-scanner-component).
+Its [README](https://github.com/glance-labs/glance-scanner-component#readme)
+covers merge request pipelines, ingestion on Ultimate, version pinning and
+exit codes.
 
-## .gitlab-ci.yml
+## Copy the job
+
+A pipeline can only include components from its own GitLab instance. On a
+self-managed instance,
+[mirror the component](https://docs.gitlab.com/ci/components/#use-a-gitlabcom-component-on-gitlab-self-managed)
+or copy this job. It needs a runner that can pull `node:22`, or another image
+with Node 22.12 or later, npm and a shell.
 
 ```yaml
 glance-scan:
@@ -27,8 +43,21 @@ glance-scan:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  # No before_script or cache from `default:`, and no artifacts of earlier jobs.
+  inherit:
+    default: [interruptible, retry, tags]
+  needs: []
   script:
-    - npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif
+    - |
+      # Install outside the project, whose .npmrc and node_modules can change what npx runs.
+      # A failed install exits 2, because 1 means findings.
+      dir=$(mktemp -d) || exit 2
+      npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest || exit 2
+      code=0
+      "$dir/node_modules/.bin/glance-scanner" scan . --sarif > "$dir/report.sarif" || code=$?
+      # Move it in after the scan: a redirect would write through a symlink of that name.
+      mv -f "$dir/report.sarif" glance-scanner.sarif || exit 2
+      exit "$code"
   allow_failure:
     exit_codes: 1
   artifacts:
@@ -38,39 +67,35 @@ glance-scan:
     expire_in: 1 week
 ```
 
-`artifacts:when: always` keeps
-the report when the job fails; the default uploads on success only. Keywords
-are from the [CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/).
+`artifacts:when: always` keeps the report when the job fails; the default
+uploads on success only. Keywords are from the
+[CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/).
 
 ### Ultimate: ingest the findings
 
 GitLab ingests a SARIF report only when its job succeeds. `allow_failure` does
-not change that: the job is still recorded as failed. So the script takes the
-exit code itself, as GitLab's page shows. Replace `script` and `artifacts`
-above, and delete `allow_failure`:
+not change that: the job is still recorded as failed. So in the job above:
 
-```yaml
-  script:
-    - npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif || code=$?
-    # 2 = incomplete scan: fail the job, so a partial report is not ingested.
-    - if [ "${code:-0}" -ge 2 ]; then exit "$code"; fi
-  artifacts:
-    when: always
-    paths:
-      - glance-scanner.sarif
-    reports:
-      sarif: glance-scanner.sarif
-```
+1. Delete `allow_failure`.
+2. Replace the last script line, `exit "$code"`, with
+   `[ "$code" -eq 1 ] || exit "$code"`, so findings pass and an incomplete
+   scan still fails.
+3. Add the report to `artifacts`:
 
-## Exit codes
+   ```yaml
+       reports:
+         sarif: glance-scanner.sarif
+   ```
 
-| exit | Job, first config | Job, Ultimate variant |
+### Exit codes
+
+| exit | Copied job | Copied job, Ultimate variant |
 | --- | --- | --- |
 | 0 | passed | passed, report ingested |
 | 1 | failed with a warning; the pipeline passes | passed, report ingested |
 | 2 | failed; the pipeline fails | failed, report not ingested |
 
-To fail the pipeline on findings in the first config, delete `allow_failure`.
+To fail the pipeline on findings in the copied job, delete `allow_failure`.
 In the variant a job that fails on findings ingests nothing, so findings cannot
 fail it. To change which findings exit 1, add `--fail-on medium`.
 
@@ -85,10 +110,17 @@ fail it. To change which findings exit 1, add `--fail-on medium`.
 - **A finding with no line can be dropped:** GitLab keeps one result per rule
   and file when results have no region, and discards the rest without a
   warning. Compare the count with the report after the first import.
-- **A pull request can change the tree's own `.glance/` files:** when the
-  pipeline builds branches you do not review first, add `--ignore-tree-config`
-  and pass a baseline you control with `--baseline <path>`.
+- **A merge request can hide its own finding:** it can change the project's
+  `.glance/` files. When the pipeline builds branches you do not review first, set the
+  component's `ignore-tree-config: true`, or add `--ignore-tree-config` to the
+  copied job. The copied job can also take a baseline you control, with
+  `--baseline <path>`.
 - **No SARIF import below Ultimate,** and no conversion recipe here.
-- **Not verified here:** neither config was run on a GitLab instance, and
-  ingestion was not tested. GitLab's page lists security policies among the
-  places findings appear; blocking a merge request that way is not covered.
+- **What was run on GitLab:** the component, in its own project's pipelines on
+  GitLab.com, with a clean scan, findings, an incomplete scan,
+  `ignore-tree-config` and `import-findings`, up to the report upload.
+- **Not verified:** including the component from another project, and findings
+  showing in GitLab's security pages, which needs Ultimate. The copied job was
+  not run on a GitLab instance; its script was run in a local shell. GitLab's
+  page lists security policies among the places findings appear; blocking a
+  merge request that way is not covered.

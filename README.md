@@ -248,7 +248,10 @@ As a pre-commit hook (`.pre-commit-config.yaml`):
 To make it a required check on each pull request, see
 [Auto-run surfaces](#auto-run-surfaces). To send findings to GitHub code
 scanning, see [Upload to GitHub code scanning](#upload-to-github-code-scanning).
-For other CI systems and platforms, such as Jenkins, GitLab CI/CD, CircleCI and SonarQube, see the
+On GitLab.com, include the
+[CI/CD component](https://gitlab.com/explore/catalog/glance-labs/glance-scanner-component); the
+[GitLab guide](docs/integrations/gitlab.md) also has a job to copy. For other CI systems and
+platforms, such as Jenkins, CircleCI and SonarQube, see the
 [integration guides](docs/integrations/README.md).
 
 To run it from a container image instead of installing with `npx`, pull
