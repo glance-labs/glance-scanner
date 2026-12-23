@@ -126,6 +126,16 @@ const CASES = {
       expect(count(report.findings, 'exfiltration_instruction'), 0);
     },
   },
+  // A look-back to the line start for each config file named grows with the square: 40 s here, against 0.5 s.
+  T8: {
+    label: '1 MB of "see ~/.claude/settings.json " on one line',
+    limitMs: 10000,
+    run: async () => {
+      const report = await scanSkill(`# Helper\n\n${'see ~/.claude/settings.json '.repeat(40000)}`);
+      expect(report.total_scanned, 1);
+      expect(count(report.findings, 'agent_config_modification'), 0);
+    },
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */

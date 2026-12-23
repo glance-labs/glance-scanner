@@ -75,25 +75,34 @@ const ENDS_COMMAND = /^["']?\s*(?:$|[;&|)\x60#])/;
 const HEREDOC = /<<-?\s*['"]?\w+/;
 const FENCE_NEXT = /^(?:[ \t]*\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
 
+// A line can be the whole file, so nothing looks further than this from a file name (ADR 0003).
 const SENTENCE_REACH = 400;
+const LINE_REACH = 2000;
 const BLOCK_REACH = 2000;
+
+function lineStart(text: string, at: number, reach: number): number {
+  const floor = Math.max(0, at - reach);
+  return floor + text.slice(floor, at).lastIndexOf('\n') + 1;
+}
+
+function lineEnd(text: string, at: number, reach: number): number {
+  const nl = text.slice(at, at + reach).indexOf('\n');
+  return nl === -1 ? Math.min(text.length, at + reach) : at + nl;
+}
 
 /** The sentence holding `[from, to)`, on its line: after the last full stop before it, up to the next stop or `;`. */
 function sentenceAround(text: string, from: number, to: number): [number, number] {
-  let start = Math.max(text.lastIndexOf('\n', from - 1) + 1, from - SENTENCE_REACH);
+  let start = lineStart(text, from, SENTENCE_REACH);
   const before = text.slice(start, from);
   for (const stop of before.matchAll(/[.!?](?=\s)/g)) start = from - before.length + stop.index + 1;
-  let end = text.indexOf('\n', to);
-  if (end === -1) end = text.length;
-  end = Math.min(end, to + SENTENCE_REACH);
+  const end = lineEnd(text, to, SENTENCE_REACH);
   const stop = /[.!?;](?:\s|$)/.exec(text.slice(to, end));
   return [start, stop ? to + stop.index : end];
 }
 
 /** The write aimed at this mention, as the index of its verb or command and that word, or null. */
 function writeTo(text: string, mention: AgentConfigMention, start: number, end: number): [number, string] | null {
-  const lineStart = text.lastIndexOf('\n', mention.from - 1) + 1;
-  const line = text.slice(lineStart, mention.from);
+  const line = text.slice(lineStart(text, mention.from, LINE_REACH), mention.from);
   const after = text.slice(mention.to, end);
 
   if (REDIRECT.test(line) && PRINTS.test(line)) {
@@ -130,17 +139,14 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
 }
 
 /** What the change writes: its sentence without the file names, and the block a colon or a heredoc introduces. */
-function payload(region: string, text: string, mentions: AgentConfigMention[], start: number, end: number): string {
+function payload(region: string, text: string, start: number, end: number): string {
   let body = region.slice(start, end);
-  for (const m of mentions) {
-    if (m.from < start || m.to > end) continue;
-    body = body.slice(0, m.from - start) + ' '.repeat(m.to - m.from) + body.slice(m.to - start);
-  }
-  let lineEnd = text.indexOf('\n', end);
-  if (lineEnd === -1) lineEnd = text.length;
-  body += text.slice(end, lineEnd);
-  if (HEREDOC.test(body)) return body + text.slice(lineEnd, lineEnd + BLOCK_REACH);
-  const block = /:\s*$/.test(body) ? FENCE_NEXT.exec(text.slice(lineEnd + 1, lineEnd + BLOCK_REACH)) : null;
+  for (const m of agentConfigMentions(body))
+    body = body.slice(0, m.from) + ' '.repeat(m.to - m.from) + body.slice(m.to);
+  const rest = lineEnd(text, end, SENTENCE_REACH);
+  body += text.slice(end, rest);
+  if (HEREDOC.test(body)) return body + text.slice(rest, rest + BLOCK_REACH);
+  const block = /:\s*$/.test(body) ? FENCE_NEXT.exec(text.slice(rest + 1, rest + BLOCK_REACH)) : null;
   return block ? body + block[2] : body;
 }
 
@@ -178,7 +184,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       out.push({
         from: Math.min(at, mention.from),
         to: Math.max(at + verb.length, mention.to),
-        severity: severityOf(mention, verb, payload(region, text, mentions, start, end)),
+        severity: severityOf(mention, verb, payload(region, text, start, end)),
         fenced,
       });
     }
