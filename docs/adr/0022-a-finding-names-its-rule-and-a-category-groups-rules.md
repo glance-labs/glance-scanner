@@ -4,7 +4,7 @@ A rule is one named detection. It reports into one category and may combine any
 number of patterns, guards and contexts. A category is the risk that a group of
 rules reports.
 
-A user suppresses, baselines and documents one detection at a time, so a finding
+A user filters, baselines and documents one detection at a time, so a finding
 has to say which rule fired. A reader also wants the risk the finding belongs
 to, and that grouping has to be free to change. So the rule is a finding's
 identity, and the category is a label on it.
@@ -16,9 +16,10 @@ identity, and the category is a label on it.
   report before it: `surfaces/hooks_disabled`. The fingerprint (ADR 0005) and
   baseline entries (ADR 0010) use the rule.
 - **A category groups rules by risk and is not identity.** A finding carries its
-  category in JSON `category`, and in SARIF as a rule tag and
-  `properties.glance/category`. Moving a rule to another category changes no
-  rule id and no finding id. A category may hold rules of several surface kinds.
+  category in JSON `category`. In SARIF the category is on the rule, as a tag
+  and as `properties.glance/category`. Moving a rule to another category
+  changes no rule id and no finding id. A category may hold rules of several
+  surface kinds.
 - **Rule ids are flat and global.** A rule id contains neither its category nor
   the publisher of the detector that ships it, and no two rules share one. A
   rule never takes an id whose SARIF rule id is retired.
@@ -27,6 +28,8 @@ identity, and the category is a label on it.
   when the detector is not first-party. The refusal names both. The loader
   takes only first-party detectors. When it takes others, first-party rules
   load first, so another publisher's detector can never take or replace one.
+  A first-party detector that ships a built-in rule under the same id is that
+  same rule, not a second one.
   A rule id holds only lower-case letters, digits and `_`, which leaves a
   separator free if a publisher ever has to be part of the id.
 - **Ids are spelled out.** A rule id and a category id use whole words in
@@ -49,8 +52,8 @@ identity, and the category is a label on it.
 
 - **Report only the category.** No scanner surveyed does this: CodeQL, Semgrep,
   Trivy, Checkov, Gitleaks, Bandit, ESLint, KICS and Snyk Code all report the
-  specific rule. One alert type per category cannot be suppressed or documented
-  per rule.
+  specific rule. One alert type per category cannot be filtered or documented per
+  rule.
 - **Nest the category in the SARIF rule id**, as in
   `surfaces/prompt_injection/bypass_safety_controls`. It is valid SARIF and
   close to CodeQL's ids, but regrouping a rule would then be an identity change,
@@ -62,7 +65,7 @@ identity, and the category is a label on it.
   id shape that nothing uses. Refusing keeps one shape, and a qualified id can
   be added later without changing any id already issued.
 - **Report only rules, with no categories.** Checkov and Gitleaks do. A user
-  then loses the risk-level view, and the richer scanners all keep one.
+  then loses the view by risk, and the richer scanners all keep one.
 - **Carry the category in a SARIF taxonomy only.** The spec prefers it, but
   GitHub documents filtering on tags and says nothing about taxonomies, so the
   category is a tag.
@@ -75,13 +78,12 @@ identity, and the category is a label on it.
 
 ## Consequences
 
-- Renaming or splitting a rule gives its findings new ids. Their GitHub alerts
-  close and lose their dismissals (ADR 0013), and their baseline entries go
-  stale, so the scan exits 2 until they are written again (ADR 0010). So a
-  rename or a split ships only in a major release.
+- Renaming or splitting a rule that findings name gives those findings new
+  ids. Their GitHub alerts close and lose their dismissals (ADR 0013), and
+  their baseline entries go stale, so the scan exits 2 until they are written
+  again (ADR 0010). So such a rename or split ships only in a major release.
 - JSON `category` is not a contract. Its value changes when a rule is
   regrouped, so a consumer that maps findings keys on `rule`.
-- Every built-in rule has an id, as every detector rule does.
 - When the loader takes other publishers' detectors, a new first-party rule
   can take an id that one of them already uses. That detector stops loading on
   upgrade until its rule is renamed, and the refusal says a first-party rule

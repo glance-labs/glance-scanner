@@ -11,8 +11,8 @@ GitHub code scanning matches an alert on the SARIF rule id, the file path, and `
   - When a result points at a line in a repo file, `upload-sarif` fills `primaryLocationLineHash` from that line's text.
   - Otherwise we set it to `sha256(SARIF rule id, path, key)`. The key is the line for an `ai_analyze` finding that has one, and otherwise a content key: the finding's id.
   - `glanceFindingId/v1` is the JSON `id` with its file part relative to the repo root (or `~`), so a SARIF result can be matched to a `--json` report. GitHub ignores it.
-- **Identity changes are major.** A CHANGELOG section titled "Finding identity" names each affected id. That includes a removed, renamed, or split SARIF rule id, and a change to the default category, the driver name, or the fingerprint inputs. Changing the JSON `id` inputs after a release bumps the `glanceFindingId` version. Adding a rule id is a minor change. A text or severity change is not an identity change.
-- **Test gate.** A snapshot pins the rule-id list. Every id that ever appeared is still emitted or listed as retired, and every retired id is named in the CHANGELOG. Fingerprint tests assert that a different message, severity, tool version, or path prefix leaves the `ruleId` and every fingerprint unchanged.
+- **Identity changes are major.** A CHANGELOG section titled "Finding identity" names each affected id. That includes a removed, renamed, or split SARIF rule id, and a change to the default category, the driver name, or the fingerprint inputs. Changing the JSON `id` inputs after a release bumps the `glanceFindingId` version. Adding a SARIF rule id is a minor change. A text or severity change is not an identity change.
+- **Test gate.** A snapshot pins the list of SARIF rule ids. Every id that ever appeared is still emitted or listed as retired, and every retired id is named in the CHANGELOG. Fingerprint tests assert that a different message, severity, tool version, or path prefix leaves the `ruleId` and every fingerprint unchanged.
 
 ## SARIF output
 
