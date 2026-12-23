@@ -26,7 +26,7 @@ code scanning and in any SIEM fed from it.
 ## The file
 
 A mapping with one key, `findings`: a list of entries with exactly `id`,
-`rule` and `reason`, all strings. An entry written before ADR 0022 may give
+`rule` and `reason`, all strings. An entry may give
 `category` in place of `rule`, read as the rule of that name. It is read with
 `js-yaml`, as `.glance/allow.yml` is (ADR 0002), and anchors, aliases, tags and
 a second document are refused. `rule` and `id` are the identity ADR 0013 makes
