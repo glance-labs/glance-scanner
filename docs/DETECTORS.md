@@ -116,8 +116,8 @@ regex per child. That is how one rule holds the same words in two orders, each
 with its own gaps. Each regex runs over the text on its own, and the rule
 reports every match of every child. One alternation, `(?:A|B)`, would not: a
 regex reports matches left to right without overlap, so a match of `B` that
-starts inside a match of `A` would be lost. `flags` on the `any_of` apply to
-every child.
+starts inside a match of `A` would be lost. `flags: i` on the `any_of` applies
+to every child. A compiled sequence reads no other flag.
 
 Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
 is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
