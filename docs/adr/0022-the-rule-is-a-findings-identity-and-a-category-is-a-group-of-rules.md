@@ -51,9 +51,9 @@ These decisions apply to the `surfaces` report. The last one covers
   ESLint, KICS and Snyk Code all report the rule.
 - **Put the category in the rule id.** Moving a rule to another category would
   then change its id.
-- **Put the publisher in the rule id.** The loader takes only first-party
-  detectors, so no rule would use the longer id. A qualified id can be added
-  later without changing an id already issued.
+- **Put the publisher in the id of a rule that is not first-party.** The loader
+  takes only first-party detectors, so no rule would have such an id. A
+  qualified id can be added later without changing an id already issued.
 - **Report only rules, with no categories.** A user then cannot see findings by
   risk.
 - **Use an external taxonomy as the categories.** The OWASP lists are too
@@ -62,8 +62,8 @@ These decisions apply to the `surfaces` report. The last one covers
   tags and says nothing about taxonomies.
 - **Allow clipped words such as `exec`.** CWE and MITRE ATT&CK spell these words
   out.
-- **Keep a finding's id when its rule is renamed or split.** The fingerprint
-  would then hash a name that its rule does not have.
+- **Keep a finding's id when its rule is renamed or split.** The finding's id
+  would then come from a rule id that its rule does not have.
 
 ## Consequences
 
