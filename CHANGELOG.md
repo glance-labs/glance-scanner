@@ -7,6 +7,13 @@ git log.
 
 ## Unreleased
 
+### Added
+
+**A detector rule can match the same words in more than one order.**
+An `any_of` whose children are all sentence sequences now reports the spans that one rule per order
+reports. `detector lint` shows how many patterns a rule compiled to, and warns when `flags` on an
+`any_of` or an `all_of` is ignored.
+
 ### Fixed
 
 **A send whose verb is in emphasis scores like the plain verb.**

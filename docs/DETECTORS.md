@@ -119,9 +119,9 @@ regex reports matches left to right without overlap, so a match of `B` that
 starts inside a match of `A` would be lost. `flags` on the `any_of` apply to
 every child.
 
-Any other tree is evaluated as a tree, and there `flags` is read only on a
-leaf. `detector lint` warns when a match tree has `flags` on an `any_of` or an
-`all_of`.
+Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
+is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
+or an `all_of` that is evaluated that way.
 
 ---
 

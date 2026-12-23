@@ -301,7 +301,7 @@ export function compileSentenceSeq(
  * per child, or return null. `flags` on the `any_of` reach every child.
  */
 function compileBranches(node: MatchNode, macros: Macros, ruleId: string): { source: string; flags: string }[] | null {
-  if (!node.any_of || node.all_of || isPatternLeaf(node)) return null;
+  if (!node.any_of || node.all_of) return null;
   const out: { source: string; flags: string }[] = [];
   for (const kid of node.any_of) {
     const seq = compileSentenceSeq({ ...kid, flags: (node.flags || '') + (kid.flags || '') }, macros, ruleId);
@@ -325,13 +325,16 @@ export interface CompiledRule {
   macros: Macros;
 }
 
-/** Does a match tree carry `flags` on a combinator? Tree evaluation reads `flags` only on a leaf. */
+/**
+ * Is `flags` set on a combinator that tree evaluation runs? It reads `flags` only on a leaf.
+ * A `none_of` is always evaluated as a tree, even under a compiled match.
+ */
 export function flagsIgnored(compiled: CompiledRule): boolean {
-  if (compiled.single || compiled.branches) return false;
   const onCombinator = (n: MatchNode): boolean =>
     ((n.any_of !== undefined || n.all_of !== undefined) && !!n.flags) ||
     [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])].some(onCombinator);
-  return onCombinator(compiled.rule.match);
+  const { match } = compiled.rule;
+  return compiled.single || compiled.branches ? (match.none_of || []).some(onCombinator) : onCombinator(match);
 }
 
 /** Does any node say `within: clause`? Only a compiled sequence knows a clause. */
@@ -348,8 +351,8 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   // pattern is refused with a reason naming the rule, not a bare SyntaxError.
   let flags = '';
   const seq = compileSentenceSeq(rule.match, macros, id);
-  const alternatives = seq ? null : compileBranches(rule.match, macros, id);
-  if (!seq && !alternatives && usesClause(rule.match)) {
+  const branchSources = seq ? null : compileBranches(rule.match, macros, id);
+  if (!seq && !branchSources && usesClause(rule.match)) {
     throw new RuleError(id, '`within: clause` needs a compiled sentence sequence');
   }
   if (seq) {
@@ -365,8 +368,8 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     if (bad.length) throw new RuleError(id, bad.join('; '));
     single = new RegExp(singleSource, flags);
   }
-  const branches = alternatives
-    ? alternatives.map((b) => {
+  const branches = branchSources
+    ? branchSources.map((b) => {
         const bad = restrictRegex(b.source);
         if (bad.length) throw new RuleError(id, bad.join('; '));
         return new RegExp(b.source, b.flags);
@@ -739,8 +742,8 @@ export function runTextRule(
   const matches: RawMatch[] = [];
   const compiledRegexes = compiled.single ? [compiled.single] : compiled.branches;
   if (compiledRegexes) {
-    for (const one of compiledRegexes) {
-      eachMatch(new RegExp(one.source, `${one.flags}g`), view, (m) => {
+    for (const branch of compiledRegexes) {
+      eachMatch(new RegExp(branch.source, `${branch.flags}g`), view, (m) => {
         matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
       });
     }

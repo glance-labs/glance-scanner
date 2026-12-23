@@ -251,6 +251,29 @@ N('a compiled any_of declines when no branch matches', fire({ any_of: [SEQ_AB, S
     flagsIgnored(probe({ flags: 'i', any_of: [SEQ_AB, { regex: 'x' }] })),
   );
   N('flags on a compiled any_of are not reported', !flagsIgnored(probe({ flags: 'i', any_of: [SEQ_AB, SEQ_BA] })));
+  P(
+    'flags on a combinator inside none_of are reported under a compiled match',
+    flagsIgnored(probe({ any_of: [SEQ_AB, SEQ_BA], none_of: [{ flags: 'i', any_of: [{ regex: 'stop' }] }] })) &&
+      flagsIgnored(probe({ regex: 'alpha', none_of: [{ flags: 'i', all_of: [{ regex: 'stop' }, { regex: 'now' }] }] })),
+  );
+  N(
+    'flags on a none_of leaf are not reported',
+    !flagsIgnored(probe({ any_of: [SEQ_AB, SEQ_BA], none_of: [{ flags: 'i', regex: 'stop' }] })),
+  );
+  P(
+    'within: clause is allowed in a branch of a compiled any_of',
+    probe({ any_of: [{ all_of: [{ regex: 'alpha' }, { within: 'clause', max_gap: 5, regex: 'beta' }] }, SEQ_BA] })
+      .branches.length === 2,
+  );
+  {
+    const entryRule = compileRule(
+      { id: 'probe', category: 'c', severity: 'high', on_field: 'url', match: { any_of: [SEQ_AB, SEQ_BA] } },
+      {},
+    );
+    const hits = (url) => runEntryRule(entryRule, { url }, 'balanced', [], 'p').length;
+    P('an entry rule fires when any branch matches its field', hits('beta alpha') === 1);
+    N('an entry rule declines when no branch matches its field', hits('gamma') === 0);
+  }
   N(
     'flags on a leaf of a match tree are not reported',
     !flagsIgnored(probe({ any_of: [SEQ_AB, { regex: 'x', flags: 'i' }] })),
