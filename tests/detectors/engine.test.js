@@ -709,8 +709,8 @@ function brokenCopy(name, mutate) {
   );
 }
 
-// A detector implements one category (ADR 0023). A second one is declared only
-// for a fence rewrite, as glance/prompt-injection does for fenced_directive.
+// A detector implements one category (ADR 0023). fenced_directive, which
+// glance/prompt-injection declares for its fence policy, is the one exception.
 function twoCategories(d, ruleCategory) {
   const m = path.join(d, 'glance-detector.yaml');
   const s = fs.readFileSync(m, 'utf8');
@@ -726,11 +726,7 @@ function twoCategories(d, ruleCategory) {
 {
   const { pkg, problems } = brokenCopy('two-categories', (d) => twoCategories(d, 'unencrypted_transport'));
   const hit = problems.find((p) => /credential_leak/.test(p.message) && /one category/.test(p.message));
-  N(
-    'a detector declaring a second category no rule rewrites into is refused',
-    pkg === null && !!hit,
-    hit ? hit.message : 'NOT NAMED',
-  );
+  N('a detector declaring a second category is refused', pkg === null && !!hit, hit ? hit.message : 'NOT NAMED');
 }
 
 {

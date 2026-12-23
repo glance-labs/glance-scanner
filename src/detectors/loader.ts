@@ -272,7 +272,6 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
   const declaredSurfaces: string[] = manifest.surfaces;
   const declaredCategories: string[] = manifest.emits.static.categories;
   const rules: CompiledRule[] = [];
-  const rewrites = new Set<string>();
   let failed = false;
 
   for (const file of files) {
@@ -324,16 +323,6 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
         ? Object.values(rule.fenced.by_mode).flatMap((v) => (v && v !== 'inherit' && v.category ? [v.category] : []))
         : [],
     );
-    for (const c of emitted.slice(1)) rewrites.add(c);
-    if (rule.category !== declaredCategories[0]) {
-      problems.push({
-        package: pkgId,
-        file: rel,
-        rule: rule.id,
-        message: `declares category "${rule.category}", but a detector implements one category, "${declaredCategories[0]}"`,
-      });
-      failed = true;
-    }
     for (const c of emitted) {
       if (declaredCategories.indexOf(c) === -1) {
         problems.push({
@@ -355,6 +344,16 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
         });
         failed = true;
       }
+    }
+    // A detector implements one category (ADR 0023): every rule declares the first.
+    if (rule.category !== declaredCategories[0] && declaredCategories.indexOf(rule.category) !== -1) {
+      problems.push({
+        package: pkgId,
+        file: rel,
+        rule: rule.id,
+        message: `declares category "${rule.category}", but a detector implements one category, "${declaredCategories[0]}"`,
+      });
+      failed = true;
     }
     if (severityRank(rule.severity) > severityRank(maxSev)) {
       problems.push({
@@ -401,13 +400,14 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
     }
   }
 
-  // A detector implements one category (ADR 0023). Another is declared only
-  // when a rule's fence policy reports it.
+  // A detector implements one category (ADR 0023). It may also declare
+  // fenced_directive, which a fence policy reports, until
+  // glance-labs/glance-scanner#236 decides whether that category stays.
   for (const c of declaredCategories.slice(1)) {
-    if (!rewrites.has(c)) {
+    if (c !== 'fenced_directive') {
       problems.push({
         package: pkgId,
-        message: `declares category "${c}", but a detector implements one category, and no rule's fence policy reports "${c}"`,
+        message: `declares category "${c}", but a detector implements one category, "${declaredCategories[0]}"`,
       });
       failed = true;
     }
