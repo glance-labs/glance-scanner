@@ -22,10 +22,10 @@ publishes them and how they ship, and says nothing about a finding.
   takes them from its rule alone.
 - **The manifest describes the package and bounds its rules.** It holds the
   publisher (`author`), version, license, distribution, capabilities and
-  engine. Its
-  category, surface kinds and highest severity are limits: the loader refuses
-  a rule that reaches past them. Its `taxonomy`, `reasons` and `display`
-  fields describe the package, and no finding carries them.
+  engine. Its declared categories, surface kinds and highest severity are
+  limits: the loader refuses a rule that reaches past them. Its `taxonomy`,
+  `reasons` and `display` fields describe the package, and no finding carries
+  them.
 
 ## Considered options
 
@@ -47,5 +47,7 @@ publishes them and how they ship, and says nothing about a finding.
   `fenced_directive` because its fence policy reports that category. It is the
   one exception until glance-labs/glance-scanner#236 decides whether
   `fenced_directive` stays a category.
+- The manifest schema and the loader still accept a detector that declares
+  several categories. A check that refuses a second one follows.
 - The rule engine runs one detector per category today. That changes before a
   category's rules ship in two detectors.
