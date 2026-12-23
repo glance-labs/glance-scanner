@@ -87,8 +87,8 @@ and one occurrence per path. Several hooks in one file are entries of one
 occurrence, not occurrences.
 
 **Category**:
-The risk a finding reports, such as `prompt_injection`: a group of rules. A
-category is not part of a finding's identity, and may hold rules of several
+The risk a finding reports, such as `prompt_injection`. A category is a group
+of rules. It is not part of a finding's identity, and may hold rules of several
 surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A
 `scanner-ai-analyze` report has its own categories, such as `sql_injection`.
 _Avoid_: check

@@ -1,6 +1,6 @@
 # A finding names its rule, and a category groups rules
 
-A rule is one named detection: it reports into one category and may combine any
+A rule is one named detection. It reports into one category and may combine any
 number of patterns, guards and contexts. The `surfaces` report used to name only
 the category. Its SARIF rule id was `surfaces/<category>`, so the seven
 `prompt_injection` rules showed as one alert type, and a finding could not say
@@ -26,10 +26,10 @@ was a category of its own, so one risk was spread over several categories.
   rules load first, so another publisher's detector can never take or replace
   one. A rule id holds only lower-case letters, digits and `_`, which leaves a
   separator free if a publisher ever has to be part of the id.
-- **Migration keeps what it can.** A category that becomes one rule keeps its
+- **Migration changes an id only when a category is split.** A category that becomes one rule keeps its
   name as that rule's id, and a detector rule in that place is renamed to
   match. Its SARIF rule id and finding ids are unchanged, so its alerts and
-  baseline entries still hold. A category split into several rules retires its
+  baseline entries still match. A category split into several rules retires its
   SARIF rule id with no single replacement: the retired-id list records it
   without one, and each successor lists it in `deprecatedIds`.
 - **`fenced_directive` stays a rule, for now.** A `prompt_injection`,
@@ -39,7 +39,7 @@ was a category of its own, so one risk was spread over several categories.
   matched, so its ids don't change. glance-labs/glance-scanner#226 decides
   whether it becomes a context on the rule that matched instead.
 - **`ai_analyze` is unchanged.** Its findings have no rules, so its category is
-  its rule, and `ai_analyze/<category>` stands.
+  its rule, and its rule id stays `ai_analyze/<category>`.
 
 ## Considered options
 
@@ -63,7 +63,8 @@ was a category of its own, so one risk was spread over several categories.
   GitHub documents filtering on tags and says nothing about taxonomies, so the
   category is a tag.
 - **Keep the old finding ids of a split category.** Its findings would have to
-  hash a category they no longer belong to, for good. The break is paid once.
+  hash a category they no longer belong to, in every later release. Splitting
+  changes the ids once.
 
 ## Consequences
 
@@ -78,5 +79,5 @@ was a category of its own, so one risk was spread over several categories.
 - A new first-party rule can take an id that another publisher's detector
   already uses. That detector stops loading on upgrade until its rule is
   renamed, and the refusal says a first-party rule holds the id.
-- `--list-categories` no longer lists what a finding is keyed on: `--list-rules`
+- `--list-categories` no longer lists what a finding is keyed on. `--list-rules`
   does.
