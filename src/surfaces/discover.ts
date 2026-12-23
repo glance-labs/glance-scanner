@@ -1057,7 +1057,10 @@ function pluginOwnFiles(dir: string, below: Walked, visit: Visit, walkDir: (d: s
   const text: Walked = { ...below, text: true };
   for (const name of ['.mcp.json', 'mcp.json'])
     if (isFile(path.join(dir, name))) visit(path.join(dir, name), below, 'mcp');
-  if (isFile(path.join(dir, 'hooks', 'hooks.json'))) visit(path.join(dir, 'hooks', 'hooks.json'), text, 'hooks');
+  const hookFiles = [['hooks', 'hooks.json']];
+  // VS Code also loads these; elsewhere a root hooks.json is no plugin's hook config.
+  if (below.row?.harness === 'vscode') hookFiles.push(['hooks.json'], [COPILOT_DIR, 'hooks', 'hooks.json']);
+  for (const f of hookFiles) if (isFile(path.join(dir, ...f))) visit(path.join(dir, ...f), text, 'hooks');
   for (const name of COPILOT_TEXT_DIRS) {
     const sub = path.join(dir, COPILOT_DIR, name);
     try {

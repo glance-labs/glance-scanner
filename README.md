@@ -552,8 +552,9 @@ variable are not read and are not marked.
   agent plugins in `~/.copilot/installed-plugins`.
   Not read yet: the `servers` map in `.vscode/mcp.json`, the remote server's
   user config, Copilot's own instruction, skill, agent, prompt, hook
-  and MCP files under `.github/` and `~/.copilot/`, profile instruction files,
-  hooks in Copilot's settings, and the Insiders and VSCodium folders.
+  and MCP files under `.github/` and elsewhere in `~/.copilot/`, profile
+  instruction files, hooks in Copilot's settings, and the Insiders and
+  VSCodium folders.
 
 ### What it reads
 

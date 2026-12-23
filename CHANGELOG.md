@@ -12,8 +12,9 @@ git log.
 **`scan` reads VS Code agent plugins in `~/.copilot/installed-plugins`.**
 A plugin there is read like any installed plugin: its skills, its manifest at `plugin.json`,
 `.github/plugin/plugin.json` or `.plugin/plugin.json`, and the `agents`, `commands`, `rules` and
-`hooks` folders in its `com.github.copilot/`. A cloned folder holding `.github/plugin/plugin.json` is
-read as a plugin too.
+`hooks` folders in its `com.github.copilot/`. Its `hooks.json`, `hooks/hooks.json` and
+`com.github.copilot/hooks/hooks.json` are hook configs. A cloned folder holding
+`.github/plugin/plugin.json` is read as a plugin too.
 
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule

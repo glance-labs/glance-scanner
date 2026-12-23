@@ -1615,6 +1615,21 @@ check(
     unread.every((f) => got.indexOf(f) === -1),
     unread.filter((f) => got.indexOf(f) !== -1),
   );
+  // VS Code also takes a root hooks.json, and one in com.github.copilot/hooks/; other agents' plugins do not.
+  const hook = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'true' }] }] } });
+  const hookFiles = [
+    writeIn(home, at('m/p/hooks.json'), hook),
+    writeIn(home, at('m/p/com.github.copilot/hooks/hooks.json'), hook),
+  ];
+  writeIn(home, '.claude/plugins/cache/m/c/1.0.0/.claude-plugin/plugin.json', JSON.stringify({ name: 'c' }));
+  const claudeHook = writeIn(home, '.claude/plugins/cache/m/c/1.0.0/hooks.json', hook);
+  const h = scan(tmp('copilot-empty'), home);
+  const hooks = (h.plugin_configs || []).filter((c) => c.kind === 'hooks').map((c) => c.path);
+  check(
+    "CP3 a VS Code agent plugin's hooks.json, at its root or in com.github.copilot/hooks/, is a hook config",
+    missingFrom(hooks, hookFiles).length === 0 && hooks.indexOf(claudeHook) === -1,
+    hooks,
+  );
 }
 
 // ── The README coverage table ──────────────────────────────────────────────
