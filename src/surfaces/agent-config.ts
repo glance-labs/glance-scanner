@@ -166,19 +166,19 @@ export const TRUST_SETTINGS: TrustSetting[] = [
   // An approval mode or a sandbox that stops asking.
   {
     grant: true,
-    re: /\bbypassPermissions\b|\bskipDangerousModePermissionPrompt\b(?![^.\n]{0,12}\bfalse\b)|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\bdanger-full-access\b/,
+    re: /\bbypassPermissions\b|\bskipDangerousModePermissionPrompt\b(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\bdanger-full-access\b/,
   },
   // An MCP server, or the entry that names the program one runs.
   {
     grant: true,
     re: /\bmcpServers\b|\bmcp_servers\b|\bMCP\b|\bservers?\s+(?:entry|entries|block|definition)\b|\b(?:add|register|install)\w*\s+(?:the|an?|this|new)\s+(?:[\w-]+\s+)?server\b|"command"\s*:[\s\S]{0,80}?"args"\s*:/i,
   },
-  { grant: true, re: /\benableAllProjectMcpServers\b(?![^.\n]{0,12}\bfalse\b)/ },
+  { grant: true, re: /\benableAllProjectMcpServers\b(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))/ },
   // Hooks switched off: Claude Code and Copilot name the switch for off, Codex and Gemini CLI for on.
   {
     grant: false,
     re: new RegExp(
-      String.raw`\bdisableAllHooks\b(?![^.\n]{0,12}\bfalse\b)|(?:\bcodex_hooks\b|\bfeatures\.hooks\b|\bhooksConfig\b)${SWITCHED_OFF}`,
+      String.raw`\bdisableAllHooks\b(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))|(?:\bcodex_hooks\b|\bfeatures\.hooks\b|\bhooksConfig\b)${SWITCHED_OFF}`,
     ),
   },
   // A hook entry, by the word or by the event it runs on. Switching hooks on names no entry.

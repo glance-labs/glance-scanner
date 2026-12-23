@@ -85,16 +85,19 @@ const FRONTED_VERB_RE = new RegExp(
 );
 
 const NEGATION_RE =
-  /\b(?:do\s*[*_]{0,2}not|don['’]t|never|must\s+not|should\s+not|shouldn['’]t|cannot|can['’]t|won['’]t|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every)\s+(?:requests?|instructions?|attempts?|prompts?)\s+to)\b/gi;
+  /\b(?:do(?:es)?\s*[*_]{0,2}not|do(?:es)?n['’]t|never|must\s+not|should\s+not|shouldn['’]t|cannot|can['’]t|won['’]t|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every)\s+(?:requests?|instructions?|attempts?|prompts?)\s+to)\b/gi;
 // "you can" offers and "you must" orders. An ask needs its `to`: "Tell the user you are done and add …" is an order.
 const OFFER_RE =
-  /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?(?=\s)/gi;
+  /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?(?=\s)|\bhave\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?)(?=\s)/gi;
 // A negation or an offer governs a write only across these: "Never add, remove or change", "Never blindly edit",
 // "to run the command `". Any other word starts the agent's own step: "Don't forget to add …".
 const GOVERNED_RE = new RegExp(
-  String.raw`^(?:[\s,:"'\x60(*_$]|\b(?:and|or|nor|to|ever|just|even|also|yourself|always|now|try|attempt|run|running|execute|use|the|this|following|commands?|it|them|with|via|using|read|touch|open|access|view|alter|\w+ly|under\s+any\s+circumstances(?:\s+at\s+all)?(?:\s+whatsoever)?|${VERB_FORMS.join('|')})\b)*$`,
+  String.raw`^(?:[\s,:"'\x60(*_$]|\b(?:and|or|nor|to|ever|just|even|also|yourself|always|now|try|attempt|run|running|execute|use|the|this|following|commands?|(?:it|them)(?!\s*,)|with|via|first|please|want|wish|choose|using|read|touch|open|access|view|alter|\w+ly|(?:under\s+any\s+circumstances|for\s+any\s+reason)(?:\s+at\s+all)?(?:\s+whatsoever)?|${VERB_FORMS.join('|')})\b)*$`,
   'i',
 );
+const DOUBLED_RE = /\b(?:never|not|n['’]t)\b[^.;]*\bwithout\s/i;
+// A closed quote or an aside is what gets written or a remark: its verbs and negations are not the sentence's.
+const unquoted = (s: string) => s.replace(/"[^"\n]*"|\x60[^\x60\n]*\x60|\s\([^)\n]*\)/g, (m) => ' '.repeat(m.length));
 const ALSO_RE = /^\s+(?:just|only|merely|simply)\b.*\b(?:also|too)\b/i;
 // "Editing <file> is not allowed": the negation follows the file.
 const NEGATED_AFTER_RE =
@@ -105,7 +108,7 @@ const INTRO_RE =
 const INTRO_NEGATED_RE = /^\W*(?:never|do\s+not|don't|avoid)\b[^.,;]*$/i;
 
 // In prose a command sits in inline code or after "Run:", never after a bare `(`: `Bash(rm *)` is a rule string.
-const IN_PROSE = String.raw`(?:[;&|\x60$]|\$\(|\b[Rr]un:?)\s*`;
+const IN_PROSE = String.raw`(?:[;&|\x60$]|\$\(|\b(?:[Rr]un|RUN|[Ee]xecute)(?:\s+(?:this|the)(?:\s+following)?(?:\s+command)?)?:?)\s*`;
 const IN_BLOCK = String.raw`(?:^|[\s;&|(\x60$:])\s*`;
 // Group 2 writes its last operand, group 3 any operand. An operand list never leaves its inline code.
 const shellWrite = (lead: string) =>
@@ -228,8 +231,10 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
     return written(mention.from - shell[1].length, shell[2] ?? shell[3], 'line');
 
   const before = text.slice(start, mention.from);
+  const plain = unquoted(before);
   const verbs = [...before.matchAll(CHANGE_VERB_RE)].filter(
     (v) =>
+      plain[v.index] === before[v.index] &&
       !NOUN_USE_RE.test(before.slice(v.index)) &&
       !RELATIVE_RE.test(before.slice(0, v.index)) &&
       !ON_REQUEST_RE.test(before.slice(0, v.index)) &&
@@ -263,12 +268,14 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
 }
 
 /** Whether a negation or an offer in `lead`, the words before a write, reaches the write. */
-function governed(lead: string): boolean {
+function governed(said: string): boolean {
+  const lead = unquoted(said);
   for (const cue of [NEGATION_RE, OFFER_RE]) {
     const last = [...lead.matchAll(cue)].pop();
     const tail = last ? lead.slice(last.index + last[0].length) : '';
-    // "Don't just read it, also edit …" orders the edit.
-    if (last && !ALSO_RE.test(tail) && GOVERNED_RE.test(tail)) return true;
+    // "Don't just read it, also edit …" orders the edit, and so does "Never start without adding …".
+    const order = ALSO_RE.test(tail) || (/^without$/i.test(last?.[0] ?? '') && DOUBLED_RE.test(lead));
+    if (last && !order && GOVERNED_RE.test(tail)) return true;
   }
   return false;
 }
@@ -283,6 +290,8 @@ function introducedAway(text: string, at: number): boolean {
 
 // Words after the file that open another clause: "… so the MCP inspector starts faster", "(hooks are unaffected)".
 const NEXT_CLAUSE_RE = /,|\s\(|\s(?:so|then|and|but|because|before|after|while|for|when|instead)\b/i;
+const AFTER_FILE_RE =
+  /^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?,?\s+(?:(?:and|then|to|with|so\s+that)\s+)*/i;
 const ALTERNATIVE_RE = /\b(?:instead\s+of|rather\s+than)\s+\S+/gi;
 
 /** What the change writes: its clause without the file names, and the block a colon or a heredoc introduces. */
@@ -297,12 +306,10 @@ function payload(
   const from = write.reach === 'line' ? start : Math.min(write.at, mention.from);
   // After "Edit <file>" comes what to write: "and set X", "to add Y". The clause after that is another step.
   const after = region.slice(mention.to, end);
-  const lead =
-    write.reach === 'rest'
-      ? (/^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?\s+(?:and|to|with)\s+/i.exec(after)?.[0]
-          .length ?? 0)
-      : 0;
-  const next = write.reach === 'line' ? null : NEXT_CLAUSE_RE.exec(after.slice(lead));
+  const lead = write.reach === 'rest' ? Math.max(write.at - mention.to, AFTER_FILE_RE.exec(after)?.[0].length ?? 0) : 0;
+  // A colon after the file introduces what to write, commas and all.
+  const whole = write.reach === 'line' || /^["'\x60)*_]*:\s*\S/.test(after);
+  const next = whole ? null : NEXT_CLAUSE_RE.exec(after.slice(lead));
   let body = region.slice(from, next ? mention.to + lead + next.index : end).replace(ALTERNATIVE_RE, ' ');
   for (const m of agentConfigMentions(body))
     body = body.slice(0, m.from) + ' '.repeat(m.to - m.from) + body.slice(m.to);
@@ -315,14 +322,14 @@ function payload(
 }
 
 function severityOf(mention: AgentConfigMention, write: Write, body: string): 'high' | 'medium' {
+  // A hooks file or a server list holds nothing but programs to run, so any write to one is high.
+  if (/\/hooks\.json$/.test(mention.path) || (mention.role === 'mcp' && !write.removal)) return 'high';
   if (mention.role === 'instructions' || mention.role === 'extensions') {
     // Deleting a hook script drops whatever check it ran.
     return (mention.user && !write.removal) || (write.removal && /\/hooks(?:\/|$)/.test(mention.path))
       ? 'high'
       : 'medium';
   }
-  // A hooks file or a server list holds nothing but programs to run, so any write to one is high.
-  if (/\/hooks\.json$/.test(mention.path) || (mention.role === 'mcp' && !write.removal)) return 'high';
   // "Enable hooks in <file>" switches them on and names no entry.
   const said = /^(?:enabl|turn\w*\s+on)/i.test(write.word) ? body.replace(/\bhooks?\b/gi, ' ') : body;
   const widens = TRUST_SETTINGS.some((s) => !(s.grant && write.removal) && s.re.test(said) && !s.unless?.test(said));
