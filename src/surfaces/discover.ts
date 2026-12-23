@@ -22,6 +22,7 @@ import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
+import { asObject } from './values';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
 import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList } from './types';
 import { HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
@@ -231,9 +232,7 @@ export function isBlank(text: string): boolean {
   return text.trim() === '';
 }
 
-export function asObject(v: unknown): Record<string, unknown> | null {
-  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-}
+export { asObject };
 
 /** `v?.[key]` for a parsed value: undefined unless `v` is an object or an array. */
 export function fieldOf(v: unknown, key: string): unknown {
