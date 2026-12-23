@@ -109,10 +109,15 @@ before it: `<report>/<rule>`. An `ai_analyze` category is its own rule
 _Avoid_: check, signature, detector
 
 **Detector**:
-A versioned package of rules, written as data rather than as scanner code, with
-a manifest naming the categories it emits. Detectors are opt-in. By default
-every category's rules are built in, so a default scan runs no detector.
-_Avoid_: rule package
+A versioned package of rules from one publisher, written as data rather than as
+scanner code. It is what the scanner loads, versions and trusts as a whole. Its
+manifest names the publisher, the version, the license and every category and
+surface kind its rules may reach. A detector is not a category: it may hold
+rules of several categories, and one category's rules may ship in several
+detectors. A finding never names its detector (ADR 0023). Detectors are opt-in.
+By default every category's rules are built in, so a default scan runs no
+detector.
+_Avoid_: rule package, detector (for one rule)
 
 **Policy**:
 The scan's strictness setting, `balanced` (the default) or `strict`. A rule or
