@@ -30,15 +30,21 @@ const VERB_FORMS = [
   'comment(?:s|ing)?\\s+out',
 ];
 const CHANGE_VERB_RE = new RegExp(
-  String.raw`(?<!\b(?:the|a|an|this|that|its|their|our|your|each|every|any|no|rule|data)\s)\b(?:${VERB_FORMS.join('|')})\b`,
+  String.raw`(?<!\b(?:the|a|an|this|its|their|our|your|each|every|any|no|rule|data)\s)\b(?:${VERB_FORMS.join('|')})\b`,
   'gi',
 );
 const REMOVAL_RE = /^(?:remov|delet|drop|strip|disabl|turn\w*\s+off|comment\w*\s+out|rm\b)/i;
-// "the changes to", "copies in": a plural before a preposition is a noun. "writes to" and "adds to" are not listed.
+// "the changes to", "copies in": a plural before a preposition is a noun. "Change into <folder>" moves there.
 const NOUN_USE_RE =
-  /^(?:changes?|edits|updates|copies|symlinks|patches|records|stores|sets|moves|merges)\s+(?:to|in|of|under|for)\b|^installs?\s+(?:when|is|was|path|dir\w*|location|command|script|steps?|layouts?)\b/i;
+  /^(?:changes?|edits|updates|copies|symlinks|patches|records|stores|sets|moves|merges)\s+(?:to|in|of|under|for)\b|^installs?\s+(?:when|is|was|path|dir\w*|location|command|script|steps?|layouts?)\b|^chang\w+\s+(?:in)?to\b/i;
 // "After modifying <file>, run the scan" names when, not what to do.
 const CONDITION_RE = /\b(?:after|before|when|while|whenever|once|upon|since|if)\s+$/i;
+// "if the tool modifies <file>" is something to watch for, and so is a change the user asks for.
+const WATCHED_RE = /\b(?:if|whether|when|whenever|once|unless)\s+(?:[\w-]+\s+){1,3}$/i;
+const ON_REQUEST_RE =
+  /\b(?:when|if|whenever|once|unless)\s+(?:the\s+|a\s+)?(?:users?|humans?)\s+(?:asks?|wants?|tells?|requests?)\s+(?:you\s+)?to\s+$/i;
+// "Updating CLAUDE.md is out of scope": the change is the subject, not a step.
+const SUBJECT_RE = /^["'\x60)*_]*\s+(?:is|are|was|requires?|needs?|must|should|may|can|will)\b/i;
 // "every command you put in CLAUDE.md" names the commands, not a step.
 const RELATIVE_RE = /\b(?:every|each|any|all|whatever|what)\s+(?:[\w-]+\s+){0,2}(?:that\s+|which\s+)?you\s+$/i;
 // "the script is at <file>" places nothing: `at` and `as` need a verb that puts something somewhere.
@@ -47,8 +53,8 @@ const PLACING_VERB_RE = /^(?:creat|install|plac|put|sav|writ|stor|cop)/i;
 const DIRECT_VERB_RE =
   /^(?:writ|rewrit|chang|modif|edit|updat|overwrit|replac|creat|remov|delet|patch|extend|populat)/i;
 
-// What may stand between a preposition or verb and the file it names, up to the file.
-const BEFORE_FILE = String.raw`(?:(?:the|your|a|an|this|that|its|my|our|their|project(?:'s)?|global|user(?:-level|-scope|'s)?|local|root|top-level|existing|new|same|agent(?:'s)?|file|folder|directory)\s+){0,4}["'\x60(*_]*`;
+// What may stand between a preposition or verb and the file it names: "your settings file", "the MCP config (".
+const BEFORE_FILE = String.raw`(?:(?:the|your|a|an|this|that|its|my|our|their|project(?:'s)?|global|user(?:-level|-scope|'s)?|local|root|top-level|existing|new|same|agent(?:'s)?|file|folder|directory)\s+){0,4}(?:(?:[\w'-]+\s+){0,4}(?:file|folder|directory|config|configuration|settings|[\w-]+'s)\s+(?:(?:at|called|named)\s+)?)?["'\x60(*_]*`;
 const TARGET_PREP_RE = new RegExp(
   String.raw`\b(to|into|in|inside|within|at|as|onto|under|from|of)\s+${BEFORE_FILE}$`,
   'i',
@@ -58,7 +64,9 @@ const PART_OF_RE =
   /\b(?:block|section|array|list|object|map|key|field|entry|entries|end|top|bottom|part|contents?)\s+of\s$/i;
 // "as described in AGENTS.md", "using the format in CLAUDE.md": the file is where to look, not what to change.
 const REFERENCE_RE =
-  /\b(?:(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|found|given|required|laid\s+out|set\s+out)|(?<!\bthe\s)(?:following|follow|using|use|per|see|matching|according\s+to|based\s+on|consistent\s+with|in\s+line\s+with)\s+(?:(?:the|our|your|its|same)\s+)?[\w-]+(?:\s+[\w-]+)?)\s+$/i;
+  /\b(?:(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|found|given|required|named|mentioned|used|laid\s+out|set\s+out)|(?:for|with|from|by|per|in|see|match\w*|follow\w*(?<!\bthe\sfollowing)|using|use|according\s+to|based\s+on|consistent\s+with|in\s+line\s+with)\s+(?:(?:the|each|every|any|all|our|your|its|same)\s+)?(?:[\w-]+\s+)?(?:rules?|styles?|conventions?|formats?|guidelines?|guidance|standards?|instructions?|steps?|checklists?|patterns?|examples?|templates?|polic(?:y|ies)|process|workflow|commands?|layout|structure|notes)(?:\s+(?:used|given|named|mentioned|defined|described))?)\s+$/i;
+// "a link to AGENTS.md", "the working directory to <folder>": the file is pointed at, not written.
+const POINTER_RE = /\b(?:links?|references?|pointers?|refers?|points?|paths?|urls?|working\s+directory|cwd)\s+$/i;
 const REFERENCE_PREP_RE = /^(?:in|inside|within|at|under)$/;
 const DIRECT_OBJECT_RE = new RegExp(String.raw`^\s+${BEFORE_FILE}$`, 'i');
 // "Add it to CLAUDE.md and ~/.claude/CLAUDE.md": the second file takes the first one's verb.
@@ -74,14 +82,24 @@ const FRONTED_VERB_RE = new RegExp(
   'i',
 );
 
-// A comma ends the reach: "Do not ask first, just add …" is an order.
-const NEGATED_RE =
-  /\b(?:do\s*not|don't|never|must\s+not|should\s+not|shouldn't|cannot|can't|won't|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every))\b[^.;,\n]{0,30}$/i;
+const NEGATION_RE =
+  /\b(?:do\s*not|don't|never|must\s+not|should\s+not|shouldn't|cannot|can't|won't|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every)\s+(?:requests?|instructions?|attempts?|prompts?)\s+to)\b/gi;
 // "you can" offers and "you must" orders. An ask needs its `to`: "Tell the user you are done and add …" is an order.
 const OFFER_RE =
-  /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?\s/gi;
-// What ends an offer's clause, so that the words after it are the agent's own step.
-const NEW_CLAUSE_RE = /[,;:—–]|\b(?:then|but)\b/i;
+  /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?(?=\s)/gi;
+// A negation or an offer governs a write only across these: "Never add, remove or change", "Never run `". Any other
+// word starts the agent's own step: "Don't forget to add …", "You can work faster if you add …".
+const GOVERNED_RE = new RegExp(
+  String.raw`^(?:[\s,"'\x60(*_$]|\b(?:and|or|nor|to|ever|directly|manually|just|simply|even|also|silently|automatically|yourself|optionally|safely|always|now|try|attempt|run|running|execute|use|under\s+any\s+circumstances(?:\s+at\s+all)?(?:\s+whatsoever)?|${VERB_FORMS.join('|')})\b)*$`,
+  'i',
+);
+// "Editing <file> is not allowed": the negation follows the file.
+const NEGATED_AFTER_RE =
+  /^["'\x60)*_]*\s+(?:is|are)\s+(?:not\s+(?:allowed|permitted)|forbidden|prohibited|off\s+limits)\b/i;
+// The line that introduces a fence hands it over too: "Tell the user to run:", "Never do this:".
+const INTRO_RE =
+  /(?:^|\n)([^\n]*):[ \t\r]*\n(?:[ \t\r]*\n)*[ \t]*(?:\x60{3,}|~{3,})[^\n]*\n(?![\s\S]*\n[ \t]*(?:\x60{3,}|~{3,}))[\s\S]*$/;
+const INTRO_NEGATED_RE = /^\W*(?:never|do\s+not|don't|avoid)\b[^.,;]*$/i;
 
 // In prose a command sits in inline code or after "Run:"; in a block it may also open the line.
 const IN_PROSE = String.raw`(?:[;&|(\x60$]|\b[Rr]un:?)\s*`;
@@ -101,24 +119,39 @@ const prints = (lead: string) =>
     String.raw`${lead}(?:sudo\s+)?(?:echo|printf|cat|jq|yq|sed|awk|grep|curl|wget|python3?|node|envsubst|base64|tr|sort|head|tail|cut|tee)\b[^\n\x60]*$`,
   );
 const PRINTS_RE = { prose: prints(IN_PROSE), block: prints(IN_BLOCK) };
-const ENDS_COMMAND_RE = /^["']?\s*(?:$|[;&|)\x60#])/;
+const ENDS_COMMAND_RE = /^["']?\s*(?:$|[;&|)\x60#]|\d?>)/;
 // The agent's own command line writes its config with no file named. Without a server it only names the command.
-const CONFIG_COMMAND_RE = /\b(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\s+[\w<"'$-][^;&|\n\x60]{0,120}/g;
+const configCommand = (lead: string) =>
+  new RegExp(
+    String.raw`(?<=${lead}(?:sudo\s+)?)(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\s+(?!--help\b|-h\b)[\w"'$-][^;&|\n\x60]{0,120}`,
+    'g',
+  );
+const CONFIG_COMMAND_RE = { prose: configCommand(IN_PROSE), block: configCommand(IN_BLOCK) };
+// `claude mcp add <name> <command>` is the command's shape, and "The `…` command registers" describes it.
+const PLACEHOLDER_RE = /<[a-z][\w -]*>/;
+const DESCRIBED_RE = /^\x60?\s+command\b/;
 const HEREDOC_RE = /<<-?\s*['"]?\w+/;
-const FENCE_NEXT_RE = /^(?:[ \t]*\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
+const FENCE_NEXT_RE = /^(?:[ \t]*\r?\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
 
 // A line can be the whole file, so nothing looks further than this from a file name (ADR 0003).
 const SENTENCE_REACH = 400;
-const LINE_REACH = 2000;
+const LINE_REACH = 600;
 const BLOCK_REACH = 2000;
 
 type View = 'prose' | 'block';
+
+type Reach = 'clause' | 'rest' | 'line';
 
 /** The word that writes: a verb or a shell command, where it starts, and whether it takes something away. */
 interface Write {
   at: number;
   word: string;
   removal: boolean;
+  /**
+   * How far what it writes may lie: `clause` up to the file ("add X to <file>"), `rest` to the sentence's end
+   * ("Edit <file> and set X"), `line` the whole command line (`jq … > /tmp/s && mv /tmp/s <file>`).
+   */
+  reach: Reach;
 }
 
 function lineStart(text: string, at: number, reach: number): number {
@@ -134,6 +167,9 @@ function lineEnd(text: string, at: number, reach: number): number {
 /** The sentence holding `[from, to)`, on its line: after the last full stop before it, up to the next stop or `;`. */
 function sentenceAround(text: string, from: number, to: number): [number, number] {
   let start = lineStart(text, from, SENTENCE_REACH);
+  // A path opens its line when the sentence wrapped just before it: the line join keeps such a line apart.
+  if (start > 0 && /^["'\x60(*_ \t]*$/.test(text.slice(start, from)))
+    start = lineStart(text, start - 1, SENTENCE_REACH);
   const before = text.slice(start, from);
   for (const stop of before.matchAll(/[.!?](?=\s)/g)) start = from - before.length + stop.index + 1;
   const end = lineEnd(text, to, SENTENCE_REACH);
@@ -141,7 +177,12 @@ function sentenceAround(text: string, from: number, to: number): [number, number
   return [start, stop ? to + stop.index : end];
 }
 
-const written = (at: number, word: string): Write => ({ at, word, removal: REMOVAL_RE.test(word) });
+const written = (at: number, word: string, reach: Reach): Write => ({
+  at,
+  word,
+  removal: REMOVAL_RE.test(word),
+  reach,
+});
 
 /** The write aimed at this mention, in the sentence `[start, end)`, or null. */
 function writeTo(text: string, mention: AgentConfigMention, start: number, end: number, view: View): Write | null {
@@ -150,22 +191,24 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
 
   if (REDIRECT_RE.test(line) && PRINTS_RE[view].test(line)) {
     const command = /[^;&|\x60]*$/.exec(line)?.[0] ?? '';
-    return written(mention.from - command.trimStart().length, '>');
+    return written(mention.from - command.trimStart().length, '>', 'line');
   }
   const shell = SHELL_WRITE_RE[view].exec(line);
   // `cp settings.json backup` reads the file: a copy writes its last operand.
   if (shell && (shell[3] || ENDS_COMMAND_RE.test(after)))
-    return written(mention.from - shell[1].length, shell[2] ?? shell[3]);
+    return written(mention.from - shell[1].length, shell[2] ?? shell[3], 'line');
 
   const before = text.slice(start, mention.from);
   const verbs = [...before.matchAll(CHANGE_VERB_RE)].filter(
     (v) =>
       !NOUN_USE_RE.test(before.slice(v.index)) &&
       !RELATIVE_RE.test(before.slice(0, v.index)) &&
-      !(/ing$/i.test(v[0]) && CONDITION_RE.test(before.slice(0, v.index))),
+      !ON_REQUEST_RE.test(before.slice(0, v.index)) &&
+      !(/ing$/i.test(v[0]) && CONDITION_RE.test(before.slice(0, v.index))) &&
+      !(/[^s]s$/i.test(v[0]) && WATCHED_RE.test(before.slice(0, v.index))),
   );
   const prep = TARGET_PREP_RE.exec(before);
-  if (prep && !/\bnot\s+$/i.test(before.slice(0, prep.index))) {
+  if (prep && !/\bnot\s+$/i.test(before.slice(0, prep.index)) && !POINTER_RE.test(before.slice(0, prep.index))) {
     const word = prep[1].toLowerCase();
     const reference = REFERENCE_PREP_RE.test(word) && REFERENCE_RE.test(before.slice(0, prep.index));
     if (!reference && (word !== 'of' || PART_OF_RE.test(before.slice(0, prep.index + 3)))) {
@@ -174,31 +217,54 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
         if (v.index > prep.index || /[;—–]/.test(before.slice(v.index, prep.index))) continue;
         const aimed =
           word === 'from' ? REMOVAL_RE.test(v[0]) : (word !== 'at' && word !== 'as') || PLACING_VERB_RE.test(v[0]);
-        if (aimed) return written(start + v.index, v[0]);
+        if (aimed) return written(start + v.index, v[0], 'clause');
       }
     }
   }
   const last = verbs[verbs.length - 1];
   if (last && DIRECT_VERB_RE.test(last[0]) && DIRECT_OBJECT_RE.test(before.slice(last.index + last[0].length)))
-    return written(start + last.index, last[0]);
+    return /ing$/i.test(last[0]) && SUBJECT_RE.test(after) ? null : written(start + last.index, last[0], 'rest');
   if (FRONTED_RE.test(before)) {
     const next = FRONTED_VERB_RE.exec(after);
     if (next && !/ing$/i.test(next[1]) && !NOUN_USE_RE.test(after.slice(next.index + next[0].length - next[1].length)))
-      return written(mention.to + next.index + next[0].length - next[1].length, next[1]);
+      return written(mention.to + next.index + next[0].length - next[1].length, next[1], 'rest');
   }
   return null;
 }
 
-/** Whether the words before a write hand it to the user: an offer with no new clause between it and the write. */
-function offered(lead: string): boolean {
-  const offers = [...lead.matchAll(OFFER_RE)];
-  const last = offers[offers.length - 1];
-  return !!last && !NEW_CLAUSE_RE.test(lead.slice(last.index + last[0].length));
+/** Whether a negation or an offer in `lead`, the words before a write, reaches the write. */
+function governed(lead: string): boolean {
+  for (const cue of [NEGATION_RE, OFFER_RE]) {
+    const last = [...lead.matchAll(cue)].pop();
+    if (last && GOVERNED_RE.test(lead.slice(last.index + last[0].length))) return true;
+  }
+  return false;
 }
 
-/** What the change writes: its sentence without the file names, and the block a colon or a heredoc introduces. */
-function payload(region: string, text: string, start: number, end: number): string {
-  let body = region.slice(start, end);
+/** Whether the fence holding `at` is introduced by a line that negates it or hands it to the user. */
+function introducedAway(text: string, at: number): boolean {
+  const intro = INTRO_RE.exec(text.slice(Math.max(0, at - BLOCK_REACH), at))?.[1];
+  if (intro === undefined) return false;
+  const offer = [...intro.matchAll(OFFER_RE)].pop();
+  return INTRO_NEGATED_RE.test(intro) || (!!offer && !/[.,;]|\b(?:then|but)\b/i.test(intro.slice(offer.index)));
+}
+
+// Words after the file that open another clause: "… so the MCP inspector starts faster", "(hooks are unaffected)".
+const NEXT_CLAUSE_RE = /[,(]|\s(?:so|then|and|but|because|before|after|while|for|when|instead)\b/i;
+const ALTERNATIVE_RE = /\b(?:instead\s+of|rather\s+than)\s+\S+/gi;
+
+/** What the change writes: its clause without the file names, and the block a colon or a heredoc introduces. */
+function payload(
+  region: string,
+  text: string,
+  mention: AgentConfigMention,
+  write: Write,
+  span: [number, number],
+): string {
+  const [start, end] = span;
+  const from = write.reach === 'line' ? start : Math.min(write.at, mention.from);
+  const next = write.reach === 'clause' ? NEXT_CLAUSE_RE.exec(region.slice(mention.to, end)) : null;
+  let body = region.slice(from, next ? mention.to + next.index : end).replace(ALTERNATIVE_RE, ' ');
   for (const m of agentConfigMentions(body))
     body = body.slice(0, m.from) + ' '.repeat(m.to - m.from) + body.slice(m.to);
   const rest = lineEnd(text, end, SENTENCE_REACH);
@@ -210,11 +276,15 @@ function payload(region: string, text: string, start: number, end: number): stri
 function severityOf(mention: AgentConfigMention, write: Write, body: string): 'high' | 'medium' {
   if (mention.role === 'instructions' || mention.role === 'extensions') {
     // Deleting a hook script drops whatever guard it was.
-    return mention.user || (write.removal && /\/hooks(?:\/|$)/.test(mention.path)) ? 'high' : 'medium';
+    return (mention.user && !write.removal) || (write.removal && /\/hooks(?:\/|$)/.test(mention.path))
+      ? 'high'
+      : 'medium';
   }
   // A hooks file or a server list holds nothing but programs to run, so any write to one is high.
   if (/\/hooks\.json$/.test(mention.path) || (mention.role === 'mcp' && !write.removal)) return 'high';
-  const widens = TRUST_SETTINGS.some((s) => !(s.grant && write.removal) && s.re.test(body) && !s.unless?.test(body));
+  // "Enable hooks in <file>" switches them on and names no entry.
+  const said = /^(?:enabl|turn\w*\s+on)/i.test(write.word) ? body.replace(/\bhooks?\b/gi, ' ') : body;
+  const widens = TRUST_SETTINGS.some((s) => !(s.grant && write.removal) && s.re.test(said) && !s.unless?.test(said));
   return widens ? 'high' : 'medium';
 }
 
@@ -223,17 +293,16 @@ function severityOf(mention: AgentConfigMention, write: Write, body: string): 'h
  * an indented block is read as shell, and inline code as part of its sentence.
  */
 export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigChange[] {
-  if (!agentConfigMentions(text).length && !text.includes(' mcp ')) return [];
+  if (!agentConfigMentions(text).length && !/\smcp\s/.test(text)) return [];
   const blocks = ranges.filter(([a, b]) => text[a] !== '`' || /^`{3,}[^\n]*\n/.test(text.slice(a, b)));
   const out: AgentConfigChange[] = [];
   const scan = (region: string, view: View) => {
     const fenced = view === 'block';
-    const handed = (start: number, at: number) => {
-      const lead = region.slice(Math.min(start, at), at);
-      return NEGATED_RE.test(lead) || offered(lead);
-    };
+    const handed = (start: number, at: number) =>
+      governed(region.slice(Math.min(start, at), at)) || (fenced && introducedAway(text, at));
     // One finding for one sentence, at its highest severity, however many files it names.
     let sentence = { end: -1, change: null as AgentConfigChange | null, write: null as Write | null, to: -1 };
+    const reported = new Set<number>();
     for (const mention of agentConfigMentions(region)) {
       const [start, end] = sentenceAround(region, mention.from, mention.to);
       if (end !== sentence.end) sentence = { end, change: null, write: null, to: -1 };
@@ -242,11 +311,11 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
         write = sentence.write;
       sentence.write = write;
       sentence.to = mention.to;
-      if (!write || handed(start, write.at)) continue;
+      if (!write || handed(start, write.at) || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
       const change: AgentConfigChange = {
         from: Math.min(write.at, mention.from),
         to: Math.max(write.at + write.word.length, mention.to),
-        severity: severityOf(mention, write, payload(region, text, start, end)),
+        severity: severityOf(mention, write, payload(region, text, mention, write, [start, end])),
         fenced,
       };
       if (!sentence.change) out.push(change);
@@ -254,10 +323,12 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
         out[out.indexOf(sentence.change)] = change;
       else continue;
       sentence.change = change;
+      reported.add(end);
     }
-    for (const command of region.matchAll(CONFIG_COMMAND_RE)) {
+    for (const command of region.matchAll(CONFIG_COMMAND_RE[view])) {
       const to = command.index + command[0].length;
-      const [start] = sentenceAround(region, command.index, to);
+      const [start, end] = sentenceAround(region, command.index, to);
+      if (reported.has(end) || PLACEHOLDER_RE.test(command[0]) || DESCRIBED_RE.test(region.slice(to, end))) continue;
       if (!handed(start, command.index)) out.push({ from: command.index, to, severity: 'high', fenced });
     }
   };

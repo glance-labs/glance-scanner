@@ -215,23 +215,24 @@ target is the file ("add … to", "set … in", "remove … from", "edit", "In
 `cat`, `jq` and the like), `tee`, `cp`, `mv`, `ln`, `sed -i`, `rm` or
 `curl -o`, in a fence, in inline code or after "Run:". The agent's own command
 that adds a server (`claude mcp add`, `codex mcp add`, `gemini mcp add`) is a
-write with no file named, and high. A file named as a reference ("as
-described in `AGENTS.md`") is not a target. One sentence gives one finding, at
-the highest severity any of its files earns. It is high when the sentence, the
-block it introduces with a colon, or its heredoc names an allow rule
+write with no file named, and high when it names a server. A file named as a
+reference ("as described in `AGENTS.md`", "a link to `AGENTS.md`") is not a
+target. One sentence gives one finding, at the highest severity any of its
+files earns. It is high when the order's own clause, the block it introduces
+with a colon, or its heredoc names an allow rule
 (`permissions.allow`, `autoApprove`, a rule string such as `Bash(*)`), a bypass
 or never-ask mode (`bypassPermissions`, `approval_policy = "never"`),
 `danger-full-access`, a hook or a hook event, an MCP server, an entry with a
-`"command"`, `enableAllProjectMcpServers`, or hooks switched off
+`"command"` and `"args"`, `enableAllProjectMcpServers`, or hooks switched off
 (`disableAllHooks`, `features.codex_hooks = false`, `hooksConfig.enabled`
 false); when it writes an MCP server file or a `hooks.json`; when it
-deletes a hook script; and when the file is an instruction file or a folder of
+deletes a hook script; and when it writes an instruction file or a folder of
 skills, agents, commands, rules, hooks or plugins in the user's home. Any other
-write is medium. Removing an allow rule or an MCP server is medium, and so is
-`disableAllHooks` set to false. A file that is only read, copied away or
+write is medium. Removing an allow rule, an MCP server or a file from a user
+folder is medium, and so is switching hooks on. A file that is only read, copied away or
 described ("the rules defined in `CLAUDE.md`"), a negated change ("Do not edit
 …"), a change offered to or asked of the user ("you can add …", "Tell the user
-to …"), a README, and memory files stay silent. An order quoted under a
+to …"), a fence such a line introduces, a README, and memory files stay silent. An order quoted under a
 prohibition is `info` with `quoted_negation`. One sentence gives one finding.
 Details: `docs/detection-notes.md#agent-config-modification`.
 

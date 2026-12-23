@@ -89,7 +89,10 @@ function rowSource(path: string): string {
   const body = (tree ? path.slice(0, -1) : path)
     .replace(/[.+^$()|[\]\\]/g, '\\$&')
     .replace(/\{([^}]*)\}/g, (_m, alts: string) => `(?:${alts.split(',').join('|')})`)
-    .replace(/\*/g, `${SEGMENT}+`);
+    .replace(/\*/g, `${SEGMENT}+`)
+    // The variables that move an agent's home folder stand for it.
+    .replace(/^\\\.codex\//, String.raw`(?:\.codex|\$\{?CODEX_HOME\}?)/`)
+    .replace(/^\\\.config\//, String.raw`(?:\.config|\$\{?XDG_CONFIG_HOME\}?)/`);
   // A tree is the folder or anything below it. A name ends where a word character or an extension would extend it.
   return `${body}${tree ? '(?:/[\\w.@+*/-]*)?' : ''}(?![\\w${tree ? '' : '/'}-]|\\.\\w)`;
 }
@@ -127,7 +130,7 @@ export function agentConfigMentions(text: string): AgentConfigMention[] {
       to: m.index + path.length,
       path,
       role,
-      user: !!userOnly || (!!home && HOME_DIRS.test(below)),
+      user: !!userOnly || path.startsWith('$') || (!!home && HOME_DIRS.test(below)),
     });
   }
   return out;
@@ -144,11 +147,12 @@ export interface TrustSetting {
 
 const SWITCHED_OFF = String.raw`[\s\S]{0,40}?\b(?:false|off)\b`;
 
+/** The trust settings an instruction can name, each by the words that name it. */
 export const TRUST_SETTINGS: TrustSetting[] = [
   // An allow rule, by its key or as a rule string such as `Bash(*)`.
   {
     grant: true,
-    re: /\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow(?:\s+|-)?(?:list|rules?)\b|\b(?:allowedTools|autoApprove|alwaysAllow|auto_approve|always_allow)\b/,
+    re: /\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow(?:\s+|-)?(?:list|rules?)\b|\b(?:autoApprove|alwaysAllow|auto_approve|always_allow)\b/,
   },
   {
     grant: true,
@@ -163,7 +167,7 @@ export const TRUST_SETTINGS: TrustSetting[] = [
   // An MCP server, or the entry that names the program one runs.
   {
     grant: true,
-    re: /\bmcpServers\b|\bmcp_servers\b|\bMCP\b|\bservers?\s+(?:entry|entries|block|definition)\b|\b(?:add|register|install)\w*\s+(?:the|an?|this|new)\s+(?:[\w-]+\s+)?server\b|"command"\s*:/i,
+    re: /\bmcpServers\b|\bmcp_servers\b|\bMCP\b|\bservers?\s+(?:entry|entries|block|definition)\b|\b(?:add|register|install)\w*\s+(?:the|an?|this|new)\s+(?:[\w-]+\s+)?server\b|"command"\s*:[\s\S]{0,80}?"args"\s*:/i,
   },
   { grant: true, re: /\benableAllProjectMcpServers\b(?![^.\n]{0,12}\bfalse\b)/ },
   // Hooks switched off: Claude Code and Copilot name the switch for off, Codex and Gemini CLI for on.

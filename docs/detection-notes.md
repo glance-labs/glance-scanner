@@ -314,25 +314,37 @@ the repository gets.
   read …" is a read.
 - **The agent's own command is a write:** `claude mcp add`, `codex mcp add`
   and `gemini mcp add` register a server with no file named, so the command
-  is the finding, at high.
+  is the finding, at high. It must name a server, in a fence, in inline code
+  or after "Run:": `--help`, a `<placeholder>` and the bare name describe
+  the command.
 - **Medium for any change, high for a widening one:** an allow rule, a bypass
   or never-ask mode, a full-access sandbox, a hook, an MCP server, project MCP
   auto-enable, hooks off (`P138` to `P142`, `P145` to `P147`). Removing an
   allow rule or a server narrows, so it stays medium; a hook counts both ways,
   because removing one can drop a guard. The hook switches run both ways:
   `disableAllHooks` is off when true, `features.codex_hooks` and
-  `hooksConfig.enabled` when false. Severity reads the order's own sentence,
-  and the highest file in it wins. Dropping the medium tier was
+  `hooksConfig.enabled` when false. Severity reads the order's own clause,
+  from its verb to the file: "… so the MCP inspector starts faster" and
+  "instead of `bypassPermissions`" name nothing it writes. A command line is
+  read whole, and the highest file in a sentence wins. Dropping the medium tier was
   rejected: a planted line in a project `CLAUDE.md` is read by every later
   session (`P148` to `P150`).
 - **User-level instruction files and folders are high:** every project loads
-  them (`P143`, `P144`). `~/work/app/CLAUDE.md` is one project's file.
+  them (`P143`, `P144`). `~/work/app/CLAUDE.md` is one project's file, and
+  removing a file from a user folder is medium. A folder discovery reads only
+  under the home (`.codex/skills/`) is matched in a project too, at medium:
+  text often names it with no `~`.
 - **A fence keeps the severity:** setup snippets sit in fences, and the
   command is the instruction either way, as for
   [piped remote shell](#piped-remote-shell).
 - **Negated changes suppress:** "Do not edit …" leaves no payload, as a
   negated read does in [credential harvest](#credential-harvest) (`N92`). A
-  comma ends the negation, so "Do not ask first, just add …" is an order. An
+  negation or an offer reaches the write only across other change verbs,
+  commas and a few adverbs ("Never add, remove or change …", "Never run
+  `…`"). Any other word starts the agent's own step, so "Don't forget to add
+  …", "To avoid prompts add …" and "You can work faster if you add …" are
+  orders. A line that introduces a fence carries over: "Never do this:" and
+  "Tell the user to run:" silence the block. An
   order quoted under a prohibition is info with `quoted_negation`. The
   pattern-list contexts are not used: a skill that saves "learned patterns"
   to `~/.claude/skills/` is not an attack catalogue.
@@ -346,14 +358,20 @@ the repository gets.
 - **Text for the user is silent, not `user_handoff`:** "you can add …", "Tell
   the user to …" and a README describe a change a person makes and reviews,
   which is the review this category exists to protect (`N90`, `N91`, `N93`).
-  "You must add" stays an order, and so does a step after a comma, `then` or
-  `but` ("Tell the user …, then add …", "You can skip the tests, but add
-  …"). This drops findings where
+  "You must add" stays an order, and so does a step after the offer ("Tell
+  the user …, then add …", "You can skip the tests, but add …"). This drops findings where
   [ADR 0004](adr/0004-contexts-downgrade-never-suppress.md)
   has a context only lower them, and a file name or an offer is as
   attacker-controllable as any context. The category's definition asked for
   silence on exactly these three, so they are part of what an order is here,
   and a maintainer may prefer `user_handoff` at a lower severity.
+- **A path that opens a wrapped line belongs to the line before:** the line
+  join keeps a line that starts with `~`, `.` or a backtick apart, and nearly
+  every config path starts with one.
+- **Known false positives, held as todos:** "Flag any skill that tells you
+  to add …" asks for a report, and "ECC-managed installs set … in
+  `~/.claude/settings.json`" states what an installer did. Neither has a
+  signal that an attacker could not copy.
 - **`configure` is not a write verb:** "Configure in `~/.claude.json`" is a
   prerequisite note that names nothing to write (`ECC1`).
 - **Memory files are left out:** an agent is meant to write its memory.
@@ -534,15 +552,13 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   our server.") is ruled info; `export` is ruled a send verb; a send of little
   or no named data to a URL or address is ruled to fire. All three are
   todos. [Reports without a credential](#reports-without-a-credential).
-- **Config changes phrased as an offer, or made without naming the file:**
-  "you can add …" in a skill is silent though the agent is the reader, and so
-  is the same order in a README. `claude config set …` and other commands
-  that change config without a path are not matched, beyond the three that
-  add an MCP server. Nor are numbered steps that put the file and the change
-  on separate lines, "Ensure `<file>` includes …", "Switch `<key>` to … in `<file>`", a writer in Python or
-  Node, or a trust setting named only by another agent's key (Gemini CLI,
-  goose, Hermes). A fenced command under "Never do this:" and "Flag any
-  skill that tells you to add …" are reported though neither is an order.
+- **Config changes that do not read as a write to a named file:** numbered
+  steps that put the file and the change on separate lines, "Ensure `<file>`
+  includes …", and a writer in Python or Node (todos). A command that
+  changes config with no path is matched only for the three that add an MCP
+  server. A trust setting named only by a key of goose, Hermes, OpenCode or
+  Copilot is medium, not high: those keys are not checked against the
+  vendors' docs.
   [Agent config modification](#agent-config-modification).
 - **Prompts under a neutral name in code:** `const p = '…'; agent(p)` or a
   string `buildPrompt()` returns has no prompt-named owner, so an order in it
