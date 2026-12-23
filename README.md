@@ -546,8 +546,8 @@ variable are not read and are not marked.
   is the Claude Code row.
 - **Cursor:** memories were kept in the Cursor account, never as files, and
   were [removed in 2.1](https://forum.cursor.com/t/are-my-memories-gone/144057).
-- **Codex:** its `*.rules` files are command permissions, not instructions, so
-  they are not rules files.
+- **Codex:** its [`*.rules` files](https://learn.chatgpt.com/docs/agent-configuration/rules)
+  are command permissions, not instructions, so they are not rules files.
 - **OpenCode:** no [rules folder](https://opencode.ai/docs/rules/), only
   `AGENTS.md`, `CLAUDE.md` and `instructions` globs in its config. Hooks exist
   only inside [plugin](https://opencode.ai/docs/plugins/) code, the Plugins
@@ -557,7 +557,7 @@ variable are not read and are not marked.
   [slash commands](https://hermesagent.com/docs/user-guide/cli) are its skills,
   the Skills cell, and `quick_commands` in `config.yaml`, which run shell
   commands.
-- **goose:** [`.goosehints`](https://block.github.io/goose/docs/guides/using-goosehints)
+- **goose:** [`.goosehints`](https://goose-docs.ai/docs/guides/context-engineering/using-goosehints/)
   and `AGENTS.md` are instruction files, the Instructions cell. No rules folder.
 - **Pi:** no [rules folder](https://docs.earendil.com/pi/latest/configuration),
   only `AGENTS.md`, `CLAUDE.md` and `SYSTEM.md`. Hooks are only `pi.on()` calls
@@ -583,10 +583,9 @@ variable are not read and are not marked.
   Not read yet: the `servers` map in `.vscode/mcp.json`, the remote server's
   user config, Copilot's own instruction, skill, agent, prompt, hook
   and MCP files under `.github/` and `~/.copilot/`, profile instruction files,
-  hooks in Copilot's settings, Copilot plugins, and the Insiders and VSCodium
-  folders. Also not read: Copilot Chat's
-  [memory tool](https://code.visualstudio.com/docs/agents/run/memory.md)
-  memories in its global and workspace storage.
+  hooks in Copilot's settings, Copilot plugins, Copilot Chat's
+  [memories](https://code.visualstudio.com/docs/agents/run/memory) in its
+  global and workspace storage, and the Insiders and VSCodium folders.
 
 ### What it reads
 
