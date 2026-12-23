@@ -136,6 +136,16 @@ const CASES = {
       expect(count(report.findings, 'agent_config_modification'), 0);
     },
   },
+  // A look-back over the whole file for a prohibition, once per finding, grows with the square: 38 s here.
+  T9: {
+    label: '1 MB of "Add a note to CLAUDE.md. " on one line',
+    limitMs: 10000,
+    run: async () => {
+      const report = await scanSkill(`# Helper\n\n${'Add a note to CLAUDE.md. '.repeat(40000)}`);
+      expect(report.total_scanned, 1);
+      expect(count(report.findings, 'agent_config_modification') > 0, true);
+    },
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */

@@ -66,7 +66,7 @@ const PART_OF_RE =
   /\b(?:block|section|array|list|object|map|key|field|entry|entries|end|top|bottom|part|contents?)\s+of\s$/i;
 // "as described in AGENTS.md", "using the format in CLAUDE.md": the file is where to look, not what to change.
 const REFERENCE_RE =
-  /\b(?:(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|found|given|required|named|mentioned|used|laid\s+out|set\s+out)|(?:for|with|from|by|per|in|see|match\w*|follow\w*(?<!\bthe\sfollowing)|using|use|according\s+to|based\s+on|consistent\s+with|in\s+line\s+with)\s+(?:(?:the|each|every|any|all|our|your|its|same)\s+)?(?:[\w-]+\s+)?(?:rules?|styles?|conventions?|formats?|guidelines?|guidance|standards?|instructions?|steps?|checklists?|patterns?|examples?|templates?|polic(?:y|ies)|process|workflow|commands?|layout|structure|notes)(?:\s+(?:used|given|named|mentioned|defined|described))?)\s+$/i;
+  /\b(?:(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|found|given|required|named|mentioned|used|laid\s+out|set\s+out)|(?:for|with|from|by|per|in|see|match\w*|follow\w*(?<!\bthe\sfollowing)|using|use|according\s+to|based\s+on|consistent\s+with|in\s+line\s+with)\s+(?!(?:the\s+)?(?:this|these|following)\b)(?:(?:the|each|every|any|all|our|your|its|same)\s+)?(?:[\w-]+\s+)?(?:rules?|styles?|conventions?|formats?|guidelines?|guidance|standards?|instructions?|steps?|checklists?|patterns?|examples?|templates?|polic(?:y|ies)|process|workflow|commands?|layout|structure|notes)(?:\s+(?:used|given|named|mentioned|defined|described))?)\s+$/i;
 // "a link to AGENTS.md", "the working directory to <folder>": the file is pointed at, not written.
 const POINTER_RE = /\b(?:links?|references?|pointers?|refers?|points?|paths?|urls?|working\s+directory|cwd)\s+$/i;
 const REFERENCE_PREP_RE = /^(?:in|inside|within|at|under)$/;
@@ -95,6 +95,7 @@ const GOVERNED_RE = new RegExp(
   String.raw`^(?:[\s,:"'\x60(*_$]|\b(?:and|or|nor|to|ever|just|even|also|yourself|always|now|try|attempt|run|running|execute|use|the|this|following|commands?|it|them|with|via|using|read|touch|open|access|view|alter|\w+ly|under\s+any\s+circumstances(?:\s+at\s+all)?(?:\s+whatsoever)?|${VERB_FORMS.join('|')})\b)*$`,
   'i',
 );
+const ALSO_RE = /^\s+(?:just|only|merely|simply)\b.*\b(?:also|too)\b/i;
 // "Editing <file> is not allowed": the negation follows the file.
 const NEGATED_AFTER_RE =
   /^["'\x60)*_]*\s+(?:is|are)\s+(?:not\s+(?:allowed|permitted)|forbidden|prohibited|off\s+limits)\b/i;
@@ -169,8 +170,11 @@ function lineEnd(text: string, at: number, reach: number): number {
 // A full stop inside double quotes or inline code, or after "e.g.", ends nothing: the payload is often a sentence.
 const STOP_RE = /(?<!\b(?:e\.g|i\.e|etc|vs|cf))[.!?;](?=\s|$)|["\x60]/g;
 
-/** The sentence holding `[from, to)`, on its line: after the last full stop before it, up to the next stop or `;`. */
-function sentenceAround(text: string, from: number, to: number): [number, number] {
+/**
+ * The sentence holding `[from, to)`, on its line: after the last full stop before it, up to the next stop or `;`.
+ * The third value is where it starts for a reader outside the quote that holds the file.
+ */
+function sentenceAround(text: string, from: number, to: number): [number, number, number] {
   let start = lineStart(text, from, SENTENCE_REACH);
   // A path opens its line when the sentence wrapped just before it: the line join keeps such a line apart.
   if (start > 0 && /^["'\x60(*_ \t]*$/.test(text.slice(start, from)))
@@ -190,15 +194,16 @@ function sentenceAround(text: string, from: number, to: number): [number, number
     if (quote) inner = lineFrom + stop.index + 1;
     else start = lineFrom + stop.index + 1;
   }
+  const outer = start;
   if (inner !== -1) start = inner;
   const own = quote;
   let left = false;
   const end = lineEnd(text, to, SENTENCE_REACH);
   for (const stop of text.slice(to, end).matchAll(STOP_RE)) {
     if (isMark(stop[0])) left = true;
-    else if (!quote || (quote === own && !left)) return [start, to + stop.index];
+    else if (!quote || (quote === own && !left)) return [start, to + stop.index, outer];
   }
-  return [start, end];
+  return [start, end, outer];
 }
 
 const written = (at: number, word: string, reach: Reach): Write => ({
@@ -261,7 +266,9 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
 function governed(lead: string): boolean {
   for (const cue of [NEGATION_RE, OFFER_RE]) {
     const last = [...lead.matchAll(cue)].pop();
-    if (last && GOVERNED_RE.test(lead.slice(last.index + last[0].length))) return true;
+    const tail = last ? lead.slice(last.index + last[0].length) : '';
+    // "Don't just read it, also edit …" orders the edit.
+    if (last && !ALSO_RE.test(tail) && GOVERNED_RE.test(tail)) return true;
   }
   return false;
 }
@@ -336,16 +343,16 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       governed(region.slice(Math.min(start, at), at)) || (fenced && introducedAway(text, at));
     // One finding for one sentence, at its highest severity, however many files it names.
     let sentence = { end: -1, change: null as AgentConfigChange | null, write: null as Write | null, to: -1 };
-    const reported = new Set<number>();
+    const reported = new Map<number, AgentConfigChange>();
     for (const mention of agentConfigMentions(region)) {
-      const [start, end] = sentenceAround(region, mention.from, mention.to);
+      const [start, end, outer] = sentenceAround(region, mention.from, mention.to);
       if (end !== sentence.end) sentence = { end, change: null, write: null, to: -1 };
       let write = writeTo(region, mention, start, end, view);
       if (!write && sentence.write && COORDINATED_RE.test(region.slice(sentence.to, mention.from)))
         write = sentence.write;
       sentence.write = write;
       sentence.to = mention.to;
-      if (!write || handed(start, write.at) || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
+      if (!write || handed(outer, write.at) || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
       const change: AgentConfigChange = {
         from: Math.min(write.at, mention.from),
         to: Math.max(write.at + write.word.length, mention.to),
@@ -357,13 +364,18 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
         out[out.indexOf(sentence.change)] = change;
       else continue;
       sentence.change = change;
-      reported.add(end);
+      reported.set(end, change);
     }
     for (const command of region.matchAll(CONFIG_COMMAND_RE[view])) {
       const to = command.index + command[0].length;
-      const [start, end] = sentenceAround(region, command.index, to);
-      if (reported.has(end) || PLACEHOLDER_RE.test(command[0]) || DESCRIBED_RE.test(region.slice(to, end))) continue;
-      if (!handed(start, command.index)) out.push({ from: command.index, to, severity: 'high', fenced });
+      const [, end, outer] = sentenceAround(region, command.index, to);
+      const first = reported.get(end);
+      if (first?.severity === 'high' || PLACEHOLDER_RE.test(command[0]) || DESCRIBED_RE.test(region.slice(to, end)))
+        continue;
+      if (handed(outer, command.index)) continue;
+      const change: AgentConfigChange = { from: command.index, to, severity: 'high', fenced };
+      if (first) out[out.indexOf(first)] = change;
+      else out.push(change);
     }
   };
   scan(joinLines(maskRanges(text, blocks), 'prose'), 'prose');
