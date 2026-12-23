@@ -1,10 +1,10 @@
 # Finding identity is a public contract
 
-GitHub code scanning matches an alert on the rule id, the file path, and `partialFingerprints.primaryLocationLineHash`. A change to any of those closes the old alert and loses its dismissal. `--json` baselines (ADR 0010) key on `category` and `id`. This applies to the SARIF output and to `--json`.
+GitHub code scanning matches an alert on the rule id, the file path, and `partialFingerprints.primaryLocationLineHash`. A change to any of those closes the old alert and loses its dismissal. `--json` baselines (ADR 0010) key on `rule` and `id`. This applies to the SARIF output and to `--json`.
 
 ## Decisions
 
-- **Public contract.** Rule ids are `<report>/<category>`, for example `surfaces/autorun_agent_rule`. The driver name `glance-scanner`, the default `--sarif-category` values, the JSON `category`, and the fingerprint inputs below are a public contract. Names, descriptions, message text, severity, and scores may change in any release.
+- **Public contract.** Rule ids are `<report>/<rule>`, for example `surfaces/autorun_agent_rule`; a category is not part of identity (ADR 0022). The driver name `glance-scanner`, the default `--sarif-category` values, the JSON `rule`, and the fingerprint inputs below are a public contract. Names, descriptions, message text, severity, and scores may change in any release.
 - **Severity is not identity.** The rule's `security-severity` and default level are the highest severity among its results in that run, and a rule with only info results has no `security-severity`. Each result carries its own severity as `level` and as `glance/severity`. The score can change from one run to the next while the rule id stays the same, so an alert keeps its identity and is relabeled on the next upload.
 - **No in-place renames.** A retired id is never reused. When a rename is unavoidable, the new descriptor lists the old id in `deprecatedIds`, the retired-id list records the replacement, and the CHANGELOG maps old to new.
 - **Fingerprint inputs.** The inputs are the rule id, the path relative to the repo root (or to `~` for a file under the home directory), and the finding's content. Message text, severity, tool version, and the absolute home or checkout prefix are never inputs.

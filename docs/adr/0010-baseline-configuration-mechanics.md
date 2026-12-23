@@ -26,9 +26,10 @@ code scanning and in any SIEM fed from it.
 ## The file
 
 A mapping with one key, `findings`: a list of entries with exactly `id`,
-`category` and `reason`, all strings. It is read with `js-yaml`, as
+`rule` and `reason`, all strings. An entry that names a former category as
+`category` still matches the rule that replaced it (ADR 0022). It is read with `js-yaml`, as
 `.glance/allow.yml` is (ADR 0002), and anchors, aliases, tags and a second
-document are refused. `category` and `id` are the identity ADR 0013 makes
+document are refused. `rule` and `id` are the identity ADR 0013 makes
 public. `reason` says why the finding was accepted.
 
 ## Decisions

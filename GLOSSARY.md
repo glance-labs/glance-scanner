@@ -87,21 +87,23 @@ and one occurrence per path. Several hooks in one file are entries of one
 occurrence, not occurrences.
 
 **Category**:
-The kind of problem a finding is, such as `prompt_injection` or
-`unpinned_remote_exec`. A `surfaces` category belongs to one surface kind, and
-`scan --list-categories` prints them. A `scanner-ai-analyze` report has its
+The risk a finding reports, such as `prompt_injection`: a group of rules. A
+category is not part of a finding's identity, and may hold rules of several
+surface kinds (ADR 0022). `scan --list-rules` prints the rules by category. A `scanner-ai-analyze` report has its
 own categories, such as `sql_injection`.
 _Avoid_: check
 
 **Surface kind**:
-The group a `surfaces` category belongs to, by what it reads: MCP server
+The group a `surfaces` rule belongs to, by what it reads: MCP server
 entries, instruction files, auto-run surfaces, CI scripts, oversized files,
 native binaries in skill folders or settings files.
 _Avoid_: surface (alone), which names an agent surface
 
 **Rule**:
-One pattern that produces findings in a single category. A rule is either built
-into the scanner or shipped in a detector. A SARIF rule is a category, not a rule.
+One named detection that produces findings in a single category. It may combine
+any number of patterns, guards and contexts. A rule is either built into the
+scanner or shipped in a detector. Its id is the SARIF rule id, and every finding
+names it (ADR 0022).
 _Avoid_: check, signature, detector
 
 **Detector**:
