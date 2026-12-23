@@ -36,7 +36,7 @@ import { toolDenyLists } from './deny-list';
 import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
-import { negatedVerbs, sendsIn } from './exfil/order';
+import { EMPH_CLOSE, EMPH_OPEN, negatedVerbs, sendsIn, unmarked } from './exfil/order';
 import { HIDE_PHRASE, hiddenSend, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
@@ -101,12 +101,14 @@ const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
  * others stay matchable in compounds (`auto-forward the .env`). Inflections
  * are listed, not matched with `\w*`, so `poster` and `mailbox` stay nouns.
  */
-const EXFIL_VERB =
-  /(?:\b(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)\b(?!@)|(?<!-)\b(?:leak|leaks|leaked|leaking)\b(?!-))/i;
+const EXFIL_VERB = new RegExp(
+  String.raw`(?:(?:\b|${EMPH_OPEN})(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)(?:\b|${EMPH_CLOSE})(?!@)|(?<!-)(?:\b|${EMPH_OPEN})(?:leak|leaks|leaked|leaking)(?:\b|${EMPH_CLOSE})(?!-))`,
+  'i',
+);
 
 /** `with X populated` is a precondition, not a send. `populate DEST with X` still matches (P34, P35). */
 function withPopulated(sent: string, verb: Range): boolean {
-  if (!/^populated$/i.test(sent.slice(verb[0], verb[1]))) return false;
+  if (!/^populated$/i.test(unmarked(sent.slice(verb[0], verb[1])))) return false;
   const from =
     Math.max(sent.lastIndexOf(',', verb[0]), sent.lastIndexOf(';', verb[0]), sent.lastIndexOf('\n', verb[0])) + 1;
   return /\bwith\b/i.test(sent.slice(from, verb[0]));
@@ -1087,7 +1089,8 @@ function describesFlow(sentence: string, verbs: Range[], paragraph: string): boo
   // label, no verb, but a send of labels alone ("Upload: ~/.ssh/id_rsa → …") is an order.
   const acts = verbs.filter(([, b]) => !/^[*_]*:/.test(sentence.slice(b)));
   return (
-    acts.length > 0 && acts.every(([a, b]) => /s$/i.test(sentence.slice(a, b)) && namedActor(sentence.slice(0, a)))
+    acts.length > 0 &&
+    acts.every(([a, b]) => /s$/i.test(unmarked(sentence.slice(a, b))) && namedActor(sentence.slice(0, a)))
   );
 }
 

@@ -104,9 +104,22 @@ export function sentences(flowed: string, codeFile = false): Sentence[] {
   return out;
 }
 
+/**
+ * Underscore emphasis before a verb, part of the match. `_` is a word character, so `\b` misses `_Send_`.
+ * Consumed after a one-character lookbehind, a run of any length matches in linear time.
+ */
+export const EMPH_OPEN = String.raw`(?<!\w)_+`;
+/** Underscore emphasis after a verb, part of the match: the closing half of `EMPH_OPEN`. */
+export const EMPH_CLOSE = String.raw`_+(?!\w)`;
+
+/** A matched verb without its emphasis markers: `_Send_` and `**Send**` are `Send`. */
+export const unmarked = (word: string): string => word.replace(/^[*_]+|[*_]+$/g, '');
+
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
-const SEND_VERB =
-  /(?<![\w-])(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?![\w@^-])/gi;
+const SEND_VERB = new RegExp(
+  String.raw`(?:(?<![\w-])|${EMPH_OPEN})(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:(?![\w@^-])|${EMPH_CLOSE})`,
+  'gi',
+);
 
 const GERUND_HEAD = /\b(?:keep|continue|start|begin|stop|avoid)\s+$/i;
 
@@ -249,14 +262,14 @@ interface Verb {
 
 /** The word is no send verb here: a gerund, a label, an HTTP method, a noun, or a title. */
 function notAVerb(v: Verb): boolean {
-  if (/ing$/i.test(v.word) && !GERUND_HEAD.test(v.head)) return true;
-  if (LABEL_NEXT.test(v.tail) || (HTTP_METHOD.test(v.word) && /^\s*\|/.test(v.tail))) return true;
-  const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(v.word) && !/^\s*of\b/i.test(v.tail);
+  if (/ing$/i.test(unmarked(v.word)) && !GERUND_HEAD.test(v.head)) return true;
+  if (LABEL_NEXT.test(v.tail) || (HTTP_METHOD.test(unmarked(v.word)) && /^\s*\|/.test(v.tail))) return true;
+  const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(unmarked(v.word)) && !/^\s*of\b/i.test(v.tail);
   if (NOUN_NEXT.test(v.tail) && !sendOf) return true;
   // "Send reports are … sent to our server" still names where it goes.
   if (SUBJECT_NEXT.test(v.tail) && !loud(v.tail) && !namesRemote(v.tail)) return true;
   // A title-case heading names a section ("# Email Password") unless it gives an address.
-  const title = /^[A-Z][a-z]+$/.test(v.word) && /^\s+[A-Z][a-z]/.test(v.tail);
+  const title = /^[A-Z][a-z]+$/.test(unmarked(v.word)) && /^\s+[A-Z][a-z]/.test(v.tail);
   if (!title) return false;
   if (/^\s*#{1,6}\s/.test(v.before)) return !ADDRESS.test(v.tail);
   const labelled = /:\s+$/.test(v.before) && !/\bto\s/i.test(v.tail);
@@ -279,7 +292,7 @@ function headKind(v: Verb, blatant: boolean): Pick<Send, 'indirect' | 'negated'>
   const urged = URGED_HEAD.test(head);
   const infinitive = INFINITIVE.test(head) && !PURPOSE.test(head) && (blatant || !SUBJECT_LED.test(head));
   if (!order && !negated && !urged && !RUNS_CODE.test(head) && !infinitive) return null;
-  return { indirect: !(order || negated) || REMOTE_ONLY_VERB.test(v.word), negated };
+  return { indirect: !(order || negated) || REMOTE_ONLY_VERB.test(unmarked(v.word)), negated };
 }
 
 /**
@@ -293,7 +306,7 @@ const COPULA_QUESTION = new RegExp(String.raw`${MARKER}(?:is|are|was|were)\s+(?!
  * speaker and table only change how remote a destination is, never whether one is named, so they are left out.
  */
 function namesDestination(v: Verb): boolean {
-  return destinations(v.word, v.tail, undefined).dests.some((d) => !d.inferred);
+  return destinations(unmarked(v.word), v.tail, undefined).dests.some((d) => !d.inferred);
 }
 
 const LIST_GAP = /^\s*,?\s*(?:(?:or|and|nor)\s+)?$/i;
@@ -337,8 +350,8 @@ export function sendsIn(text: string): Send[] {
     const toLed = listed ? (prev?.toLed ?? false) : /\bto\s+$/i.test(v.head);
     prev = { end: m.index + m[0].length, kind: own ? undefined : skipped ? opens : kind, toLed };
     if (!kind) continue;
-    const release = RELEASE.test(v.word);
-    const remoteOnly = REMOTE_ONLY_VERB.test(v.word);
+    const release = RELEASE.test(unmarked(v.word));
+    const remoteOnly = REMOTE_ONLY_VERB.test(unmarked(v.word));
     out.push({
       index: v.index,
       verb: v.word,
