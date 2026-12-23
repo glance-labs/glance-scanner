@@ -1579,6 +1579,44 @@ check(
   JSON.stringify(dupServers),
 );
 
+// ── VS Code agent plugins in ~/.copilot/installed-plugins ─────────────────
+// <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL install, each with
+// any of the Copilot manifests. com.github.copilot/ holds four prompt folders.
+{
+  const home = tmp('copilot-home');
+  const at = (rel) => path.join('.copilot', 'installed-plugins', rel);
+  writeIn(home, at('m/p/.github/plugin/plugin.json'), JSON.stringify({ name: 'p' }));
+  writeIn(home, at('_direct/q/.plugin/plugin.json'), JSON.stringify({ name: 'q' }));
+  const read = [
+    writeIn(home, at('m/p/skills/s/notes.txt'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/agents/a.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/commands/c.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/rules/r.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/hooks/h.sh'), PLANTED),
+    writeIn(home, at('_direct/q/skills/s/notes.txt'), PLANTED),
+    // No manifest: the install spot makes it a plugin, as in other plugins trees.
+    writeIn(home, at('m/bare/com.github.copilot/agents/a.md'), PLANTED),
+  ];
+  const unread = [
+    // Its code: com.github.copilot/ counts only at the plugin root, and only its four folders.
+    writeIn(home, at('m/p/src/com.github.copilot/agents/a.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/other/x.md'), PLANTED),
+    writeIn(home, at('m/p/src/notes.txt'), PLANTED),
+  ];
+  const d = scan(tmp('copilot-empty'), home);
+  const got = promptPaths(d);
+  check(
+    'CP1 a VS Code agent plugin in ~/.copilot/installed-plugins is read',
+    missingFrom(got, read).length === 0,
+    missingFrom(got, read),
+  );
+  check(
+    "CP2 only a VS Code agent plugin's prompt folders are read, not its code",
+    unread.every((f) => got.indexOf(f) === -1),
+    unread.filter((f) => got.indexOf(f) !== -1),
+  );
+}
+
 // ── The README coverage table ──────────────────────────────────────────────
 // Each example path in the table is planted and must be read. A `~/` path
 // goes in the fake home and is read through the global locations. Any other
@@ -1592,6 +1630,7 @@ const TREE_NAMES = [
   'skills',
   'skill',
   'plugins',
+  'installed-plugins',
   'rules',
   'agents',
   'agent',
@@ -1634,7 +1673,7 @@ for (const line of tableLines) {
       // Not a named file, so only the tree's own rule can read it. In a
       // plugins folder that is the bundled skills/ folder of a plugin.
       const probe =
-        base === 'plugins' || base === 'extensions'
+        base === 'plugins' || base === 'installed-plugins' || base === 'extensions'
           ? path.join('probe', 'skills', 'x', 'notes.txt')
           : path.join('probe', 'notes.txt');
       claim.file = writeIn(inHome ? claimHome : claimProject, path.join(rel, probe), PLANTED);
@@ -1709,7 +1748,7 @@ const MATRIX_AGENTS = {
 // Matrix column → the tree kinds that make it green.
 const MATRIX_TREES = {
   Skills: ['skills', 'skill'],
-  Plugins: ['plugins', 'extensions'],
+  Plugins: ['plugins', 'installed-plugins', 'extensions'],
   Subagents: ['agents', 'agent', 'mode', 'modes', 'recipes'],
   Commands: ['commands', 'command', 'prompts', 'workflows', 'recipes'],
   Rules: ['rules'],
