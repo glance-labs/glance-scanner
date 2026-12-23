@@ -17,8 +17,15 @@ was a category of its own, so one risk was spread over several categories.
   category in JSON `category`, and in SARIF as a rule tag and
   `properties.glance/category`. Moving a rule to another category changes no
   rule id and no finding id. A category may hold rules of several surface kinds.
-- **Rule ids are flat and global.** A rule id does not contain its category, and
-  no two rules share one. A retired SARIF rule id is never reused as a rule id.
+- **Rule ids are flat and global.** A rule id contains neither its category nor
+  the publisher of the detector that ships it, and no two rules share one. A
+  retired SARIF rule id is never reused as a rule id.
+- **A rule id that is taken is refused.** A detector does not load when one of
+  its rules has the id of a rule in another detector, or of a first-party rule
+  when the detector is not first-party. The refusal names both. First-party
+  rules load first, so another publisher's detector can never take or replace
+  one. A rule id holds only lower-case letters, digits and `_`, which leaves a
+  separator free if a publisher ever has to be part of the id.
 - **Migration keeps what it can.** A category that becomes one rule keeps its
   name as that rule's id, and a detector rule in that place is renamed to
   match. Its SARIF rule id and finding ids are unchanged, so its alerts and
@@ -45,6 +52,11 @@ was a category of its own, so one risk was spread over several categories.
   close to CodeQL's ids, but regrouping a rule would then be an identity change,
   and the spec reads extra `/` parts as narrowing one rule, not as a group of
   rules.
+- **Carry the publisher in a rule id that is not first-party**, as in
+  `surfaces/<publisher>/<rule>`. Two publishers could then ship the same rule
+  name. Only first-party detectors load today, so it would add a second id
+  shape that nothing uses. Refusing keeps one shape, and a qualified id can
+  still be added later without changing any id already issued.
 - **Report only rules, with no categories.** Checkov and Gitleaks do. A user
   then loses the risk-level view, and the richer scanners all keep one.
 - **Carry the category in a SARIF taxonomy only.** The spec prefers it, but
@@ -63,5 +75,8 @@ was a category of its own, so one risk was spread over several categories.
   `hooks_disabled` to `unsafe_agent_config`. `category` is no longer a
   contract, so a consumer that maps findings keys on `rule` instead.
 - Every built-in rule needs an id. Detector rules already have one.
+- A new first-party rule can take an id that another publisher's detector
+  already uses. That detector stops loading on upgrade until its rule is
+  renamed, and the refusal says a first-party rule holds the id.
 - `--list-categories` no longer lists what a finding is keyed on: `--list-rules`
   does.
