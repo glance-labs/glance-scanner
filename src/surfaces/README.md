@@ -932,8 +932,9 @@ gives it, with its surface kind and the highest severity it can report:
 ```
 
 These categories group the rules by risk. Some have another id than the
-`category` of a finding: `credential_send` is listed under `data_exfiltration`,
-and its findings carry `exfiltration_instruction`. `RULE_INFO` also holds the
+`category` field of `--json`: `--list-rules` puts `credential_send` under
+`data_exfiltration`, and `--json` gives its `category` as
+`exfiltration_instruction`. `RULE_INFO` also holds the
 ids of each rule in four external lists: the OWASP LLM Top 10 of 2026, the
 OWASP Agentic Top 10 of 2026, MITRE ATLAS v2026.12 and CWE 5.1. `--sarif`
 writes the category and those ids as tags on a rule, and GitHub keeps 10 tags

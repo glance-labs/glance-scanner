@@ -218,10 +218,10 @@ taxonomy:
   cwe: []
 ```
 
-The year in a key is the edition its ids are read from: `LLM03` is Supply Chain
-in the OWASP LLM Top 10 of 2025 and Excessive Agency in that of 2026. A MITRE
-ATLAS id is a technique or sub-technique of a named release, since ATLAS removes
-ids between releases.
+The year in a key names the edition of its list: `LLM03` is Supply Chain in the
+OWASP LLM Top 10 of 2025 and Excessive Agency in that of 2026. A MITRE ATLAS id
+is a technique or a sub-technique. ATLAS removes ids between releases, so take
+every id of a rule from one release: the bundled rules use v2026.12.
 
 ### Limits
 

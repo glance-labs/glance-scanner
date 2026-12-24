@@ -13,8 +13,9 @@ option or argument, an unknown command, no command, `detector` with no
 subcommand or a bad one, extra arguments, and `help bogus`. So do an empty path,
 `--inventory` with `--dir`, `--repo` with `--dir` or `--inventory`, a clone that
 fails, an `--inventory` that will not read or is not schema 1, a `--dir` that is
-not a directory, a bad baseline, and `--sarif` with `--json`, `--evidence`,
-`--list-categories` or `--list-rules`. These used to exit 1, which a script read as a finding.
+not a directory, a bad baseline, and `--sarif` with `--json`, `--evidence` or
+`--list-categories`. These used to exit 1, which a script read as a finding.
+`--sarif` with `--list-rules` takes the same arrow.
 
 The chart is drawn from a TLA+ model of the code, checked with TLC, the TLA+
 model checker, which visits every reachable state and tests each rule there.

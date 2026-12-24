@@ -597,7 +597,7 @@ walk follows.
 
 ### Checks worth knowing
 
-`scan --list-categories` prints every `category` a finding can carry. `scan
+`scan --list-categories` prints every `category` value of a report. `scan
 --list-rules` prints every rule, grouped by the risk it detects, with its
 surface kind and the highest severity it can report. Rules, examples and limits
 for each are in [`src/surfaces/README.md`](src/surfaces/README.md).
@@ -750,7 +750,7 @@ What the report holds:
   `glance/rule` on a result is the id of the rule that matched: under
   `surfaces/prompt_injection` it is one of several, such as
   `override_prior_instructions`.
-- **The category and the external ids of each rule.** `glance/category` on a
+- **The category and the external ids of each rule:** `glance/category` on a
   rule is the category `--list-rules` puts its rules in, and the tag
   `category/<category>` repeats it. The other tags name the entries that
   describe those rules in the OWASP LLM Top 10 of 2026, the OWASP Agentic

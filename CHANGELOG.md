@@ -21,6 +21,11 @@ So does one to a credential file. The link was skipped without a word; it is sti
 scan now names it. If a `CLAUDE.md` or `.claude` links out of the project, scan a folder that holds both,
 or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a linked skill folder.
 
+**A detector rule needs a `taxonomy` block with four lists.**
+The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, and a list may be empty.
+`detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
+`owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
+
 ### Changed
 
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
@@ -32,11 +37,6 @@ or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a link
 A rule id is global. `detector lint` refuses a detector that is not first-party and uses the id of a
 built-in rule, such as `credential_leak`. When two detectors hold one rule id, the first-party one
 loads, and of two others the first. The refusal names both rules.
-
-**A detector rule needs a `taxonomy` block with four lists.**
-The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, and a list may be empty.
-`detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
-`owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
 ### Added
 

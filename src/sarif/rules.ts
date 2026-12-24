@@ -1,11 +1,11 @@
-import { CATEGORIES, CATEGORY_INFO, CATEGORY_RULES, type Category, RULE_INFO, taxonomyTags } from '../surfaces/types';
+import { CATEGORIES, CATEGORY_INFO, CATEGORY_RULES, type Category, RULE_INFO, sarifTags } from '../surfaces/types';
 import { AI_ANALYZE_CATEGORIES } from '../ai-analyze-categories';
 import type { Command } from './normalize';
 
 /**
  * What a SARIF `reportingDescriptor` is built from. The name and description
  * are the category's own (`CATEGORY_INFO`, `AI_ANALYZE_CATEGORIES`); this file
- * adds the tag and the doc link, which the emitter pins to the released tag.
+ * adds the tags, the `glance/category` value and the doc link, which the emitter pins to the released tag.
  */
 export interface RuleDoc {
   name: string;
@@ -15,8 +15,8 @@ export interface RuleDoc {
   doc: string;
   /** The category of the rules behind a surfaces descriptor: `properties["glance/category"]`. */
   category?: string;
-  /** The tags after the third: the category and the external ids. GitHub keeps 10 tags on a rule. */
-  taxonomy?: string[];
+  /** The tags after `tag`: the category, then the external ids. GitHub keeps 10 tags on a rule. */
+  moreTags?: string[];
 }
 
 /**
@@ -48,7 +48,7 @@ export function surfacesRule(category: string): RuleDoc | undefined {
     tag: c.kind,
     doc: SURFACE_DOC[c.kind],
     category: RULE_INFO[rules[0]].category,
-    taxonomy: taxonomyTags(rules),
+    moreTags: sarifTags(rules),
   };
 }
 

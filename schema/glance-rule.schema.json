@@ -146,7 +146,7 @@
       "type": "object",
       "required": ["owasp_llm_2026", "owasp_agentic_2026", "mitre_atlas", "cwe"],
       "additionalProperties": false,
-      "description": "The rule's ids in each external list; an empty list says no entry describes the rule. The year in a key is the edition its ids are read from.",
+      "description": "The rule's ids in each external list; an empty list says no entry describes the rule. The year in a key names the edition of its list.",
       "properties": {
         "owasp_llm_2026": { "type": "array", "items": { "type": "string" } },
         "owasp_agentic_2026": { "type": "array", "items": { "type": "string" } },

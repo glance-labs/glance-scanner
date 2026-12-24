@@ -269,7 +269,7 @@ type RuleInfo = { category: string } & Record<(typeof TAXONOMY_KEYS)[number], re
 
 /**
  * Every first-party rule: the category `--list-rules` and SARIF `glance/category` give it, and its external ids.
- * JSON `category` keeps its `CATEGORY_RULES` name until identity moves to the rule (ADR 0022). The ids are read from
+ * JSON `category` keeps its `CATEGORY_RULES` name until identity moves to the rule (ADR 0022). The ids come from
  * OWASP LLM Top 10 2026, OWASP Agentic Top 10 2026, MITRE ATLAS v2026.12 and CWE 5.1.
  */
 export const RULE_INFO = {
@@ -486,9 +486,11 @@ export const RULE_INFO = {
   },
 } as const satisfies Record<RuleId, RuleInfo>;
 
+type ListedRule = { id: RuleId; surface: SurfaceKind; severity: Severity };
+
 /** What `--list-rules` prints: every rule under its `RULE_INFO` category, with its surface kind and highest severity. */
-export function rulesByCategory(): { id: string; rules: { id: RuleId; surface: SurfaceKind; severity: Severity }[] }[] {
-  const groups: Record<string, { id: RuleId; surface: SurfaceKind; severity: Severity }[]> = {};
+export function rulesByCategory(): { id: string; rules: ListedRule[] }[] {
+  const groups: Record<string, ListedRule[]> = {};
   for (const id of Object.keys(RULE_INFO) as RuleId[]) {
     const c = CATEGORY_INFO[CATEGORIES.find((k) => (CATEGORY_RULES[k] as readonly string[]).includes(id)) as Category];
     groups[RULE_INFO[id].category] ??= [];
@@ -498,7 +500,7 @@ export function rulesByCategory(): { id: string; rules: { id: RuleId; surface: S
 }
 
 /** The SARIF tags of a set of rules: their category, then their external ids, each once, as `external/<list>/<id>`. */
-export function taxonomyTags(rules: readonly RuleId[]): string[] {
+export function sarifTags(rules: readonly RuleId[]): string[] {
   const tags = rules.map((r) => `category/${RULE_INFO[r].category}`);
   for (const key of TAXONOMY_KEYS)
     for (const r of rules)

@@ -247,7 +247,7 @@ function descriptor(
     },
     defaultConfiguration: { level: LEVEL[highest] },
     properties: {
-      tags: ['security', `glance-${command}`, rule.tag, ...(rule.taxonomy ?? [])],
+      tags: ['security', `glance-${command}`, rule.tag, ...(rule.moreTags ?? [])],
       ...(rule.category !== undefined ? { 'glance/category': rule.category } : {}),
       ...(score !== undefined ? { 'security-severity': score } : {}),
     },
