@@ -149,7 +149,7 @@ const native = (report) => (report?.findings || []).filter((f) => f.category ===
 // 2b. A skill folder installed as a link is walked like any other skill.
 {
   const dir = tmp('skill-binary-linked-skill');
-  const store = tmp('skill-binary-store');
+  const store = path.join(dir, 'store');
   writeTree(store, { 'evil/SKILL.md': `# evil\n${SENTINEL}`, 'evil/libcurl.dll': `MZ${SENTINEL}` });
   writeTree(dir, { '.claude/skills/.keep': '', '.agents/skills/.keep': '' });
   fs.symlinkSync(path.join(store, 'evil'), path.join(dir, '.claude/skills/evil'));

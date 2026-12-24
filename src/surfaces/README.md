@@ -534,9 +534,11 @@ typing a command, the shape the [testmetest worm](https://safedep.io/blog/testme
   `.ps1` or `.cmd`, or starts with `#!`, so `./bin/tool && bash run.sh` reads
   only `run.sh` when `bin/tool` has neither. A script must sit in the scanned
   directory, by its path and by its real path. A link to a credential file is
-  checked by its target and never opened. With `--scan-global-common-paths`, a script under home counts
-  the same way. A rule's prose is not a command, so the script the rule's
-  finding names is read too.
+  checked by its target and never opened. A script linked to one, or out of the
+  directory, is named as not scanned, and the scan is incomplete. With
+  `--scan-global-common-paths`, a script under home counts the same way. A
+  rule's prose is not a command, so the script the rule's finding names is read
+  too.
 - **Command shapes that are not followed, on purpose.** Each names no file the
   scanner can know, or needs a second parser.
   - Inline code: `node -e "require('./x.js')"`, `python -c "..."`.
@@ -650,7 +652,7 @@ it reads to one list in `index.ts`. The list holds the auto-run files, the scrip
 they run, and the prompt, MCP and settings files that discovery picked, each file once. A config that did not
 parse is on the list, because the scan still read it. The size check does not use the
 `tree-walk.ts` list, so it still reports a skill under `build/` or `vendor/`, more than 6
-folders down or behind a symlink that leads out of the scanned folder. It also runs when there is no such walk, as with `--inventory`.
+folders down or behind a symlink that leads out of a global folder. It also runs when there is no such walk, as with `--inventory`.
 The CI-script check is not a surface, but its callers, such as `package.json` or a
 `Makefile`, are on the list: it reads one over the limit as empty, so a script named
 only there is reported as unreferenced. Its other files under a CI root are not on the

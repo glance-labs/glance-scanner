@@ -51,6 +51,10 @@ export { findObfuscation } from './obfuscation';
 export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
 export { DEFAULT_MAX_FILE_BYTES } from './oversized';
 
+const REFUSED_SCRIPT =
+  'a config runs it, and it links out of the scanned folder or to a credential file, so it was not opened; ' +
+  'scan a folder that holds both, or pass --allow-incomplete';
+
 /**
  * Stable fingerprint over category, path, line and normalized evidence.
  * Evidence goes through the detectors' canonicalisation, so a whitespace edit or
@@ -249,6 +253,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // entries and instruction files among them, which total_scanned leaves out.
   const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
+  // A script a config runs through a link that is not followed. Discovery read or named the ones it lists.
+  for (const file of autorun?.refused || []) {
+    if (listedKeys.has(fileKey(file)) || unscanned.includes(file)) continue;
+    unscanned.push(file);
+    // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+    console.error(`scan incomplete: ${couldNotScan('autorun', file, REFUSED_SCRIPT)}`);
+  }
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
 
