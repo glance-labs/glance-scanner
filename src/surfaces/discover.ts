@@ -1325,15 +1325,23 @@ function linkedKind(link: string, walked: Walked, linked: Set<string>): { isFile
       (!!walked.text && !walked.skill);
     return loaded ? stat : NEITHER;
   }
-  if (!stat.isDirectory() || linked.has(real)) return NEITHER;
+  const key = `${real}\0${exposure(path.join(link, 'SKILL.md'), walked)}`;
+  if (!stat.isDirectory() || linked.has(key)) return NEITHER;
   try {
     if (!fs.statSync(path.join(real, 'SKILL.md')).isFile()) return NEITHER;
   } catch {
     return NEITHER;
   }
-  linked.add(real);
+  linked.add(key);
   return stat;
 }
+
+/** Whether `file` is in a test folder of its skill, or named like test code, measured from the skill's folder. */
+const inSkillTests = (file: string, walked?: Walked): boolean =>
+  !!walked?.skillRoot && isInside(walked.skillRoot, file) && TEST_PATH_RE.test(posixRelative(walked.skillRoot, file));
+
+/** What lowers a finding at this path. Two links to one target can differ. */
+const exposure = (file: string, walked?: Walked): string => `${!!walked?.archived} ${inSkillTests(file, walked)}`;
 
 /** Each global root, resolved for this machine and environment. */
 function globalBases(opts: DiscoveryOptions): Record<GlobalRoot, string> {
@@ -1562,10 +1570,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // Only code a skill carries: the harness loads markdown and named files as instructions, wherever they sit.
   // Measured from the skill's folder, so neither its own name nor the install path above it counts.
   const testFixture = (file: string, walked?: Walked): boolean =>
-    !!walked?.skillRoot &&
-    (SCRIPT_EXTENSIONS.has(path.extname(file).toLowerCase()) || CODE_RE.test(file)) &&
-    isInside(walked.skillRoot, file) &&
-    TEST_PATH_RE.test(posixRelative(walked.skillRoot, file));
+    inSkillTests(file, walked) && (SCRIPT_EXTENSIONS.has(path.extname(file).toLowerCase()) || CODE_RE.test(file));
 
   const mcp_servers: McpServerEntry[] = [];
   const instruction_files: InstructionFileEntry[] = [];
@@ -1588,9 +1593,11 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
     return undefined;
   };
-  // Set once the links are followed. How a file reads depends on the path an agent loads it by, so a file
-  // read before is read again under the link's path, and only what that adds is reported.
+  // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So a file read
+  // before is read again under a path that could change that, and only what that adds is reported. Once the
+  // project's links are followed, that is every new path.
   let followingLinks = false;
+  const readings = new Set<string>();
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
   const readServers = new Set<string>();
@@ -1610,7 +1617,8 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (!dialect && !isInstruction) return;
     const real = realPath(file);
     const again = seen.has(real);
-    if (again && (!followingLinks || readPaths.has(file))) return;
+    const reading = [real, path.basename(file), exposure(file, walked)].join('\0');
+    if (again && (readPaths.has(file) || (!followingLinks && readings.has(reading)))) return;
     const refused = projectLink && !again && offLimits(real);
     if (refused) {
       unscannedFiles.add(file);
@@ -1620,6 +1628,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     seen.add(real);
     readPaths.add(file);
+    readings.add(reading);
     if (again) relinked.add(file);
     if (config && walked?.plugin) plugin_configs.push({ path: file, kind: config, root: walked.plugin });
     // A plugin skill's or command file's frontmatter hooks resolve `${CLAUDE_PLUGIN_ROOT}` from the plugin.

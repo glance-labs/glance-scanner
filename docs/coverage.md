@@ -146,13 +146,15 @@ How the walk decides what to read:
   state and catalog caches and is skipped. An instruction-file finding in
   `.archive/` is `info` with `archived`:
   Hermes lists no archived skill and loads one only when asked for its path.
-  If the same text is also in a live skill, the finding keeps its severity and
-  names the live copy.
+  If the same text is also in a live skill, or a live path links to it, the
+  finding keeps its severity and names the live path.
 - **Test code:** a finding found only in a skill's test scripts, such as a
   `.js` file in the skill's `tests/` or `fixtures/` folder or a `*.test.js`
   file, is `info` with `test_fixture`. Markdown and files the agent loads, such
   as `SKILL.md`, commands, rules or `CLAUDE.md`, keep their severity.
-  `--policy strict` keeps its severity.
+  `--policy strict` keeps its severity. So does a script that a live path links
+  to or copies, or that a hook or other auto-run config runs, and the finding
+  names the live path.
 - **Installed plugins:** in a plugins folder, a folder is a plugin root when
   it holds a manifest, is where the agent installs plugins, or holds
   `.mcp.json`, `.lsp.json` or `hooks/hooks.json` and is not already inside a

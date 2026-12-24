@@ -24,7 +24,7 @@ import {
 } from './types';
 import { scanMcpServer, type RawFinding } from './mcp-rules';
 import { scanSettingsText } from './settings';
-import { SHELL_PATH_RE, scanInstructionFile } from './instruction-rules';
+import { scanInstructionFile } from './instruction-rules';
 import { canonical } from './text';
 import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
 import { scanAutorun } from './autorun';
@@ -210,10 +210,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       : null;
   // A script an auto-run config runs is read the way a script in a hooks folder is.
   const listedKeys = new Set(listed.map((p) => fileKey(p.path)));
-  let prompts = listed.concat(
-    (autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })),
-  );
+  // One a skill keeps in its tests folder or archive is live once a config runs it.
   const configRuns = new Set((autorun?.scripts || []).map(fileKey));
+  let prompts = listed
+    .map((p) => (configRuns.has(fileKey(p.path)) ? { ...p, archived: undefined, test_fixture: undefined } : p))
+    .concat((autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })));
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
   const ciScripts = ci?.findings || [];
@@ -280,9 +281,8 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // Content key per instruction file. The same skill copied into every profile is
   // the same file, and its findings are the same findings.
   const contentKey: Record<string, string> = {};
-  // Findings per content, scanned once: a copy gets them under its own path.
-  // Whether the path reads as shell is in the key: it changes what a printed command reports. A relinked file is
-  // never read as its target was, so its key holds all the rules read from a path: extension and test folder.
+  // Findings per content, scanned once: a copy gets them under its own path. The key holds all the rules
+  // read from a path, extension and test folder, so a copy never takes findings read another way.
   const byContent = new Map<string, RawFinding[]>();
 
   // What each content was found to hold, with what lowers or withholds it, to drop a link that adds nothing.
@@ -301,8 +301,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       const manifest = isExtensionManifest(p.path);
       const prose = manifest ? manifestProse(text) : text;
       const relinked = relinkedKeys.has(fileKey(p.path));
-      const asPath = relinked ? `link:${path.extname(p.path).toLowerCase()}:${TEST_PATH_RE.test(p.path)}:` : '';
-      const key = `${contentKey[p.path]}:${asPath}${configRun || SHELL_PATH_RE.test(p.path)}:${manifest}`;
+      // Not `path.extname`, which finds none in `.sh`.
+      const ext = /\.[^.]*$/.exec(path.basename(p.path).toLowerCase())?.[0];
+      const key = [contentKey[p.path], ext, TEST_PATH_RE.test(p.path), configRun, manifest].join(':');
       const found = byContent.get(key) || scanInstructionFile(p.path, prose, policy, configRun);
       byContent.set(key, found);
       const secrecy = p.memory ? 'memory' : '';
@@ -501,7 +502,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       f.surface === 'instruction' &&
       f.category !== 'credential_leak' &&
       f.severity !== 'info' &&
-      locations[f.id].every((p) => testFixture.has(p))
+      locations[f.id].every((p) => testFixture.has(p) || archived.has(p))
     ) {
       f.severity = 'info';
       f.context = 'test_fixture';
@@ -510,9 +511,10 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       delete f.evidence;
       f.evidence_withheld = 'memory';
     }
+    const rank = (p: string) => (archived.has(p) ? 2 : testFixture.has(p) ? 1 : 0);
     const paths = locations[f.id].slice().sort((a, b) => {
-      // An archived copy goes after a live one, linked or not: the live copy is why it stays high.
-      if (archived.has(a) !== archived.has(b)) return archived.has(a) ? 1 : -1;
+      // An archived or test copy goes after a live one, linked or not: the live copy is why it stays high.
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
       // A linked copy goes after the file it links to, so the finding names the real file.
       if (linked.has(a) !== linked.has(b)) return linked.has(a) ? 1 : -1;
       return a < b ? -1 : a > b ? 1 : 0;

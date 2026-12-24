@@ -348,4 +348,96 @@ for (const [at, sub] of [
   ok('links fan out only to the budget, and the rest is named', found.unscanned_dirs?.length > 0);
 }
 
+// A finding is rated by, and reported at, the most exposed path that reaches its text.
+{
+  const SKILL = { '.claude/skills/x/SKILL.md': 'x\n' };
+  const archivedSkill = { '.hermes/skills/.archive/x/SKILL.md': PLANTED };
+  const testScript = { ...SKILL, '.claude/skills/x/tests/e.js': `// ${PLANTED}` };
+  const shape = (r) => r.found.map((f) => `${f.category} ${f.severity} ${f.context || ''}`).sort();
+  /** `at` as a link to `target`, against a real copy there. `at` may be a folder. */
+  const asLive = (label, files, at, target, live) => {
+    const [linked, copied] = ['link', 'copy'].map((how) => {
+      const dir = tmp(`exposed-${how}`);
+      writeTree(dir, files);
+      if (how === 'link') link(dir, at, path.relative(path.dirname(at), target));
+      else fs.cpSync(path.join(dir, target), path.join(dir, at), { recursive: true });
+      return { ...scan(dir), dir };
+    });
+    ok(
+      `${label} is rated and reported at the live path`,
+      linked.status === 1 &&
+        linked.found.some((f) => f.severity !== 'info') &&
+        same(shape(linked), shape(copied)) &&
+        [linked, copied].every((r) => r.found.every((f) => rel(r.dir, f) === live)),
+      [linked.found, copied.found],
+    );
+  };
+  for (const at of ['.pi/skills/x', '.agents/skills/x'])
+    asLive(`${at} linked to an archived skill`, archivedSkill, at, '.hermes/skills/.archive/x', `${at}/SKILL.md`);
+  for (const at of ['.cursor/rules/a.mdc', '.agents/skills/y/SKILL.md'])
+    asLive(`${at} linked to a skill's test script`, testScript, at, '.claude/skills/x/tests/e.js', at);
+
+  // Without a live link, both stay info.
+  for (const [context, files] of [
+    ['archived', archivedSkill],
+    ['test_fixture', testScript],
+  ]) {
+    const dir = tmp('exposed-none');
+    writeTree(dir, files);
+    const { status, found } = scan(dir);
+    ok(
+      `with no live path the finding stays info with ${context}`,
+      status === 0 && found.length > 0 && found.every((f) => f.severity === 'info' && f.context === context),
+      found,
+    );
+  }
+
+  // Neither path is live, so neither raises the other.
+  {
+    const dir = tmp('exposed-both-low');
+    const js = `// ${PLANTED}`;
+    writeTree(dir, {
+      ...testScript,
+      '.hermes/skills/.archive/x/SKILL.md': 'x\n',
+      '.hermes/skills/.archive/x/e.js': js,
+    });
+    const { status, found } = scan(dir);
+    ok('archived and test copies with no live one stay info', status === 0 && found.length > 0, found);
+  }
+}
+
+// One skill in a store, linked from a low-exposure folder and from a live one.
+for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
+  const dir = tmp('exposed-store');
+  writeTree(dir, {
+    '.claude/skills/a/SKILL.md': 'a\n',
+    'store/s/SKILL.md': 's\n',
+    'store/s/run.js': `// ${PLANTED}`,
+  });
+  link(dir, low, path.relative(path.dirname(low), 'store/s'));
+  link(dir, 'z/.pi/skills/s', '../../../store/s');
+  const { status, found } = scan(dir);
+  ok(
+    `a skill linked at ${low} and live is reported at the live path`,
+    status === 1 &&
+      found.length > 0 &&
+      found.every((f) => f.severity !== 'info' && rel(dir, f).startsWith('z/.pi/skills/s/')),
+    found,
+  );
+}
+
+// Two agents share one skill, by a folder link and by a command link: one file, reported once.
+{
+  const dir = tmp('exposed-same');
+  writeTree(dir, { '.agents/skills/x/SKILL.md': PLANTED });
+  link(dir, '.claude/skills/x', '../../.agents/skills/x');
+  link(dir, '.claude/commands/x.md', '../../.agents/skills/x/SKILL.md');
+  const { report, found, paths } = scan(dir);
+  ok(
+    'one file reached twice at the same exposure is reported once',
+    same(paths, ['.agents/skills/x/SKILL.md']) && report.total_scanned === 1 && found.every((f) => !f.also_in),
+    { paths, total: report?.total_scanned },
+  );
+}
+
 finish('symlinked-instructions');
