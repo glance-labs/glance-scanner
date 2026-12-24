@@ -190,6 +190,54 @@ for (const [place, rows, files, skillDir, also] of PLACES) {
   ok('a link from one session store to another is named', log.length === 1, log);
 }
 
+// A virtual environment links to its interpreter, which is not named. Any other link in it follows the table.
+for (const at of ['.claude/skills/s/.venv', '.claude/hooks/.venv']) {
+  const dir = path.join(root, `venv${at.length}`);
+  const py = path.join(out, 'usr/python3.12');
+  writeTree(out, { 'usr/python3.12': 'x\n', 'usr/python3-notes.md': 'x\n' });
+  writeTree(home, { '.ssh/python3': 'x\n', '.hermes/sessions/python3': 'x\n' });
+  const files = {
+    'pyvenv.cfg': 'x\n',
+    'lib/p/a.py': 'x\n',
+    'tool/python3': 'x\n',
+    'other/lib/b.py': 'x\n',
+    'v2/pyvenv.cfg': 'x\n',
+  };
+  writeTree(dir, Object.fromEntries(Object.entries(files).map(([k, v]) => [`${at}/${k}`, v])));
+  writeTree(dir, { '.claude/skills/s/SKILL.md': 'x\n', [`${at}2/bin/a.md`]: 'x\n' });
+  const links = {
+    'bin/python3': py,
+    'bin/python': 'python3',
+    'bin/python3.12': 'python',
+    lib64: 'lib',
+    'bin/notes': path.join(out, 'usr/python3-notes.md'),
+    'bin/key': path.join(home, '.ssh/python3'),
+    'bin/log': path.join(home, '.hermes/sessions/python3'),
+    'bin/deep/python': py,
+    'bin/in': '../tool/python3',
+    'other/lib64': 'lib',
+    'v2/lib64': '../tool',
+  };
+  for (const [name, target] of Object.entries(links)) link(path.join(dir, at, name), target);
+  link(path.join(dir, `${at}2/bin/python`), py);
+  const r = discover(dir);
+  const names = (list) => list.map((p) => path.relative(path.join(dir, at), p).split(path.sep).join('/')).sort();
+  const want = ['../.venv2/bin/python', 'bin/deep/python', 'bin/key', 'bin/log', 'bin/notes'];
+  ok(
+    `the links of a virtual environment in ${at} are not named`,
+    names(r.named).join() === want.join(),
+    names(r.named),
+  );
+  const read = ['lib/p/a.py', 'bin/in', 'other/lib64/b.py', 'v2/lib64/python3'].every((p) => names(r.read).includes(p));
+  ok('and its packages are read once', read && !names(r.read).includes('lib64/p/a.py'), names(r.read));
+  const opened = r.touched.filter((p) => fs.existsSync(p) && /python3(\.12|-notes\.md)?$/.test(fs.realpathSync(p)));
+  ok(
+    'and no interpreter is opened',
+    opened.every((p) => p.startsWith(path.join(dir, at)) && fs.realpathSync(p).startsWith(fs.realpathSync(dir))),
+    opened,
+  );
+}
+
 // A folder with its own `SKILL.md` file is read as a skill, and not as a plugin too.
 {
   const dir = path.join(root, 'both');

@@ -73,7 +73,7 @@ export interface AutorunResult {
   unscanned: string[];
   /** Scripts in `dir` that the commands run, each once. Read like a script in a hooks folder. */
   scripts: string[];
-  /** Links that a command runs as a script, not opened: out of `dir`, or to a credential file. Each once. */
+  /** Links that a command runs as a script, not opened: out of the scan, or to a credential file. */
   refused: string[];
 }
 
@@ -435,7 +435,7 @@ function within(root: string, p: string): boolean {
 /**
  * Every script the items run, each once: the script in each part of the command. It
  * must sit in `dir`, or under home with the global flag, by its real path too. A
- * credential file is never stat-ed or read. A link to one, or out of `dir`, is `refused`.
+ * credential file is never stat-ed or read. A link to one, or out of the scan, is `refused`.
  */
 function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scripts: string[]; refused: string[] } {
   const inScope = (p: string) =>
@@ -443,7 +443,7 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scr
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
   const realRoots = roots.map((r) => (r ? realPath(r) : r));
   const byKey = new Map<string, string>();
-  const refused = new Map<string, string>();
+  const refused: string[] = [];
   for (const item of items) {
     const owner = ownerOf(item.file, scope);
     const vars: Record<string, string> = {
@@ -464,16 +464,15 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scr
     for (const { script, interpreted } of found) {
       if (!script || isCredentialFile(script, roots)) continue;
       // Checked by where a link leads before any open, so only its name can say it is a script.
-      const credential = isCredentialFile(realPath(script), realRoots);
-      if (credential || !inScope(script)) {
+      if (isCredentialFile(realPath(script), realRoots) || !inScope(script)) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
-        if (named && (credential || isInside(dir, script))) refused.set(fileKey(script), script);
+        if (named) refused.push(script);
         continue;
       }
       if ((interpreted || isScriptFile(script)) && isReadableText(script)) byKey.set(fileKey(script), script);
     }
   }
-  return { scripts: [...byKey.values()], refused: [...refused.values()] };
+  return { scripts: [...byKey.values()], refused };
 }
 
 function sha256Of(file: string): string {

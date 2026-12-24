@@ -170,6 +170,61 @@ for (const [label, config, files] of [
   }
 }
 
+// Which refused scripts are named: each is a link in the scan that a command runs, and discovery did not list it.
+{
+  const out = tmp('refused-out');
+  writeTree(out, { 'r.sh': 'x\n', 'r.txt': 'x\n', 'bin/r.sh': 'x\n', tool: 'x\n' });
+  const cases = [
+    ['given to a runner, whatever its name', 'sh ./task', 'task', 'r.txt', ['task']],
+    ['started by its script extension', './r.sh', 'r.sh', 'r.sh', ['r.sh']],
+    ['started with no script extension', './tool', 'tool', 'tool', []],
+    ['in a linked folder', 'sh lib/r.sh', 'lib', 'bin', ['lib/r.sh']],
+    ['run twice', 'sh r.sh; sh ./r.sh', 'r.sh', 'r.sh', ['r.sh']],
+    ['that no command runs', 'true', 'r.sh', 'r.sh', []],
+    ['that discovery names', 'sh .claude/hooks/r.sh', '.claude/hooks/r.sh', 'r.sh', ['.claude/hooks/r.sh']],
+  ];
+  for (const [label, command, at, target, want] of cases) {
+    const dir = tmp('refused');
+    writeTree(dir, { '.claude/settings.json': HOOK.replace('node setup.js', command) });
+    link(dir, at, path.join(out, target));
+    const r = scan(dir);
+    const lines = r.out.split('\n').filter((l) => l.startsWith('scan incomplete:'));
+    ok(`a linked script ${label} is ${want.length ? 'named once' : 'not named'}`, same(r.unread, want), r.unread);
+    ok('and the reason is printed once for each', lines.length === want.length, lines);
+    ok('and the scan exits 2 only for a named one', r.status === (want.length ? 2 : 1), r.status);
+  }
+}
+
+// The same for a script in the home folder, with the global folders scanned.
+{
+  const out = tmp('global-out');
+  writeTree(out, { 'r.sh': 'x\n' });
+  const home = tmp('global-refused');
+  const run = (name) => HOOK.replace('node setup.js', `sh ~/${name}`);
+  const targets = {
+    '.claude/r.sh': path.join(out, 'r.sh'),
+    '.claude/k.sh': '../.ssh/key',
+    '.claude/in.sh': '../dot/r.sh',
+    '.claude/hooks/r.sh': path.join(out, 'r.sh'),
+  };
+  writeTree(home, { '.ssh/key': 'x\n', 'dot/r.sh': 'x\n' });
+  for (const [at, target] of Object.entries(targets)) link(home, at, target);
+  const dir = tmp('global-project');
+  writeTree(dir, { 'a.txt': 'x\n' });
+  for (const [at, want] of [
+    ['.claude/r.sh', true],
+    ['.claude/k.sh', true],
+    ['.claude/in.sh', false],
+    ['.claude/hooks/r.sh', false],
+  ]) {
+    writeTree(home, { '.claude/settings.json': run(at) });
+    const r = scan(dir, ['--scan-global-common-paths'], home);
+    const named = (r.report?.unscanned_files || []).map((p) => path.relative(home, p).split(path.sep).join('/'));
+    ok(`a global hook's script ${at} is ${want ? 'named' : 'read'}`, same(named, want ? [at] : []), named);
+    ok('and only a named one exits 2', r.status === (want ? 2 : 1), r.status);
+  }
+}
+
 // A program a config starts is no script, such as the interpreter of a virtual environment.
 {
   const dir = tmp('venv');

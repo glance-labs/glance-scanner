@@ -141,7 +141,9 @@ How the walk decides what to read:
   agent loads. Inside a skill that is every symlink, since the skill's text can
   send the agent to any file beside it: the target is read as a copy there would
   be. A skill that links to a large folder makes all of that folder skill text,
-  up to 20,000 entries. The rest is named, and the scan is incomplete. With
+  up to 20,000 entries. The rest is named, and the scan is incomplete. A Python
+  virtual environment's own links, to its `python` outside the scan and from
+  `lib64` to `lib`, are skipped and not named. With
   `--scan-global-common-paths`, a link in a home or global folder to a folder
   outside it that holds no `SKILL.md` is not followed, and the scan does not
   say so.

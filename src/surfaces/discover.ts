@@ -1650,6 +1650,13 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     return !!reason;
   };
+  const isVenv = (d: string): boolean => fs.existsSync(path.join(d, 'pyvenv.cfg'));
+  // A virtual environment links to the interpreter it was made with, which holds no text for an agent.
+  const isVenvPython = (file: string, real: string): boolean =>
+    /^python[\d.]*t?(\.exe)?$/.test(path.basename(real)) &&
+    isVenv(path.dirname(path.dirname(file))) &&
+    !isCredentialFile(real, [path.parse(real).root]) &&
+    !isSession(file, real);
   // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So every path
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
@@ -1669,7 +1676,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
-    if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
+    if (refuses(file, dialect ? 'mcp' : 'instruction', isVenvPython(file, real))) return;
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
     if (root && !configPaths.has(file)) {
@@ -1768,6 +1775,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // Neither a file nor a folder, such as `/dev/null`, holds nothing.
     if (!stat.isDirectory() || skipsDir(full, walked.root, limitsOf(walked).skip)) return;
     const real = realPath(full);
+    // A virtual environment's `lib64` is its own `lib`, read already: a second walk of its packages can spend the budget.
+    const top = path.dirname(full);
+    if (path.basename(full) === 'lib64' && real === realPath(path.join(top, 'lib')) && isVenv(top)) return;
     // An agent folder's link to a skill counts wherever it sits. That looks only for a `SKILL.md`.
     const placed = loadedByPlace(full, walked) || (!!walked.row && holdsAny(full, [['SKILL.md']]));
     const refused = offLimits(full, real, true);
