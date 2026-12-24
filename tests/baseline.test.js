@@ -244,8 +244,9 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   const based = surfaces(dir, ['--json']);
   const b = (based.json?.baselined || [])[0];
   ok(
-    'JSON: baselined carries occurrences and also_in',
+    'JSON: baselined carries the rule, occurrences and also_in',
     b &&
+      b.rule === 'override_prior_instructions' &&
       b.occurrences === 3 &&
       JSON.stringify([b.path, ...(b.also_in || [])].map((p) => rel(dir, p)).sort()) === JSON.stringify(want),
     JSON.stringify(based.json?.baselined),

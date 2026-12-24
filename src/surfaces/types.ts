@@ -366,7 +366,7 @@ export interface Finding {
    */
   id: string;
   /**
-   * The id of the rule that matched. Two matches with one finding id are one finding: it holds the rule
+   * The id of the rule that matched. Two matches with one finding id are one finding: its `rule` is the rule
    * of the more severe match, and of two alike the rule id that sorts first.
    */
   rule: string;

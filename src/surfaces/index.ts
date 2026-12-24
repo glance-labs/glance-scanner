@@ -495,7 +495,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       byId[f.id] = f;
       unique[slot[f.id]] = f;
     } else if (higher === 0 && f.rule < byId[f.id].rule) {
-      // Two rules of one category gave one finding id: of two copies alike, the rule id that sorts first stays.
+      // Two rules of one category give one finding id: of two copies alike, the rule id that sorts first stays.
       byId[f.id].rule = f.rule;
     }
   }

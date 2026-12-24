@@ -794,7 +794,7 @@ function asAcme(d, name, ruleId) {
   const { pkg, problems } = brokenCopy('taken-built-in', (d) => asAcme(d, 'plain-http'));
   const p = problems.find((x) => /is taken/.test(x.message));
   N(
-    'a detector that is not first-party, with the id of a built-in rule, is refused, and the refusal names both rules',
+    'the loader refuses a detector that is not first-party and has the id of a built-in rule, and the refusal names both rules',
     pkg === null &&
       p?.rule === 'unencrypted_transport' &&
       p.message ===
@@ -813,7 +813,7 @@ function asAcme(d, name, ruleId) {
   const { packages, problems } = discover([path.join(ROOT, 'detectors'), sources]);
   const p = problems.find((x) => /is taken/.test(x.message));
   N(
-    'a detector with a rule id that a detector loaded before it holds is refused, and the refusal names both rules',
+    'discovery refuses a detector with a rule id that a detector before it holds, and the refusal names both rules',
     !packages.some((x) => x.id === 'acme/b-second') &&
       p?.package === 'acme/b-second' &&
       p.message === 'rule "plain_http_url" is taken: the rule "plain_http_url" of acme/a-first already holds that id',
@@ -843,8 +843,28 @@ function asAcme(d, name, ruleId) {
   }
   const { packages, problems } = discover([sources]);
   N(
-    "a fork and its parent are both dropped, though the fork holds its parent's rule id",
+    "discovery drops a fork and its parent, though the fork holds its parent's rule id",
     packages.length === 0 && problems.length === 1 && /^extends acme\/parent/.test(problems[0].message),
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
+{
+  const sources = tmpDir('ours-first');
+  for (const [name, id] of [
+    ['a-early', 'acme/early'],
+    ['b-ours', 'glance/later'],
+  ]) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, 'x', 'plain_http_url');
+    const m = path.join(d, 'glance-detector.yaml');
+    fs.writeFileSync(m, fs.readFileSync(m, 'utf8').replace('id: acme/x', `id: ${id}`));
+  }
+  const { packages, problems } = discover([sources]);
+  N(
+    'a first-party detector keeps its rule id when a community detector with that id sorts before it',
+    packages.length === 1 && packages[0].id === 'glance/later' && problems[0]?.package === 'acme/early',
     JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
   );
 }

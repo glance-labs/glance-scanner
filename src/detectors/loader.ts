@@ -530,14 +530,17 @@ export function discover(sources?: string[]): LoadResult {
     }
   }
 
-  // After the forks: a fork holds its parent's rule ids, and both are dropped above.
+  // After the forks: a fork holds its parent's rule ids, and the pass above drops both.
+  // First-party detectors go first, so no other publisher takes one of their rule ids (ADR 0022).
+  const live = packages.filter((p) => !conflicted[p.id]);
+  const ours = (p: LoadedPackage) => p.tier === 'first_party';
   const kept: LoadedPackage[] = [];
-  for (const p of packages.filter((p) => !conflicted[p.id])) {
+  for (const p of [...live.filter(ours), ...live.filter((p) => !ours(p))]) {
     const taken = takenRule(p, kept);
     if (taken) problems.push(taken);
     else kept.push(p);
   }
-  return { packages: kept, problems };
+  return { packages: live.filter((p) => kept.includes(p)), problems };
 }
 
 /** What `detector list` prints for the loaded set. */
