@@ -1,4 +1,4 @@
-# Macros: the regex FRAGMENTS the rules in this package are built from.
+# Macros: regex FRAGMENTS that rules in this package use.
 #
 # A macro may not reference another macro, so recursion is impossible by
 # construction rather than by a depth counter (docs/DETECTORS.md, "Leaves").
