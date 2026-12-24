@@ -1391,23 +1391,21 @@ function globalLocations(opts: DiscoveryOptions, list: TreeListing): GlobalLocat
     if (row.root === 'project' || (row.unixOnly && platform === 'win32')) continue;
     for (const p of expandStars(bases[row.root], row.rel, list)) out.push({ row, path: p });
   }
-  const grokHooks: HarnessSurface = { harness: 'grok', root: 'grok', rel: ['hooks'], kind: 'tree' };
   const seen = new Set(out.map((g) => path.resolve(g.path)));
-  for (const p of extraGrokHookRoots(bases.grok, path.resolve(opts.dir))) {
+  for (const { path: p, kind } of extraGrokHookRoots(bases.grok, path.resolve(opts.dir))) {
     if (seen.has(p)) continue;
     seen.add(p);
-    out.push({ row: grokHooks, path: p });
+    out.push({ row: { harness: 'grok', root: 'grok', rel: ['hooks'], kind }, path: p });
   }
   return out;
 }
 
 /**
- * Extra Grok hook directories named in `$GROK_HOME/hooks-paths`, read as Grok
- * does: one absolute path per line, trimmed; relative, `~` and missing paths are
- * skipped, and a URL is never opened. When the file sits inside the scanned
- * directory, listed roots outside it are ignored.
+ * Hook folders and files named in `$GROK_HOME/hooks-paths`, one absolute path a line as Grok reads it;
+ * relative, `~`, missing and URL lines are skipped. When the registry sits inside the
+ * scanned directory, listed paths outside it are ignored.
  */
-function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
+function extraGrokHookRoots(grokHome: string, scannedDir: string): Array<{ path: string; kind: 'file' | 'tree' }> {
   const registry = path.join(grokHome, 'hooks-paths');
   let content: string;
   try {
@@ -1416,7 +1414,8 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
     return [];
   }
   const pinned = pathIsInside(scannedDir, registry);
-  const out: string[] = [];
+  const realScanned = realPath(scannedDir);
+  const out: Array<{ path: string; kind: 'file' | 'tree' }> = [];
   const seen = new Set<string>();
   for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -1424,7 +1423,8 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) continue;
     if (!path.isAbsolute(trimmed)) continue;
     const resolved = path.resolve(trimmed);
-    if (pinned && !pathIsInside(scannedDir, resolved)) continue;
+    // By real path, so a link inside the scanned folder cannot reach out of it.
+    if (pinned && !pathIsInside(realScanned, realPath(resolved))) continue;
     if (seen.has(resolved)) continue;
     let stat: fs.Stats;
     try {
@@ -1432,9 +1432,9 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
     } catch {
       continue;
     }
-    if (!stat.isDirectory()) continue;
+    if (!stat.isDirectory() && !stat.isFile()) continue;
     seen.add(resolved);
-    out.push(resolved);
+    out.push({ path: resolved, kind: stat.isDirectory() ? 'tree' : 'file' });
   }
   return out;
 }

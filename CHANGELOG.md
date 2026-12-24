@@ -23,6 +23,11 @@ or pass `--allow-incomplete`.
 
 ### Added
 
+**`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
+Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
+it now reads a listed file as text, like the files in `~/.grok/hooks/`. A `hooks-paths` inside the
+scanned folder still cannot point outside it.
+
 **Claude Desktop extensions are read, by their manifest alone.**
 With `--scan-global-common-paths`, each `Claude Extensions/<id>/manifest.json` in Claude Desktop's data
 folder is an MCP config, and its descriptions and prompts are scanned as instructions. The bundled code
