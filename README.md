@@ -227,11 +227,17 @@ agentic development starts, even when you trust its authors. The scan shows:
 - hooks and MCP configs that run commands
 - editor tasks that run when the folder opens
 
-[Scanning agent surfaces](#scanning-agent-surfaces) shows how to run it; add
-`--ignore-tree-config` for a repository you didn't write. Don't run `npx` inside
-it: `npx` could run a fake scanner that the repository ships. Run
-`npx glance-scanner scan <folder>` from the parent folder, or install the
-scanner with `npm install -g glance-scanner`.
+Scan it before you clone it, from any folder you trust:
+
+```bash
+npx glance-scanner scan --repo <url> --ignore-tree-config
+```
+
+Already cloned? Run `npx glance-scanner scan <folder> --ignore-tree-config` from
+the parent folder, not inside the repository, where `npx` could run a fake
+scanner that it ships. With the scanner installed globally
+(`npm install -g glance-scanner`), `glance-scanner scan` is safe inside it too.
+`--ignore-tree-config` stops the repository from hiding its own findings.
 
 ## Run it in CI and before each commit
 
@@ -290,18 +296,23 @@ scanner wrote it. It reads a surfaces report, a
 both. If you ask, it also folds in results from other tools you ran yourself.
 
 ```bash
+# Run npx only from a folder you trust, not a suspicious or compromised repo.
+npx skills add glance-labs/glance-scanner --skill triage-findings
+npx glance-scanner scan . --json > glance-surfaces.json
+npx glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
+```
+
+In a repo you don't trust, keep `npx` out of it:
+
+```bash
 npm install -g glance-scanner
 (cd ~ && npx skills add glance-labs/glance-scanner --skill triage-findings --global)
 glance-scanner scan . --json > glance-surfaces.json
-glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
 ```
 
 `scan` with no directory is the same scan as `scan .`. `--keep-clone` leaves
 the cloned repository at the report's `dir`; without it the clone is deleted
 after the scan.
-
-The skill is installed for your user, from your home folder, because `npx` inside
-the scanned repository could run that repository's code.
 
 Then invoke `triage-findings` on the report. The agent does not
 start this skill on its own. Skills in this repository live in
@@ -309,10 +320,11 @@ start this skill on its own. Skills in this repository live in
 
 The skill reads a file that the scan flagged through `safe-excerpt`, not
 directly. `safe-excerpt` is meant for the agent running the skill; you do not
-need to run it yourself. The skill runs the globally installed `glance-scanner`
-from your PATH, never through `npx`.
+need to run it yourself. The skill runs `glance-scanner` from your PATH, so
+install it globally first, whichever commands you used above:
 
 ```bash
+npm install -g glance-scanner
 glance-scanner safe-excerpt --report glance-surfaces.json --id <finding id>
 ```
 
