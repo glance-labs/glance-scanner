@@ -199,7 +199,7 @@ const F = '  - id: "0123abcd"\n    category: autorun_hook\n    reason: reviewed\
 for (const [label, text, want] of [
   ['a document-end marker', `findings:\n${F}...\n`, '1 entries'],
   ['a trailing ---', `findings:\n${F}---\n`, '1 entries'],
-  ['an empty item', `findings:\n${F}  -\n`, `${B} line 5: baseline entry 2 must be a mapping of id, category, reason`],
+  ['an empty item', `findings:\n${F}  -\n`, `${B} line 5: baseline entry 2 must be a mapping of id, rule or category, reason`],
   ['a list at the top', '- a\n', `${B} line 1: expected a mapping whose only key is "findings"`],
 ]) {
   const got = outcome((t) => parseBaseline(t, B), text);

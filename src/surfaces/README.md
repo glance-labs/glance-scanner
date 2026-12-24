@@ -764,8 +764,8 @@ What it does to the report:
 ### The baseline configuration
 
 A finding you reviewed and do not want reported goes in the baseline
-configuration. Each entry names an individual finding by `category` and `id`
-and matches it exactly, at any severity and in any category. That includes an
+configuration. Each entry names an individual finding by `rule` and `id`
+and matches it exactly, at any severity and for any rule. That includes an
 `info` `autorun_agent_rule` from a rule that is not always-applied. Use the allowlist for an
 auto-run item you want, and the baseline for a finding you reviewed.
 
@@ -773,7 +773,7 @@ auto-run item you want, and the baseline for a finding you reviewed.
 # .glance/baseline.yml
 findings:
   - id: "678da8ef"                 # the finding's id, from --json or the [id] column
-    category: autorun_agent_rule
+    rule: autorun_agent_rule       # the finding's rule, from --json
     reason: Lint rule for edited files; runs scripts/lint.js. Reviewed by @you
 ```
 
@@ -793,19 +793,21 @@ The format:
 
 - YAML. Anchors, aliases, tags, tabs and a second document are refused.
 - The only top-level key is `findings`, a list. Each entry is a mapping with
-  exactly `id`, `category` and `reason`, all strings. Quote the id: YAML reads
-  `12345678` as a number.
+  `id`, `rule` and `reason`, all strings, and no other key. `category` may
+  stand in for `rule`, never beside it, and holds the finding's `category`.
+  Quote the id: YAML reads `12345678` as a number.
 - A config error exits 2, names the file and line, and writes no report. The
   errors are an unknown or missing key, an empty value, an id that is not 8
-  lowercase hex digits, a category the scanner does not have, a repeated
-  entry, and an entry that matches no finding in the scan. A typo'd id and a
-  stale one look the same, so neither is skipped. An entry whose finding also
-  has a location outside the scanned directory exits 2 too, and names that
-  location.
+  lowercase hex digits, a rule or category the scanner does not have, an entry
+  with both `rule` and `category`, a repeated entry, and an entry that matches
+  no finding in the scan. A typo'd id and a stale one look the same, so neither
+  is skipped. An entry whose finding also has a location outside the scanned
+  directory exits 2 too, and names that location.
 - An empty file, or one with only comments, baselines nothing. An empty file
   named with `--baseline` is still announced, as `(0 entries)`.
 
-How an entry matches: the finding's `category` and `id` are both equal. The id
+How an entry matches: the finding's `id` is equal, and so is its `rule`, or
+its `category` when the entry names that. The id
 is keyed on the file's content for a finding with a line, and on the file's
 place for one without (ADR 0005, ADR 0013). An edit to a file can give its
 finding a new id. The old entry then matches nothing and the scan exits 2,

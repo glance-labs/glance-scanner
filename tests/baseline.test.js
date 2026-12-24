@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * `.glance/baseline.yml` suppresses one
- * reviewed finding by category and id, at any severity. A suppressed finding
+ * reviewed finding by id and rule or category, at any severity. A suppressed finding
  * leaves the findings and the SARIF results and stays visible as a baselined
  * line. A typo'd, incomplete or stale entry exits 2.
  */
@@ -283,6 +283,39 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   ok('SARIF: schema-valid and passes the GitHub checks', errs.length === 0, errs.join('\n        '));
 }
 
+console.log('\nBASELINE  2c. an entry names its finding by rule or by category');
+{
+  const dir = tree({ 'a/SKILL.md': INJECTION });
+  const f = surfaces(dir, ['--json']).json.findings.find((x) => x.category === 'prompt_injection');
+  const byKey = (key, value) => {
+    writeBaseline(dir, `findings:\n  - id: "${f.id}"\n    ${key}: ${value}\n    reason: reviewed\n`);
+    return surfaces(dir, ['--json']);
+  };
+  const byCategory = byKey('category', 'prompt_injection');
+  const byRule = byKey('rule', 'override_prior_instructions');
+  ok(
+    'the rule of this finding is not the name of its category',
+    f.rule === 'override_prior_instructions' && f.category === 'prompt_injection',
+    JSON.stringify(f),
+  );
+  ok(
+    'by rule: the finding is baselined, exit 0',
+    byRule.status === 0 && byRule.json?.findings.length === 0 && byRule.json?.baselined?.[0]?.id === f.id,
+    byRule.out.slice(0, 400),
+  );
+  ok(
+    'by category: the scan baselines the same finding',
+    JSON.stringify(byCategory.json?.baselined) === JSON.stringify(byRule.json?.baselined),
+    byCategory.out.slice(0, 400),
+  );
+  const other = byKey('rule', 'developer_mode_override');
+  ok(
+    'another rule of the same category: exits 2, and the error names that rule',
+    other.status === 2 && /line 2: no developer_mode_override finding with id/.test(other.out),
+    `status=${other.status} ${other.out.slice(0, 400)}`,
+  );
+}
+
 console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
 {
   const dir = tree(LINT_RULE);
@@ -323,6 +356,41 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
       'an unknown category',
       `findings:\n  - id: "${info.id}"\n    category: autorun_agent_rules\n    reason: reviewed\n`,
       /line 3: unknown category "autorun_agent_rules"/,
+    ],
+    [
+      'an unknown rule',
+      `findings:\n  - id: "${info.id}"\n    rule: autorun_agent_rules\n    reason: reviewed\n`,
+      /line 3: unknown rule "autorun_agent_rules"; run --list-rules/,
+    ],
+    [
+      'a category that is not a rule, under rule',
+      `findings:\n  - id: "${info.id}"\n    rule: prompt_injection\n    reason: reviewed\n`,
+      /line 3: "prompt_injection" is a category, not a rule/,
+    ],
+    [
+      'rule and category in one entry',
+      `findings:\n  - id: "${info.id}"\n    rule: autorun_agent_rule\n    category: autorun_agent_rule\n    reason: reviewed\n`,
+      /line 4: baseline entry 1 has "rule" and "category"/,
+    ],
+    [
+      'neither rule nor category',
+      `findings:\n  - id: "${info.id}"\n    reason: reviewed\n`,
+      /line 2: baseline entry 1: "rule" is required, or "category" in its place/,
+    ],
+    [
+      'an empty rule',
+      `findings:\n  - id: "${info.id}"\n    rule: " "\n    reason: reviewed\n`,
+      /line 2: baseline entry 1: "rule" is required/,
+    ],
+    [
+      'an entry by rule that repeats an entry by category',
+      `findings:\n${good}  - id: "${info.id}"\n    rule: autorun_agent_rule\n    reason: reviewed\n`,
+      /line 5: baseline entry 2 repeats entry 1/,
+    ],
+    [
+      'the right id under the wrong rule',
+      `findings:\n  - id: "${info.id}"\n    rule: autorun_hook\n    reason: reviewed\n`,
+      /line 2: no autorun_hook finding with id/,
     ],
     [
       'an unknown top-level key',
