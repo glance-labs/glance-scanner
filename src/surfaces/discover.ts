@@ -22,7 +22,15 @@ import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
-import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList, couldNotScan } from './types';
+import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
+import {
+  asObject,
+  type Inventory,
+  type McpServerEntry,
+  type InstructionFileEntry,
+  couldNotList,
+  couldNotScan,
+} from './types';
 import { budgeted, HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
 
 export const INSTRUCTION_FILE_NAMES = [
@@ -79,9 +87,10 @@ export const INSTRUCTION_FILE_NAMES = [
  * `mcpServers` is also `mcp_servers`, in JSON, TOML (Codex, Grok) and YAML
  * (Hermes). OpenCode's `mcp` entries put the command and its arguments in one
  * array. goose `extensions` use `cmd`, `envs` and `uri`. VS Code's `servers`
- * entries have the `mcpServers` shape.
+ * entries have the `mcpServers` shape. A Claude Desktop extension's `mcpb`
+ * manifest holds one server, in `server.mcp_config`.
  */
-type McpDialect = 'mcpServers' | 'opencode' | 'goose' | 'vscode';
+type McpDialect = 'mcpServers' | 'opencode' | 'goose' | 'vscode' | 'mcpb';
 
 /** Order `serverMapOf` is asked in. The first key present in a group is the map. */
 export const MCP_DIALECTS: McpDialect[] = ['mcpServers', 'opencode', 'goose', 'vscode'];
@@ -91,6 +100,7 @@ export const SERVER_KEYS: Record<McpDialect, string[]> = {
   opencode: ['mcp'],
   goose: ['extensions'],
   vscode: ['servers'],
+  mcpb: [],
 };
 
 /** MCP config filenames read wherever the walk finds them. */
@@ -228,10 +238,6 @@ export function isBlank(text: string): boolean {
   return text.trim() === '';
 }
 
-export function asObject(v: unknown): Record<string, unknown> | null {
-  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-}
-
 /** `v?.[key]` for a parsed value: undefined unless `v` is an object or an array. */
 export function fieldOf(v: unknown, key: string): unknown {
   return v && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined;
@@ -292,7 +298,7 @@ function parseMcpConfig(
   };
 
   let out: McpServerEntry[] = [];
-  const map = serverMapOf(file, doc, dialect);
+  const map = dialect === 'mcpb' ? extensionServers(file, doc) : serverMapOf(file, doc, dialect);
   if (Array.isArray(map)) {
     for (const v of map) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
   } else if (map) {
@@ -511,6 +517,9 @@ const SSH_KEY_NAMES = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', 'id_ecdsa_s
 const CREDENTIAL_PREFIXES = ['.env.'];
 // A `.ssh` folder below a root (the scanned folder or home).
 const CREDENTIAL_DIRS = ['.ssh'];
+// Folders whose files are credentials wherever they sit: a Claude Desktop
+// extension's settings hold the keys typed into its `userConfig`.
+const CREDENTIAL_PARENTS = [EXTENSION_SETTINGS_DIR];
 
 // Credential files are never opened: a finding on one fires on every machine.
 // A `.ssh` folder counts only below one of `roots`.
@@ -518,6 +527,7 @@ export function isCredentialFile(file: string, roots: readonly string[] = []): b
   const base = path.basename(file);
   if (CREDENTIAL_NAMES.includes(base) || SSH_KEY_NAMES.includes(base)) return true;
   if (CREDENTIAL_PREFIXES.some((p) => base.startsWith(p))) return true;
+  if (CREDENTIAL_PARENTS.includes(path.basename(path.dirname(file)))) return true;
   for (const root of roots) {
     const rel = root ? path.relative(root, file) : '';
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) continue;
@@ -971,6 +981,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // Claude Desktop. The path is per-platform. It does not follow
   // XDG_CONFIG_HOME: on Linux it stays ~/.config/Claude.
   { harness: 'claude', root: 'claude-desktop', rel: ['claude_desktop_config.json'], kind: 'file' },
+  // Desktop extensions: the manifest only, both an MCP config and prose the
+  // model reads. Not a tree, so the bundle's code is never walked.
+  { harness: 'claude', root: 'claude-desktop', rel: [EXTENSIONS_DIR, '*', 'manifest.json'], kind: 'file', mcp: 'mcpb' },
 
   // goose global config. Unix follows XDG_CONFIG_HOME. Windows is
   // %APPDATA%\Block\goose\config and has no skills tree there.
@@ -1588,8 +1601,12 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const classify = (file: string, walked?: Walked, config?: PluginConfig['kind'], projectLink = false): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
+    // A disabled extension does not run and its prose reaches no model.
+    if (row?.mcp === 'mcpb' && extensionDisabled(file)) return;
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
-    const isInstruction = !dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked)));
+    const isInstruction =
+      dialect === 'mcpb' ||
+      (!dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked))));
     if (!dialect && !isInstruction) return;
     const real = realPath(file);
     const again = seen.has(real);

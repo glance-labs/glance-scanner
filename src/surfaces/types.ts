@@ -225,6 +225,11 @@ function reasonOf(error: unknown): string {
 }
 
 /** `could not scan <surface> file <path>: <reason>`, escaped, for the line that says so. */
+/** A parsed value as an object, or null when it is not one. */
+export function asObject(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
 export function couldNotScan(surface: SurfaceKind, file: string, error: unknown): string {
   return `could not scan ${surface} file ${escapeControls(path.resolve(file))}: ${escapeControls(reasonOf(error))}`;
 }

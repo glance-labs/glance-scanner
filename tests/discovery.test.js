@@ -1783,6 +1783,7 @@ const MATRIX_TREES = {
 };
 // Green or yellow without a tree row of the agent's own, and why.
 const MATRIX_NO_TREE = {
+  'Claude Desktop/Plugins': 'desktop extensions, read by manifest: file rows at Claude Extensions/*/manifest.json',
   'Gemini CLI/Memory': 'save_memory writes ~/.gemini/GEMINI.md, an instruction file',
   'Antigravity/Hooks': 'hooks.json, read by name and listed at ~/.gemini/config/hooks.json',
   'goose/Hooks': "a plugin's hooks/hooks.json, read in the plugins tree",

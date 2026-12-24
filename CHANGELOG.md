@@ -16,6 +16,12 @@ or pass `--allow-incomplete`.
 
 ### Added
 
+**Claude Desktop extensions are read, by their manifest alone.**
+With `--scan-global-common-paths`, each `Claude Extensions/<id>/manifest.json` in Claude Desktop's data
+folder is an MCP config, and its descriptions and prompts are scanned as instructions. The bundled code
+is not read. The extension's settings file, which holds the keys typed into the extension, is parsed for
+`isEnabled` only, and an extension switched off there is skipped.
+
 **`scan` reads OpenCode plugins and Pi extensions.**
 Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, and with
 `--scan-global-common-paths` in `~/.config/opencode/plugins`, `~/.config/opencode/plugin` and

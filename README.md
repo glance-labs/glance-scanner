@@ -514,7 +514,7 @@ default locations:
 | Agent | Instructions | MCP | Skills | Plugins | Subagents | Commands | Rules | Hooks | Memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| Claude Desktop | — | 🟢 | — | 🔴 | — | — | — | — | — |
+| Claude Desktop | — | 🟢 | — | 🟢 | — | — | — | — | — |
 | Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — |
 | Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Grok | 🟡\* | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
@@ -540,6 +540,11 @@ variable are not read and are not marked.
 <details>
 <summary>Notes on single cells</summary>
 
+- Claude Desktop's plugins are its desktop extensions. Of each extension's
+  files, only `manifest.json` is scanned: its MCP server, and its descriptions
+  and prompts as instructions. The bundled code is not read. Its settings file
+  is parsed for `isEnabled` only, and an extension switched off there is
+  skipped.
 - Hermes reads rules only from `.cursor/rules`, so its rules cell is that
   folder.
 - goose's hooks are read through its plugins.
@@ -582,7 +587,6 @@ variable are not read and are not marked.
 
 #### Not read yet
 
-- **Claude Desktop:** desktop extensions.
 - **Grok, Hermes and Pi:** some case variants of `AGENTS.md` and `CLAUDE.md` in
   parent folders, and for Grok and Pi in the agent's home. Grok also skips file
   paths in `~/.grok/hooks-paths`.
