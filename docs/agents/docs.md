@@ -6,7 +6,7 @@ else rather than copying it.
 | Home | Holds | Changes |
 |---|---|---|
 | `README.md` | What a user needs to install, run and trust the scanner | With the product |
-| `docs/claims.md` | The README's main promises and the test that proves each | When a pull request adds or breaks a promise, on purpose |
+| `docs/claims.md` | The README's main promises and the test that proves each | When a pull request adds, changes or drops a promise, on purpose |
 | `docs/guides/` | One way to run the scanner, end to end, for a user the README sends there: a page each, such as `docker.md` | With the product |
 | `CONTRIBUTING.md` | How to build, test and send a change | With the tooling |
 | `docs/DETECTORS.md` | How to write a detector rule | With the rule format |

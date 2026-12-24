@@ -7,7 +7,8 @@ Add a row only on purpose, when a pull request makes a new promise a user
 relies on to trust the scanner, and say so in the pull request. Behavior the
 README merely describes is proved by its own tests, not by a row here.
 
-`tests/readme-claims.test.js` checks that each proof names a test that exists.
+`tests/readme-claims.test.js` checks that each proof names a test that exists,
+or `bash tools/boundary-check.sh`.
 It also checks the flag tables against `node dist/cli.js --help`.
 
 | Claim | Proof |
@@ -16,7 +17,7 @@ It also checks the flag tables against `node dist/cli.js --help`.
 | `--repo` accepts only `https://` and `git@host:path` URLs, rejects a password, clones with `git` argv rather than a shell, and deletes the clone unless `--keep-clone` | `tests/allowed-repo-url.test.js` and `tests/surfaces-repo.test.js` |
 | Reports withhold matched text unless `--evidence` is passed, in text, `--json` and `--sarif` | `tests/discovery.test.js` and `tests/sarif.test.js` |
 | A scanned tree cannot switch the scan off: there is no `off` policy, a planted config is ignored, and `.env` is never loaded | `tests/surfaces.test.js` and `tests/autorun-allowlist.test.js` |
-| Exit 0, 1 and 2 match the exit-code table, and an incomplete scan exits 2 even with `--fail-on none` | `tests/exit-codes.test.js` |
+| Exit 0, 1 and 2 match the exit-code table | `tests/exit-codes.test.js` |
 | A value from a scanned tree is escaped for the renderer it reaches | `tests/render-safe.test.js`. `npm test` runs `tools/render-safety.js` |
 | `triage-findings` may search the web but is given no tool that fetches a URL, and `scanner-ai-analyze` is given no web tool | `tests/readme-claims.test.js` reads each skill's `allowed-tools` |
 | The flag tables match `--help`, and the sample report is the CLI's output | `tests/readme-claims.test.js` and `tests/readme-demo.test.js` |

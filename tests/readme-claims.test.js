@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Each docs/claims.md row names a proof that exists, and the README
- * facts that drift from the code without anyone noticing match it.
+ * Each docs/claims.md row names a proof that exists, and the README facts
+ * that drift unnoticed (flags, skill tools, npx examples) match the code.
  */
 const path = require('node:path');
 const fs = require('node:fs');
@@ -43,7 +43,9 @@ ok(
 const pkg = JSON.parse(read('package.json'));
 ok(
   'LICENSE is the Apache 2.0 license and the package ships NOTICE',
-  read('LICENSE').includes('Version 2.0, January 2004') && (pkg.files || []).includes('NOTICE'),
+  read('LICENSE').includes('Version 2.0, January 2004') &&
+    !read('LICENSE').includes('[yyyy]') &&
+    (pkg.files || []).includes('NOTICE'),
 );
 
 function helpFlags(args, sections) {
@@ -80,7 +82,11 @@ function readmeFlags(heading) {
 function sameSet(label, got, want) {
   const missing = [...want].filter((f) => !got.has(f));
   const extra = [...got].filter((f) => !want.has(f));
-  ok(label, missing.length === 0 && extra.length === 0, `missing ${missing.join(' ')} extra ${extra.join(' ')}`);
+  ok(
+    label,
+    got.size > 0 && missing.length === 0 && extra.length === 0,
+    `missing ${missing.join(' ')} extra ${extra.join(' ')}`,
+  );
 }
 sameSet(
   'flags before the command match --help, aside from -V and -h',
