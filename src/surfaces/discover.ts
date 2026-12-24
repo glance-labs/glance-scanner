@@ -347,8 +347,6 @@ interface Walked {
   archived?: boolean;
   /** The folder holding the `SKILL.md` that made this a skill. */
   skillRoot?: string;
-  /** A skill in a text tree whose `SKILL.md` is a link: its other file links are followed too. */
-  followFiles?: boolean;
 }
 
 /**
@@ -1212,6 +1210,23 @@ function harnessFileAt(file: string): HarnessSurface | undefined {
 const DIRECTORY_WALK = { depth: WALK_DEPTH, skip: PROJECT_SKIP };
 const HARNESS_TREE_WALK = { depth: HARNESS_WALK_DEPTH, skip: NEVER_ENTER };
 
+/** The linked folders a walk has met, and the budgeted listing for meeting one again. */
+interface LinkedFolders {
+  met: Set<string>;
+  again: TreeListing;
+}
+
+/**
+ * The listing to walk a linked folder with. Every link to a folder is walked, because what a file means
+ * depends on the path to it. Only the first is free, so many links to one folder stay bounded.
+ */
+function listLinked(link: string, list: TreeListing, linked: LinkedFolders): TreeListing {
+  const real = realPath(link);
+  if (linked.met.has(real)) return linked.again;
+  linked.met.add(real);
+  return list;
+}
+
 /**
  * Bounded walk: calls `visit` with every file and the walk it was found in. Both
  * kinds of walk have a depth. In a harness tree a symlink is followed only to
@@ -1229,7 +1244,7 @@ function walk(
   unlisted: (dir: string, error: unknown) => void,
   list: TreeListing,
   depth = 0,
-  linked: Set<string> = new Set(),
+  linked: LinkedFolders = { met: new Set(), again: budgeted(list) },
   viaLink = false,
 ): void {
   let limits = walked.row ? HARNESS_TREE_WALK : DIRECTORY_WALK;
@@ -1247,17 +1262,17 @@ function walk(
     depth = 0;
   }
   const skillFile = walked.row && !walked.skill ? entries.find((e) => e.name === 'SKILL.md') : undefined;
-  // A plugin root whose `SKILL.md` is a link stays a plugin, so its hooks and MCP servers are read.
-  const linkedSkill =
-    !!skillFile?.isSymbolicLink() &&
-    holdsAny(dir, [['SKILL.md']]) &&
-    (walked.text || !pluginRootAt(dir, walked, entries).plugin);
-  if (skillFile?.isFile() || linkedSkill) {
-    walked = { ...walked, text: true, skill: true, skillRoot: dir, followFiles: linkedSkill && walked.text };
+  if (skillFile?.isFile()) {
+    walked = { ...walked, text: true, skill: true, skillRoot: dir };
     visit.bundle?.(dir);
   }
   // Only a plugins tree reads by name; every other harness tree is text.
   const plugin = walked.row && !walked.text ? pluginRootAt(dir, walked, entries) : { root: false, plugin: false };
+  // Beside a linked `SKILL.md` too, all the text is a skill's. It may be a plugin root as well, whose hooks still run.
+  if (skillFile?.isSymbolicLink() && !walked.text && holdsAny(dir, [['SKILL.md']])) {
+    walked = { ...walked, text: true };
+    visit.bundle?.(dir);
+  }
   let below = walked;
   if (plugin.plugin) {
     // Rules are a Cursor Plugins component, which needs this manifest.
@@ -1269,7 +1284,7 @@ function walk(
   for (const e of entries) {
     const full = path.join(dir, e.name);
     const link = e.isSymbolicLink();
-    const kind = !link ? e : walked.row && !viaLink ? linkedKind(full, walked, linked) : NEITHER;
+    const kind = !link ? e : walked.row && !viaLink ? linkedKind(full, walked) : NEITHER;
     if (kind.isFile()) {
       visit(full, walked, walked.rules && /\.mdc$/i.test(e.name) ? 'rule' : undefined);
       continue;
@@ -1278,10 +1293,11 @@ function walk(
     if (kind === NEITHER && (viaLink ? link && e.name === 'SKILL.md' : project)) visit.link?.(full, below, depth);
     if (!kind.isDirectory() || skipsDir(full, walked.root, limits.skip)) continue;
     if (depth === 0 && walked.row && (walked.row.skipChildren || []).indexOf(e.name) !== -1) continue;
+    const listBelow = link ? listLinked(full, list, linked) : list;
     // A plugin the directory walk found is still a project, with its own agent folders.
     const row = project ? treeAt(full) : undefined;
     if (row) {
-      walk(full, enterTree(full, row), treeAt, visit, unlisted, list, 0, linked, viaLink);
+      walk(full, enterTree(full, row), treeAt, visit, unlisted, listBelow, 0, linked, viaLink);
       continue;
     }
     const bundled = plugin.root && PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1;
@@ -1296,7 +1312,7 @@ function walk(
       treeAt,
       visit,
       unlisted,
-      list,
+      listBelow,
       depth + 1,
       linked,
       viaLink || link,
@@ -1311,16 +1327,13 @@ const NEITHER = { isFile: () => false, isDirectory: () => false };
  * link counts only when its target holds `SKILL.md` directly: a skill installed
  * as a link. A file link counts only for a file loaded by its name, or one in a
  * rules, agents or commands style folder that loads every file, never a stray
- * file inside a skill. Anything else, a dangling link, and a folder reached
- * through a link before read as neither, so a planted link cannot point the walk
- * at `/` or `$HOME`.
+ * file inside a skill. Anything else and a dangling link read as neither, so a
+ * planted link cannot point the walk at `/` or `$HOME`.
  */
-function linkedKind(link: string, walked: Walked, linked: Set<string>): { isFile(): boolean; isDirectory(): boolean } {
+function linkedKind(link: string, walked: Walked): { isFile(): boolean; isDirectory(): boolean } {
   let stat: fs.Stats;
-  let real: string;
   try {
     stat = fs.statSync(link);
-    real = fs.realpathSync(link);
   } catch {
     return NEITHER;
   }
@@ -1331,27 +1344,15 @@ function linkedKind(link: string, walked: Walked, linked: Set<string>): { isFile
       !!MCP_CONFIGS[base] ||
       !!harnessFileAt(link) ||
       instructionAllowed(link, walked) ||
-      (!!walked.text && (!walked.skill || !!walked.followFiles));
+      (!!walked.text && !walked.skill);
     return loaded ? stat : NEITHER;
   }
-  // `text` too: a plugins folder can read the same target as a plugin, by name.
-  const key = [real, exposure(path.join(link, 'SKILL.md'), walked), !!walked.text].join('\0');
-  if (!stat.isDirectory() || linked.has(key)) return NEITHER;
-  try {
-    if (!fs.statSync(path.join(real, 'SKILL.md')).isFile()) return NEITHER;
-  } catch {
-    return NEITHER;
-  }
-  linked.add(key);
-  return stat;
+  return stat.isDirectory() && holdsAny(link, [['SKILL.md']]) ? stat : NEITHER;
 }
 
 /** Whether `file` is in a test folder of its skill, or named like test code, measured from the skill's folder. */
 const inSkillTests = (file: string, walked?: Walked): boolean =>
   !!walked?.skillRoot && isInside(walked.skillRoot, file) && TEST_PATH_RE.test(posixRelative(walked.skillRoot, file));
-
-/** What lowers a finding at this path. Two links to one target can differ. */
-const exposure = (file: string, walked?: Walked): string => `${!!walked?.archived} ${inSkillTests(file, walked)}`;
 
 /** Each global root, resolved for this machine and environment. */
 function globalBases(opts: DiscoveryOptions): Record<GlobalRoot, string> {
@@ -1604,11 +1605,8 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
     return undefined;
   };
-  // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So a file read
-  // before is read again under a path that could change that, and only what that adds is reported. Once the
-  // project's links are followed, that is every new path.
-  let followingLinks = false;
-  const readings = new Set<string>();
+  // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So every path
+  // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
   const readServers = new Set<string>();
@@ -1630,9 +1628,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
     const again = seen.has(real);
-    const reading = [real, path.basename(file), exposure(file, walked)].join('\0');
-    if (again && (readPaths.has(file) || (!followingLinks && readings.has(reading)))) return;
-    const refused = from && !again && offLimits(real, from === 'global');
+    if (readPaths.has(file)) return;
+    // What another path already read may be outside the folder, but a credential file is refused by every path.
+    const refused = from && offLimits(real, again || from === 'global');
     if (refused) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
@@ -1644,7 +1642,6 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (!dialect && !isInstruction) return;
     seen.add(real);
     readPaths.add(file);
-    readings.add(reading);
     if (again) relinked.add(file);
     if (config && walked?.plugin) plugin_configs.push({ path: file, kind: config, root: walked.plugin });
     // A plugin skill's or command file's frontmatter hooks resolve `${CLAUDE_PLUGIN_ROOT}` from the plugin.
@@ -1714,7 +1711,6 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
 
   // Last, so a file keeps the path it is read by without a link. Following a folder can add links;
   // `followed` holds the depth each folder and agent path was walked from, so a loop ends.
-  followingLinks = true;
   const followed = new Map<string, number>();
   const behindLinks = budgeted(list);
   const readGlobally = opts.scanGlobalCommonPaths ? locations.filter((l) => l.row.kind === 'tree') : [];
@@ -1743,7 +1739,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     const row = treeAt(full);
     const from = row ? 0 : depth + 1;
-    const key = [real, folder, !!walked.row, !!walked.text, exposure(path.join(full, '-'), walked)].join('\0');
+    // All that the walk below reads from `walked`, but for where it is.
+    const context = { ...walked, root: '', skillRoot: '', plugin: '', row: !!walked.row };
+    const key = JSON.stringify([real, folder, context, inSkillTests(path.join(full, '-'), walked)]);
     if ((followed.get(key) ?? Infinity) <= from) continue;
     followed.set(key, from);
     walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, behindLinks, from);

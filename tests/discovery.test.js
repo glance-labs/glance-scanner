@@ -1003,16 +1003,17 @@ check(
 );
 
 // `.claude/skills` as a symlink to ../.agents/skills, as in a tester's real
-// repo, must not read every skill twice.
+// repo, must not report every skill twice: `scanSurfaces`
+// drops a relinked path that adds nothing.
 const linkHome = tmp('link-home');
 writeIn(linkHome, '.agents/skills/deploy/SKILL.md', PLANTED);
 fs.mkdirSync(path.join(linkHome, '.claude'), { recursive: true });
 fs.symlinkSync(path.join('..', '.agents', 'skills'), path.join(linkHome, '.claude', 'skills'));
 const linked = scan(tmp('empty'), linkHome);
 check(
-  'G13 a skill reachable through a symlinked folder is read once',
-  linked.inventory.instruction_files.length === 1,
-  `${linked.inventory.instruction_files.length} instruction file(s), expected 1`,
+  'G13 a skill reachable through a symlinked folder is listed again only as a relinked path',
+  linked.inventory.instruction_files.length === 2 && linked.relinked?.length === 1,
+  `${linked.inventory.instruction_files.length} instruction file(s), ${linked.relinked?.length} relinked`,
 );
 // Dedupe is by real path, never by file name.
 const twoHome = tmp('two-home');

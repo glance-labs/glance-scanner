@@ -1,5 +1,6 @@
-// What a scan reports does not depend on the order it meets folders in: each tree below is scanned under every
-// order of its folder names, and gives the same findings and exit code.
+// A finding is rated by the most exposed path to its text, whichever path the walk meets first. So each tree below
+// gives the same findings and exit code under both orders of its folder names, and misses
+// none that a copy in place of each link would add.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -66,6 +67,26 @@ const TREES = {
       links: { ...links, [`${x}/.claude/plugins/s`]: 'store/s', [`${y}/.claude/skills/s`]: 'store/s' },
     };
   },
+  'an archived skill with an MCP config, installed as a plugin': (x, y) => {
+    const { files, links } = linkedSkill(ARCHIVED);
+    return {
+      files: { ...files, [`${ARCHIVED}/.mcp.json`]: '{"mcpServers":{}}' },
+      links: { ...links, [`${x}/.claude/plugins/s`]: ARCHIVED, [`${y}/.hermes/skills/.archive/s`]: ARCHIVED },
+    };
+  },
+  'a skill linked into a plugin and installed as a plugin': (x, y) => {
+    const { files, links } = linkedSkill('store/s');
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the agent expands it, not this test
+    const hook = { type: 'command', command: 'node ${CLAUDE_PLUGIN_ROOT}/run.js' };
+    return {
+      files: {
+        ...files,
+        [`${x}/.claude-plugin/plugin.json`]: '{"name":"p"}',
+        'store/s/hooks/hooks.json': JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } }),
+      },
+      links: { ...links, [`${x}/s`]: 'store/s', [`${y}/.claude/plugins/s`]: 'store/s' },
+    };
+  },
 };
 
 let canLink = true;
@@ -77,6 +98,11 @@ try {
 
 for (const [name, tree] of Object.entries(TREES)) {
   test(name, { skip: !canLink && 'cannot make a symlink here' }, () => {
+    const scan = (dir) => {
+      const { report, status } = surfaces(dir, ['--json'], { HOME: home, USERPROFILE: home });
+      const found = report.findings.map((f) => `${f.category} ${f.severity} ${path.basename(f.path)}:${f.line}`);
+      return { status, found: [...new Set(found)].sort() };
+    };
     const results = ORDERS.map((names) => {
       const dir = tmp('link-order');
       const { files, links } = tree(...names);
@@ -86,10 +112,18 @@ for (const [name, tree] of Object.entries(TREES)) {
         fs.mkdirSync(path.dirname(full), { recursive: true });
         fs.symlinkSync(path.relative(path.dirname(full), path.join(dir, target)), full);
       }
-      const { report, status } = surfaces(dir, ['--json'], { HOME: home, USERPROFILE: home });
-      return { status, found: report.findings.map((f) => `${f.id} ${f.category} ${f.severity}`).sort() };
+      const copies = path.join(tmp('link-order-copies'), 'tree');
+      fs.cpSync(dir, copies, { recursive: true, dereference: true });
+      return { linked: scan(dir), copied: scan(copies) };
     });
-    assert.strictEqual(results[0].status, 1);
-    for (const r of results) assert.deepStrictEqual(r, results[0]);
+    const [{ linked }] = results;
+    assert.strictEqual(linked.status, 1);
+    for (const r of results) {
+      assert.deepStrictEqual(r.linked, linked);
+      assert.deepStrictEqual(
+        r.copied.found.filter((f) => !linked.found.includes(f)),
+        [],
+      );
+    }
   });
 }

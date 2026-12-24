@@ -346,6 +346,15 @@ for (const [at, sub] of [
   const { discoverSurfaces } = require('../dist/surfaces/discover');
   const found = discoverSurfaces({ dir, home });
   ok('links fan out only to the budget, and the rest is named', found.unscanned_dirs?.length > 0);
+
+  const skills = tmp('linked-budget-skills');
+  writeTree(skills, files);
+  for (let i = 0; i < 80; i++) link(skills, `.claude/skills/l${i}`, '../../big');
+  const { inventory, unscanned_dirs } = discoverSurfaces({ dir: skills, home });
+  ok(
+    'so do many links to one skill in an agent folder, and the first is always read',
+    unscanned_dirs?.length > 0 && inventory.instruction_files.length > 301,
+  );
 }
 
 // A finding is rated by, and reported at, the most exposed path that reaches its text.
@@ -539,6 +548,20 @@ for (const [test, live] of [
     `an agent folder linked from tests in skill ${test} and live in skill ${live} is reported at the live path`,
     status === 1 && found.length > 0 && found.every((f) => f.severity !== 'info' && rel(dir, f) === `${at}/run.js`),
     found,
+  );
+}
+
+// A linked SKILL.md that leads to a credential file is refused at a live path, whatever else reaches it.
+{
+  const dir = tmp('exposed-credential');
+  writeTree(dir, { '.env': PLANTED, '.hermes/skills/.archive/s/a.txt': '' });
+  link(dir, '.hermes/skills/.archive/s/SKILL.md', '../../../../.env');
+  link(dir, '.pi/skills/x', '../../.hermes/skills/.archive/s');
+  const { status, report } = scan(dir);
+  ok(
+    'a live path to a SKILL.md that leads to a credential file exits 2, though an archived one does too',
+    status === 2 && same(report.unscanned_files, [path.join(dir, '.pi/skills/x/SKILL.md')]),
+    report,
   );
 }
 
