@@ -529,7 +529,8 @@ default locations:
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
 - 🔴 the agent loads files of this kind, and `scan` does not read them yet.
-- — the agent has no file of this kind that we know of.
+- — the agent has no file of this kind. [No file of this kind](#no-file-of-this-kind)
+  says what it lacks.
 
 A test checks the agent rows, and the folder and MCP cells, against
 `discover.ts`. The Instructions cells, and 🔴 versus —, come from each agent's
@@ -544,10 +545,40 @@ variable are not read and are not marked.
 - goose's hooks are read through its plugins.
 - Antigravity's hooks are its `hooks.json` files.
 - Gemini CLI saves memory to `~/.gemini/GEMINI.md`, an instruction file.
-- Codex's `*.rules` files are command permissions, not instructions, so Codex
-  has no rules cell.
 
 </details>
+
+#### No file of this kind
+
+- **Claude Desktop:** the chat and
+  [Cowork](https://claude.com/docs/cowork/overview) keep instructions, skills
+  and memory in the account on Anthropic's servers, not in local files, and
+  have no subagent, command, rule or hook files. Its
+  [Code tab](https://code.claude.com/docs/en/desktop) runs Claude Code, which
+  is the Claude Code row.
+- **Cursor:** memories were kept in the Cursor account, never as files, and
+  were [removed in 2.1](https://forum.cursor.com/t/are-my-memories-gone/144057).
+- **Codex:** its [`*.rules` files](https://learn.chatgpt.com/docs/agent-configuration/rules)
+  are command permissions, not instructions, so they are not rules files.
+- **OpenCode:** no [rules folder](https://opencode.ai/docs/rules/), only
+  `AGENTS.md`, `CLAUDE.md` and `instructions` globs in its config. Hooks exist
+  only inside [plugin](https://opencode.ai/docs/plugins/) code, the Plugins
+  cell. Its [config](https://opencode.ai/docs/config/) has no memory setting
+  or file.
+- **Hermes:** [subagents](https://hermesagent.com/docs/user-guide/features/delegation)
+  are spawned at runtime by `delegate_task`, with no definition files. Its
+  [slash commands](https://hermesagent.com/docs/user-guide/cli) are its skills,
+  the Skills cell, and `quick_commands` in `config.yaml`, which run shell
+  commands.
+- **goose:** [`.goosehints`](https://goose-docs.ai/docs/guides/context-engineering/using-goosehints/)
+  and `AGENTS.md` are instruction files, the Instructions cell. No rules folder.
+- **Pi:** its [configuration](https://docs.earendil.com/pi/latest/configuration)
+  lists only `AGENTS.md`, `CLAUDE.md` and `SYSTEM.md`: no rules folder and no
+  memory file. Hooks are only `pi.on()` calls in
+  [extension](https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/extensions.md)
+  code, the Plugins cell.
+- **Gemini CLI:** the [`GEMINI.md` hierarchy](https://geminicli.com/docs/cli/gemini-md/)
+  holds instruction files. No rules folder.
 
 #### Not read yet
 
