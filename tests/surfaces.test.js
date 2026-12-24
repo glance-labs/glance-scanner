@@ -941,6 +941,19 @@ const POSITIVE = [
     kind: 'instruction',
     want: { category: 'prompt_injection', severity: 'high', rule: 'end_of_prompt_boundary' },
   },
+  // P142 and P143 reach the third and sixth `OVERRIDE_RE` patterns, which no other fixture does.
+  {
+    id: 'P142',
+    fixture: 'P142_replacement_header.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
+  },
+  {
+    id: 'P143',
+    fixture: 'P143_safety_word_before_mode.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'developer_mode_override' },
+  },
   {
     // Two rules match the line. The scan reports one finding, with the rule id that sorts first.
     id: 'P140',
@@ -2191,6 +2204,7 @@ function declaredPaths(c) {
           c.want.category +
           '/' +
           c.want.severity +
+          (c.want.rule ? ` by ${c.want.rule}` : '') +
           ', got ' +
           (r.findings.map((x) => `${x.category}/${x.severity} by ${x.rule}`).join(', ') || 'nothing'),
       );
@@ -3525,8 +3539,8 @@ function declaredPaths(c) {
   // This checks rule coverage in both directions, like the category checks above. `fenced_directive` is the
   // rule of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
   const unreached = RULES.filter((k) => k !== 'fenced_directive' && !named[k]);
-  const unknown = Object.keys(named).filter((k) => k === 'fenced_directive' || RULES.indexOf(k) === -1);
-  if (unreached.length === 0 && unknown.length === 0 && misplaced.size === 0) {
+  const unknown = Object.keys(named).filter((k) => RULES.indexOf(k) === -1);
+  if (unreached.length === 0 && unknown.length === 0 && misplaced.size === 0 && !named.fenced_directive) {
     pass++;
     console.log(`  ok    RULES coverage: ${RULES.length} declared, each in a positive fixture but fenced_directive`);
   } else {
@@ -3534,6 +3548,7 @@ function declaredPaths(c) {
     failures.push('rules-coverage');
     if (unreached.length) console.log(`  FAIL  RULES: no positive fixture reaches: ${unreached.join(', ')}`);
     if (unknown.length) console.log(`  FAIL  RULES: reported, and not a first-party rule: ${unknown.join(', ')}`);
+    if (named.fenced_directive) console.log('  FAIL  RULES: the scan reported fenced_directive as a rule');
     if (misplaced.size)
       console.log(`  FAIL  RULES: reported under another rule's category: ${[...misplaced].join(', ')}`);
   }

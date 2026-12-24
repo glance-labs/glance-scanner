@@ -166,7 +166,8 @@ const surf = tree(SURFACE_TREE);
   );
   ok(
     'glance/rule on every result is the rule that matched, and `ruleId` still holds the category',
-    results.length > 0 &&
+    inj.length > 0 &&
+      agentRule.length > 0 &&
       results.every((x) => typeof x.properties['glance/rule'] === 'string' && x.properties['glance/rule']) &&
       inj.every((x) => x.properties['glance/rule'] === 'override_prior_instructions') &&
       agentRule.every((x) => x.properties['glance/rule'] === 'autorun_agent_rule'),
