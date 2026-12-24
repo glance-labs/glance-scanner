@@ -64,9 +64,10 @@ ok(
 );
 ok('the README does not say scanning twice costs nothing', !/costs nothing/.test(readme));
 ok('the README says the flag names are checked against the built CLI', /tests\/readme-claims\.test\.js/.test(readme));
+const coverageDoc = fs.readFileSync(path.join(ROOT, 'docs', 'coverage.md'), 'utf8');
 ok(
-  'the matrix says instruction cells and red versus dash come from agent docs',
-  /The Instructions cells, and[\s\S]{0,80}come from each agent's/.test(readme),
+  'docs/coverage.md says instruction cells and red versus dash come from agent docs',
+  /The Instructions cells, and[\s\S]{0,80}come from each agent's/.test(coverageDoc),
 );
 
 const runLink = readme.match(/\]\((docs\/benchmarks\/false-positives\/surfaces\/[^/]+\/results\.md)\)/);
