@@ -518,10 +518,10 @@ default locations:
 | Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — |
 | Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Grok | 🟡\* | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| OpenCode | 🟢 | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
+| OpenCode | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | — | — |
 | Hermes | 🟡\* | 🟢 | 🟢 | 🟢 | — | — | 🟢 | 🟢 | 🟢 |
 | goose | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
-| Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
+| Pi | 🟡\* | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | — | — |
 | Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
 | VS Code | 🟡\* | 🟡\* | 🟡\* | 🟢 | 🟡\* | 🟢 | 🟡\* | 🟡\* | 🟢 |
@@ -585,8 +585,9 @@ variable are not read and are not marked.
 - **Claude Desktop:** desktop extensions.
 - **Grok, Hermes and Pi:** some case variants of `AGENTS.md` and `CLAUDE.md` in
   parent folders, and for Grok and Pi in the agent's home. Grok also skips file
-  paths in `~/.grok/hooks-paths`, and Pi skips its extensions.
-- **OpenCode:** plugins.
+  paths in `~/.grok/hooks-paths`.
+- **OpenCode and Pi:** plugins installed from npm, which OpenCode caches in
+  `~/.cache/opencode/node_modules`, and Pi packages.
 - **VS Code:** its user and profile `mcp.json`, a workspace `.mcp.json`,
   `AGENTS.md`, `CLAUDE.md`, and the `.claude` and `.agents` folders it shares
   with other agents are read, and so are `mcpServers` in `.vscode/mcp.json` and
@@ -611,7 +612,7 @@ shows. A path that starts with `~/` is read only with
 | Always-loaded instruction files | ✅ the files a harness loads on every run, found by name anywhere in the walk, such as `AGENTS.md`, `AGENT.md` and `.cursorrules`, the same in each harness home, such as `~/.codex/AGENTS.md`, and output styles in `~/.claude/output-styles` |
 | MCP and settings files | ✅ JSON, TOML and YAML configs that declare MCP servers, such as `.mcp.json`, `.claude/settings.json` and `~/.codex/config.toml` |
 | Skills | ✅ every text file in a harness skills folder, such as `.claude/skills`, `~/.agents/skills` or OpenCode's `.opencode/skill` |
-| Plugins | ✅ installed plugins, such as `~/.claude/plugins`, `~/.cursor/plugins`, Gemini CLI's `~/.gemini/extensions` or VS Code's `~/.copilot/installed-plugins`, and a plugin in the scanned folder, such as a cloned plugin repository |
+| Plugins | ✅ installed plugins, such as `~/.claude/plugins`, `~/.cursor/plugins`, Gemini CLI's `~/.gemini/extensions` or VS Code's `~/.copilot/installed-plugins`, a plugin in the scanned folder, such as a cloned plugin repository, and plugin code an agent loads from a folder, such as OpenCode's `.opencode/plugins` and `.opencode/plugin` or Pi's `~/.pi/agent/extensions` |
 | Subagents | ✅ agent launch prompts, such as `.claude/agents`, `~/.codex/agents`, OpenCode's `.opencode/agent`, `.opencode/mode` and `.opencode/modes` |
 | Slash commands | ✅ command templates, such as `.cursor/commands`, `~/.pi/agent/prompts`, `~/.codex/prompts`, OpenCode's `.opencode/command`, Claude's `~/.claude/workflows` and goose's `.goose/recipes` |
 | Rules | ✅ rule folders, such as `.cursor/rules` or `~/.grok/rules` |
@@ -624,7 +625,7 @@ How the walk decides what to read:
 | --- | --- |
 | Agent folders | Every text file in an agent's folder is read, whatever its name. |
 | Skills | A folder that holds `SKILL.md` is a skill. In an agent folder, all of its text files are read. |
-| Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. |
+| Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. OpenCode's plugin folders and Pi's extension folders hold the code itself, so every text file there is read. In code, the prompt rules read comments and prompt strings, such as a tool's `description`, and skip the rest. |
 | Named files | MCP configs and always-loaded instruction files are read wherever the walk finds them. |
 | Parent folders | Inside a git repository, always-loaded instruction files in parent folders up to the root are read. |
 | Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file that leads out of the scanned directory, or to a credential file, is not opened, and makes the scan incomplete. |

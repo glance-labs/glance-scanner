@@ -1653,6 +1653,7 @@ const TREE_NAMES = [
   'skills',
   'skill',
   'plugins',
+  'plugin',
   'installed-plugins',
   'rules',
   'agents',
@@ -1773,7 +1774,7 @@ const MATRIX_AGENTS = {
 // Matrix column → the tree kinds that make it green.
 const MATRIX_TREES = {
   Skills: ['skills', 'skill'],
-  Plugins: ['plugins', 'installed-plugins', 'extensions'],
+  Plugins: ['plugins', 'plugin', 'installed-plugins', 'extensions'],
   Subagents: ['agents', 'agent', 'mode', 'modes', 'recipes'],
   Commands: ['commands', 'command', 'prompts', 'workflows', 'recipes'],
   Rules: ['rules'],

@@ -16,6 +16,12 @@ or pass `--allow-incomplete`.
 
 ### Added
 
+**`scan` reads OpenCode plugins and Pi extensions.**
+Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, and with
+`--scan-global-common-paths` in `~/.config/opencode/plugins`, `~/.config/opencode/plugin` and
+`~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
+injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
+
 **`scan` reads VS Code agent plugins in `~/.copilot/installed-plugins`.**
 A plugin there is read like any installed plugin: its skills, its manifest at `plugin.json`,
 `.github/plugin/plugin.json` or `.plugin/plugin.json`, and the `agents`, `commands`, `rules` and
