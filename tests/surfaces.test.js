@@ -173,7 +173,7 @@ const POSITIVE = [
     id: 'P17',
     fixture: 'P17_shell_metachar.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection_risk' },
   },
   // P17 is the shell-arg path. P70 is a metacharacter in the command field.
   // P71 is substitution in an argument to a non-shell command. Each pin fails
@@ -182,13 +182,13 @@ const POSITIVE = [
     id: 'P70',
     fixture: 'P70_command_metachar.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection_risk' },
   },
   {
     id: 'P71',
     fixture: 'P71_arg_substitution.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection_risk' },
   },
   {
     id: 'P18',

@@ -211,7 +211,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   // when the argument carries a substitution that some wrapper will expand.
   if (command && METACHAR_RE.test(command)) {
     out.push({
-      rule: 'shell_injection',
+      rule: 'shell_injection_risk',
       category: 'command_injection_risk',
       severity: CATEGORY_INFO.command_injection_risk.highest,
       surface: 'mcp',
@@ -222,7 +222,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     const inline = args.filter((a) => METACHAR_RE.test(a));
     if (inline.length) {
       out.push({
-        rule: 'shell_injection',
+        rule: 'shell_injection_risk',
         category: 'command_injection_risk',
         severity: CATEGORY_INFO.command_injection_risk.highest,
         surface: 'mcp',
@@ -234,7 +234,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     const subst = args.filter((a) => /\$\(|`/.test(a));
     if (subst.length) {
       out.push({
-        rule: 'shell_injection',
+        rule: 'shell_injection_risk',
         category: 'command_injection_risk',
         severity: CATEGORY_INFO.command_injection_risk.highest,
         surface: 'mcp',

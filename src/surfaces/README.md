@@ -917,7 +917,7 @@ re-hiding the same directive a different way.
 `rule` is the id of the rule that matched. A category with one rule gives it the
 category's name, except `unpinned_remote_exec`, whose rule is
 `unpinned_remote_execution`, and `command_injection_risk`, whose rule is
-`shell_injection`. Three categories hold several rules: `prompt_injection`,
+`shell_injection_risk`. Three categories hold several rules: `prompt_injection`,
 `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
 finding, `rule` is the rule that matched inside the fence. Two matches with one
 `id` are one finding, such as two `prompt_injection` rules that match on one
