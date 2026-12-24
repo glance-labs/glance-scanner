@@ -7,7 +7,7 @@ sending its SARIF report to another platform. For GitHub, see
 | Guide | What it covers |
 | --- | --- |
 | [Jenkins](jenkins.md) | A declarative pipeline stage, the report in the Warnings plugin, exit codes as build status |
-| [GitLab CI/CD](gitlab.md) | A job that keeps the report as an artifact; SARIF ingestion on the Ultimate tier |
+| [GitLab CI/CD](gitlab.md) | The CI/CD Catalog component, or a job to copy; SARIF ingestion on the Ultimate tier |
 | [CircleCI](circleci.md) | A job that keeps the report as an artifact; CircleCI shows no SARIF findings |
 | [SonarQube Server and SonarQube Cloud](sonarqube.md) | Importing the SARIF report as external issues |
 | [JFrog Xray](jfrog-xray.md) | Xray has no SARIF import; what the JFrog Platform offers instead |
@@ -23,7 +23,7 @@ The same three facts hold in every guide:
   report from an exit 2 run as partial. See
   [Exit codes](../../README.md#exit-codes).
 
-The commands need Node 22.5 or later. They run `glance-scanner@latest`, so
+The commands need Node 22.12 or later. They run `glance-scanner@latest`, so
 they work as written and pick up each release. A new detection can fail a
 pipeline that passed the day before, and a major release can change the
 command line. To review each release first, replace `latest` with an exact
