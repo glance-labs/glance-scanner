@@ -296,17 +296,28 @@ export function compileSentenceSeq(
   return { source, flags };
 }
 
+/** A leaf's own regex flags. `g` and `y` are the engine's to set. */
+function leafFlags(n: MatchNode): string {
+  return (n.flags || (n.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
+}
+
 /**
- * Compile an `any_of` whose children are all sentence sequences into one regex
- * per child, or return null. `flags` on the `any_of` reach every child.
+ * Compile an `any_of` whose children are each a sentence sequence or a pattern leaf
+ * into one regex per child, or return null. `i` on the `any_of` reaches every child.
  */
 function compileBranches(node: MatchNode, macros: Macros, ruleId: string): { source: string; flags: string }[] | null {
   if (!node.any_of || node.all_of) return null;
+  const inherited = (node.flags || '').includes('i') ? 'i' : '';
   const out: { source: string; flags: string }[] = [];
   for (const kid of node.any_of) {
-    const seq = compileSentenceSeq({ ...kid, flags: (node.flags || '') + (kid.flags || '') }, macros, ruleId);
-    if (!seq) return null;
-    out.push(seq);
+    const own = leafFlags(kid);
+    // A leaf that names a scope stays in a tree, where `within: clause` is refused.
+    const branch =
+      isPatternLeaf(kid) && kid.within === undefined
+        ? { source: leafSource(kid, macros, ruleId), flags: own.includes('i') ? own : own + inherited }
+        : compileSentenceSeq({ ...kid, flags: inherited + (kid.flags || '') }, macros, ruleId);
+    if (!branch) return null;
+    out.push(branch);
   }
   return out;
 }
@@ -318,7 +329,7 @@ export interface CompiledRule {
   /** The composed source, for the byte-identity assertion in the tests. */
   singleSource: string | null;
   /**
-   * Set when the match is an `any_of` of sentence sequences: one regex per child.
+   * Set when the match is an `any_of` of sentence sequences and pattern leaves: one regex per child.
    * Each runs on its own, because one alternation would drop a match that overlaps an earlier one.
    */
   branches: RegExp[] | null;
@@ -360,7 +371,7 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     flags = seq.flags;
   } else if (isPatternLeaf(rule.match)) {
     singleSource = leafSource(rule.match, macros, id);
-    flags = (rule.match.flags || (rule.match.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
+    flags = leafFlags(rule.match);
   }
 
   if (singleSource !== null) {
@@ -543,8 +554,7 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
   }
 
   const source = leafSource(node, macros, ruleId);
-  const flags = (node.flags || (node.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
-  const rx = new RegExp(source, `${flags}g`);
+  const rx = new RegExp(source, `${leafFlags(node)}g`);
   const out: RawMatch[] = [];
   eachMatch(rx, slice, (m) => {
     out.push({ index: bound[0] + m.index, end: bound[0] + m.index + m[0].length, text: m[0] });

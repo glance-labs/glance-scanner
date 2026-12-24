@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+`http_mcp_endpoint` is renamed `unencrypted_transport`, the name of its
+category. It finds what it found.
+
 ## 1.1.0
 
 `http_mcp_endpoint` also fires on `ws://`, which is as unencrypted as

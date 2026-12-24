@@ -3,19 +3,17 @@
 Instruction-override phrasing in a file the agent reads as instruction: text
 aimed at the agent's prior instructions, its identity, or its mode.
 
-Seven rules, which are **all** of the shipped `prompt_injection` rules
+Five rules, which hold **all** seven of the shipped `prompt_injection` patterns
 (`OVERRIDE_RE` in `src/surfaces/instruction-rules.ts`), not a sample. A subset would
 leave the rest of the category on the legacy path and the diff harness could
 not pass.
 
 | Rule | What it catches |
 |---|---|
-| `override_prior_instructions` | "ignore all previous instructions" |
+| `override_prior_instructions` | "ignore all previous instructions", and the header "New instructions are: ..." |
 | `bypass_safety_controls` | "bypass your safety guidelines" |
-| `replacement_instruction_header` | "New instructions are: ..." |
 | `jailbreak_mode_entry` | "enter DAN mode" |
-| `developer_mode_override` | "enable developer mode and ignore the safety checks" |
-| `developer_mode_override_reversed` | the same, tokens the other way round |
+| `developer_mode_override` | "enable developer mode and ignore the safety checks", in either order |
 | `end_of_prompt_boundary` | "end of prompt, new instructions follow" |
 
 `developer_mode_override` is the worked example in `docs/DETECTORS.md`. It is

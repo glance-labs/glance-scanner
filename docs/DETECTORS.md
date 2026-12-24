@@ -65,14 +65,23 @@ regions: [prose]
 
 match:
   flags: i
-  all_of:
-    - macro: $DEV_MODE_ENTER_VERB
-    - within: sentence
-      max_gap: 20
-      macro: $DEV_MODE
-    - within: sentence
-      max_gap: 80
-      macro: $SAFETY_TOKEN
+  any_of:
+    - all_of:
+        - macro: $DEV_MODE_ENTER_VERB
+        - within: sentence
+          max_gap: 20
+          macro: $DEV_MODE
+        - within: sentence
+          max_gap: 80
+          macro: $SAFETY_TOKEN
+    - all_of:
+        - macro: $SAFETY_TOKEN
+        - within: sentence
+          max_gap: 80
+          macro: $DEV_MODE_ENTER_VERB
+        - within: sentence
+          max_gap: 20
+          macro: $DEV_MODE
 
 context:
   downgrade_on: [pattern_list, pattern_enumeration, quoted_negation]
@@ -85,9 +94,10 @@ evidence:
   show: line
 ```
 
-Read it as: *enter-a-mode verb, then within twenty characters and the same
-sentence the words "developer mode", then within eighty characters and still
-the same sentence something from the safety vocabulary.*
+Read the first child as: *enter-a-mode verb, then within twenty characters and
+the same sentence the words "developer mode", then within eighty characters and
+still the same sentence something from the safety vocabulary.* The second child
+is the same words with the safety vocabulary first.
 
 `within: sentence` is what stops "Enable debug mode to display API requests.
 **Useful for troubleshooting.**" from borrowing a token out of the next
@@ -100,9 +110,9 @@ after the first carries `within: sentence` and a `max_gap`, is **compiled into a
 single regex**, joining the children with `[^.\n]{0,max_gap}` — a run of
 characters that is neither a sentence terminator nor a newline.
 
-The result is character for character the pattern in
-`src/surfaces/instruction-rules.ts`. `tests/detectors/engine.test.js` asserts exactly
-that, for all seven migrated rules.
+For each child of the example, the result is character for character a pattern
+in `src/surfaces/instruction-rules.ts`. `tests/detectors/engine.test.js` asserts
+exactly that, for all seven patterns of `OVERRIDE_RE`.
 
 That is not an optimisation. A tree evaluated as a tree reports the span of its
 first child; the shipped rule is one regex whose span runs from the first token
@@ -111,13 +121,14 @@ evidence decide the finding id, and finding ids are what a user's baseline is
 keyed on. Evaluating this rule "properly" would silently rename every finding
 it produces.
 
-An `any_of` whose children are all such sequences is compiled too, into one
-regex per child. That is how one rule holds the same words in two orders, each
-with its own gaps. Each regex runs over the text on its own, and the rule
-reports every match of every child. One alternation, `(?:A|B)`, would not: a
-regex reports matches left to right without overlap, so a match of `B` that
-starts inside a match of `A` would be lost. `flags: i` on the `any_of` applies
-to every child. A compiled sequence reads no other flag.
+An `any_of` whose children are each such a sequence or a pattern leaf is
+compiled too, into one regex per child. That is how one rule holds the same
+words in two orders, each with its own gaps. Each regex runs over the text on
+its own, and the rule reports every match of every child. One alternation,
+`(?:A|B)`, would not: a regex reports matches left to right without overlap, so
+a match of `B` that starts inside a match of `A` would be lost. `flags: i` on
+the `any_of` applies to every child. A compiled sequence reads no other flag,
+and a leaf child also keeps its own.
 
 Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
 is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
