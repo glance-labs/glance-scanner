@@ -187,7 +187,7 @@ How the walk decides what to read:
   scanned directory cannot point outside it.
 - **Transcripts:** `--scan-global-common-paths` skips transcript and session
   folders, except each Claude project's `memory/`. A plain directory walk reads
-  them like any other folder.
+  them like any other folder, but never through a link.
 - **Never read:** besides the list in the table, `auth.json`,
   `.credentials.json`, `.env` and `.env.*`, and the default SSH key names with
   their `.pub` files. A script that an auto-run config runs is skipped if it

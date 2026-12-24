@@ -97,7 +97,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   // A skill folder symlinked to another folder in the repo, reported at the link path.
   // Skipped where a symlink cannot be made, as on Windows without the privilege.
   const repo = tmp('oversized-symlinked-skill');
-  const store = path.join(repo, 'build', 'store');
+  const store = path.join(repo, 'store');
   writeTree(store, { 'SKILL.md': skill });
   let linked = true;
   try {

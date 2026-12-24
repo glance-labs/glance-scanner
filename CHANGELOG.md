@@ -17,10 +17,9 @@ the MIT License.
 ### Breaking
 
 **A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
-So does one to a credential file, and either kind inside an agent or plugin folder, such as a skill in
-`.claude/skills` linked from another folder. The link is never opened, and the scan names it. Scan a
-folder that holds both, or pass `--allow-incomplete`. With `--scan-global-common-paths`, a global folder
-may still link out of itself, but not to a credential file.
+So does one to a credential file. Links inside agent and plugin folders follow the same rule. The link is
+not opened, and the scan names it. Scan a folder that holds both, or pass `--allow-incomplete`. With
+`--scan-global-common-paths`, a global folder may still link out of itself, but not to a credential file.
 
 ### Changed
 
@@ -92,9 +91,8 @@ A `none_of` under such a sequence could say it, and the engine did not read it a
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
 `.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
-name, and a file also read by its own path is reported again only for what the link adds. A linked folder
-inside an agent or plugin folder, such as a plugin's `skills`, is read as a plain one is. So are a linked
-plugin, its linked hook file or manifest, and a skill linked inside a linked skill.
+name, and a file also read by its own path is reported again only for what the link adds. Links inside
+agent and plugin folders follow the same rules.
 
 **A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text.**
 A live link the scan follows, to an archived skill or a skill's test script, now keeps the finding's

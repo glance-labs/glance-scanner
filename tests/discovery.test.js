@@ -1061,7 +1061,7 @@ fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'big'));
 fs.symlinkSync(linkedStore, path.join(plantedTree, '.claude', 'skills', 'shared'));
 const plantedPaths = promptPaths(scan(plantedTree, tmp('planted-links-home'), {}, false));
 check(
-  'G17 a link to a large folder inside a skill, a stray file link, and a link inside a linked skill are not followed',
+  'G17 a link to a large folder inside a skill, a stray file link, and a link out of the scan are not followed',
   plantedPaths.length === 2 &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'evil', 'SKILL.md'))) &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'shared', 'SKILL.md'))),

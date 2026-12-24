@@ -471,7 +471,8 @@ change between releases; don't parse them.
   pass `--allow-incomplete`. With `--scan-global-common-paths`, a home or
   global folder may link out of itself, as dotfiles often do, but never to a
   credential file. A stray file or plain folder linked inside a skill is not
-  read and not reported. Past 20,000 entries behind such links, a linked
+  read and not reported, nor is a folder link out of the directory in a place no
+  agent is known to load. Past 20,000 entries behind such links, a linked
   folder is not listed and is reported under `unscanned_dirs`. A dangling link is
   skipped, and any other linked folder is not followed.
   The auto-run and CI-script checks follow any symlink whose target is inside
