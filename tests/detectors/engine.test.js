@@ -820,7 +820,7 @@ function asAcme(d, name, ruleId) {
     JSON.stringify(problems.map((x) => `${x.package}: ${x.message}`)),
   );
   P(
-    'the first-party detectors and the first holder of a new rule id load beside it',
+    'the first-party detectors and the first holder of a new rule id still load',
     ['glance/prompt-injection', 'glance/unencrypted-transport', 'acme/a-first'].every((id) =>
       packages.some((x) => x.id === id),
     ),
@@ -898,7 +898,7 @@ function asAcme(d, name, ruleId) {
   fs.writeFileSync(m, s.replace('extends: null', 'extends: glance/unencrypted-transport@1.2.0'));
   const { packages, problems } = discover([path.join(ROOT, 'detectors'), sources]);
   N(
-    'the loader refuses a fork that holds the built-in rule id of its first-party parent, and the parent loads',
+    'the loader refuses a fork that is not first-party and holds the built-in rule id of its parent, and the parent loads',
     packages.some((x) => x.id === 'glance/unencrypted-transport') &&
       !packages.some((x) => x.id === 'org/fork') &&
       problems.length === 1 &&

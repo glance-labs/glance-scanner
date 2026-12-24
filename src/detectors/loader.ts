@@ -511,7 +511,7 @@ export function discover(sources?: string[]): LoadResult {
 
   // A fork replaces, never overlays: loading a parent with its derivative would run both. Discovery drops
   // both, since dropping only the derivative would silently give the org the rules it forked away from.
-  // A fork that holds a built-in rule id never gets here: `loadPackage` refuses it, and its parent loads.
+  // A fork that is not first-party and holds a built-in rule id stops in `loadPackage`, and its parent loads.
   const ids = packages.map((p) => p.id);
   const conflicted: { [id: string]: true } = {};
   for (const p of packages) {

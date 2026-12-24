@@ -118,8 +118,8 @@ function setFlag(on) {
 function key(f) {
   return [
     f.id,
-    f.rule,
     f.category,
+    f.rule,
     f.severity,
     f.surface,
     f.line === undefined ? '-' : f.line,
