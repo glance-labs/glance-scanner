@@ -461,22 +461,25 @@ change between releases; don't parse them.
   `node_modules` are always skipped. Within that depth every agent file is
   read, wherever it sits, and depth 6 is also the limit for finding skills. A harness folder found on the way is read by that
   folder's rules, under [What it reads](docs/coverage.md#what-it-reads).
-  A symlink an agent loads by its name is followed: an instruction file or MCP
-  config such as `AGENTS.md`, an agent's folder such as `.claude` or
-  `.cursor/rules`, or a file or folder it loads from one or from a plugin, such
-  as a plugin's `skills`, or a plugin itself. The file is named by the link's path. A file also read by its
-  own path is read again as the link names it, and only what that adds is
-  reported. When such a link leaves the directory or points at a credential or
-  agent session file, it is not opened and the scan exits 2: scan a folder that holds both, or
-  pass `--allow-incomplete`. With `--scan-global-common-paths`, a home or
-  global folder may link out of itself, as dotfiles often do, but never to such
-  a file. A link inside a skill follows the same rules, whatever its name. A
-  folder link out of the directory in a place no agent is known to load is not
-  read and not reported. The first link to a folder reads it in full, unless
-  the link is inside a skill. Once links inside skills, and further links to
-  folders already read, add up to 20,000 entries, the next folder is not listed
-  and is reported under `unscanned_dirs`. A dangling link is
-  skipped, and any other linked folder is not followed.
+
+  The scan follows a symlink that an agent would load, and names the file by the link's path:
+  - **What it follows:** instruction files and MCP configs such as `AGENTS.md`,
+    agent folders such as `.claude` or `.cursor/rules`, plugins, the files and
+    folders an agent loads from either, and every link inside a skill.
+  - **Files read twice:** if the scan also reads the file by its own path, it
+    reports only what the link adds.
+  - **Links it won't open:** a link that leaves the directory, or points at a
+    credential or agent session file. The scan names it and exits 2. Scan a folder
+    that holds both the link and its target, or pass `--allow-incomplete`.
+  - **Home and global folders:** with `--scan-global-common-paths`, their links may
+    lead out of the folder, as dotfiles often do, but not to a credential or
+    session file.
+  - **Limit:** links inside skills, and repeat links to a folder already read,
+    share a budget of 20,000 entries. The scan doesn't list a linked folder past
+    that, and reports it under `unscanned_dirs`.
+  - **What it skips without a report:** dangling links, and linked folders in a
+    place no agent is known to load.
+
   The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along
   that path, and the skipped folders go by the link's name, not the target's:

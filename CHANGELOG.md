@@ -17,11 +17,12 @@ the MIT License.
 ### Breaking
 
 **A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
-So does one to a credential file, or to an agent's session or history file. Links inside agent and
-plugin folders, and inside a skill, follow the same rule. So does a script that a hook, an MCP server or
-another auto-run config runs. The link is not opened, and the scan names it. Scan a folder that
-holds both, or pass `--allow-incomplete`. With `--scan-global-common-paths`, a global folder may still
-link out of itself, but not to such a file.
+So does a link to a credential file, or to an agent's session or history file. The scan names the link and
+does not open it. This includes links inside agent folders, plugins and skills, and a linked script that a
+hook, an MCP server or another auto-run config runs. If a link leaves the scanned folder, scan a folder that
+holds both the link and its target. To accept a link as unscanned, pass `--allow-incomplete`. With
+`--scan-global-common-paths`, a link in a global folder may lead out of that folder, but not to one of
+those files.
 
 ### Changed
 
@@ -107,12 +108,12 @@ there is still read.
 A `none_of` under such a sequence could say it, and the engine did not read it as a clause.
 
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
-An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
-`.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
-name, and a file also read by its own path is reported again only for what the link adds. Links inside
-agent and plugin folders, and every link inside a skill, follow the same rules. When a plugin's whole `skills`
-folder is a link, a native binary in one of its skills is now reported for that skill, with a new id. If
-your baseline lists one, update that entry.
+The scan skipped an `AGENTS.md` linked to a file with another name, and exited 0. It also skipped a linked
+`.claude` or `.cursor/rules` folder in a project. It now reads each one as the agent does, by the link's
+name. If it also reads the file by its own path, it reports only what the link adds. The same goes for
+links inside agent and plugin folders, and for every link inside a skill.
+When a plugin's whole `skills` folder is a link, a native binary in one of its skills now gets a new
+finding id. If your baseline lists one, update that entry.
 
 **A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text.**
 A live link the scan follows, to an archived skill or a skill's test script, now keeps the finding's
