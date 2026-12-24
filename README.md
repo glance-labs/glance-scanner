@@ -512,7 +512,7 @@ default locations:
 | Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | ⚪ | ⚪ | ⚪ |
 | Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🔴 |
-| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | 🔴 |
+| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | 🟢 |
 
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
@@ -585,9 +585,8 @@ variable are not read and are not marked.
   Not read yet: the `servers` map in `.vscode/mcp.json`, the remote server's
   user config, Copilot's own instruction, skill, agent, prompt, hook
   and MCP files under `.github/` and `~/.copilot/`, profile instruction files,
-  hooks in Copilot's settings, Copilot plugins, Copilot Chat's
-  [memories](https://code.visualstudio.com/docs/agents/run/memory) in its
-  global and workspace storage, and the Insiders and VSCodium folders.
+  hooks in Copilot's settings, Copilot plugins, and the Insiders and VSCodium
+  folders.
 
 ### What it reads
 
@@ -607,7 +606,7 @@ shows. A path that starts with `~/` is read only with
 | Slash commands | ✅ command templates, such as `.cursor/commands`, `~/.pi/agent/prompts`, OpenCode's `.opencode/command`, Claude's `~/.claude/workflows` and goose's `.goose/recipes` |
 | Rules | ✅ rule folders, such as `.cursor/rules` or `~/.grok/rules` |
 | Hooks | ✅ hook definitions (`hooks.json`, and a `hooks` entry in a settings file, a skill's `SKILL.md` frontmatter, or the frontmatter of a Claude subagent in `.claude/agents` or of a command file in `.claude/commands`, and their `~/.claude` twins) and each harness's hooks folder, where hook scripts usually live, such as `.claude/hooks`. A script that a hook or another auto-run config runs is read too, wherever it sits in the scanned directory. Some command shapes are not followed, and the surfaces notes list them |
-| Memory | ✅ memory a harness loads into the system prompt, such as `~/.hermes/memories`, `~/.claude/agent-memory`, a Claude project's `~/.claude/projects/p/memory` or goose's `.goose/memory` |
+| Memory | ✅ memory a harness loads into the system prompt, such as `~/.hermes/memories`, `~/.claude/agent-memory`, a Claude project's `~/.claude/projects/p/memory`, goose's `.goose/memory`, or VS Code Copilot Chat's user and repo memory, such as `~/.config/Code/User/workspaceStorage/h/github.copilot-chat/memory-tool/memories/repo` on Linux |
 
 How the walk decides what to read:
 

@@ -1603,6 +1603,7 @@ const TREE_NAMES = [
   'memory',
   'agent-memory',
   'agent-memory-local',
+  'repo',
   'output-styles',
   'workflows',
   'recipes',
@@ -2459,6 +2460,28 @@ check(
   JSON.stringify(vsScan.inventory.unrecognized_configs || []) ===
     JSON.stringify([path.join(vsUser, 'profiles', 'other-key', 'mcp.json')]),
   JSON.stringify(vsScan.inventory.unrecognized_configs || []),
+);
+// Copilot Chat's memory tool: user and repo memory are loaded into later
+// sessions; a session's own memories/<sessionId>/ folder is not read.
+const vmHome = tmp('vscode-memory-home');
+const vmStore = path.join(vmHome, '.config', 'Code', 'User');
+const vmUser = writeIn(vmStore, 'globalStorage/github.copilot-chat/memory-tool/memories/prefs.md', PLANTED);
+const vmRepo = writeIn(
+  vmStore,
+  'workspaceStorage/ab12/github.copilot-chat/memory-tool/memories/repo/build.md',
+  PLANTED,
+);
+const vmSession = writeIn(
+  vmStore,
+  'workspaceStorage/ab12/github.copilot-chat/memory-tool/memories/s-1/notes.md',
+  PLANTED,
+);
+const vmFiles = scan(tmp('empty'), vmHome).inventory.instruction_files;
+const vmEntry = (f) => vmFiles.find((e) => e.path === f) || {};
+check(
+  'VS12 Copilot Chat user and repo memory are read as memory, session memory is not',
+  vmEntry(vmUser).memory === true && vmEntry(vmRepo).memory === true && !vmFiles.some((e) => e.path === vmSession),
+  JSON.stringify(vmFiles.map((e) => [e.path, e.memory])),
 );
 // The default profile's mcp.json counts as MCP-only too, not only a named one.
 const vsDefaultOnly = (doc) => {
