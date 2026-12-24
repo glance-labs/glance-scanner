@@ -1645,6 +1645,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const readServers = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
+  const configPaths = new Set<string>();
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
   const classify = (file: string, walked?: Walked, config?: PluginConfig['kind']): void => {
@@ -1659,7 +1660,10 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // Before `isTextFile`, which opens the file.
     if (!again && refuses(file, dialect ? 'mcp' : 'instruction')) return;
     // Before the dedupe: a plugin's hooks run from its own root, whichever path the file was read by first.
-    if (config && walked?.plugin) plugin_configs.push({ path: file, kind: config, root: walked.plugin });
+    if (config && walked?.plugin && !configPaths.has(file)) {
+      configPaths.add(file);
+      plugin_configs.push({ path: file, kind: config, root: walked.plugin });
+    }
     if (again && (!followingLinks || readPaths.has(file))) return;
     const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
     if (!dialect && !isInstruction) return;
