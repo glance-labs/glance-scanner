@@ -102,6 +102,13 @@ const AGENTS = [
     components: ['skills'],
   },
   {
+    name: 'a VS Code agent plugin',
+    manifest: { '.github/plugin/plugin.json': '{"name":"p"}' },
+    project: '.agents',
+    installed: '.copilot/installed-plugins/m/p',
+    components: ['skills'],
+  },
+  {
     name: 'an Agent Plugins plugin',
     manifest: {
       'plugin.json': JSON.stringify({
@@ -264,6 +271,7 @@ for (const [label, extra] of [
   ['no manifest', {}],
   ['a bare .mcp.json', { '.mcp.json': '{"mcpServers":{}}' }],
   ['a plugin.json without the Agent Plugins $schema', { 'plugin.json': '{"name":"p"}' }],
+  ["Copilot's legacy .plugin/plugin.json", { '.plugin/plugin.json': '{"name":"p"}' }],
 ]) {
   const dir = tmp('not-plugin');
   writeTree(dir, { ...extra, ...COMPONENTS.agents, ...COMPONENTS.commands, ...COMPONENTS.hooks });
