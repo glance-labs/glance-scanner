@@ -40,7 +40,8 @@ packet.
 | `--inventory` cannot be combined with a directory or `--scan-global-common-paths` | `tests/discovery.test.js` |
 | The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus grey, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
 | The path examples under What it reads are files the walk reads | `tests/discovery.test.js` |
-| The walk skips symlinks outside a harness folder, binaries, `.git`, `node_modules` and credential files, and stops at depth 6 | `tests/discovery.test.js`, `tests/walk-depth.test.js` |
+| The walk skips binaries, `.git`, `node_modules` and credential files, and stops at depth 6 | `tests/discovery.test.js`, `tests/walk-depth.test.js` |
+| The walk follows a project symlink an agent loads, to an instruction file, MCP config or agent folder. One that leaves the scan or names a credential file is not opened and exits 2, and a dangling one is skipped. A file also read by its own path is reported again only for what the link adds. Past 20,000 entries behind such links, a linked folder is reported | `tests/symlinked-instructions.test.js` |
 | The auto-run and CI-script walk follows a symlink to a target inside the scan, names its files by the link's path, never enters a session store or credential folder that way, and reports a linked folder past its budget of 20,000 entries | `tests/walk-depth.test.js` |
 | A skipped folder holding `SKILL.md` below a `skill` or `skills` folder is read, and `.git` and `node_modules` never are | `tests/discovery.test.js`, `tests/walk-depth.test.js` |
 | A file that will not open in an agent folder, or a directory the walk cannot list, is named and exits 2 | `tests/discovery.test.js`, `tests/exit-codes.test.js` and `tests/sarif.test.js` |
