@@ -22,6 +22,11 @@ Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, an
 `~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
 injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
 
+**VS Code prompt files are read.**
+`scan` reads `*.prompt.md` slash commands in `.github/prompts`, and with `--scan-global-common-paths`
+the user `prompts` folder and each profile's `profiles/<id>/prompts`. The user folders' instruction
+and agent files are read too.
+
 **`scan --scan-global-common-paths` reads Antigravity's Knowledge Items as memory.**
 Each item under `~/.gemini/antigravity/knowledge`, `~/.gemini/antigravity-cli/knowledge` and
 `~/.gemini/antigravity-ide/knowledge`, its `metadata.json` and `artifacts/`, is scanned and tagged as
