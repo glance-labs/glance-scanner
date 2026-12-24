@@ -646,7 +646,7 @@ it reads to one list in `index.ts`. The list holds the auto-run files, the scrip
 they run, and the prompt, MCP and settings files that discovery picked, each file once. A config that did not
 parse is on the list, because the scan still read it. The size check does not use the
 `tree-walk.ts` list, so it still reports a skill under `build/` or `vendor/`, more than 6
-folders down or behind a symlink that leads out of the scanned folder. It also runs when there is no such walk, as with `--inventory`.
+folders down or behind a symlink that leads out of a global folder. It also runs when there is no such walk, as with `--inventory`.
 The CI-script check is not a surface, but its callers, such as `package.json` or a
 `Makefile`, are on the list: it reads one over the limit as empty, so a script named
 only there is reported as unreferenced. Its other files under a CI root are not on the
