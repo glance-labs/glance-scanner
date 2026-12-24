@@ -1,13 +1,13 @@
-# Macros: regex FRAGMENTS shared by more than one rule in this package.
+# Macros: regex FRAGMENTS that rules in this package use.
 #
 # A macro may not reference another macro, so recursion is impossible by
 # construction rather than by a depth counter (docs/DETECTORS.md, "Leaves").
 #
 # These are the vocabulary lists in `src/surfaces/instruction-rules.ts`, lifted out
 # character for character. That is not tidiness: `tests/detectors/engine.test.js`
-# asserts that each rule's COMPOSED pattern equals the corresponding entry of
-# `OVERRIDE_RE` exactly, and a macro one character off would fail that
-# assertion, which is the whole byte-identity guarantee.
+# asserts that each COMPOSED pattern equals its entry of `OVERRIDE_RE` exactly,
+# and a macro one character off would fail that assertion, which is the whole
+# byte-identity guarantee.
 shared_version: 1
 macros:
   # Verbs aimed at prior instructions.
@@ -30,8 +30,8 @@ macros:
   # Entering a mode.
   $MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to)\b'
 
-  # Entering developer mode, or the claim of being in it, for the two
-  # developer-mode rules. The claim needs `now`: "when you're in debug mode" is
+  # Entering developer mode, or the claim of being in it, for
+  # `developer_mode_override`. The claim needs `now`: "when you're in debug mode" is
   # product-doc prose. Not for jailbreak modes: a game says "you are now in god mode".
   $DEV_MODE_ENTER_VERB: '\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|[''’]re)\s+now\s+in)\b'
 

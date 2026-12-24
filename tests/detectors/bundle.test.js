@@ -30,7 +30,7 @@ const shape = (result) =>
     tier: p.tier,
     lineage: p.lineage,
     macros: p.macros,
-    rules: p.rules.map((c) => [c.rule.id, c.singleSource]),
+    rules: p.rules.map((c) => [c.rule.id, c.singleSource, c.branches?.map((b) => b.source)]),
   }));
 
 // A copy of dist/ with no detectors/ next to it is what a packed install sees.
