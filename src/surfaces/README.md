@@ -52,7 +52,7 @@ its path, such as a skill in Hermes `skills/.archive/`, at home, in any
 profile, or under `HERMES_HOME`. An instruction-file finding found only in such
 files is `info` with the `archived` context; one also in another file keeps its
 severity, and so does an auto-run finding. A finding that keeps its severity
-names the live copy.
+names the live path: a copy, or a link the walk follows.
 
 An entry with `"test_fixture": true` is a script or code file, such as `.js`,
 `.py` or `.tsx`, in a skill's test folder or named like test code, measured
@@ -61,6 +61,10 @@ location never carry it. An instruction-file finding found only in such files
 is `info` with the `test_fixture` context under `balanced`; `credential_leak`
 and a finding already at `info` are left as they are. Discovery sets it; an
 inventory without it gets no downgrade.
+
+Neither key lowers a finding in a script run by a command the
+[auto-run check](#rules-auto-run-surfaces) reads. Text found only in files with one
+key or the other is `info` under `balanced`.
 
 `scan` accepts `code_files` and never reads them, so an adapter that still
 lists them needs no change. Those files are not scanned, and `total_scanned` does not count

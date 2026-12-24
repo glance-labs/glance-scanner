@@ -22,6 +22,7 @@ packet.
 | A new-repository scan reports instruction files (skills and hooks included), MCP configs, and editor tasks that run when a folder opens | `tests/discovery.test.js` (G1) and `tests/autorun.test.js` |
 | Hermes `skills/.hub/` is not read at home or in a profile. An instruction-file finding found only in a Hermes `skills/.archive/`, at home, in a profile or under `$HERMES_HOME`, is `info` with `archived`. If the same text is also in a live skill, the finding keeps its severity and names the live copy | `tests/discovery.test.js` (HA3, HA4, HA5, HA6 and HA7) |
 | An instruction-file finding found only in a script or code file under a skill's test folder is `info` with `test_fixture`; markdown and files the agent loads by name or location keep their severity, and so does `--policy strict` | `tests/test-fixture-context.test.js` |
+| A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text: a live link the walk follows to an archived skill or a skill's test script, or a live copy, keeps the finding's severity, and so does a script run by a command the [auto-run check](../README.md#auto-run-surfaces) reads. Text found only in archived and test copies is `info` under `balanced`. Identical files are each read as their own file type | `tests/symlinked-instructions.test.js`, `tests/link-order.test.js`, `tests/copied-skills.test.js` |
 | `scan` fails on `high` by default: a `medium` finding exits 0, a `high` one exits 1, and `--fail-on medium` makes a `medium` one exit 1 | `tests/exit-codes.test.js` |
 | A clean scan exits 0 with `nothing to report.` | `tests/exit-codes.test.js` |
 | The text report names a finding by file and line, withholds the matched text, and `--evidence` adds it | `tests/discovery.test.js` (C16b) |
@@ -80,6 +81,7 @@ packet.
 | `--verbose` stays on stderr and does not echo scanned values | `tests/verbose.test.js` |
 | The Benchmarks section links a surfaces run under `docs/benchmarks/false-positives/surfaces/` and quotes a scanner commit from that run | `tests/readme-claims.test.js` |
 | CONTRIBUTING.md, `docs/`, `tests/` and fixtures are not in the npm tarball | `tests/contributing-not-packed.test.js` |
+| No README workflow or hook example runs the scanner with `npx`, and a block that runs `npx glance-scanner scan .` says to run it only from a trusted folder: `npx` would run a copy that the scanned folder ships | `tests/readme-claims.test.js` |
 | `npx skills add glance-labs/glance-scanner --skill triage-findings` installs a skill named `triage-findings` from `skills/` | `tests/readme-claims.test.js` checks the skill's `name` matches its folder |
 | `npx skills add glance-labs/glance-scanner --skill scanner-ai-analyze` installs a skill named `scanner-ai-analyze` from `skills/` | `tests/readme-claims.test.js` checks the skill's `name` matches its folder |
 | `ai-analyze-check` refuses a report that differs from the `scanner-ai-analyze` report schema, a path outside the directory, and a line past the end of the file | `tests/ai-analyze-check.test.js` |

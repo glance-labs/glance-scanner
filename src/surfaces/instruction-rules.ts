@@ -1018,7 +1018,7 @@ function inTrailingShellNote(raw: string, from: number, to: number): boolean {
 }
 
 /** A path read as shell text. */
-export const SHELL_PATH_RE = /\.(?:sh|bash|zsh)$/i;
+const SHELL_PATH_RE = /\.(?:sh|bash|zsh)$/i;
 
 /**
  * The backticked variable at `a`..`b` is what an order sends: read plainly, an un-negated send heads right before it.
