@@ -33,7 +33,7 @@ Name the repo and the branch in the first line of every report, in the
 `glance-labs/glance-scanner` form. A report that says only "#NN is done"
 is not reviewable.
 
-## The board and the milestone
+## The board
 
 Work is tracked on the `glance-labs` project board **Glance Scanner**, org
 project `1`. Its `Status` field holds `Ice Box`, `Human Triage`, `Todo`,
@@ -42,9 +42,8 @@ project `1`. Its `Status` field holds `Ice Box`, `Human Triage`, `Todo`,
 Writing to the board needs a token with the `project` scope.
 
 The Issue defaults workflow (`.github/workflows/issue-defaults.yml`) puts every
-new issue on the org project the `DEFAULT_PROJECT` repo variable numbers and,
-when it has no milestone, in the one `DEFAULT_MILESTONE` names. It sets no
-`Status`. Change either with `gh variable set`.
+new issue on the org project the `DEFAULT_PROJECT` repo variable numbers. It
+sets no `Status`.
 
 - **An issue you file is on the board:** set `Status` to `Human Triage` while
   it is `needs-triage`, and `Todo` once it is scoped. An issue with no `Status`
