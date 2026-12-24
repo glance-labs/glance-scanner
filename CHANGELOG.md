@@ -9,6 +9,10 @@ git log.
 
 ### Added
 
+**`scan` reads Codex custom prompts.**
+Codex loads `~/.codex/prompts/*.md`, or `prompts/` under `CODEX_HOME`, as slash commands. They are
+deprecated in favor of skills but still loaded, so `scan` now reads them.
+
 **`--scan-global-common-paths` reads VS Code Copilot Chat's memory-tool memories.**
 User memory in `<User>/globalStorage/github.copilot-chat/memory-tool/memories/` and repo memory in
 `<User>/workspaceStorage/<hash>/github.copilot-chat/memory-tool/memories/repo/` are listed as memory
