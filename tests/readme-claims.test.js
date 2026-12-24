@@ -29,10 +29,10 @@ const rows = read('docs/claims.md')
       .slice(1, -1)
       .map((c) => c.trim()),
   );
-const badProof = rows.filter(([, proof = '']) => {
+const badProof = rows.filter(([claim, proof = '']) => {
   const cited = proof.match(/tests\/[A-Za-z0-9_./-]+\.test\.js/g) || [];
   const command = /`bash tools\/boundary-check\.sh`/.test(proof);
-  return (cited.length === 0 && !command) || cited.some((rel) => !fs.existsSync(path.join(ROOT, rel)));
+  return !claim || (cited.length === 0 && !command) || cited.some((rel) => !fs.existsSync(path.join(ROOT, rel)));
 });
 ok(
   'every claims row names a test that exists, or a command',
