@@ -1393,10 +1393,9 @@ function globalLocations(opts: DiscoveryOptions, list: TreeListing): GlobalLocat
 }
 
 /**
- * Extra Grok hook directories and hook files named in `$GROK_HOME/hooks-paths`,
- * read as Grok does: one absolute path per line, trimmed; relative, `~` and
- * missing paths are skipped, and a URL is never opened. When the file sits
- * inside the scanned directory, listed paths outside it are ignored.
+ * Hook folders and files named in `$GROK_HOME/hooks-paths`, one absolute path a line as Grok reads it;
+ * relative, `~`, missing and URL lines are skipped. When the registry sits inside the
+ * scanned directory, listed paths outside it are ignored.
  */
 function extraGrokHookRoots(grokHome: string, scannedDir: string): Array<{ path: string; kind: 'file' | 'tree' }> {
   const registry = path.join(grokHome, 'hooks-paths');
