@@ -14,6 +14,7 @@ listing.
 - [Commits and pull request titles](#commits-and-pull-request-titles)
 - [Workflows and the actions lockfile](#workflows-and-the-actions-lockfile)
 - [Adding a detector rule](#adding-a-detector-rule)
+- [How a scan reaches its exit code](#how-a-scan-reaches-its-exit-code)
 
 ## Build
 
@@ -165,3 +166,54 @@ node dist/cli.js detector test detectors/<name>
 
 A rule that does not fire on at least one true positive and stay silent on at
 least one false positive fails its package.
+
+## How a scan reaches its exit code
+
+Every path `scan` can take from its flags to its exit code. A scan that could
+not read something never ends in exit 0 or 1 without `--allow-incomplete`.
+
+```mermaid
+---
+title: "glance-scanner scan: flags to exit code"
+---
+stateDiagram-v2
+  s0: Reading the flags
+  s1: Surfaces collected
+  s2: Stopped with an error (exit 2)
+  s3: Category list printed (exit 0)
+  s4: Every surface read and checked
+  s5: A found file or directory went unread, said so
+  s6: SARIF log cut at 25,000 results, said so
+  s7: A config did not parse, said so
+  s8: Nothing found to scan
+  s9: Report: nothing at or above --fail-on (exit 0)
+  s10: Report: scan incomplete (exit 2)
+  s11: Report: a finding at or above --fail-on (exit 1)
+  s12: Report: nothing found to scan (exit 0)
+  [*] --> s0
+  s0 --> s1: walk the directory or the --repo clone, or read --inventory
+  s0 --> s2: a rejected command line or flag value
+  s0 --> s3: --list-categories
+  s1 --> s4: every surface reads and parses
+  s1 --> s5: a file will not read or links out, or a directory will not list
+  s1 --> s6: more than 25,000 results [with --sarif]
+  s1 --> s7: a config will not parse
+  s1 --> s8: the walk finds nothing
+  s4 --> s9: nothing at or above --fail-on
+  s5 --> s10: part of the scan did not happen [without --allow-incomplete]
+  s4 --> s11: a finding at or above --fail-on
+  s6 --> s10: part of the scan did not happen [without --allow-incomplete]
+  s5 --> s9: nothing at or above --fail-on [with --allow-incomplete]
+  s6 --> s11: a finding at or above --fail-on [with --allow-incomplete]
+  s5 --> s11: a finding at or above --fail-on [with --allow-incomplete]
+  s7 --> s10: part of the scan did not happen [without --allow-incomplete]
+  s7 --> s9: nothing at or above --fail-on [with --allow-incomplete]
+  s7 --> s11: a finding at or above --fail-on [with --allow-incomplete]
+  s8 --> s12: the report says nothing was checked
+```
+
+The chart is drawn from a TLA+ model that TLC, the TLA+ model checker, verifies,
+and the tests replay its paths. A change to how `scan` picks its exit code
+updates the model in [`docs/statecharts/`](docs/statecharts/) and this chart in
+the same pull request. The rules, what the model leaves out, and how to draw
+the chart again are in [`docs/STATECHARTS.md`](docs/STATECHARTS.md).
