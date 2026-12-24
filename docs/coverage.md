@@ -199,9 +199,11 @@ How the walk decides what to read:
   their `.pub` files. A script that an auto-run config runs is skipped if it
   is binary or a private key.
 - **MCP shapes:** each agent's own config shape is read, such as OpenCode's
-  `mcp`, Codex and Grok `[mcp_servers]` tables, goose `extensions` and VS Code
-  `servers`. JSON with comments and trailing commas is accepted. Claude Code's
-  local-scope servers in `~/.claude.json` are read as `local:<path>:<name>`.
+  `mcp`, Codex and Grok `[mcp_servers]` tables, goose `extensions`, and the
+  `servers` map of VS Code and Visual Studio in a project's `.mcp.json` and in
+  `mcp.json` under `.vscode`, `.vs` or `.cursor`. JSON with comments and
+  trailing commas is accepted. Claude Code's local-scope servers in
+  `~/.claude.json` are read as `local:<path>:<name>`.
 - **Incomplete:** these make the scan exit 2 unless you pass
   `--allow-incomplete`:
   - an MCP config that does not parse

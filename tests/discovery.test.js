@@ -1566,10 +1566,9 @@ writeIn(quiet, 'blank/.hermes/config.yaml', '');
 const quietInv = discoverSurfaces({ dir: quiet }).inventory;
 check(
   'U3 empty maps, VS Code servers, stray mcp.json, hooks-only and settings files do not warn',
-  // Only `.vscode/mcp.json` reads its `servers` map; Visual Studio's `.mcp.json` does not yet.
   !quietInv.unparsed_configs &&
     !quietInv.unrecognized_configs &&
-    JSON.stringify(serverNames({ inventory: quietInv })) === '["gh"]',
+    JSON.stringify(serverNames({ inventory: quietInv }).sort()) === '["gh","local"]',
   JSON.stringify([quietInv.unparsed_configs, quietInv.unrecognized_configs, serverNames({ inventory: quietInv })]),
 );
 
@@ -2535,36 +2534,44 @@ check(
   vscodeCli.status === 0 && vscodeCli.stderr === '',
   `exit ${vscodeCli.status} stderr: ${vscodeCli.stderr.trim().slice(0, 240)}`,
 );
-// C25: `servers` in a workspace .vscode/mcp.json gets the MCP rules, as `mcpServers` there does.
-const vsWorkspaceFinding = (key) => {
-  const root = tmp(`cli-vscode-${key}`);
+// C25: `servers` gets the MCP rules, as `mcpServers` does, in VS Code's
+// .vscode/mcp.json and in the other files Visual Studio reads it from.
+const SERVERS_FILES = ['.vscode/mcp.json', '.vs/mcp.json', '.cursor/mcp.json', '.mcp.json'];
+const workspaceFinding = (rel, key) => {
+  const root = tmp(`cli-servers-${rel.replace(/\W/g, '')}-${key}`);
   const file = writeIn(
     root,
-    '.vscode/mcp.json',
-    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'vs-workspace-unpinned-pkg'] } } }),
+    rel,
+    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'ws-unpinned-pkg'] } } }),
   );
   const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
   return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
 };
-check(
-  'C25 a remote-run command under servers or mcpServers in .vscode/mcp.json gets the MCP finding',
-  vsWorkspaceFinding('servers') && vsWorkspaceFinding('mcpServers'),
-  `servers: ${vsWorkspaceFinding('servers')}, mcpServers: ${vsWorkspaceFinding('mcpServers')}`,
-);
-// C26: a `servers` entry in .vscode/mcp.json that runs a repo script is an auto-run.
-const vsScriptRoot = tmp('cli-vscode-script');
-writeIn(vsScriptRoot, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
-const vsScriptFile = writeIn(
-  vsScriptRoot,
-  '.vscode/mcp.json',
-  JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
-);
-const vsScript = json(glance(['--dir', vsScriptRoot, '--json', '--fail-on', 'none']));
-check(
-  'C26 a servers entry in .vscode/mcp.json that runs a repo script gets autorun_repo_script',
-  !!vsScript && vsScript.findings.some((f) => f.category === 'autorun_repo_script' && f.path === vsScriptFile),
-  vsScript ? JSON.stringify(vsScript.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
-);
+for (const rel of SERVERS_FILES) {
+  const servers = workspaceFinding(rel, 'servers');
+  const mcpServers = workspaceFinding(rel, 'mcpServers');
+  check(
+    `C25 a remote-run command under servers or mcpServers in ${rel} gets the MCP finding`,
+    servers && mcpServers,
+    `servers: ${servers}, mcpServers: ${mcpServers}`,
+  );
+}
+// C26: a `servers` entry that runs a repo script is an auto-run.
+for (const rel of SERVERS_FILES) {
+  const root = tmp(`cli-servers-script-${rel.replace(/\W/g, '')}`);
+  writeIn(root, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
+  const file = writeIn(
+    root,
+    rel,
+    JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  check(
+    `C26 a servers entry in ${rel} that runs a repo script gets autorun_repo_script`,
+    !!out && out.findings.some((f) => f.category === 'autorun_repo_script' && f.path === file),
+    out ? JSON.stringify(out.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
+  );
+}
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under
