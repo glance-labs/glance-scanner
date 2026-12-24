@@ -216,9 +216,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
   const ciScripts = ci?.findings || [];
-  // The size check reads every file a surface reads, once each, and a config that
-  // did not parse; a relinked one is checked by its first path. Of the CI-script check's reads, only its callers: an oversized one is
-  // read as empty. Its other .github/ files would bring back images.
+  // The size check reads each file a surface reads once, by its first path, and a config that did not
+  // parse. Of the CI-script check's reads, only its callers: an oversized one is read as empty. Its
+  // other .github/ files would bring back images.
   const relinkedKeys = new Set((opts.relinked || []).map(fileKey));
   const oversized = scanOversized(
     surfaceFiles([
