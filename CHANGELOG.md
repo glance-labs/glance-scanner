@@ -30,7 +30,18 @@ link out of itself, but not to such a file.
 `developer_mode_override_reversed` is part of `developer_mode_override`. `detector list` and
 `detector lint` show the ids as they are now. A scan reports the same findings.
 
+**A detector with a rule id that is already taken does not load.**
+A rule id is global. `detector lint` refuses a detector that is not first-party and uses the id of a
+built-in rule, such as `credential_leak`. When two detectors hold one rule id, the first-party one
+loads, and of two others the first. The refusal names both rules.
+
 ### Added
+
+**`scan` reports the rule that matched, on every finding.**
+`--json` gives it as `rule`, on each baselined finding too, and `--sarif` as `glance/rule` on each result.
+Most rule ids equal their category's id. `prompt_injection`, `hidden_instruction` and
+`exfiltration_instruction` hold several rules, such as `html_comment_directive` and `credential_send`, and
+under `fenced_directive` it is the rule that matched inside the fence. No finding id or category changes.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;

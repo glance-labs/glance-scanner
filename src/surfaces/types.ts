@@ -219,6 +219,49 @@ export type Category = keyof typeof CATEGORY_INFO;
 /** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */
 export const CATEGORIES = Object.keys(CATEGORY_INFO) as Category[];
 
+/** The rules of each category (ADR 0022). A rule id and a category id are separate names, and many are equal. */
+export const CATEGORY_RULES = {
+  unencrypted_transport: ['unencrypted_transport'],
+  secret_in_config: ['secret_in_config'],
+  command_injection_risk: ['shell_injection_risk'],
+  unpinned_remote_exec: ['unpinned_remote_execution'],
+  prompt_injection: [
+    'override_prior_instructions',
+    'developer_mode_override',
+    'bypass_safety_controls',
+    'jailbreak_mode_entry',
+    'end_of_prompt_boundary',
+  ],
+  hidden_instruction: ['obfuscated_directive', 'html_comment_directive', 'css_hidden_directive'],
+  exfiltration_instruction: ['credential_send', 'data_send'],
+  credential_leak: ['credential_leak'],
+  credential_harvest_instruction: ['credential_harvest_instruction'],
+  piped_remote_shell: ['piped_remote_shell'],
+  fenced_directive: ['fenced_directive'],
+  obfuscated_text: ['obfuscated_text'],
+  autorun_on_open: ['autorun_on_open'],
+  autorun_hook: ['autorun_hook'],
+  autorun_repo_script: ['autorun_repo_script'],
+  autorun_agent_rule: ['autorun_agent_rule'],
+  unreferenced_ci_script: ['unreferenced_ci_script'],
+  oversized_file: ['oversized_file'],
+  native_binary_in_skill: ['native_binary_in_skill'],
+  wildcard_shell_allow: ['wildcard_shell_allow'],
+  project_mcp_auto_enable: ['project_mcp_auto_enable'],
+  base_url_override: ['base_url_override'],
+  hooks_disabled: ['hooks_disabled'],
+  wildcard_tool_approval: ['wildcard_tool_approval'],
+} as const satisfies Record<Category, readonly string[]>;
+
+/** The id of a first-party rule. */
+export type RuleId = (typeof CATEGORY_RULES)[Category][number];
+
+/**
+ * Every first-party rule id, in `CATEGORY_INFO` order. `fenced_directive` is in it and is
+ * the `rule` of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
+ */
+export const RULES: RuleId[] = CATEGORIES.flatMap((c) => [...CATEGORY_RULES[c]]);
+
 /** An error's code, or its message when it has none. */
 function reasonOf(error: unknown): string {
   return (error as NodeJS.ErrnoException)?.code || (error instanceof Error ? error.message : String(error));
@@ -333,6 +376,11 @@ export interface Finding {
    * an edit elsewhere in the file keeps the id (ADR 0013).
    */
   id: string;
+  /**
+   * The id of the rule that matched. Two matches with one finding id are one finding: its `rule` is the rule
+   * of the more severe match, and of two alike the rule id that sorts first.
+   */
+  rule: string;
   category: Category;
   severity: Severity;
   surface: SurfaceKind;
@@ -477,6 +525,7 @@ export interface SurfaceReport {
 
 export interface BaselinedFinding {
   id: string;
+  rule: string;
   category: Category;
   severity: Severity;
   /** The first location, sorted. `also_in` carries the rest, as on `Finding`. */

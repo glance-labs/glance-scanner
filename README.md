@@ -116,7 +116,7 @@ network, except `git clone` under `--repo`. It does not scan source code or
 dependencies: run [code scanners](#code-scanners) for those.
 See [What reaches the network](#what-reaches-the-network).
 
-Which test or command proves each factual claim in this file:
+The test or command behind each of these promises:
 [docs/claims.md](docs/claims.md).
 
 ## Check a skill before you install it
@@ -752,6 +752,9 @@ What the report holds:
   rule with only info results gets no score and shows as a note. Each result
   carries its own severity as `level` and `glance/severity`. When one rule's
   results mix severities, GitHub shows all of them at the highest.
+  `glance/rule` on a result is the id of the rule that matched: under
+  `surfaces/prompt_injection` it is one of several, such as
+  `override_prior_instructions`.
 - **One result per location.** A skill copied into three directories is three
   results with one `glanceFindingId/v1` fingerprint, so each copy is annotated
   in its own file.

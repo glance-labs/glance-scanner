@@ -119,6 +119,7 @@ function key(f) {
   return [
     f.id,
     f.category,
+    f.rule,
     f.severity,
     f.surface,
     f.line === undefined ? '-' : f.line,

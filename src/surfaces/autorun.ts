@@ -15,6 +15,7 @@ import {
   ALLOWLIST_PATH,
   type AllowedAutorun,
   type Category,
+  type RuleId,
   type Severity,
   type TreeConfig,
   type UnparsedKind,
@@ -40,6 +41,7 @@ import { shellPass } from './script-operands';
 import { startFileLog, type VerboseLog } from '../verbose';
 
 export interface AutorunFinding {
+  rule: RuleId;
   category: Category;
   severity: Severity;
   surface: 'autorun';
@@ -515,7 +517,7 @@ export function parseAllowlist(text: string, label = ALLOWLIST_PATH, user = fals
 }
 
 interface CommandItem {
-  category: Category;
+  category: Category & RuleId;
   file: string;
   event: string;
   command: string;
@@ -587,7 +589,7 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
         scope,
       );
       return {
-        category: 'autorun_on_open' as Category,
+        category: 'autorun_on_open' as const,
         file,
         event: 'folderOpen',
         command,
@@ -684,7 +686,7 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
 type Builder = (file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string) => CommandItem[];
 type Parser = {
   build: Builder | 'rule';
-  category: Category;
+  category: Category & RuleId;
   /** Reads a file that is not JSONC: undefined when it holds nothing that runs, null when unparsed. */
   read?: (file: string) => Parsed | null | undefined;
 };
@@ -774,6 +776,7 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
     if (group.length === 1) {
       const [item] = group;
       out.push({
+        rule: 'autorun_hook',
         category: 'autorun_hook',
         severity: 'high',
         surface: 'autorun',
@@ -788,6 +791,7 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
     // the lines are distinct ones and may number fewer than the entries.
     const lines = [...new Set(sorted.map((i) => i.line).filter((l): l is number => l !== undefined))];
     out.push({
+      rule: 'autorun_hook',
       category: 'autorun_hook',
       severity: 'high',
       surface: 'autorun',
@@ -928,6 +932,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       continue;
     }
     findings.push({
+      rule: item.category,
       category: item.category,
       severity: 'high',
       surface: 'autorun',
@@ -1137,6 +1142,7 @@ function cursorRule(
     items: [],
     info: [
       {
+        rule: 'autorun_agent_rule',
         category: 'autorun_agent_rule',
         severity: 'info',
         surface: 'autorun',

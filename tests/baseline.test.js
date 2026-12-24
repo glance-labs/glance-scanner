@@ -84,9 +84,10 @@ console.log('BASELINE  1. an info autorun_agent_rule from a glob-scoped rule');
   );
   const listed = (based.json?.baselined || [])[0];
   ok(
-    'baselined: listed under baselined with id, category, severity, path and reason',
+    'baselined: the JSON lists it under baselined with id, rule, category, severity, path and reason',
     listed &&
       listed.id === info.id &&
+      listed.rule === 'autorun_agent_rule' &&
       listed.category === 'autorun_agent_rule' &&
       listed.severity === 'info' &&
       rel(dir, listed.path) === '.cursor/rules/lint-on-save.mdc' &&
@@ -243,8 +244,9 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   const based = surfaces(dir, ['--json']);
   const b = (based.json?.baselined || [])[0];
   ok(
-    'JSON: baselined carries occurrences and also_in',
+    'JSON: the scan lists the rule, occurrences and also_in under baselined',
     b &&
+      b.rule === 'override_prior_instructions' &&
       b.occurrences === 3 &&
       JSON.stringify([b.path, ...(b.also_in || [])].map((p) => rel(dir, p)).sort()) === JSON.stringify(want),
     JSON.stringify(based.json?.baselined),

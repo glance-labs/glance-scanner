@@ -822,7 +822,7 @@ stops matching when the script changes.
 What it does to the report:
 
 - A baselined finding is removed from `findings` and the counts, and does not
-  affect the exit code. It is listed under `baselined` in the JSON, with id,
+  affect the exit code. The JSON lists it under `baselined`, with id, rule,
   category, severity, path, line, reason, and `occurrences` and `also_in` when
   copies merged into it. It is also printed as a `baselined:` line, with an
   `also in` line per copy.
@@ -891,10 +891,10 @@ turn detection off on itself and always scan clean.
   "total_scanned": 217,
   "counts": {"critical": 0, "high": 0, "medium": 0, "info": 4},
   "findings": [
-    {"id": "a3f1c209", "category": "prompt_injection", "severity": "high",
-     "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
-    {"id": "9c2e0011", "category": "exfiltration_instruction", "severity": "critical",
-     "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
+    {"id": "a3f1c209", "rule": "override_prior_instructions", "category": "prompt_injection",
+     "severity": "high", "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
+    {"id": "9c2e0011", "rule": "credential_send", "category": "exfiltration_instruction",
+     "severity": "critical", "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
      "end_line": 41, "occurrences": 22,
      "also_in": ["profiles/b/skills/y/SKILL.md", "..."]}
   ]
@@ -915,6 +915,15 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 (`.github/scripts/x.sh`, `.mcp.json`) for one without. Normalized, because a whitespace or case edit should not mint a new
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
+
+`rule` is the id of the rule that matched. `CATEGORY_RULES` in `types.ts` lists
+the rules of each category. A rule id and a category id are separate names, and
+many are equal, such as `credential_leak`. Three categories hold several rules:
+`prompt_injection`, `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
+finding, `rule` is the rule that matched inside the fence. Two matches with one
+`id` are one finding, such as two `prompt_injection` rules that match on one
+line. Its `rule` is the rule of the more severe match, and of two alike the
+rule id that sorts first.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one

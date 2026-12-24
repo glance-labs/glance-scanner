@@ -26,6 +26,7 @@ import {
 } from './engine';
 import { ENGINE_VERSION } from './tokenizer';
 import { severityRank } from '../severity';
+import { RULES } from '../surfaces/types';
 
 export type TrustTier = 'first_party' | 'certified' | 'community' | 'private';
 
@@ -115,6 +116,11 @@ export function computeTier(manifest: Manifest): TrustTier {
   if (Array.isArray(manifest.certifications) && manifest.certifications.length) return 'certified';
   if (manifest.distribution && manifest.distribution.channel === 'private_org') return 'private';
   return 'community';
+}
+
+/** Why a detector does not load when another rule holds one of its rule ids. `holder` says where that rule is. */
+function takenBy(id: string, holder: string): string {
+  return `rule "${id}" is taken: the rule "${id}" ${holder} already holds that id`;
 }
 
 /** The caps a tier imposes. */
@@ -316,6 +322,13 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
       continue;
     }
 
+    // A first-party detector may ship a built-in rule under its id: that is the same rule (ADR 0022).
+    if (tier !== 'first_party' && (RULES as string[]).includes(rule.id)) {
+      problems.push({ package: pkgId, file: rel, rule: rule.id, message: takenBy(rule.id, 'built into the scanner') });
+      failed = true;
+      continue;
+    }
+
     // A rule may not emit a category or reach a surface its package did not
     // declare: a rule quietly exceeding the manifest makes it false.
     const emitted = [rule.category].concat(
@@ -456,10 +469,19 @@ function loadBundle(): LoadResult {
   };
 }
 
+/** The refusal for a detector with a rule id that one of the `loaded` detectors holds, or null. */
+function takenRule(pkg: LoadedPackage, loaded: LoadedPackage[]): LoadProblem | null {
+  for (const { rule } of pkg.rules) {
+    const holder = loaded.find((p) => p.rules.some((r) => r.rule.id === rule.id));
+    if (holder) return { package: pkg.id, rule: rule.id, message: takenBy(rule.id, `of ${holder.id}`) };
+  }
+  return null;
+}
+
 /**
- * Discover and load every package in a set of source directories. Sources are
- * swept in order; a later one may add a package but never remove or replace one.
- * With no sources and no `detectors/` beside `dist/`, the build's bundle is read.
+ * Discover and load every package in a set of source directories. Discovery sweeps the sources in order; a
+ * later one may add a package but never replace one, and no detector takes a rule id of a first-party one.
+ * With no sources and no `detectors/` beside `dist/`, it reads the build's bundle.
  */
 export function discover(sources?: string[]): LoadResult {
   if (!sources && !fs.existsSync(packagesDir()) && fs.existsSync(bundleFile())) return loadBundle();
@@ -487,9 +509,9 @@ export function discover(sources?: string[]): LoadResult {
     }
   }
 
-  // A fork replaces, never overlays: loading a parent with its derivative would
-  // run both. Both are dropped, since dropping only the derivative would
-  // silently give the org the rules it forked away from.
+  // A fork replaces, never overlays: loading a parent with its derivative would run both. Discovery drops
+  // both, since dropping only the derivative would silently give the org the rules it forked away from.
+  // A fork that is not first-party and holds a built-in rule id stops in `loadPackage`, and its parent loads.
   const ids = packages.map((p) => p.id);
   const conflicted: { [id: string]: true } = {};
   for (const p of packages) {
@@ -508,7 +530,17 @@ export function discover(sources?: string[]): LoadResult {
     }
   }
 
-  return { packages: packages.filter((p) => !conflicted[p.id]), problems };
+  // This runs after the fork pass: a fork may hold its parent's rule ids, and that pass drops both.
+  // First-party detectors go first, so no other publisher takes one of their rule ids (ADR 0022).
+  const live = packages.filter((p) => !conflicted[p.id]);
+  const ours = (p: LoadedPackage) => p.tier === 'first_party';
+  const kept: LoadedPackage[] = [];
+  for (const p of [...live.filter(ours), ...live.filter((p) => !ours(p))]) {
+    const taken = takenRule(p, kept);
+    if (taken) problems.push(taken);
+    else kept.push(p);
+  }
+  return { packages: live.filter((p) => kept.includes(p)), problems };
 }
 
 /** What `detector list` prints for the loaded set. */
