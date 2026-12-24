@@ -236,8 +236,9 @@ npx glance-scanner scan --repo <url> --ignore-tree-config
 Already cloned? Run `npx glance-scanner scan <folder> --ignore-tree-config` from
 the parent folder, not inside the repository, where `npx` could run a fake
 scanner that it ships. With the scanner installed globally
-(`npm install -g glance-scanner`), `glance-scanner scan` is safe inside it too.
-`--ignore-tree-config` stops the repository from hiding its own findings.
+(`npm install -g glance-scanner`), `glance-scanner scan --ignore-tree-config` is
+safe inside it too. `--ignore-tree-config` stops the repository from hiding its
+own findings.
 
 ## Run it in CI and before each commit
 
@@ -302,21 +303,21 @@ npx glance-scanner scan . --json > glance-surfaces.json
 npx glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
 ```
 
-In a repo you don't trust, keep `npx` out of it:
+In a repo you don't trust, keep `npx` and the report out of it:
 
 ```bash
 npm install -g glance-scanner
 (cd ~ && npx skills add glance-labs/glance-scanner --skill triage-findings --global)
-glance-scanner scan . --json > glance-surfaces.json
+glance-scanner scan . --ignore-tree-config --json > ~/glance-surfaces.json
 ```
 
 `scan` with no directory is the same scan as `scan .`. `--keep-clone` leaves
 the cloned repository at the report's `dir`; without it the clone is deleted
 after the scan.
 
-Then invoke `triage-findings` on the report. The agent does not
-start this skill on its own. Skills in this repository live in
-`skills/<name>/SKILL.md`.
+Then invoke `triage-findings` with the path of the report, such as
+`~/glance-surfaces.json`. The agent does not start this skill on its own.
+Skills in this repository live in `skills/<name>/SKILL.md`.
 
 The skill reads a file that the scan flagged through `safe-excerpt`, not
 directly. `safe-excerpt` is meant for the agent running the skill; you do not
