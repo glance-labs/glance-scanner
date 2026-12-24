@@ -73,7 +73,7 @@ const native = (report) => (report?.findings || []).filter((f) => f.category ===
     /^21 native files in skill or plugin folder flood; the first 20 are listed$/.test(ev('.claude/skills/flood')),
     ev('.claude/skills/flood'),
   );
-  const SHAPE = new Set(['id', 'category', 'severity', 'surface', 'path', 'evidence']);
+  const SHAPE = new Set(['id', 'rule', 'category', 'severity', 'surface', 'path', 'evidence']);
   ok(
     'skill-binary: --json carries the fields every finding has, and no new one',
     found.every((f) => Object.keys(f).every((k) => SHAPE.has(k))),
