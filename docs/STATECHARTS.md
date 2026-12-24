@@ -36,7 +36,7 @@ parse is reported as `scan incomplete` and exits 2, or exits on findings
 alone with `--allow-incomplete`. So is an MCP-only file that parses but
 holds no server map the scanner reads (`unrecognized_configs`), a file
 it found and then could not scan (`unscanned_files`): an unreadable instruction or
-auto-run file, an MCP entry whose scan throws, or a settings file recorded on
+auto-run file, a link to one that leaves the scanned directory, an MCP entry whose scan throws, or a settings file recorded on
 `config_files` that will not read. So is a directory the walk could not list
 (`unscanned_dirs`). JSON configs parse as JSONC, so a
 `.mcp.json` with a `//` comment is checked like any other.
