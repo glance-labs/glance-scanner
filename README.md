@@ -300,7 +300,7 @@ both. If you ask, it also folds in results from other tools you ran yourself.
 # Run npx only from a folder you trust, not a suspicious or compromised repo.
 npx skills add glance-labs/glance-scanner --skill triage-findings
 npx glance-scanner scan . --json > glance-surfaces.json
-npx glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
+npx glance-scanner scan --repo <url> --keep-clone --ignore-tree-config --json > glance-surfaces.json
 ```
 
 In a repo you don't trust, keep `npx` and the report out of it:
@@ -315,8 +315,10 @@ glance-scanner scan . --ignore-tree-config --json > ~/glance-surfaces.json
 the cloned repository at the report's `dir`; without it the clone is deleted
 after the scan.
 
-Then invoke `triage-findings` with the path of the report, such as
-`~/glance-surfaces.json`. The agent does not start this skill on its own.
+Start your agent in a folder you trust, not inside a repo you don't: it would
+load that repo's instructions and hooks. Then invoke `triage-findings` with the
+path of the report, such as `~/glance-surfaces.json`; it writes `glance-triage.md`
+beside the report. The agent does not start this skill on its own.
 Skills in this repository live in `skills/<name>/SKILL.md`.
 
 The skill reads a file that the scan flagged through `safe-excerpt`, not
@@ -326,7 +328,7 @@ install it globally first, whichever commands you used above:
 
 ```bash
 npm install -g glance-scanner
-glance-scanner safe-excerpt --report glance-surfaces.json --id <finding id>
+glance-scanner safe-excerpt --report <report> --id <finding id>
 ```
 
 It prints the finding's lines inside a fenced block, with invisible and
