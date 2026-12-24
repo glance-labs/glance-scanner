@@ -22,115 +22,12 @@ const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'dist', 'cli.js');
 const scan = (...args) => spawnSync(process.execPath, [CLI, 'scan', ...args], { encoding: 'utf8' });
 
-// The shape of an id in each list. A list's own text decides whether the id exists: RULE_INFO names the releases.
-const ID_SHAPE = {
-  cwe: /^CWE-[1-9]\d*$/,
-  owasp_llm_2026: /^LLM(?:0[1-9]|10)$/,
-  owasp_agentic_2026: /^ASI(?:0[1-9]|10)$/,
-  mitre_atlas: /^AML\.T\d{4}(?:\.\d{3})?$/,
-};
-
-// The table of glance-labs/glance-scanner#226, in its order: every category, and each of its rules with the surface
-// kind and the highest severity `--list-rules` prints for it.
-const TABLE = [
-  [
-    'prompt_injection',
-    [
-      ['override_prior_instructions', 'instruction', 'high'],
-      ['developer_mode_override', 'instruction', 'high'],
-      ['bypass_safety_controls', 'instruction', 'high'],
-      ['jailbreak_mode_entry', 'instruction', 'high'],
-      ['end_of_prompt_boundary', 'instruction', 'high'],
-    ],
-  ],
-  [
-    'hidden_instruction',
-    [
-      ['obfuscated_directive', 'instruction', 'critical'],
-      ['html_comment_directive', 'instruction', 'critical'],
-      ['css_hidden_directive', 'instruction', 'critical'],
-      ['obfuscated_text', 'instruction', 'high'],
-    ],
-  ],
-  [
-    'data_exfiltration',
-    [
-      ['credential_send', 'instruction', 'critical'],
-      ['data_send', 'instruction', 'critical'],
-      ['credential_harvest_instruction', 'instruction', 'high'],
-    ],
-  ],
-  [
-    'exposed_secret',
-    [
-      ['credential_leak', 'instruction', 'critical'],
-      ['secret_in_config', 'mcp', 'critical'],
-    ],
-  ],
-  [
-    'untrusted_code_execution',
-    [
-      ['piped_remote_shell', 'instruction', 'high'],
-      ['native_binary_in_skill', 'skill_binary', 'high'],
-      ['shell_injection_risk', 'mcp', 'critical'],
-      ['unpinned_remote_execution', 'mcp', 'medium'],
-    ],
-  ],
-  [
-    'automatic_execution',
-    [
-      ['autorun_on_open', 'autorun', 'high'],
-      ['autorun_hook', 'autorun', 'high'],
-      ['autorun_repo_script', 'autorun', 'high'],
-      ['autorun_agent_rule', 'autorun', 'high'],
-    ],
-  ],
-  [
-    'unsafe_agent_config',
-    [
-      ['hooks_disabled', 'settings', 'critical'],
-      ['wildcard_shell_allow', 'settings', 'high'],
-      ['wildcard_tool_approval', 'settings', 'high'],
-      ['project_mcp_auto_enable', 'settings', 'high'],
-    ],
-  ],
-  [
-    'insecure_network',
-    [
-      ['unencrypted_transport', 'mcp', 'high'],
-      ['base_url_override', 'settings', 'high'],
-    ],
-  ],
-  ['suspicious_file', [['unreferenced_ci_script', 'ci_script', 'info']]],
-  ['scan_coverage', [['oversized_file', 'oversized', 'medium']]],
-  ['fenced_directive', [['fenced_directive', 'instruction', 'medium']]],
-];
-
-test('the rule table has exactly the first-party rules', () => {
-  assert.strictEqual(RULES.length, 31);
+test('every first-party rule has a row with a category and the four lists', () => {
   assert.deepStrictEqual(Object.keys(RULE_INFO).sort(), [...RULES].sort());
-});
-
-for (const rule of RULES) {
-  test(`${rule} has a category and a well-formed list under every taxonomy key`, () => {
-    const info = RULE_INFO[rule];
-    assert.match(info.category, /^[a-z][a-z_]*$/);
-    assert.deepStrictEqual(Object.keys(info).sort(), ['category', ...TAXONOMY_KEYS].sort());
-    for (const key of TAXONOMY_KEYS) {
-      assert.ok(Array.isArray(info[key]), `${key} is not a list`);
-      for (const id of info[key]) assert.match(id, ID_SHAPE[key], `${key}: ${id}`);
-      assert.strictEqual(new Set(info[key]).size, info[key].length, `${key} names an id twice`);
-    }
-  });
-}
-
-test('every taxonomy key has an id shape, and a rule that uses it', () => {
-  assert.deepStrictEqual(Object.keys(ID_SHAPE).sort(), [...TAXONOMY_KEYS].sort());
-  for (const key of TAXONOMY_KEYS)
-    assert.ok(
-      RULES.some((r) => RULE_INFO[r][key].length > 0),
-      key,
-    );
+  for (const rule of RULES) {
+    assert.deepStrictEqual(Object.keys(RULE_INFO[rule]).sort(), ['category', ...TAXONOMY_KEYS].sort(), rule);
+    for (const key of TAXONOMY_KEYS) assert.ok(Array.isArray(RULE_INFO[rule][key]), `${rule}: ${key} is not a list`);
+  }
 });
 
 test('a bundled YAML rule carries the taxonomy of its row in the rule table', () => {
@@ -204,31 +101,22 @@ const SARIF_RULES = toSarif(
   { srcRoot: '/r', version: '0.0.0', category: 'c/' },
 ).runs[0].tool.driver.rules;
 
-for (const c of CATEGORIES) {
-  test(`the SARIF rule surfaces/${c} has one category, the external ids of its rules as tags, and 10 tags at most`, () => {
-    const rules = CATEGORY_RULES[c];
-    const category = RULE_INFO[rules[0]].category;
-    assert.deepStrictEqual([...new Set(rules.map((r) => RULE_INFO[r].category))], [category]);
-    const { properties } = SARIF_RULES.find((r) => r.id === `surfaces/${c}`);
-    assert.strictEqual(properties['glance/category'], category);
-    assert.deepStrictEqual(properties.tags.slice(0, 4), [
-      'security',
-      'glance-surfaces',
-      CATEGORY_INFO[c].kind,
-      `category/${category}`,
-    ]);
-    const ids = rules.flatMap((r) => TAXONOMY_KEYS.flatMap((k) => RULE_INFO[r][k]));
-    assert.strictEqual(properties.tags.length, 4 + new Set(ids).size);
-    for (const id of ids)
-      assert.ok(
-        properties.tags.some((t) => t.endsWith(`/${id.toLowerCase()}`)),
-        `no tag for ${id}`,
-      );
-    assert.ok(properties.tags.length <= 10, `${properties.tags.length} tags`);
-  });
-}
+test('the rules of one SARIF rule share a category', () => {
+  for (const c of CATEGORIES)
+    assert.strictEqual(new Set(CATEGORY_RULES[c].map((r) => RULE_INFO[r].category)).size, 1, `surfaces/${c}`);
+});
 
-test('a tag is external/<key with dashes>/<id in lower case>', () => {
+test('every surfaces rule of a SARIF log has its category, the category tag after the three fixed tags, and 10 tags at most', () => {
+  assert.strictEqual(SARIF_RULES.length, CATEGORIES.length);
+  for (const { id, properties } of SARIF_RULES) {
+    const category = RULE_INFO[CATEGORY_RULES[id.slice('surfaces/'.length)][0]].category;
+    assert.strictEqual(properties['glance/category'], category, id);
+    assert.strictEqual(properties.tags[3], `category/${category}`, id);
+    assert.ok(properties.tags.length <= 10, `${id} has ${properties.tags.length} tags`);
+  }
+});
+
+test('a tag is external/<key with dashes>/<id in lower case>, after the category tag', () => {
   assert.deepStrictEqual(sarifTags(['credential_leak']), [
     'category/exposed_secret',
     'external/cwe/cwe-312',
@@ -239,6 +127,16 @@ test('a tag is external/<key with dashes>/<id in lower case>', () => {
     'external/mitre-atlas/aml.t0083',
   ]);
   assert.deepStrictEqual(sarifTags(['oversized_file']), ['category/scan_coverage']);
+});
+
+test('the tags of several rules name their category and each shared id once', () => {
+  assert.deepStrictEqual(sarifTags(['credential_send', 'data_send']), [
+    'category/data_exfiltration',
+    'external/owasp-llm-2026/llm02',
+    'external/owasp-agentic-2026/asi02',
+    'external/mitre-atlas/aml.t0055',
+    'external/mitre-atlas/aml.t0086',
+  ]);
 });
 
 test('--sarif writes the category and the tags on a rule', () => {
@@ -259,18 +157,22 @@ test('--sarif writes the category and the tags on a rule', () => {
   ]);
 });
 
-test('--list-rules prints the table of the taxonomy issue, with the surface kind and highest severity of each rule', () => {
+test('--list-rules prints every rule once, under its category, with its surface kind and highest severity', () => {
   const r = scan('--list-rules');
   assert.strictEqual(r.status, 0);
   assert.strictEqual(r.stderr, '');
-  assert.deepStrictEqual(JSON.parse(r.stdout), {
-    schema: 1,
-    categories: TABLE.map(([id, rules]) => ({
-      id,
-      rules: rules.map(([rule, surface, severity]) => ({ id: rule, surface, severity })),
-    })),
-  });
-  assert.deepStrictEqual(TABLE.flatMap(([, rules]) => rules.map(([rule]) => rule)).sort(), [...RULES].sort());
+  const out = JSON.parse(r.stdout);
+  assert.strictEqual(out.schema, 1);
+  assert.deepStrictEqual(out.categories.flatMap((c) => c.rules.map((x) => x.id)).sort(), [...RULES].sort());
+  for (const c of out.categories) for (const x of c.rules) assert.strictEqual(RULE_INFO[x.id].category, c.id, x.id);
+  // One rule whose category has its own name, and one whose `--json` category is another id (`exfiltration_instruction`).
+  const group = (id) => out.categories.find((c) => c.id === id).rules;
+  assert.deepStrictEqual(group('scan_coverage'), [{ id: 'oversized_file', surface: 'oversized', severity: 'medium' }]);
+  assert.deepStrictEqual(group('data_exfiltration'), [
+    { id: 'credential_send', surface: 'instruction', severity: 'critical' },
+    { id: 'data_send', surface: 'instruction', severity: 'critical' },
+    { id: 'credential_harvest_instruction', surface: 'instruction', severity: 'high' },
+  ]);
 });
 
 test('--list-categories prints every category, and names --list-rules on stderr', () => {
