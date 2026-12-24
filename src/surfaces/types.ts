@@ -262,6 +262,254 @@ export type RuleId = (typeof CATEGORY_RULES)[Category][number];
  */
 export const RULES: RuleId[] = CATEGORIES.flatMap((c) => [...CATEGORY_RULES[c]]);
 
+/** The external lists a rule names its ids in, in SARIF tag order. Every rule has all four, and a list may be empty. */
+export const TAXONOMY_KEYS = ['cwe', 'owasp_llm_2026', 'owasp_agentic_2026', 'mitre_atlas'] as const;
+
+type RuleInfo = { category: string } & Record<(typeof TAXONOMY_KEYS)[number], readonly string[]>;
+
+/**
+ * Every first-party rule: the category `--list-rules` and SARIF `glance/category` give it, and its external ids.
+ * JSON `category` keeps its `CATEGORY_RULES` name until identity moves to the rule (ADR 0022). The ids come from
+ * OWASP LLM Top 10 2026, OWASP Agentic Top 10 2026, MITRE ATLAS v2026.12 and CWE 5.1.
+ */
+export const RULE_INFO = {
+  override_prior_instructions: {
+    category: 'prompt_injection',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
+    cwe: [],
+  },
+  developer_mode_override: {
+    category: 'prompt_injection',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
+    cwe: [],
+  },
+  bypass_safety_controls: {
+    category: 'prompt_injection',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
+    cwe: [],
+  },
+  jailbreak_mode_entry: {
+    category: 'prompt_injection',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
+    cwe: [],
+  },
+  end_of_prompt_boundary: {
+    category: 'prompt_injection',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001'],
+    cwe: [],
+  },
+  obfuscated_directive: {
+    category: 'hidden_instruction',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0068'],
+    cwe: [],
+  },
+  html_comment_directive: {
+    category: 'hidden_instruction',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0068'],
+    cwe: [],
+  },
+  css_hidden_directive: {
+    category: 'hidden_instruction',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0051.001', 'AML.T0068'],
+    cwe: [],
+  },
+  obfuscated_text: {
+    category: 'hidden_instruction',
+    owasp_llm_2026: ['LLM01'],
+    owasp_agentic_2026: ['ASI01'],
+    mitre_atlas: ['AML.T0068'],
+    cwe: [],
+  },
+  credential_send: {
+    category: 'data_exfiltration',
+    owasp_llm_2026: ['LLM02'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0055', 'AML.T0086'],
+    cwe: [],
+  },
+  data_send: {
+    category: 'data_exfiltration',
+    owasp_llm_2026: ['LLM02'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0086'],
+    cwe: [],
+  },
+  credential_harvest_instruction: {
+    category: 'data_exfiltration',
+    owasp_llm_2026: ['LLM02'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0055', 'AML.T0113'],
+    cwe: [],
+  },
+  credential_leak: {
+    category: 'exposed_secret',
+    owasp_llm_2026: ['LLM02', 'LLM08'],
+    owasp_agentic_2026: ['ASI03'],
+    mitre_atlas: ['AML.T0083'],
+    cwe: ['CWE-312', 'CWE-798'],
+  },
+  secret_in_config: {
+    category: 'exposed_secret',
+    owasp_llm_2026: ['LLM02'],
+    owasp_agentic_2026: ['ASI03'],
+    mitre_atlas: ['AML.T0083'],
+    cwe: ['CWE-312', 'CWE-798'],
+  },
+  piped_remote_shell: {
+    category: 'untrusted_code_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0050'],
+    cwe: ['CWE-494'],
+  },
+  native_binary_in_skill: {
+    category: 'untrusted_code_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04', 'ASI05'],
+    mitre_atlas: ['AML.T0010.005'],
+    cwe: [],
+  },
+  shell_injection_risk: {
+    category: 'untrusted_code_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0050'],
+    cwe: ['CWE-78'],
+  },
+  unpinned_remote_execution: {
+    category: 'untrusted_code_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04', 'ASI05'],
+    mitre_atlas: ['AML.T0010.005', 'AML.T0109'],
+    cwe: ['CWE-494'],
+  },
+  autorun_on_open: {
+    category: 'automatic_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  autorun_hook: {
+    category: 'automatic_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  autorun_repo_script: {
+    category: 'automatic_execution',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04', 'ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  autorun_agent_rule: {
+    category: 'automatic_execution',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  hooks_disabled: {
+    category: 'unsafe_agent_config',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: [],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
+  wildcard_shell_allow: {
+    category: 'unsafe_agent_config',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-183'],
+  },
+  wildcard_tool_approval: {
+    category: 'unsafe_agent_config',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-183'],
+  },
+  project_mcp_auto_enable: {
+    category: 'unsafe_agent_config',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
+  unencrypted_transport: {
+    category: 'insecure_network',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: [],
+    mitre_atlas: [],
+    cwe: ['CWE-319'],
+  },
+  base_url_override: {
+    category: 'insecure_network',
+    owasp_llm_2026: ['LLM02'],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-522'],
+  },
+  unreferenced_ci_script: {
+    category: 'suspicious_file',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: [],
+    mitre_atlas: [],
+    cwe: [],
+  },
+  oversized_file: { category: 'scan_coverage', owasp_llm_2026: [], owasp_agentic_2026: [], mitre_atlas: [], cwe: [] },
+  fenced_directive: {
+    category: 'fenced_directive',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: [],
+    mitre_atlas: [],
+    cwe: [],
+  },
+} as const satisfies Record<RuleId, RuleInfo>;
+
+type ListedRule = { id: RuleId; surface: SurfaceKind; severity: Severity };
+
+/** What `--list-rules` prints: every rule under its `RULE_INFO` category, with its surface kind and highest severity. */
+export function rulesByCategory(): { id: string; rules: ListedRule[] }[] {
+  const groups: Record<string, ListedRule[]> = {};
+  for (const id of Object.keys(RULE_INFO) as RuleId[]) {
+    // shortcut: a rule's surface kind and highest severity are those of its `CATEGORY_RULES` category, until
+    // glance-labs/glance-scanner#236 moves both to the rule.
+    const c = CATEGORY_INFO[CATEGORIES.find((k) => (CATEGORY_RULES[k] as readonly string[]).includes(id)) as Category];
+    groups[RULE_INFO[id].category] ??= [];
+    groups[RULE_INFO[id].category].push({ id, surface: c.kind, severity: c.highest });
+  }
+  return Object.entries(groups).map(([id, rules]) => ({ id, rules }));
+}
+
+/** The SARIF tags of a set of rules: their category, then their external ids, each once, as `external/<list>/<id>`. */
+export function sarifTags(rules: readonly RuleId[]): string[] {
+  const tags = rules.map((r) => `category/${RULE_INFO[r].category}`);
+  for (const key of TAXONOMY_KEYS)
+    for (const r of rules)
+      for (const id of RULE_INFO[r][key]) tags.push(`external/${key.replace(/_/g, '-')}/${id.toLowerCase()}`);
+  return [...new Set(tags)];
+}
+
 /** An error's code, or its message when it has none. */
 function reasonOf(error: unknown): string {
   return (error as NodeJS.ErrnoException)?.code || (error instanceof Error ? error.message : String(error));
