@@ -599,8 +599,7 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
 function mcpItems(file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string): CommandItem[] {
   const lineOf = lineOfSnippet(text);
   const obj = doc && typeof doc === 'object' ? (doc as Record<string, unknown>) : null;
-  const maps = obj ? [serverMapOf(file, obj)] : [];
-  if (obj) maps.push(workspaceServersOf(file, obj));
+  const maps = obj ? [serverMapOf(file, obj), workspaceServersOf(file, obj)] : [];
   // A name is not narrowed to a string: what the config holds passes through.
   const entries: Array<[string, unknown]> = maps.flatMap((servers) =>
     Array.isArray(servers)

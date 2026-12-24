@@ -2548,10 +2548,12 @@ const workspaceFinding = (rel, key) => {
   return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
 };
 for (const rel of SERVERS_FILES) {
+  const servers = workspaceFinding(rel, 'servers');
+  const mcpServers = workspaceFinding(rel, 'mcpServers');
   check(
     `C25 a remote-run command under servers or mcpServers in ${rel} gets the MCP finding`,
-    workspaceFinding(rel, 'servers') && workspaceFinding(rel, 'mcpServers'),
-    `servers: ${workspaceFinding(rel, 'servers')}, mcpServers: ${workspaceFinding(rel, 'mcpServers')}`,
+    servers && mcpServers,
+    `servers: ${servers}, mcpServers: ${mcpServers}`,
   );
 }
 // C26: a `servers` entry that runs a repo script is an auto-run.
