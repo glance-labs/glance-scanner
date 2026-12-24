@@ -43,7 +43,7 @@ Writing to the board needs a token with the `project` scope.
 
 The Issue defaults workflow (`.github/workflows/issue-defaults.yml`) puts every
 new issue on the org project the `DEFAULT_PROJECT` repo variable numbers. It
-sets no `Status`.
+sets no `Status`. Change it with `gh variable set`.
 
 - **An issue you file is on the board:** set `Status` to `Human Triage` while
   it is `needs-triage`, and `Todo` once it is scoped. An issue with no `Status`
