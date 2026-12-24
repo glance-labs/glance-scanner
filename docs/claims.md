@@ -10,7 +10,7 @@ packet.
 
 | Claim | Proof |
 | --- | --- |
-| The scanner in this repository is MIT licensed | `tests/readme-claims.test.js` reads `LICENSE` |
+| The scanner in this repository is licensed under the Apache License 2.0 | `tests/readme-claims.test.js` reads `LICENSE` and `NOTICE`, and checks that the package ships both |
 | Glance guard is not in this package or this tree | `tests/readme-claims.test.js` checks `git ls-files` and `package.json` `files`. `bash hooks/pre-push` refuses a tracked guard path |
 | The CLI version is the version in `package.json` | `tests/readme-claims.test.js` runs `node dist/cli.js --version` |
 | `scan` starts no external tool and never uses the network, whatever the scanned directory holds, except `git clone` under `--repo` | `tests/no-external-tools.test.js` runs it under `node --permission`, which refuses child processes, with `tests/helpers/net-tripwire.js`. `tests/surfaces-repo.test.js` covers `--repo` |
