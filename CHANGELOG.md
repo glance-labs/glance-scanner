@@ -24,10 +24,10 @@ or pass `--allow-incomplete`.
 ### Added
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
-Each finding also names the rule that fired, which has the same name: `rule` in `--json`, a line in the text report and
-`glance/rule` in SARIF. Critical when every tool call runs unasked, such as `permissions.defaultMode`
-`bypassPermissions` in `.claude/settings.json`; medium when only file edits do. It reads Claude Code,
-Grok Build, Codex, Gemini CLI, VS Code and OpenCode files. SARIF rule id: `surfaces/approvals_disabled`.
+Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in
+`.claude/settings.json`; medium when only file edits do. It reads Claude Code, Grok Build, Codex,
+Gemini CLI, VS Code and OpenCode files. The finding names its rule: `rule` in `--json`, a line in the
+text report and `glance/rule` in SARIF. SARIF rule id: `surfaces/approvals_disabled`.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;

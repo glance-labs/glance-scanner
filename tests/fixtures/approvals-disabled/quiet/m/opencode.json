@@ -1,1 +1,0 @@
-{"permission":"ask","permissions":[{"action":"shell","resource":"*","effect":"allow"},{"action":"*","resource":"*","effect":"ask"}]}

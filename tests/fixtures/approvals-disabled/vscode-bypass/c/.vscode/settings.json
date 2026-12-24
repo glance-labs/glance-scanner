@@ -1,6 +1,0 @@
-{
-  "chat.defaultConfiguration": {
-    "mode": "interactive",
-    "approvals": "allowAll"
-  }
-}

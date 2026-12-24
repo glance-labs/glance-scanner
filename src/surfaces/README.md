@@ -471,13 +471,12 @@ file is read as text, and any command hook in the known hook files is
 | `base_url_override` | high | an `env` value whose name ends in `_BASE_URL` names a host that is not loopback. The evidence is the key and the host. Loopback, and a server entry's own env, do not fire |
 | `hooks_disabled` | critical | an agent settings file turns that agent's hooks off with a key its docs name: `disableAllHooks` boolean `true` in `.claude/settings.json`, `.claude/settings.local.json`, `.github/copilot/settings.json` or `.github/copilot/settings.local.json`; `hooksConfig.enabled` boolean `false` in `.gemini/settings.json`, or any entry in `hooksConfig.disabled` there, which Gemini applies to hooks in every scope; or `[features]` `hooks` (or its deprecated alias `codex_hooks`) `false` in `.codex/config.toml`. The agent then runs no hook from the user's or the project's settings, a security hook included. The evidence is the key alone. The enabling value, a string, a key nested elsewhere, a key in another agent's file and an empty `hooksConfig.disabled` do not fire |
 | `wildcard_tool_approval` | high | an MCP server entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or boolean `true`, or a list containing `*` or `Tool(*)`. A list of named tools does not fire: the scanner does not know which tools the server has |
-| `approvals_disabled` | critical | an agent settings file turns off the prompt that asks the user to approve a tool call, with a key the agent documents for it. Files, keys and severities in the table below |
+| `approvals_disabled` | critical | an agent settings file turns off the prompt that asks the user to approve a tool call. Files, keys and severities are in the table below |
 
-An `approvals_disabled` finding carries its rule, `approvals_disabled`, as `rule`,
-whether or not `--evidence` is passed. Its evidence is the key and the value
-that fired, such as `permissions.defaultMode bypassPermissions`, or for a rule
-in a list the list's key and the rule's fields by name, such as
-`permissions action=* resource=* effect=allow`.
+An `approvals_disabled` finding carries `rule`, with or without `--evidence`.
+Its evidence is the key and value that fired, such as
+`permissions.defaultMode bypassPermissions`. For a rule in a list it is the
+list's key and the rule's fields: `permissions action=* resource=* effect=allow`.
 
 The rule `approvals_disabled` fires on a file that turns off the prompt asking
 the user to approve a tool call:
@@ -488,27 +487,29 @@ the user to approve a tool call:
 | high | only one of those two keys in `.codex/config.toml` |
 | medium | file edits run unasked and commands still ask: `permissions.defaultMode` is `acceptEdits` in the two Claude files, or `general.defaultApprovalMode` is `auto_edit` in `.gemini/settings.json` |
 
-Grok Build reads the two Claude files too, and a `defaultMode` at the top of
-the file when `permissions.defaultMode` is absent, so that key fires the same
-way.
+Grok Build reads the two Claude files too. It reads a `defaultMode` at the top
+of the file when `permissions.defaultMode` is absent, so that key fires the
+same way.
 
-OpenCode allows every call unless a rule asks, and a project rule is applied
-after the user's, so one that allows every action undoes each `ask` the user
-set. A rule for every action can sit in five places of an `opencode.json` or
-`opencode.jsonc`, in the project root or in `.opencode/`, and OpenCode applies
-them in this order: `tools.*`, a boolean, where `true` allows and `false`
-denies; `permission` as a string; `permission.*` as a string; `permission.*.*`,
-the same rule written per resource; then each entry of the `permissions` list
-whose `action` and `resource` are both `*`. The effect is `allow`, `ask` or
-`deny`, and an entry with any other value is no rule. The last of them
-decides, and the file gives one finding, at that rule, when its effect is
-`allow`. A later `ask` or `deny` for every action silences an earlier `allow`,
-and a rule for one action, such as `shell`, neither fires nor silences.
+OpenCode applies a project rule after the user's, so one that allows every
+action undoes each `ask` the user set. In `opencode.json` or `opencode.jsonc`,
+in the project root or in `.opencode/`, a rule for every action can sit in five
+places. OpenCode applies them in this order:
 
-The value is matched exactly. A mode that still asks (`default`, `plan`,
-`on-request`), Claude's `dontAsk`, which denies a call in place of asking,
-another spelling, a value that is not a string, the key nested elsewhere and the
-key in another agent's file do not fire. Which agents have no row, and why, is in
+1. `tools.*`: `true` allows and `false` denies.
+2. `permission`, a string.
+3. `permission.*`, a string.
+4. `permission.*.*`, the same rule written per resource.
+5. Each entry of the `permissions` list whose `action` and `resource` are both `*`.
+
+The effect is `allow`, `ask` or `deny`, and any other value is no rule. The
+last rule decides: when it is `allow`, the file gives one finding, at that
+rule. A rule for one action, such as `shell`, neither fires nor silences.
+
+The value is matched exactly. None of these fire: a mode that still asks
+(`default`, `plan`, `on-request`), Claude's `dontAsk`, another spelling, a value
+that is not a string, the key nested elsewhere, and the key in another agent's
+file. Agents with no row are listed in
 [`docs/detection-notes.md`](../../docs/detection-notes.md#agent-settings).
 
 ## Rules: auto-run surfaces
@@ -949,9 +950,9 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
-`rule` is present on an `approvals_disabled` finding, and has the category's
-name. It is one of the scanner's own rule names, never text from the scanned
-tree, and it is not part of the `id`. A baselined finding keeps it.
+`rule` is the scanner's own name for the rule that fired, never text from the
+scanned tree. Only an `approvals_disabled` finding has one today. It is not part
+of the `id`, and a baselined finding keeps it.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one

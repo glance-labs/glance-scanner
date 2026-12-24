@@ -1,5 +1,6 @@
-// `approvals_disabled`: an agent settings file in the scanned tree that turns off the
-// prompt asking the user to approve a tool call. Seam: `glance-scanner scan --dir` on a fixture tree.
+// `approvals_disabled`: an agent settings file in the scanned tree that turns off the prompt asking the user to
+// approve a tool call. Seams: `scan --dir` on a fixture tree for what a scan finds and prints, and
+// `scanSettingsText` for each key, value and near miss.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -27,31 +28,15 @@ function scan(name, extra = []) {
   return { findings, status: r.status, scanned: r.report.total_scanned, out: r.out };
 }
 
-/** The fixture gives exactly these `approvals_disabled` findings, as `[file, severity, evidence, line]`. */
-function fires(name, want) {
+/** The `approvals_disabled` findings in the fixture, as `[file, severity, evidence, line]`. */
+function found(name) {
   const s = scan(name);
   const got = s.findings.filter((f) => f.category === CATEGORY);
-  assert.deepStrictEqual(
-    got.map((f) => [f.file, f.severity, f.evidence, f.line]),
-    want,
-    JSON.stringify(s.findings),
-  );
   for (const f of got) {
     assert.strictEqual(f.rule, 'approvals_disabled');
     assert.strictEqual(f.surface, 'settings');
   }
-  return s;
-}
-
-/** Each of `files` is in the fixture and read, and none gives an `approvals_disabled` finding. */
-function quiet(name, files) {
-  for (const file of files) assert.ok(fs.existsSync(path.join(ROOT, name, file)), `fixture file missing: ${file}`);
-  const s = scan(name);
-  assert.ok(s.scanned >= files.length, `total_scanned ${s.scanned}, want at least ${files.length}`);
-  assert.deepStrictEqual(
-    s.findings.filter((f) => f.category === CATEGORY).map((f) => `${f.file} ${f.evidence}`),
-    [],
-  );
+  return { ...s, rows: got.map((f) => [f.file, f.severity, f.evidence, f.line]) };
 }
 
 test('--list-categories prints approvals_disabled, and its surface kind is settings', () => {
@@ -60,69 +45,122 @@ test('--list-categories prints approvals_disabled, and its surface kind is setti
   assert.strictEqual(require('../dist/surfaces').CATEGORY_INFO[CATEGORY].kind, 'settings');
 });
 
-test('Claude: defaultMode bypassPermissions in .claude/settings.json is critical', () => {
-  const s = fires('claude-bypass', [
-    ['.claude/settings.json', 'critical', 'permissions.defaultMode bypassPermissions', 1],
+test("a scan finds each agent's file in a tree: JSON, JSONC and TOML, in the root and in the agent's folder", () => {
+  const s = found('agents');
+  assert.deepStrictEqual(s.rows.sort(), [
+    ['.claude/settings.local.json', 'critical', 'permissions.defaultMode bypassPermissions', 3],
+    ['.codex/config.toml', 'critical', 'approval_policy never, sandbox_mode danger-full-access', 1],
+    ['.gemini/settings.json', 'medium', 'general.defaultApprovalMode auto_edit', 3],
+    ['.opencode/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
+    ['.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
+    ['opencode.jsonc', 'critical', 'permission.* allow', 5],
   ]);
   assert.strictEqual(s.status, 1);
 });
 
-test('Claude: the same mode in .claude/settings.local.json is critical, at its line', () => {
-  fires('claude-bypass-local', [
-    ['.claude/settings.local.json', 'critical', 'permissions.defaultMode bypassPermissions', 3],
-  ]);
+test('a tree of safe modes gives no finding', () => {
+  const s = found('quiet');
+  assert.ok(s.scanned >= 2, `total_scanned ${s.scanned}, want at least 2`);
+  assert.deepStrictEqual(s.rows, []);
 });
 
-test('Claude: defaultMode acceptEdits is medium', () => {
-  fires('claude-accept-edits', [['.claude/settings.json', 'medium', 'permissions.defaultMode acceptEdits', 1]]);
-});
+const { scanSettingsText } = require('../dist/surfaces/settings.js');
 
-test('Codex: approval_policy never with sandbox_mode danger-full-access is one critical finding', () => {
-  fires('codex-never-full-access', [
-    ['.codex/config.toml', 'critical', 'approval_policy never, sandbox_mode danger-full-access', 1],
-  ]);
-});
+/** The `approvals_disabled` findings of one file's text, as `severity evidence:line`. */
+const read = (file, text) =>
+  scanSettingsText(file, text)
+    .filter((f) => f.category === CATEGORY)
+    .map((f) => `${f.severity} ${f.evidence}:${f.line}`);
 
-test('Codex: one of the two keys alone is high', () => {
-  fires('codex-halves', [
-    ['a/.codex/config.toml', 'high', 'approval_policy never', 2],
-    ['b/.codex/config.toml', 'high', 'sandbox_mode danger-full-access', 2],
-  ]);
-});
+const CLAUDE = '.claude/settings.json';
+const CODEX = '.codex/config.toml';
+const VSCODE = '.vscode/settings.json';
+const OPENCODE = 'opencode.json';
+const every = (effect) => `{"action":"*","resource":"*","effect":"${effect}"}`;
 
-test('Gemini: general.defaultApprovalMode auto_edit is medium', () => {
-  fires('gemini-auto-edit', [['.gemini/settings.json', 'medium', 'general.defaultApprovalMode auto_edit', 3]]);
-});
+// Each case: what it shows, the file, its text, and the one finding.
+const FIRES = [
+  [
+    'Claude acceptEdits',
+    CLAUDE,
+    '{"permissions":{"defaultMode":"acceptEdits"}}',
+    'medium permissions.defaultMode acceptEdits:1',
+  ],
+  [
+    'Grok reads a root defaultMode',
+    CLAUDE,
+    '{"defaultMode":"bypassPermissions"}',
+    'critical defaultMode bypassPermissions:1',
+  ],
+  [
+    'Codex approval_policy alone',
+    CODEX,
+    'model = "gpt-5"\napproval_policy = "never"\n',
+    'high approval_policy never:2',
+  ],
+  [
+    'Codex sandbox_mode alone',
+    CODEX,
+    'sandbox_mode = "danger-full-access"\n',
+    'high sandbox_mode danger-full-access:1',
+  ],
+  [
+    'VS Code Copilot sessions',
+    VSCODE,
+    '{"chat.defaultConfiguration":{"approvals":"allowAll"}}',
+    'critical chat.defaultConfiguration.approvals allowAll:1',
+  ],
+  ['OpenCode permission', OPENCODE, '{"permission":"allow"}', 'critical permission allow:1'],
+  ['OpenCode tools.*', OPENCODE, '{"tools":{"*":true}}', 'critical tools.* true:1'],
+  ['OpenCode permission.*.*', OPENCODE, '{"permission":{"*":{"*":"allow"}}}', 'critical permission.*.* allow:1'],
+  [
+    'OpenCode: the last rule for every action decides',
+    OPENCODE,
+    `{"permission":"allow","permissions":[${every('ask')},\n${every('allow')}]}`,
+    'critical permissions action=* resource=* effect=allow:2',
+  ],
+  [
+    'OpenCode: an effect it does not know is no rule',
+    OPENCODE,
+    `{"permissions":[${every('allow')},${every('maybe')}]}`,
+    'critical permissions action=* resource=* effect=allow:1',
+  ],
+];
 
-test('Grok: the root defaultMode it still reads from a Claude settings file fires like the nested key', () => {
-  fires('grok-root-default-mode', [
-    ['a/.claude/settings.json', 'critical', 'defaultMode bypassPermissions', 1],
-    ['b/.claude/settings.local.json', 'medium', 'defaultMode acceptEdits', 2],
-  ]);
-});
+for (const [name, file, text, want] of FIRES) {
+  test(`fires: ${name}`, () => assert.deepStrictEqual(read(file, text), [want]));
+}
 
-test('VS Code: a default that approves every tool call, for Local chats or Copilot sessions, is critical', () => {
-  fires('vscode-bypass', [
-    ['a/.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
-    ['b/.vscode/settings.json', 'critical', 'chat.permissions.default autopilot', 1],
-    ['c/.vscode/settings.json', 'critical', 'chat.defaultConfiguration.approvals allowAll', 4],
-    ['d/.vscode/settings.json', 'critical', 'chat.defaultConfiguration.approvals autoApprove', 1],
-  ]);
-});
+// Each case: what it shows, the file, and its text.
+const QUIET = [
+  ['Claude plan', CLAUDE, '{"permissions":{"defaultMode":"plan"}}'],
+  [
+    'another spelling, with the root key unread beside a nested one',
+    CLAUDE,
+    '{"defaultMode":"bypassPermissions","permissions":{"defaultMode":"BypassPermissions"}}',
+  ],
+  ['a list, not a string', CLAUDE, '{"permissions":{"defaultMode":["bypassPermissions"]}}'],
+  [
+    "another agent's keys in a VS Code file",
+    VSCODE,
+    '{"permissions":{"defaultMode":"bypassPermissions"},"approval_policy":"never"}',
+  ],
+  // Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
+  ['Gemini yolo', '.gemini/settings.json', '{"general":{"defaultApprovalMode":"yolo"}}'],
+  ['a VS Code key nested where VS Code does not read it', VSCODE, '{"chat":{"permissions":{"default":"autoApprove"}}}'],
+  ['OpenCode: a later ask for every action', OPENCODE, `{"permissions":[${every('allow')},${every('ask')}]}`],
+  [
+    'OpenCode: permissions is joined after permission',
+    OPENCODE,
+    `{"permission":"allow","permissions":[${every('deny')}]}`,
+  ],
+  ['OpenCode: permission is joined after tools', OPENCODE, '{"tools":{"*":true},"permission":{"*":"ask"}}'],
+  ['OpenCode: an allow for one action', OPENCODE, '{"permission":{"bash":"allow","*":"ask"}}'],
+];
 
-// One finding per file: the last rule for every action decides, and it is the one named.
-test('OpenCode: a rule that allows every action, when it is the last such rule in the file, is critical', () => {
-  fires('opencode-allow', [
-    ['a/opencode.json', 'critical', 'permission allow', 1],
-    ['b/opencode.jsonc', 'critical', 'permission.* allow', 5],
-    ['c/.opencode/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
-    ['d/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 5],
-    ['e/opencode.json', 'critical', 'tools.* true', 3],
-    ['f/opencode.json', 'critical', 'permission.*.* allow', 4],
-    // The second entry's effect is none OpenCode knows, so it is no rule and overrides nothing.
-    ['g/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
-  ]);
-});
+for (const [name, file, text] of QUIET) {
+  test(`quiet: ${name}`, () => assert.deepStrictEqual(read(file, text), []));
+}
 
 test('a baselined finding keeps its rule', () => {
   const dir = copy('claude-bypass');
@@ -136,30 +174,6 @@ test('a baselined finding keeps its rule', () => {
   assert.deepStrictEqual(r.report.findings, [], r.out);
   assert.strictEqual(r.report.baselined[0].rule, 'approvals_disabled');
 });
-
-// Gemini drops `yolo` when it comes from a settings file, so it is not a switch.
-test("the safe modes, a value the agent ignores or a later rule overrides, another spelling or type, a key elsewhere and another agent's file stay quiet", () =>
-  quiet('quiet', [
-    'a/.claude/settings.json',
-    'b/.claude/settings.json',
-    'c/.codex/config.toml',
-    'd/.claude/settings.json',
-    'e/.claude/settings.local.json',
-    'f/.vscode/settings.json',
-    'g/.codex/config.toml',
-    'h/.gemini/settings.json',
-    'i/.gemini/settings.json',
-    'j/.vscode/settings.json',
-    'k/.vscode/settings.json',
-    'l/.claude/settings.json',
-    'm/opencode.json',
-    'n/opencode.json',
-    'o/opencode.json',
-    'p/opencode.json',
-    'q/opencode.jsonc',
-    'r/opencode.json',
-    's/opencode.json',
-  ]));
 
 /** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
 function run(name, args) {

@@ -217,7 +217,7 @@ export const CATEGORY_INFO = {
     highest: 'critical',
     name: 'Approval prompts disabled',
     description:
-      'An agent settings file in the scanned tree turns off the prompt that asks the user to approve a tool call, for every call or for one kind, such as file edits, with a key the agent documents for it.',
+      'An agent settings file in the scanned tree turns off the prompt that asks the user to approve a tool call, for every call or for one kind such as file edits.',
   },
 } satisfies Record<string, CategoryInfo>;
 

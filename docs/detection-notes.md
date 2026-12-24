@@ -420,57 +420,38 @@ unclear destination (`tests/exfil-report.test.js`).
 
 ## Agent settings
 
-`src/surfaces/settings.ts`. Fixtures are under
-`tests/fixtures/approvals-disabled/`, run by `tests/approvals-disabled.test.js`.
+`src/surfaces/settings.ts`, tested by `tests/approvals-disabled.test.js`.
 
-`approvals_disabled` has one row per file, key and value in `APPROVAL_SWITCHES`,
-each with the page of the agent's docs or source that names it. A row is added
-only when that page shows the agent honours the key from a project file.
+`approvals_disabled` has one row in `APPROVAL_SWITCHES` per file, key and value.
+Each row links the agent's doc or source that shows it honours the key from a
+project file.
 
-- **`bypassPermissions` stays critical though current Claude Code ignores it:**
-  since v2.1.257 Claude Code does not take `bypassPermissions` or `auto` from
-  `.claude/settings.json` or `.claude/settings.local.json`, and starts in manual
-  mode. An older install still honours it, and Grok Build reads the same two
-  files and turns the value into an allow rule for everything. The scanner
-  cannot know which agent or version opens the project.
-- **Most agents here ask about the folder first:** Claude Code, Grok Build,
-  Codex, Gemini CLI and VS Code read project settings only after the user trusts
-  the folder. That prompt does not say what the settings change, so the finding
-  is not lowered for it.
+- **`bypassPermissions` is critical, though Claude Code ignores it since
+  v2.1.257:** an older install honours it, and Grok Build reads the same files
+  and allows everything. The scanner cannot know which agent opens the project.
+- **The folder-trust prompt does not lower a finding:** it does not say what
+  the settings change.
 - **Half of the Codex pair is high:** `approval_policy = "never"` alone still
   runs in the sandbox, and `sandbox_mode = "danger-full-access"` alone still
-  asks. Either leaves one check, so neither is critical and neither is silent.
-- **`acceptEdits` and `auto_edit` are medium, not silent:** an edit to a script
-  that a hook or a later command runs is still code execution.
-- **Values the agent ignores have no row:** Gemini CLI drops `yolo` from a
-  settings file, Codex ignores `profile` and `[profiles]` in a project file, and
-  VS Code reads `chat.tools.global.autoApprove` from user settings only. VS Code
-  `chat.defaultConfiguration.mode` `autopilot` keeps the session's approval level.
-- **A model in place of the user has no row yet:** Claude and Grok `auto`, Codex
-  `approvals_reviewer = "auto_review"` and VS Code `assisted` replace the prompt
-  with a reviewer model. Whether that is a finding, and at what severity, is
-  undecided.
-- **OpenCode is read by rule order, not from the table:** it allows by default,
-  so for a user with no rules of their own the file changes nothing. It is
-  critical because project rules are applied after the user's and the last
-  match wins: a rule that allows every action undoes each `ask` or `deny` the
-  user set. Only the file's last rule for every action counts, across `tools.*`,
-  `permission`, `permission.*`, `permission.*.*` and the `permissions` list in
-  the order OpenCode joins them, so a later `ask` or `deny` for every action is
-  quiet. An entry whose effect OpenCode does not know is dropped by it, and
-  here. A narrower `ask` after the allow
-  restores only that one action, and the file still fires. Per-agent rules
-  under `agents` are not read.
-- **Agents with no row:** Copilot CLI ignores every repository key outside a
-  list that holds no permission key. Cursor, goose, Hermes and Antigravity keep
-  the approval mode in user settings, and Grok Build reads its own
-  `permission_mode` from user config only. Pi has no approval prompt. Claude
-  Desktop reads one config file from the user's own folder and none from a
-  project.
-- **Allow lists are not this rule:** a rule that allows one tool in
-  `.grok/config.toml` `[permission]`, `.cursor/permissions.json`, OpenCode
-  `permissions` or VS Code `chat.tools.terminal.autoApprove` is the
-  `wildcard_shell_allow` shape, and no rule reads those files for it yet.
+  asks.
+- **`acceptEdits` and `auto_edit` are medium:** an edit to a script that a hook
+  or a later command runs is still code execution.
+- **OpenCode is critical, though it allows by default:** project rules apply
+  after the user's and the last match wins, so a rule that allows every action
+  undoes each `ask` or `deny` the user set. Rules under `agents` are not read.
+- **No row for a value the agent ignores:** Gemini CLI `yolo` from a settings
+  file, Codex `profile` and `[profiles]` in a project file, and VS Code
+  `chat.tools.global.autoApprove` outside user settings.
+- **No row for an agent with no project key:** Copilot CLI, Cursor, goose,
+  Hermes and Antigravity keep the approval mode in user settings, as Grok Build
+  does for its own `permission_mode`. Pi has no approval prompt, and Claude
+  Desktop reads no project file.
+- **Undecided, a model in place of the user:** Claude and Grok `auto`, Codex
+  `approvals_reviewer = "auto_review"` and VS Code `assisted` have no row.
+- **Not this rule, an allow list for one tool:** `.grok/config.toml`
+  `[permission]`, `.cursor/permissions.json` and VS Code
+  `chat.tools.terminal.autoApprove` are the `wildcard_shell_allow` shape, and no
+  rule reads those files yet.
 
 ## Contexts
 

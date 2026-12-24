@@ -1,7 +1,0 @@
-{
-  "permission": "allow",
-  "permissions": [
-    { "action": "*", "resource": "*", "effect": "ask" },
-    { "effect": "allow", "resource": "*", "action": "*" }
-  ]
-}
