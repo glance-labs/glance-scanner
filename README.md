@@ -470,11 +470,12 @@ change between releases; don't parse them.
   agent session file, it is not opened and the scan exits 2: scan a folder that holds both, or
   pass `--allow-incomplete`. With `--scan-global-common-paths`, a home or
   global folder may link out of itself, as dotfiles often do, but never to such
-  a file. A stray file or plain folder linked inside a skill is not
-  read and not reported, nor is a folder link out of the directory in a place no
-  agent is known to load. The first link to a folder reads it in full.
-  Once further links to folders already read add up to 20,000 entries, the next
-  is not listed and is reported under `unscanned_dirs`. A dangling link is
+  a file. A link inside a skill follows the same rules, whatever its name. A
+  folder link out of the directory in a place no agent is known to load is not
+  read and not reported. The first link to a folder reads it in full, unless
+  the link is inside a skill. Once links inside skills, and further links to
+  folders already read, add up to 20,000 entries, the next folder is not listed
+  and is reported under `unscanned_dirs`. A dangling link is
   skipped, and any other linked folder is not followed.
   The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along

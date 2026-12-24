@@ -1038,15 +1038,15 @@ fs.symlinkSync(linkedFile, path.join(linkedSkills, '.claude', 'skills', 'own', '
 fs.symlinkSync('..', path.join(linkedSkills, '.claude', 'skills', 'own', 'loop'));
 const linkedScan = scan(linkedSkills, tmp('linked-skills-home'), {}, false);
 check(
-  'G17 a symlinked skill folder and a symlinked SKILL.md inside a harness tree are both read, once each',
-  promptPaths(linkedScan).length === 2 &&
+  'G17 a symlinked skill folder and a symlinked SKILL.md inside a harness tree are both read, and a loop ends',
+  promptPaths(linkedScan).filter((p) => !p.includes('loop')).length === 2 &&
+    promptPaths(linkedScan).length < 10 &&
     promptPaths(linkedScan).some((p) => p.endsWith(path.join('skills', 'deploy', 'SKILL.md'))) &&
     promptPaths(linkedScan).some((p) => p.endsWith(path.join('skills', 'own', 'SKILL.md'))),
   `${JSON.stringify(promptPaths(linkedScan))} (${linkedSkill})`,
 );
-// A planted link must not point the walk outside the tree: a
-// folder link counts only when its target holds SKILL.md, a stray file link
-// inside a skill is not read, and no link out of the scan is followed, from a linked skill either.
+// A planted link must not point the walk outside the tree: no link out of the scan is followed, from a
+// linked skill either, and each is named.
 const plantedTree = tmp('planted-links');
 const bigOutside = tmp('big-outside');
 writeIn(bigOutside, 'notes.md', PLANTED);
@@ -1059,10 +1059,13 @@ fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'evil', '
 fs.symlinkSync(path.join(bigOutside, 'notes.md'), path.join(plantedTree, '.claude', 'skills', 'evil', 'notes.md'));
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'big'));
 fs.symlinkSync(linkedStore, path.join(plantedTree, '.claude', 'skills', 'shared'));
-const plantedPaths = promptPaths(scan(plantedTree, tmp('planted-links-home'), {}, false));
+const plantedScan = scan(plantedTree, tmp('planted-links-home'), {}, false);
+const plantedPaths = promptPaths(plantedScan);
 check(
-  'G17 a link to a large folder inside a skill, a stray file link, and a link out of the scan are not followed',
+  'G17 no link out of the scan is followed, inside a skill or beside one, and each is named',
   plantedPaths.length === 2 &&
+    plantedScan.unscanned_dirs?.length === 3 &&
+    plantedScan.unscanned_files?.length === 1 &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'evil', 'SKILL.md'))) &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'shared', 'SKILL.md'))),
   JSON.stringify(plantedPaths),

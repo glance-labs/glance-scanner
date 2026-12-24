@@ -534,9 +534,11 @@ typing a command, the shape the [testmetest worm](https://safedep.io/blog/testme
   `.ps1` or `.cmd`, or starts with `#!`, so `./bin/tool && bash run.sh` reads
   only `run.sh` when `bin/tool` has neither. A script must sit in the scanned
   directory, by its path and by its real path. A link to a credential file is
-  checked by its target and never opened. With `--scan-global-common-paths`, a script under home counts
-  the same way. A rule's prose is not a command, so the script the rule's
-  finding names is read too.
+  checked by its target and never opened. A script linked to one, or out of the
+  directory, is named as not scanned, and the scan is incomplete. With
+  `--scan-global-common-paths`, a script under home counts the same way. A
+  rule's prose is not a command, so the script the rule's finding names is read
+  too.
 - **Command shapes that are not followed, on purpose.** Each names no file the
   scanner can know, or needs a second parser.
   - Inline code: `node -e "require('./x.js')"`, `python -c "..."`.

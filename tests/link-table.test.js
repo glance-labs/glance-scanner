@@ -31,16 +31,12 @@ const COLUMNS = [
 const INSIDE = new Set(['file', 'folder', 'skill', 'plugin']);
 const [_, R, N] = ['silent', 'read', 'named'];
 const TABLE = {
-  // An agent loads whatever is here: refusing it silently would hide a gap.
+  // An agent loads whatever is here, or the text of a skill can send it here: refusing it silently would hide a gap.
   loaded: [_, N, N, N, N, N, N, N, N, R, R, R, R],
   // The same in a global folder, which may link out of itself (#89).
   global: [_, N, N, N, N, R, _, R, _],
   // An agent loads a file of this name. A folder of this name is only a project folder.
   name: [_, N, _, N, _, N, _, _, _, R, _, _, R],
-  // A skill is loaded by its `SKILL.md`, so nothing else in it is, except another skill.
-  stray: [_, _, _, _, _, _, _, N, _, _, _, R, _],
-  // The same, where `SKILL.md` is a link: tools that install a skill file by file make every file one.
-  filesOnly: [_, N, _, N, _, N, _, N, _, R, _, R, _],
   // A plugin's own code: a skill or another plugin in it is still found.
   code: [_, _, _, _, _, _, _, N, _, _, _, R, R],
   // Anywhere else in a project only a plugin is looked for, inside the scan.
@@ -51,19 +47,18 @@ const TABLE = {
 // link too, and one more link to have.
 const PLUG = { 'plug/.claude-plugin/plugin.json': '{"name":"p"}' };
 const DECLARES = { 'plug/.claude-plugin/plugin.json': '{"name":"p","skills":["./mine/s"]}' };
-const IN_SKILL = { none: 'loaded', file: 'stray', link: 'filesOnly' };
 const agentFolders = ['.claude/commands', '.claude/agents', '.claude/rules', '.claude/hooks', '.cursor/rules'];
 const PLACES = [
   ...[...agentFolders, '.claude/skills', 'pkg/.claude/commands'].map((d) => [`${d}/build`, 'loaded', {}, d]),
   ['.claude/commands/team/build', 'loaded', {}, '.claude/commands/team'],
-  ['.claude/skills/s/build', IN_SKILL, {}, '.claude/skills/s'],
-  ['.claude/skills/s/sub/build', IN_SKILL, {}, '.claude/skills/s'],
-  ['.claude/skills/s/AGENTS.md', { file: 'name' }, {}, '.claude/skills/s'],
+  ['.claude/skills/s/build', 'loaded', {}, '.claude/skills/s'],
+  ['.claude/skills/s/sub/build', 'loaded', {}, '.claude/skills/s'],
+  ['.claude/skills/s/AGENTS.md', 'loaded', {}, '.claude/skills/s'],
   ['plug/commands/build', 'loaded', PLUG, 'plug'],
   ['plug/skills/build', 'loaded', PLUG, 'plug'],
-  ['plug/lib', { none: 'code', file: 'stray', link: 'filesOnly' }, PLUG, 'plug'],
-  ['plug/skills/s/build', IN_SKILL, PLUG, 'plug/skills/s'],
-  ['plug/mine/s/build', IN_SKILL, DECLARES, 'plug/mine/s'],
+  ['plug/lib', { none: 'code', file: 'loaded', link: 'loaded' }, PLUG, 'plug'],
+  ['plug/skills/s/build', 'loaded', PLUG, 'plug/skills/s'],
+  ['plug/mine/s/build', 'loaded', DECLARES, 'plug/mine/s'],
   ['plug/com.github.copilot/agents/build', 'loaded', PLUG, 'plug/com.github.copilot/agents', 'plug/SKILL.md'],
   ['.agent/plugins/p/commands/build', 'loaded', {}, '.agent/plugins/p'],
   ['.claude/commands', 'loaded', {}],
@@ -74,10 +69,10 @@ const PLACES = [
   ['data', 'elsewhere', {}],
   ['HOME/.claude/commands/build', 'global', {}, 'HOME/.claude/commands'],
   ['HOME/.claude/skills/build', 'global', {}, 'HOME/.claude/skills'],
+  ['HOME/.claude/skills/s/build', 'global', {}, 'HOME/.claude/skills/s'],
 ];
-// An agent loads only a folder at the first three, and only a file at the last.
+// An agent loads only a folder at these.
 const FOLDER_ONLY = ['.claude/commands', '.agent/plugins/p', 'plug/commands'];
-const FILE_ONLY = ['.claude/skills/s/AGENTS.md'];
 
 const root = tmp('link-table');
 const home = path.join(root, 'home');
@@ -154,7 +149,7 @@ for (const [place, rows, files, skillDir, also] of PLACES) {
       writeTree(path.join(dir, 'store'), STORE);
       const target = targetsIn(row === 'global' ? home : dir)[column];
       const kind = fs.statSync(target, { throwIfNoEntry: false });
-      if (kind?.isFile() ? FOLDER_ONLY.includes(place) : kind?.isDirectory() && FILE_ONLY.includes(place)) return;
+      if (kind?.isFile() && FOLDER_ONLY.includes(place)) return;
       const skillFile = skillDir && path.join(under(skillDir), 'SKILL.md');
       if (skill === 'file') writeTree(under(skillDir), { 'SKILL.md': 'x\n' });
       if (skill === 'link') link(skillFile, row === 'global' ? path.join(out, 'file.md') : path.join(dir, 'ok.md'));

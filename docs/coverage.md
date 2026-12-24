@@ -138,13 +138,13 @@ How the walk decides what to read:
 - **Skills:** outside an agent folder, a `SKILL.md` is read by name only.
   Inside one, every text file below the skill is read, however deep. A
   symlink in an agent or plugin folder is followed to a file or a folder the
-  agent loads. A skill is loaded by its `SKILL.md`, so a stray file, or a folder
-  without a `SKILL.md`, linked inside one is not opened, and the scan does not
-  say so. A linked file beside a `SKILL.md` that is itself a link is followed or
-  named, since some tools install a skill as one link for each file. In a folder
-  an agent loads whole, such as `commands`, a `SKILL.md` changes nothing. With
-  `--scan-global-common-paths`, the same holds for a link in a home or global
-  folder to a folder outside it that holds no `SKILL.md`.
+  agent loads. Inside a skill that is every symlink, since the skill's text can
+  send the agent to any file beside it: the target is read as a copy there would
+  be. A skill that links to a large folder makes all of that folder skill text,
+  up to 20,000 entries. The rest is named, and the scan is incomplete. With
+  `--scan-global-common-paths`, a link in a home or global folder to a folder
+  outside it that holds no `SKILL.md` is not followed, and the scan does not
+  say so.
   An agent folder is walked 8 levels deep, and a skill nested
   deeper is not found and not warned about.
 - **Hermes skills:** these rules apply to `~/.hermes/skills/`, to each
