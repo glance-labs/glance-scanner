@@ -30,7 +30,8 @@ and for what the escape does not cover.
 
 Detection is approximate and stays that way. Before changing a rule for a new
 attack shape or false positive, or raising one in review, judge how probable it
-is. An improbable case changes no rule. Read
+is. Inventing an attack shape to tighten a rule is welcome. An invented false
+positive narrows no rule. Read
 `docs/adr/0024-detection-is-approximate-and-a-rule-changes-only-for-a-probable-case.md`.
 
 ## Comments
