@@ -32,25 +32,33 @@ not describe Xray reading evidence that came from another tool.
   `JFROG_CLI_SIGNING_KEY`.
 - A build already published to Artifactory as build info, or an artifact
   path, to attach the evidence to.
-- Node 22.12 or later for the scan.
+- Node 22.12 or later and npm for the scan.
 
 ### Commands
 
 ```bash
-npx --yes glance-scanner@latest scan . --json > glance-scanner.json
-code=$?
-# 2 = incomplete scan: do not attest a partial report.
-[ "$code" -le 1 ] || exit "$code"
+# Install outside the project, whose .npmrc and node_modules can change what npx runs.
+# A failed install exits 2, because 1 means findings.
+dir=$(mktemp -d) || exit 2
+trap 'rm -rf "$dir"' EXIT
+npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest || exit 2
+code=0
+"$dir/node_modules/.bin/glance-scanner" scan . --json > "$dir/glance-scanner.json" || code=$?
+# 2 = incomplete scan, and an empty report is a crash: attest neither.
+[ "$code" -le 1 ] && [ -s "$dir/glance-scanner.json" ] || exit 2
 
 jf evd create \
-  --predicate glance-scanner.json \
+  --predicate "$dir/glance-scanner.json" \
   --predicate-type https://github.com/glance-labs/glance-scanner/report/v1 \
   --build-name "$JFROG_CLI_BUILD_NAME" \
   --build-number "$JFROG_CLI_BUILD_NUMBER" \
   --key "$EVIDENCE_KEY_PATH" \
-  --provider-id glance-scanner
+  --provider-id glance-scanner || exit 2
 exit "$code"
 ```
+
+The report stays outside the project, so the attested file is never one that the
+project committed.
 
 The predicate is the scanner's own JSON report: JFrog takes any JSON file and
 reads none of it, so SARIF gains nothing here. The JSON report also records
@@ -72,7 +80,7 @@ Flags are from
 | --- | --- |
 | 0 | attach the report |
 | 1 | attach the report, then fail the job if findings should block |
-| 2 | attach nothing; fail the job |
+| 2 | attach nothing; fail the job. In the script, also a failed install or a failed `jf` |
 
 ## Known limits
 
@@ -81,6 +89,7 @@ Flags are from
   imports it, such as [SonarQube](sonarqube.md), [Jenkins](jenkins.md) or
   [GitHub code scanning](../../README.md#upload-to-github-code-scanning).
 - **Not verified here:** the commands follow JFrog's pages and were not run
-  against a JFrog instance. JFrog's pages do not say how a custom
+  against a JFrog instance. The script was run in a local shell with a stand-in
+  for `jf`. JFrog's pages do not say how a custom
   predicate type is shown, or that one is refused.
 - **No matched text:** the report names the rule, file and line only.

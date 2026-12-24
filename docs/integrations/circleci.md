@@ -35,9 +35,18 @@ jobs:
       - checkout
       - run:
           name: Glance scan
-          command: npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif
+          command: |
+            # Work outside the project, whose .npmrc, node_modules and symlinks can change what
+            # npx runs and where the report goes. A failed install exits 2, because 1 means findings.
+            dir=/tmp/glance-scan
+            mkdir "$dir" || exit 2
+            npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest || exit 2
+            code=0
+            "$dir/node_modules/.bin/glance-scanner" scan . --sarif > "$dir/glance-scanner.sarif" || code=$?
+            exit "$code"
       - store_artifacts:
-          path: glance-scanner.sarif
+          path: /tmp/glance-scan/glance-scanner.sarif
+          destination: glance-scanner.sarif
           when: always
 
 workflows:
@@ -46,9 +55,13 @@ workflows:
       - glance-scan
 ```
 
-After a step fails, no further
-steps run unless they set `when: always` or `when: on_fail`; the default is
-`on_success`. So `when: always` on `store_artifacts` keeps the report when the
+The report stays outside the project, so the stored file is never one that the
+project committed. `mkdir` fails if the directory exists, which it does not in
+a fresh container. On an executor that keeps `/tmp` between jobs, delete the
+directory in a last step with `when: always`.
+
+After a step fails, no further steps run unless they set `when: always` or
+`when: on_fail`; the default is `on_success`. So `when: always` on `store_artifacts` keeps the report when the
 scan step fails, and the job still ends with the scan's result. Step keys are
 from the
 [configuration reference](https://circleci.com/docs/reference/configuration-reference/).
@@ -59,30 +72,33 @@ from the
 | --- | --- | --- |
 | 0 | success | yes |
 | 1 | failed | yes |
-| 2 | failed | yes, partial |
+| 2 | failed | yes, partial; none if the install failed |
 
 CircleCI has no status between success and failed, so findings either fail
 the job or they do not. To pass on findings and fail only on an incomplete
-scan, replace the `command`:
+scan or a failed install, replace the last line of the `command`,
+`exit "$code"`:
 
 ```yaml
-          command: |
-            code=0
-            npx --yes glance-scanner@latest scan . --sarif > glance-scanner.sarif || code=$?
-            # 1 = findings: pass. 2 = incomplete scan: fail.
-            [ "$code" -le 1 ] || exit "$code"
+            # 1 = findings: pass. An empty report is a crash, even when the exit code is 1.
+            [ "$code" -le 1 ] && [ -s "$dir/glance-scanner.sarif" ] || exit 2
 ```
 
 ## Known limits
 
 - **Exit 1 and exit 2 look the same in the UI:** both are a failed job. Read
-  the step log to tell findings from an incomplete scan; after exit 2 the
-  stored report is partial.
+  the step log to tell findings from an incomplete scan or a failed install.
 - **Artifacts expire:** 30 days is the default and the longest storage period
   CircleCI allows.
 - **A pull request can change the tree's own `.glance/` files:** when the
   pipeline builds branches you do not review first, such as forked pull
   requests, add `--ignore-tree-config` and pass a baseline you control with
-  `--baseline <path>`.
-- **Not verified here:** this config was checked for YAML syntax and not run
-  on CircleCI.
+  `--baseline <path>`. The config file is in the project too, so a pull request
+  can also change this job.
+- **Variables reach the job:** do not point `NODE_OPTIONS` or an `npm_config_*`
+  variable at a file in the project, whether in `environment`, a context or the
+  project settings. Keep steps that run project code out of this job: they can
+  set variables for later steps through
+  [`BASH_ENV`](https://circleci.com/docs/guides/security/env-vars/).
+- **Not verified here:** this config was not run on CircleCI. It was checked for
+  YAML syntax, and its script was run in a local shell.
