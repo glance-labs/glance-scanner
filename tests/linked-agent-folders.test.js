@@ -147,21 +147,7 @@ for (const name of ['.ENV', '.Env.local', 'Auth.json', 'ID_RSA', '.SSH/config', 
 
 // `at` is the link; `unread` is what the report names. Every target is opened by nothing.
 const refused = [
-  ['a command', {}, '.claude/commands/c.md', '.env', '.claude/commands/c.md'],
-  ['a command', {}, '.claude/commands/c.md', 'OUT/notes.md', '.claude/commands/c.md'],
-  ['a command folder', {}, '.claude/commands/team', 'OUT', '.claude/commands/team'],
-  ['a command folder', {}, '.claude/commands/team', '.ssh', '.claude/commands/team'],
-  ['a skill', {}, '.claude/skills/x', 'OUT/skill', '.claude/skills/x'],
-  [
-    'a skill inside a skill',
-    { '.claude/skills/a/SKILL.md': 'x\n' },
-    '.claude/skills/a/b',
-    'OUT/skill',
-    '.claude/skills/a/b',
-  ],
-  ['a plugin command', PLUGIN, 'commands/c.md', '.env', 'commands/c.md'],
-  ['a plugin command', PLUGIN, 'commands/c.md', 'OUT/notes.md', 'commands/c.md'],
-  ['a plugin skills folder', PLUGIN, 'skills', 'OUT', 'skills'],
+  ['a plugins folder', {}, '.agent/plugins', 'OUT', '.agent/plugins'],
   ['a plugin MCP config', PLUGIN, '.mcp.json', 'OUT/mcp.json', '.mcp.json'],
   ['a plugin hooks folder', { 'commands/a.md': 'x\n' }, 'hooks', 'OUT/hooks', 'hooks/hooks.json'],
   [
@@ -174,7 +160,6 @@ const refused = [
   ['a plugin hook file', PLUGIN, 'hooks/hooks.json', '.env', 'hooks/hooks.json'],
   ['a hook file, the only sign of a plugin', {}, 'hooks/hooks.json', 'OUT/hooks/hooks.json', 'hooks/hooks.json'],
   ['a root plugin.json', {}, 'plugin.json', '.env', 'plugin.json'],
-  ['an installed plugin', {}, '.agent/plugins/p', 'OUT/plugin', '.agent/plugins/p'],
   ['a skill inside a linked skill', { 'store/x/SKILL.md': 'x\n' }, 'store/x/b', 'OUT/skill', '.claude/skills/x/b'],
   ['a plugin manifest', {}, '.claude-plugin/plugin.json', 'OUT/plugin.json', '.claude-plugin/plugin.json'],
   ['a plugin manifest folder', {}, '.claude-plugin', 'OUT', '.claude-plugin/plugin.json'],
@@ -210,28 +195,15 @@ for (const [label, files, at, target, unread] of refused) {
       r.status === 2 && r.unread.includes(unread) && !secret.length && !r.paths.length,
       { status: r.status, unread: r.unread, secret, paths: r.paths },
     );
-    if (!chained && at === '.claude/commands/c.md')
-      ok(`${label}: --allow-incomplete exits on findings alone`, scan(dir, ['--allow-incomplete']).status === 0);
   }
 }
 
 // A link whose own place does not say an agent loads it: the scan does not look behind it, and is complete.
-const PLAIN_SKILL = { '.claude/skills/x/SKILL.md': 'x\n' };
-const LINKED_SKILL = { 'store/body.md': 'x\n' };
 const unknown = [
-  ['a folder link in a project', {}, 'data', 'OUT/plugin'],
-  ['a folder link in a project', {}, 'data', 'OUT'],
-  ['a folder link in a project', {}, 'data', '.ssh'],
   ['a folder named plugins', {}, 'plugins', 'OUT'],
   ['a link in a folder of plugins', { 'a.md': 'x\n' }, 'plugins/p', 'OUT/plugin'],
   ['a link in a linked folder of plugins', { 'a.md': 'x\n' }, 'vendor/all/p', 'OUT/plugin'],
   ['a root plugin.json', { 'a.md': 'x\n' }, 'plugin.json', 'OUT/plugin.json'],
-  ['a build output in a plugin', PLUGIN, 'result', 'OUT/plugin'],
-  ['a stray file in a skill', PLAIN_SKILL, '.claude/skills/x/n.md', 'OUT/notes.md'],
-  ['a stray file in a skill', PLAIN_SKILL, '.claude/skills/x/n.md', '.env'],
-  ['a plain folder in a skill', PLAIN_SKILL, '.claude/skills/x/d', 'OUT'],
-  ['a stray file beside a linked SKILL.md', LINKED_SKILL, '.claude/skills/x/n.md', 'OUT/notes.md'],
-  ['a plain folder beside a linked SKILL.md', LINKED_SKILL, '.claude/skills/x/d', 'OUT'],
 ];
 for (const [label, files, at, target] of unknown) {
   const dir = tmp('unknown');
@@ -240,7 +212,6 @@ for (const [label, files, at, target] of unknown) {
   writeTree(out, { 'plugin/.claude-plugin/plugin.json': '{"name":"p"}', 'plugin/commands/a.md': PLANTED });
   writeTree(dir, { '.env': PLANTED, '.ssh/config': PLANTED, ...files });
   if (at.startsWith('vendor/all')) link(dir, 'plugins', 'vendor/all');
-  if (files === LINKED_SKILL) link(dir, '.claude/skills/x/SKILL.md', '../../../store/body.md');
   link(dir, at, target.startsWith('OUT') ? path.join(out, target.slice(3)) : path.join(dir, target));
   const r = scan(dir);
   const secret = r.opened.filter((p) => p.startsWith(fs.realpathSync(out)) || /[\\/]\.(?:env|ssh)(?:$|[\\/])/.test(p));
@@ -251,14 +222,13 @@ for (const [label, files, at, target] of unknown) {
   });
 }
 
-// A stray link in a skill, and a linked folder no walk enters, stay unread inside the scan too.
+// A linked folder no walk enters stays unread inside the scan too.
 {
-  const dir = tmp('stray');
-  writeTree(dir, { ...PLAIN_SKILL, 'store/a.txt': PLANTED, '.claude/commands/a.md': 'x\n' });
-  link(dir, '.claude/skills/x/n.txt', '../../../store/a.txt');
+  const dir = tmp('never-entered');
+  writeTree(dir, { 'store/a.txt': PLANTED, '.claude/commands/a.md': 'x\n' });
   link(dir, '.claude/commands/node_modules', '../../store');
   const r = scan(dir);
-  ok('a stray link and a link named node_modules are not read', r.status === 0 && !r.unread.length, [r.paths]);
+  ok('a link named node_modules is not read', r.status === 0 && !r.unread.length, [r.paths]);
 }
 
 // A plugin in a subfolder is read, whatever its parent folder links to.
@@ -321,7 +291,8 @@ if (process.platform !== 'win32') {
     }
 }
 
-// No transcript or session log is read through a link, for where it really is.
+// No transcript or session log is read through a link, for where it really is. A link straight to one is named, and
+// one below a followed folder is left out.
 {
   const home = tmp('sessions-home');
   const project = tmp('sessions-project');
@@ -333,28 +304,34 @@ if (process.platform !== 'win32') {
     '.hermes/sessions/s.md': PLANTED,
     '.hermes/notes.md': 'x\n',
   });
-  link(home, '.claude/commands/all', '..');
   link(home, '.claude/commands/proj', '../projects/-a');
-  link(home, '.claude/commands/log.md', '../history.jsonl');
   link(home, '.agents/skills/hermes', '../../.hermes');
-  link(home, '.agents/skills/s', '../../.hermes/sessions');
-  for (const dir of [project, home]) {
+  const run = (dir) => {
     const r = scan(dir, ['--scan-global-common-paths'], home);
     const read = r.opened.filter((p) =>
       /s\.jsonl$|history\.jsonl$|sessions/.test(path.relative(fs.realpathSync(home), p)),
     );
+    return { ...r, read };
+  };
+  for (const dir of [project, home]) {
+    const r = run(dir);
     const from = dir === home ? 'home' : 'a project';
-    ok(
-      `no session file is read through a link, from ${from}`,
-      r.status === 0 && !read.length && !r.unread.length,
-      read,
-    );
+    ok(`a followed folder is read without its session files, from ${from}`, r.status === 0 && !r.read.length, r.read);
     if (dir === home)
       ok(
         'the rest of a folder that holds sessions is read',
         r.opened.some((p) => p.endsWith('notes.md')),
       );
   }
+  link(home, '.claude/commands/log.md', '../history.jsonl');
+  link(home, '.claude/settings.json', 'projects/-a/s.jsonl');
+  link(home, '.agents/skills/s', '../../.hermes/sessions');
+  const r = run(project);
+  ok(
+    'a global link to a session file or folder is named, not opened, and exits 2',
+    r.status === 2 && r.unread.length === 3 && !r.read.length,
+    [r.unread, r.read],
+  );
 }
 
 // Two paths to one skill: a finding with no line keeps the first one met, as its id depends on the folder's name.

@@ -128,7 +128,7 @@ How the walk decides what to read:
 | Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. OpenCode's plugin folders and Pi's extension folders hold the code itself, so every text file there is read. In code, the prompt rules read comments and prompt strings, such as a tool's `description`, and skip the rest. |
 | Named files | MCP configs and always-loaded instruction files are read wherever the walk finds them. |
 | Parent folders | Inside a git repository, always-loaded instruction files in parent folders up to the root are read. |
-| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file or folder that leads out of the scanned directory, or any agent's link to a credential file, is not opened, and makes the scan incomplete. |
+| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file or folder that leads out of the scanned directory, or any agent's link to a credential or session file, is not opened, and makes the scan incomplete. |
 | Incomplete | A file or folder that could not be read or parsed makes the scan exit 2, unless you pass `--allow-incomplete`. |
 
 ### Walk rules in full
@@ -138,8 +138,11 @@ How the walk decides what to read:
 - **Skills:** outside an agent folder, a `SKILL.md` is read by name only.
   Inside one, every text file below the skill is read, however deep. A
   symlink in an agent or plugin folder is followed to a file or a folder the
-  agent loads. A stray file, or a folder without a `SKILL.md`, linked inside a
-  skill is not opened, and the scan does not say so. With
+  agent loads. A skill is loaded by its `SKILL.md`, so a stray file, or a folder
+  without a `SKILL.md`, linked inside one is not opened, and the scan does not
+  say so. A linked file beside a `SKILL.md` that is itself a link is followed or
+  named, since some tools install a skill as one link for each file. In a folder
+  an agent loads whole, such as `commands`, a `SKILL.md` changes nothing. With
   `--scan-global-common-paths`, the same holds for a link in a home or global
   folder to a folder outside it that holds no `SKILL.md`.
   An agent folder is walked 8 levels deep, and a skill nested
@@ -187,7 +190,10 @@ How the walk decides what to read:
   scanned directory cannot point outside it.
 - **Transcripts:** `--scan-global-common-paths` skips transcript and session
   folders, except each Claude project's `memory/`. A plain directory walk reads
-  them like any other folder, but never through a link.
+  them like any other folder. A symlink from elsewhere to a transcript, session
+  or history file is not followed: where an agent loads the link, the scan names
+  it and is incomplete. Such files below a followed folder are left out without
+  a word. A global location that is itself a link is read where it leads.
 - **Never read:** besides the list in the table, `auth.json`,
   `.credentials.json`, `.env` and `.env.*`, and the default SSH key names with
   their `.pub` files. A script that an auto-run config runs is skipped if it

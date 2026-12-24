@@ -15,7 +15,7 @@ import {
 } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
 import { endsWithPath, posixRelative } from './paths';
-import { budgeted, isSessionPath, skipsDir, WALK_DEPTH } from './walk-limits';
+import { budgeted, sessionStoreOf, skipsDir, WALK_DEPTH } from './walk-limits';
 
 /** Called with a directory the walk could not list, and the error. */
 export type Unlisted = (dir: string, error: unknown) => void;
@@ -105,7 +105,7 @@ function walkProject(
   const top = belowHome(root, home);
   // Sessions by their path below home, and credentials anywhere: never opened or stat-ed.
   const isSession = (p: string) =>
-    !!top && isSessionPath([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
+    !!top && !!sessionStoreOf([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
   // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
@@ -182,9 +182,10 @@ export function walkScanTree(
   const global: ScanTree['global'] = [];
   for (const location of opts.globalLocations || []) {
     if (!location.found) continue;
-    // Discovery names one linked to a credential file; it is not opened here either.
+    // Discovery names one linked to a credential or session file; it is not opened here either.
     const real = realPath(location.path);
     if (isCredentialFile(location.kind === 'tree' ? path.join(real, '-') : real, [path.parse(real).root])) continue;
+    if (sessionStoreOf(posixRelative(realPath(home), real).split('/'))) continue;
     if (location.kind === 'file') global.push({ location, files: [location.path] });
     else if (location.kind === 'tree')
       global.push({

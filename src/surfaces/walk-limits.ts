@@ -100,12 +100,13 @@ export const SESSION_STORES: ReadonlyArray<ReadonlyArray<string | RegExp>> = [
   ['.cursor', 'projects', '*', 'agent-transcripts'],
 ];
 
-/** True for a store or history file, or anything in one, given as its path below home. */
-export function isSessionPath(rel: readonly string[]): boolean {
-  return SESSION_STORES.some(
+/** The store or history file a path is in, or undefined. Both are given as paths below home. */
+export function sessionStoreOf(rel: readonly string[]): string | undefined {
+  const found = SESSION_STORES.find(
     (store) =>
       store.length <= rel.length &&
       store.every((s, i) => s === '*' || (typeof s === 'string' ? s === rel[i] : s.test(rel[i]))) &&
       (store !== CLAUDE_PROJECT || (rel.length > 3 && rel[3] !== 'memory')),
   );
+  return found && rel.slice(0, found.length).join('/');
 }

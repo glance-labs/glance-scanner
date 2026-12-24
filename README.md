@@ -466,11 +466,11 @@ change between releases; don't parse them.
   `.cursor/rules`, or a file or folder it loads from one or from a plugin, such
   as a plugin's `skills`, or a plugin itself. The file is named by the link's path. A file also read by its
   own path is read again as the link names it, and only what that adds is
-  reported. When such a link leaves the directory or points at a credential
-  file, it is not opened and the scan exits 2: scan a folder that holds both, or
+  reported. When such a link leaves the directory or points at a credential or
+  agent session file, it is not opened and the scan exits 2: scan a folder that holds both, or
   pass `--allow-incomplete`. With `--scan-global-common-paths`, a home or
-  global folder may link out of itself, as dotfiles often do, but never to a
-  credential file. A stray file or plain folder linked inside a skill is not
+  global folder may link out of itself, as dotfiles often do, but never to such
+  a file. A stray file or plain folder linked inside a skill is not
   read and not reported, nor is a folder link out of the directory in a place no
   agent is known to load. Past 20,000 entries behind such links, a linked
   folder is not listed and is reported under `unscanned_dirs`. A dangling link is
