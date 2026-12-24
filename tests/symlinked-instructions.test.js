@@ -426,6 +426,95 @@ for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   );
 }
 
+// A skill whose SKILL.md is itself a link is read through a link to the skill, by the same link rules.
+{
+  const at = '.pi/skills/x';
+  const skill = '.hermes/skills/.archive/x';
+  const linkedSkill = (tag, target, files) => {
+    const dir = tmp(tag);
+    writeTree(dir, { [`${skill}/a.txt`]: '', ...files });
+    link(dir, `${skill}/SKILL.md`, target);
+    link(dir, at, `../../${skill}`);
+    return dir;
+  };
+  const dir = linkedSkill('exposed-chain', '../../../../store/body.txt', { 'store/body.txt': PLANTED });
+  const live = scan(dir);
+  ok(
+    'a linked SKILL.md in a linked skill is rated and reported at the live path',
+    live.status === 1 &&
+      live.found.length > 0 &&
+      live.found.every((f) => f.severity !== 'info' && rel(dir, f) === `${at}/SKILL.md`),
+    live.found,
+  );
+
+  const loop = linkedSkill('exposed-chain-loop', '../x/SKILL.md', {});
+  ok('a SKILL.md that links to itself is skipped', scan(loop).status === 0);
+
+  // Only the live path here, so nothing else has read the target.
+  const outside = tmp('exposed-chain-outside');
+  writeTree(outside, { 'body.txt': PLANTED });
+  for (const [name, target] of [
+    ['out of the scan', path.join(outside, 'body.txt')],
+    ['to a credential file', '../../.env'],
+  ]) {
+    const dir = tmp('exposed-chain-refused');
+    writeTree(dir, { '.env': PLANTED, 'store/x/a.txt': '' });
+    link(dir, 'store/x/SKILL.md', target);
+    link(dir, at, '../../store/x');
+    const { status, found, report } = scan(dir);
+    ok(
+      `a linked SKILL.md in a linked skill that leads ${name} is named and exits 2`,
+      status === 2 &&
+        found.length === 0 &&
+        same(report.unscanned_files, [path.join(dir, at, 'SKILL.md'), path.join(dir, 'store/x/SKILL.md')]),
+      report,
+    );
+  }
+
+  // A global folder may link out of itself, but not to a credential file.
+  const base = tmp('exposed-chain-global');
+  writeTree(base, { 'dots/x/a.txt': '', 'dots/y/a.txt': '', 'dots/body.txt': PLANTED, 'home/.ssh/config': PLANTED });
+  writeTree(base, { 'home/a.txt': '', 'proj/a.txt': '' });
+  link(base, 'dots/x/SKILL.md', '../body.txt');
+  link(base, 'dots/y/SKILL.md', '../../home/.ssh/config');
+  for (const s of ['x', 'y']) link(base, `home/.claude/skills/${s}`, `../../../dots/${s}`);
+  const env = { HOME: path.join(base, 'home'), USERPROFILE: path.join(base, 'home') };
+  const { report, status } = surfaces(path.join(base, 'proj'), ['--json', '--scan-global-common-paths'], env);
+  const inHome = (s) => path.join(base, `home/.claude/skills/${s}/SKILL.md`);
+  ok(
+    'in a linked global skill, a linked SKILL.md is read, and one to a credential file is named',
+    status === 2 &&
+      report.findings.length > 0 &&
+      report.findings.every((f) => f.path === inHome('x')) &&
+      same(report.unscanned_files, [inHome('y')]),
+    report,
+  );
+}
+
+// One agent folder linked from a skill's tests folder and from the skill itself, in both name orders.
+for (const [test, live] of [
+  ['a', 'z'],
+  ['z', 'a'],
+]) {
+  const dir = tmp('exposed-followed');
+  const at = `skills/${live}/d/.claude`;
+  writeTree(dir, {
+    '.claude-plugin/plugin.json': '{"name":"p"}',
+    'skills/a/SKILL.md': 'a\n',
+    'skills/z/SKILL.md': 'z\n',
+    'dot/run.js': `// ${PLANTED}`,
+  });
+  link(dir, `skills/${test}/tests/.claude`, '../../../dot');
+  link(dir, at, '../../../dot');
+  link(dir, 'dot/.claude', '.');
+  const { status, found } = scan(dir);
+  ok(
+    `an agent folder linked from tests in skill ${test} and live in skill ${live} is reported at the live path`,
+    status === 1 && found.length > 0 && found.every((f) => f.severity !== 'info' && rel(dir, f) === `${at}/run.js`),
+    found,
+  );
+}
+
 // Two agents share one skill, by a folder link and by a command link: one file, reported once.
 {
   const dir = tmp('exposed-same');

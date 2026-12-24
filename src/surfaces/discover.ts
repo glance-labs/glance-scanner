@@ -1071,7 +1071,8 @@ type RowLookup = (p: string) => HarnessSurface | undefined;
 
 /** Called with each file, the walk it is in, and what auto-runs it when it is a plugin's own. */
 // `bundle` hears each skill folder and plugin root entered, for the native-binary check.
-// `link` hears each project link the walk did not follow, with the depth of the folder holding it.
+// `link` hears each project link the walk did not follow, and a linked `SKILL.md` in a linked folder, with
+// the depth of the folder holding it.
 type Visit = ((file: string, walked: Walked, config?: PluginConfig['kind']) => void) & {
   bundle?: (dir: string) => void;
   link?: (full: string, walked: Walked, depth: number) => void;
@@ -1213,8 +1214,8 @@ const HARNESS_TREE_WALK = { depth: HARNESS_WALK_DEPTH, skip: NEVER_ENTER };
  * Bounded walk: calls `visit` with every file and the walk it was found in. Both
  * kinds of walk have a depth. In a harness tree a symlink is followed only to
  * what the agent loads (`linkedKind`), and no link inside a folder followed that
- * way is. A project's own links go to `visit.link`. A harness tree is walked by its own
- * rules (`treeAt`); inside one, a folder holding `SKILL.md` is read whole, at any
+ * way is, except `SKILL.md`. That one and a project's own links go to
+ * `visit.link`. A harness tree is walked by its own rules (`treeAt`); inside one, a folder holding `SKILL.md` is read whole, at any
  * depth. A directory that will not list goes to `unlisted`, not away, and
  * a permissions change mid-walk never fails the scan.
  */
@@ -1266,7 +1267,7 @@ function walk(
       continue;
     }
     const project = !walked.row || walked.row === CLONED_PLUGIN;
-    if (kind === NEITHER && project && !viaLink) visit.link?.(full, below, depth);
+    if (kind === NEITHER && (viaLink ? link && e.name === 'SKILL.md' : project)) visit.link?.(full, below, depth);
     if (!kind.isDirectory() || skipsDir(full, walked.root, limits.skip)) continue;
     if (depth === 0 && walked.row && (walked.row.skipChildren || []).indexOf(e.name) !== -1) continue;
     // A plugin the directory walk found is still a project, with its own agent folders.
@@ -1585,11 +1586,12 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const seen = new Set<string>();
   const unscannedFiles = new Set<string>();
   const realDir = realPath(dir);
-  // A project link is not opened when it leaves the scanned folder or names a credential file.
-  const offLimits = (real: string): string | undefined => {
-    if (!pathIsInside(realDir, real))
+  // A link is not opened when it names a credential file, or leaves the scanned folder from inside it. A
+  // global folder may link out of itself, as dotfiles do.
+  const offLimits = (real: string, fromGlobal = false): string | undefined => {
+    if (!fromGlobal && !pathIsInside(realDir, real))
       return 'it links out of the scanned folder and was not opened; scan a folder that holds both, or pass --allow-incomplete';
-    if (isCredentialFile(real, [realDir]))
+    if (isCredentialFile(real, [fromGlobal ? path.parse(real).root : realDir]))
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
     return undefined;
   };
@@ -1605,27 +1607,32 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const plugin_configs: PluginConfig[] = [];
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
-  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind'], projectLink = false): void => {
+  const classify = (
+    file: string,
+    walked?: Walked,
+    config?: PluginConfig['kind'],
+    from?: 'project' | 'global',
+  ): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
     // A disabled extension does not run and its prose reaches no model.
     if (row?.mcp === 'mcpb' && extensionDisabled(file)) return;
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
-    const isInstruction =
-      dialect === 'mcpb' ||
-      (!dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked))));
-    if (!dialect && !isInstruction) return;
+    if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
     const again = seen.has(real);
     const reading = [real, path.basename(file), exposure(file, walked)].join('\0');
     if (again && (readPaths.has(file) || (!followingLinks && readings.has(reading)))) return;
-    const refused = projectLink && !again && offLimits(real);
+    const refused = from && !again && offLimits(real, from === 'global');
     if (refused) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
       console.error(`scan incomplete: ${couldNotScan(dialect ? 'mcp' : 'instruction', file, refused)}`);
       return;
     }
+    // After the refusal: `isTextFile` opens the file.
+    const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
+    if (!dialect && !isInstruction) return;
     seen.add(real);
     readPaths.add(file);
     readings.add(reading);
@@ -1711,7 +1718,8 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       // Dangling, or a loop: an agent loads nothing from it. Any other error fails the read, which names it.
       if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes((e as NodeJS.ErrnoException).code || '')) continue;
     }
-    if ((!stat || stat.isFile()) && !walked.row) classify(full, walked, undefined, true);
+    if ((!stat || stat.isFile()) && (!walked.row || path.basename(full) === 'SKILL.md'))
+      classify(full, walked, undefined, readGlobally.some((l) => isInside(l.path, full)) ? 'global' : 'project');
     const folder = !stat || stat.isDirectory() ? harnessFolderAt(full) : undefined;
     if (!folder || skipsDir(full, walked.root)) continue;
     const real = realPath(full);
@@ -1726,7 +1734,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     const row = treeAt(full);
     const from = row ? 0 : depth + 1;
-    const key = [real, folder, !!walked.row, !!walked.text].join('\0');
+    const key = [real, folder, !!walked.row, !!walked.text, exposure(path.join(full, '-'), walked)].join('\0');
     if ((followed.get(key) ?? Infinity) <= from) continue;
     followed.set(key, from);
     walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, behindLinks, from);
