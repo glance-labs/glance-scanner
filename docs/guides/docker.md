@@ -137,13 +137,13 @@ Run the image with `docker run` from a job step, as above. In GitHub Actions:
 - run: >-
     docker run --rm --read-only --network none
     -v "$PWD:/scan:ro"
-    ghcr.io/glance-labs/glance-scanner:v4 scan --sarif > glance.sarif
+    ghcr.io/glance-labs/glance-scanner:v4 scan --sarif > "$RUNNER_TEMP/glance.sarif"
 ```
 
 The image has no shell, so it cannot be a CI job's own image where the job
 runs a script inside it: GitLab's `image:`, Jenkins' `docker.image().inside`,
-or a CircleCI Docker executor. On those, run `docker run` from the job, or use
-`npx glance-scanner` as the [integration guides](../integrations/README.md)
+or a CircleCI Docker executor. On those, run `docker run` from the job, or
+install the scanner from npm as the [integration guides](../integrations/README.md)
 show.
 
 ## What `--repo` needs

@@ -4,13 +4,13 @@
 # real: it exercises macros, `within: sentence`, the region split, the fence
 # policy, the quoted-directive contexts and both modes.
 #
-# It carries ALL seven of the shipped `prompt_injection` rules, not a sample.
-# A subset would leave the rest of the category on the legacy path, the two
-# paths would emit different sets, and the diff harness could not pass -- which
-# is exactly the check that makes this migration worth anything.
+# Its five rules carry ALL seven of the shipped `prompt_injection` patterns,
+# not a sample. A subset would leave the rest of the category on the legacy
+# path, the two paths would emit different sets, and the diff harness could not
+# pass -- which is exactly the check that makes this migration worth anything.
 manifest_version: 1
 id: glance/prompt-injection
-version: 1.0.0
+version: 1.1.0
 kind: pattern
 plane: [static]
 
