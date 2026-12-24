@@ -674,6 +674,8 @@ const homePrompts = [
   writeIn(home, '.cursor/agents/mine.md', PLANTED),
   writeIn(home, '.agents/agents/mine.md', PLANTED),
   writeIn(home, '.codex/agents/mine.toml', `name = "mine"\ndeveloper_instructions = ${JSON.stringify(PLANTED)}\n`),
+  // Codex custom prompts: deprecated for skills, still loaded as slash commands.
+  writeIn(home, '.codex/prompts/mine.md', PLANTED),
   writeIn(home, '.pi/agent/agents/mine.md', PLANTED),
   writeIn(home, '.gemini/agents/mine.md', PLANTED),
   writeIn(home, '.gemini/commands/mine.toml', `prompt = ${JSON.stringify(PLANTED)}\n`),
@@ -1167,6 +1169,7 @@ const overrides = {
 };
 const movedPrompts = [
   writeIn(codexHome, 'skills/moved/SKILL.md', PLANTED),
+  writeIn(codexHome, 'prompts/moved.md', PLANTED),
   // The directory is named `hermes`, not `.hermes`. The file is a named
   // location, so the walk-only SOUL.md rule must not drop it.
   writeIn(hermesHome, 'SOUL.md', PLANTED),
