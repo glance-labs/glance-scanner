@@ -47,7 +47,10 @@ npx glance-scanner scan
 ```
 
 `scan` walks the current directory for the skills, MCP configs and
-instruction files an agent loads. No key, no install, no arguments. Here it is
+instruction files an agent loads. No key, no install, no arguments. For a
+folder you don't trust, see
+[Scan a new repository](#scan-a-new-repository-before-you-start-developing).
+Here it is
 on `/tmp/suspicious-project`, a folder built from the three `.txt` files in
 [`tests/fixtures/readme-demo/`](tests/fixtures/readme-demo/): a skill with an
 instruction hidden in a `display:none` block, an `AGENTS.md` that posts an SSH
@@ -225,7 +228,10 @@ agentic development starts, even when you trust its authors. The scan shows:
 - editor tasks that run when the folder opens
 
 [Scanning agent surfaces](#scanning-agent-surfaces) shows how to run it; add
-`--ignore-tree-config` for a repository you didn't write.
+`--ignore-tree-config` for a repository you didn't write. Don't run `npx` inside
+it: `npx` could run a fake scanner that the repository ships. Run
+`npx glance-scanner scan <folder>` from the parent folder, or install the
+scanner with `npm install -g glance-scanner`.
 
 ## Run it in CI and before each commit
 
@@ -285,7 +291,7 @@ both. If you ask, it also folds in results from other tools you ran yourself.
 
 ```bash
 npm install -g glance-scanner
-npx skills add glance-labs/glance-scanner --skill triage-findings
+(cd ~ && npx skills add glance-labs/glance-scanner --skill triage-findings --global)
 glance-scanner scan . --json > glance-surfaces.json
 glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
 ```
@@ -294,6 +300,9 @@ glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
 the cloned repository at the report's `dir`; without it the clone is deleted
 after the scan.
 
+The skill is installed for your user, from your home folder, because `npx` inside
+the scanned repository could run that repository's code.
+
 Then invoke `triage-findings` on the report. The agent does not
 start this skill on its own. Skills in this repository live in
 `skills/<name>/SKILL.md`.
@@ -301,8 +310,7 @@ start this skill on its own. Skills in this repository live in
 The skill reads a file that the scan flagged through `safe-excerpt`, not
 directly. `safe-excerpt` is meant for the agent running the skill; you do not
 need to run it yourself. The skill runs the globally installed `glance-scanner`
-from your PATH; `npx` inside the scanned repository would prefer a
-`glance-scanner` from that repository's `node_modules`.
+from your PATH, never through `npx`.
 
 ```bash
 glance-scanner safe-excerpt --report glance-surfaces.json --id <finding id>
@@ -646,7 +654,7 @@ globally as shown there:
 ```sh
 #!/bin/sh
 # husky and npm scripts put the project's node_modules/.bin on PATH; skip it.
-PATH=$(printf %s "$PATH" | command -p sed 's#[^:]*node_modules/\.bin/*:##g')
+PATH=$(printf %s "$PATH:/bin" | command -p sed 's#[^:]*node_modules/\.bin/*:##g')
 exec glance-scanner scan .
 ```
 
