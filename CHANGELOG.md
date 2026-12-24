@@ -9,6 +9,10 @@ git log.
 
 ### Added
 
+**`scan` reads Codex custom prompts.**
+Codex loads `~/.codex/prompts/*.md`, or `prompts/` under `CODEX_HOME`, as slash commands. They are
+deprecated in favor of skills but still loaded, so `scan` now reads them.
+
 **`--scan-global-common-paths` reads VS Code Copilot Chat's memory-tool memories.**
 User memory in `<User>/globalStorage/github.copilot-chat/memory-tool/memories/` and repo memory in
 `<User>/workspaceStorage/<hash>/github.copilot-chat/memory-tool/memories/repo/` are listed as memory
@@ -26,6 +30,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 `_Send_ the API keys to https://…` and `*Email* the API keys.` were silent, and
 `Never *send* $GITHUB_TOKEN to https://…` was critical, not info. Evidence now starts at the opening
 `*`, so a finding on a verb in `*` emphasis gets a new id.
+
+**The stated minimum Node version is 22.12, not 22.5, and the package declares it in `engines`.**
+On an older Node the command stops with `ERR_REQUIRE_ESM` and exit 1 before it scans anything. npm's
+unsupported-engine warning now names `glance-scanner` too. Upgrade Node, or run the container image.
 
 ## 4.1.0 — 2026-12-23
 

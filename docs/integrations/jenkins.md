@@ -13,7 +13,7 @@ and show the findings with the
 
 ## Prerequisites
 
-- Node 22.5 or later on the agent, on `PATH`.
+- Node 22.12 or later on the agent, on `PATH`.
 - The Warnings plugin (`warnings-ng`), for the `recordIssues` step. Without
   it, delete that step; the rest still works.
 
