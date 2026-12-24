@@ -16,6 +16,7 @@ else rather than copying it.
 | `docs/agents/` | How an agent works in this repo | When the workflow does |
 | `docs/gates/` | How the regression gates are run, read and labelled | With the gate tooling |
 | `docs/benchmarks/` | How each benchmark is run, and one dated directory of results per run | The method with the scanner; a merged run never |
+| `docs/statecharts/` | The TLA+ model of how `scan` reaches its exit code, and the chart `CONTRIBUTING.md` shows | With the exit codes |
 | `skills/<name>/SKILL.md` | A skill a user's agent runs on the scanner's output, installed with `npx skills add` | With the report format |
 | `CHANGELOG.md` | What a release changes for users. See [The changelog](#the-changelog) | `## Unreleased`: with each change a user notices. A released section: never |
 | Issue | The problem, acceptance, and the investigation behind it | Yes |

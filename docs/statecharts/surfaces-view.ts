@@ -24,7 +24,7 @@ const holes = (v: any) => v.unparsed || v.unscanned || v.cut;
 const onlyIf = (v: any) => (holes(v) ? " [with --allow-incomplete]" : "");
 export const step = (a: string, f: any, t: any) => {
   switch (a) {
-    // docs/STATECHARTS.md lists every command line and value that exits 2.
+    // README.md here lists every command line and value that exits 2.
     case "BadValue": return "a rejected command line or flag value";
     case "ListCategories": return "--list-categories";
     case "Collect": return "walk the directory or the --repo clone, or read --inventory";
