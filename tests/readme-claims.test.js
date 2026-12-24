@@ -20,15 +20,17 @@ function ok(label, pass, detail) {
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const readme = read('README.md');
 
-const rows = read('docs/claims.md')
-  .split('\n')
-  .filter((line) => line.startsWith('|') && !/^\| (Claim|---) \|/.test(line))
-  .map((line) =>
-    line
-      .split('|')
-      .slice(1, -1)
-      .map((c) => c.trim()),
-  );
+const tableRows = (text) =>
+  text
+    .split('\n')
+    .filter((line) => line.startsWith('|') && !/^\|[-: |]+$/.test(line))
+    .map((line) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim()),
+    );
+const rows = tableRows(read('docs/claims.md')).filter(([claim]) => claim !== 'Claim');
 const badProof = rows.filter(([claim, proof = '']) => {
   const cited = proof.match(/tests\/[A-Za-z0-9_./-]+\.test\.js/g) || [];
   const command = /`bash tools\/boundary-check\.sh`/.test(proof);
@@ -105,6 +107,28 @@ ok(
   'no README workflow or hook example runs the scanner with npx',
   gates.length > 0 && npxGates.length === 0,
   npxGates.join('\n'),
+);
+
+const runLink = readme.match(/\]\((docs\/benchmarks\/false-positives\/surfaces\/[^/]+\/results\.md)\)/);
+const resultsFile = runLink && path.join(ROOT, runLink[1].replace(/results\.md$/, 'results.json'));
+const scannerCommit =
+  resultsFile && fs.existsSync(resultsFile)
+    ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')).scanner?.commit || ''
+    : '';
+const quotedCommit = (readme.match(/\|\s*Scanner\s*\|\s*`([0-9a-f]+)`/) || [])[1] || '';
+ok(
+  "the Benchmarks section links a surfaces run and quotes that run's scanner commit",
+  Boolean(quotedCommit) && scannerCommit.startsWith(quotedCommit),
+  `${runLink?.[1]} ${quotedCommit}`,
+);
+const models = readmeSection('## Models for the agent skills');
+const modelRows = tableRows(models).filter(([provider]) => provider !== 'Provider');
+ok(
+  'the model table is a recommendation only, and each model reads "or newer"',
+  /recommendation only, not a\s+requirement/.test(models) &&
+    modelRows.length > 0 &&
+    modelRows.every((cells) => cells[1].endsWith(' or newer')),
+  modelRows.map((c) => c.join(' | ')).join('\n'),
 );
 
 const allowedTools = (dir) => (read(`skills/${dir}/SKILL.md`).match(/^allowed-tools:\s*(.*)$/m) || [])[1] || '';
