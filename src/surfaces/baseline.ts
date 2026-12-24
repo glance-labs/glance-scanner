@@ -100,7 +100,7 @@ function readBaseline(config: BaselineConfig): BaselineEntry[] | null {
  * list of entries with `id`, `reason`, and `rule` or `category`, all strings.
  */
 export function parseBaseline(text: string, label: string): BaselineEntry[] {
-  const seen = new Map<string, number>();
+  const seen = new Map<string, { n: number; rule?: string }>();
   return parseEntryList(text, {
     label,
     listKey: 'findings',
@@ -115,8 +115,8 @@ export function parseBaseline(text: string, label: string): BaselineEntry[] {
       throw new Error(`${at('category')}: baseline entry ${i + 1} has "rule" and "category"; give one of them`);
     if (!(e.rule ?? e.category)?.trim())
       throw new Error(`${at()}: baseline entry ${i + 1}: "rule" is required, or "category" in its place`);
-    // shortcut: an id belongs to a category, so a rule is looked up by its category; glance-labs/glance-scanner#236
-    // makes the rule the key.
+    // shortcut: an id is unique within a category, so an entry by rule keys on its rule's category;
+    // glance-labs/glance-scanner#236 makes the rule the key.
     const category = e.category ?? CATEGORIES.find((c) => (CATEGORY_RULES[c] as readonly string[]).includes(e.rule));
     if (e.rule !== undefined && !(RULES as string[]).includes(e.rule))
       throw new Error(
@@ -128,8 +128,14 @@ export function parseBaseline(text: string, label: string): BaselineEntry[] {
       throw new Error(`${at('category')}: unknown category "${escapeControls(e.category)}"; run --list-categories`);
     const key = keyOf(category as Category, e.id);
     const prior = seen.get(key);
-    if (prior !== undefined) throw new Error(`${at()}: baseline entry ${i + 1} repeats entry ${prior + 1}`);
-    seen.set(key, i);
+    if (prior !== undefined)
+      throw new Error(
+        `${at()}: baseline entry ${i + 1} ` +
+          (prior.rule && e.rule && prior.rule !== e.rule
+            ? `has the id of entry ${prior.n}, under another rule of the same category`
+            : `repeats entry ${prior.n}`),
+      );
+    seen.set(key, { n: i + 1, rule: e.rule });
     return {
       id: e.id,
       category: category as Category,

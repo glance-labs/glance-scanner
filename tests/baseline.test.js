@@ -388,6 +388,11 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
       /line 5: baseline entry 2 repeats entry 1/,
     ],
     [
+      'two entries with one id, under two rules of one category',
+      `findings:\n  - id: "${info.id}"\n    rule: credential_send\n    reason: reviewed\n  - id: "${info.id}"\n    rule: data_send\n    reason: reviewed\n`,
+      /line 5: baseline entry 2 has the id of entry 1, under another rule of the same category/,
+    ],
+    [
       'the right id under the wrong rule',
       `findings:\n  - id: "${info.id}"\n    rule: autorun_hook\n    reason: reviewed\n`,
       /line 2: no autorun_hook finding with id/,
