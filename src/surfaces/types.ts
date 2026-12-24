@@ -313,7 +313,8 @@ export interface Inventory {
   config_files?: string[];
   /**
    * Files that were found and then could not be scanned: an unreadable prompt,
-   * auto-run or settings file, or an MCP config with an entry whose scan failed.
+   * auto-run or settings file, an MCP config with an entry whose scan failed, or
+   * a link to such a file that leaves the scanned folder or names a credential file.
    * Omitted when there are none. Same incomplete-scan contract as unparsed.
    */
   unscanned_files?: string[];

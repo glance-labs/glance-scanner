@@ -1019,8 +1019,8 @@ check(
 );
 
 // A skill installed as a symlink inside a harness tree is one the agent loads,
-// so it is read. Outside a harness tree a symlink is still not followed
-// (G4), and a link back up the tree ends the walk instead of looping.
+// so it is read. Outside a harness tree a folder link no agent loads is not
+// followed (G4), and a link back up the tree ends the walk instead of looping.
 const linkedSkills = tmp('linked-skills');
 const shared = tmp('shared-skills');
 const linkedSkill = writeIn(shared, 'deploy/SKILL.md', PLANTED);
