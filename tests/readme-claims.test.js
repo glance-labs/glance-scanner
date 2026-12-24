@@ -94,6 +94,10 @@ ok(
   license.trimStart().startsWith('Apache License\n') && license.includes('Version 2.0, January 2004'),
 );
 ok(
+  'LICENSE names the copyright holders in place of the template',
+  license.includes('Copyright (c) 2026 Golem Labs and Glance contributors') && !license.includes('[yyyy]'),
+);
+ok(
   'NOTICE names the copyright holders',
   fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8').includes('Copyright (c) 2026 Golem Labs and Glance contributors'),
 );
