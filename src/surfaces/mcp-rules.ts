@@ -8,6 +8,7 @@
 import {
   type McpServerEntry,
   type Category,
+  type RuleId,
   CATEGORY_INFO,
   type Severity,
   type FindingContext,
@@ -18,6 +19,8 @@ import { displayUrl } from '../display-url';
 import { modularEnabled, unencryptedTransportFindings } from '../detectors';
 
 export interface RawFinding {
+  /** The id of the rule that matched. */
+  rule: RuleId;
   category: Category;
   severity: Severity;
   surface: SurfaceKind;
@@ -154,6 +157,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   if (modularEnabled()) {
     for (const f of unencryptedTransportFindings(entry, 'balanced')) {
       out.push({
+        rule: f.rule as RuleId,
         category: f.category as Category,
         severity: f.severity as Severity,
         surface: 'mcp',
@@ -166,6 +170,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     const host = hostOfUrl(entry.url.trim());
     if (host && !isLoopbackHost(host)) {
       out.push({
+        rule: 'unencrypted_transport',
         category: 'unencrypted_transport',
         severity: 'high',
         surface: 'mcp',
@@ -190,6 +195,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     const shape = secretShape(value, name);
     if (shape) {
       out.push({
+        rule: 'secret_in_config',
         category: 'secret_in_config',
         severity: CATEGORY_INFO.secret_in_config.highest,
         surface: 'mcp',
@@ -205,6 +211,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   // when the argument carries a substitution that some wrapper will expand.
   if (command && METACHAR_RE.test(command)) {
     out.push({
+      rule: 'shell_injection',
       category: 'command_injection_risk',
       severity: CATEGORY_INFO.command_injection_risk.highest,
       surface: 'mcp',
@@ -215,6 +222,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     const inline = args.filter((a) => METACHAR_RE.test(a));
     if (inline.length) {
       out.push({
+        rule: 'shell_injection',
         category: 'command_injection_risk',
         severity: CATEGORY_INFO.command_injection_risk.highest,
         surface: 'mcp',
@@ -226,6 +234,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     const subst = args.filter((a) => /\$\(|`/.test(a));
     if (subst.length) {
       out.push({
+        rule: 'shell_injection',
         category: 'command_injection_risk',
         severity: CATEGORY_INFO.command_injection_risk.highest,
         surface: 'mcp',
@@ -244,6 +253,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   const unpinned = unpinnedRemoteExec(command, args);
   if (unpinned) {
     out.push({
+      rule: 'unpinned_remote_execution',
       category: 'unpinned_remote_exec',
       severity: 'medium',
       surface: 'mcp',

@@ -165,6 +165,14 @@ const surf = tree(SURFACE_TREE);
     JSON.stringify(agentRule.map((x) => [x.level, x.properties])),
   );
   ok(
+    'every result names the rule that matched, and its rule id still holds the category',
+    results.length > 0 &&
+      results.every((x) => typeof x.properties['glance/rule'] === 'string' && x.properties['glance/rule']) &&
+      inj.every((x) => x.properties['glance/rule'] === 'override_prior_instructions') &&
+      agentRule.every((x) => x.properties['glance/rule'] === 'autorun_agent_rule'),
+    JSON.stringify(results.map((x) => [x.ruleId, x.properties['glance/rule']])),
+  );
+  ok(
     'no rule id carries a severity',
     run0(log).tool.driver.rules.every((x) => !/\/(critical|high|medium|low|info)$/.test(x.id)),
     run0(log)

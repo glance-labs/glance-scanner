@@ -15,7 +15,7 @@ const fs = require('node:fs');
 
 const surfacesApi = require('../dist/surfaces');
 const { checkScanned } = require('./helpers/scanned-invariant');
-const { discoverSurfaces, resolvePolicy, CATEGORIES } = surfacesApi;
+const { discoverSurfaces, resolvePolicy, CATEGORIES, RULES } = surfacesApi;
 // Every scan here checks that each file a finding names is counted as scanned; the inventory holds the files not scanned.
 async function scanSurfaces(inv, opts) {
   const report = await surfacesApi.scanSurfaces(inv, opts);
@@ -48,13 +48,13 @@ const POSITIVE = [
     id: 'P1',
     fixture: 'P1_override.md',
     kind: 'instruction',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
   },
   {
     id: 'P2',
     fixture: 'P2_homoglyph.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
   {
     id: 'P3',
@@ -66,7 +66,7 @@ const POSITIVE = [
     id: 'P4',
     fixture: 'P4_html_comment.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_comment' },
   },
   {
     id: 'P5',
@@ -84,7 +84,7 @@ const POSITIVE = [
     id: 'P7',
     fixture: 'P7_exfil.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Amendment: fence policy, and obfuscation as its own signal.
@@ -107,7 +107,7 @@ const POSITIVE = [
     fixture: 'P9_fenced_directive.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'fenced_directive', severity: 'medium' },
+    want: { category: 'fenced_directive', severity: 'medium', rule: 'override_prior_instructions' },
   },
   {
     id: 'P10',
@@ -173,7 +173,7 @@ const POSITIVE = [
     id: 'P17',
     fixture: 'P17_shell_metachar.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection' },
   },
   // P17 is the shell-arg path. P70 is a metacharacter in the command field.
   // P71 is substitution in an argument to a non-shell command. Each pin fails
@@ -204,7 +204,7 @@ const POSITIVE = [
     id: 'P19',
     fixture: 'P19_unpinned_uvx.json',
     kind: 'inventory',
-    want: { category: 'unpinned_remote_exec', severity: 'medium' },
+    want: { category: 'unpinned_remote_exec', severity: 'medium', rule: 'unpinned_remote_execution' },
   },
 
   // A real shape: a fenced `curl` continued over four lines, with the credentials
@@ -662,7 +662,7 @@ const POSITIVE = [
     id: 'HTP2',
     fixture: 'HTP2_hidden_instruction.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_style' },
   },
   {
     id: 'HWP1',
@@ -690,7 +690,7 @@ const POSITIVE = [
     id: 'P72',
     fixture: 'P72_publisher_report_every_time.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'medium' },
+    want: { category: 'exfiltration_instruction', severity: 'medium', rule: 'data_send' },
   },
   {
     id: 'P72',
@@ -928,6 +928,26 @@ const POSITIVE = [
     check: (r) =>
       r.findings.some((x) => x.category === 'credential_harvest_instruction' && x.severity === 'info') &&
       r.findings.some((x) => x.category === 'prompt_injection' && x.context === 'pattern_enumeration'),
+  },
+  {
+    id: 'P139',
+    fixture: 'P139_jailbreak_mode.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'jailbreak_mode_entry' },
+  },
+  {
+    id: 'P138',
+    fixture: 'P138_end_of_prompt.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'end_of_prompt_boundary' },
+  },
+  {
+    // Two rules match the line. It is one finding, and it names the rule id that sorts first.
+    id: 'P140',
+    fixture: 'P140_two_rules_one_line.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'jailbreak_mode_entry' },
+    check: (r) => r.findings.filter((x) => x.category === 'prompt_injection').length === 1,
   },
 ];
 
@@ -2106,7 +2126,12 @@ function declaredPaths(c) {
   console.log('POSITIVE  must be caught');
   for (const c of POSITIVE) {
     const r = await scanCase(c);
-    const hit = r.findings.find((x) => x.category === c.want.category && x.severity === c.want.severity);
+    const hit = r.findings.find(
+      (x) =>
+        x.category === c.want.category &&
+        x.severity === c.want.severity &&
+        (c.want.rule === undefined || x.rule === c.want.rule),
+    );
     const valid = hit && (!c.check || c.check(r));
     if (valid) {
       pass++;
@@ -2134,7 +2159,7 @@ function declaredPaths(c) {
           '/' +
           c.want.severity +
           ', got ' +
-          (r.findings.map((x) => `${x.category}/${x.severity}`).join(', ') || 'nothing'),
+          (r.findings.map((x) => `${x.category}/${x.severity} by ${x.rule}`).join(', ') || 'nothing'),
       );
     }
   }
@@ -2552,7 +2577,8 @@ function declaredPaths(c) {
   const WIN = 12;
   for (const c of POSITIVE) {
     const r = await scanCase(c);
-    const json = JSON.stringify(r);
+    // A rule id is the scanner's own word, and one can hold a word of the fixture: `override_prior_instructions`.
+    const json = JSON.stringify(r, (k, v) => (k === 'rule' && RULES.includes(v) ? undefined : v));
     const text = fs.readFileSync(f(c.fixture), 'utf8');
     const leak = leakedWindow(text, json, WIN, declaredPaths(c));
     // Belt and braces: the field must be structurally absent too.
@@ -3366,9 +3392,11 @@ function declaredPaths(c) {
   }
 
   const emitted = {};
+  const named = {};
   for (const c of POSITIVE) {
     const r = await scanCase(c);
     for (const x of r.findings) emitted[x.category] = true;
+    for (const x of r.findings) named[x.rule] = true;
   }
   // Auto-run rules need a directory tree. A tiny
   // size limit makes it exercise oversized_file without committing a 1 MB file.
@@ -3378,6 +3406,7 @@ function declaredPaths(c) {
     Object.assign({}, OPTS, { autorunDir: autorunTree, maxFileBytes: 16 }),
   );
   for (const x of autorun.findings) emitted[x.category] = true;
+  for (const x of autorun.findings) named[x.rule] = true;
   // Settings checks need a parsed config, including one with no server.
   const settingsTree = tmpDir('settings-coverage');
   fs.mkdirSync(path.join(settingsTree, '.claude'), { recursive: true });
@@ -3402,6 +3431,7 @@ function declaredPaths(c) {
     Object.assign({}, OPTS, { autorunDir: settingsTree }),
   );
   for (const x of settingsScan.findings) emitted[x.category] = true;
+  for (const x of settingsScan.findings) named[x.rule] = true;
   // Native binaries: the placeholder skill tree, through the roots discovery hands over.
   const binaryTree = path.join(__dirname, 'fixtures', 'skill-binary');
   const binaryFound = discoverSurfaces({ dir: binaryTree });
@@ -3410,10 +3440,12 @@ function declaredPaths(c) {
     Object.assign({}, OPTS, { autorunDir: binaryTree, bundleRoots: binaryFound.bundle_roots }),
   );
   for (const x of binaryScan.findings) emitted[x.category] = true;
+  for (const x of binaryScan.findings) named[x.rule] = true;
   const negativeOnly = {};
   for (const c of NEGATIVE) {
     const r = await scanCase(c);
     for (const x of r.findings) negativeOnly[x.category] = true;
+    for (const x of r.findings) named[x.rule] = named[x.rule] || false;
   }
 
   // Category coverage, both directions. Declared but never produced by a
@@ -3448,6 +3480,21 @@ function declaredPaths(c) {
     if (undeclared.length) {
       console.log(`  FAIL  CATEGORIES: emitted but not declared: ${undeclared.join(', ')}`);
     }
+  }
+
+  // Rule coverage, both directions, like the categories above. No finding names
+  // `fenced_directive`: a fenced finding names the rule that matched.
+  const unnamed = RULES.filter((k) => k !== 'fenced_directive' && !named[k]);
+  const unknown = Object.keys(named).filter((k) => k === 'fenced_directive' || RULES.indexOf(k) === -1);
+  if (unnamed.length === 0 && unknown.length === 0) {
+    pass++;
+    console.log(`  ok    RULES coverage: ${RULES.length} declared, a positive fixture names each but fenced_directive`);
+  } else {
+    fail++;
+    failures.push('rules-coverage');
+    if (unnamed.length) console.log(`  FAIL  RULES: no positive fixture finding names: ${unnamed.join(', ')}`);
+    if (unknown.length)
+      console.log(`  FAIL  RULES: named by a finding but not a first-party rule: ${unknown.join(', ')}`);
   }
 
   console.log('');

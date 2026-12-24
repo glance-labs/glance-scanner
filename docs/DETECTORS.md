@@ -37,6 +37,11 @@ detectors/<name>/
 
 The file name **is** the rule id. The loader refuses a mismatch.
 
+A rule id is global. The loader refuses a detector with a rule id that a
+built-in rule holds, and one with a rule id that a detector loaded before it
+holds. The refusal names both rules. A first-party detector may ship a built-in
+rule under its id: that is the same rule.
+
 ---
 
 ## A worked example

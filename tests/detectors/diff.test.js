@@ -118,6 +118,7 @@ function setFlag(on) {
 function key(f) {
   return [
     f.id,
+    f.rule,
     f.category,
     f.severity,
     f.surface,

@@ -84,9 +84,10 @@ console.log('BASELINE  1. an info autorun_agent_rule from a glob-scoped rule');
   );
   const listed = (based.json?.baselined || [])[0];
   ok(
-    'baselined: listed under baselined with id, category, severity, path and reason',
+    'baselined: listed under baselined with id, rule, category, severity, path and reason',
     listed &&
       listed.id === info.id &&
+      listed.rule === 'autorun_agent_rule' &&
       listed.category === 'autorun_agent_rule' &&
       listed.severity === 'info' &&
       rel(dir, listed.path) === '.cursor/rules/lint-on-save.mdc' &&

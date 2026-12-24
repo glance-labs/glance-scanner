@@ -219,6 +219,38 @@ export type Category = keyof typeof CATEGORY_INFO;
 /** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */
 export const CATEGORIES = Object.keys(CATEGORY_INFO) as Category[];
 
+/**
+ * The rules of each category that is not one rule under its own name (ADR 0022).
+ * Three categories hold several rules, and two hold one rule with an id of its own.
+ */
+export const CATEGORY_RULES = {
+  prompt_injection: [
+    'override_prior_instructions',
+    'developer_mode_override',
+    'bypass_safety_controls',
+    'jailbreak_mode_entry',
+    'end_of_prompt_boundary',
+  ],
+  hidden_instruction: ['obfuscated_directive', 'hidden_html_comment', 'hidden_html_style'],
+  exfiltration_instruction: ['credential_send', 'data_send'],
+  command_injection_risk: ['shell_injection'],
+  unpinned_remote_exec: ['unpinned_remote_execution'],
+} as const satisfies Partial<Record<Category, readonly string[]>>;
+
+/** A category that is one rule under its own name. */
+export type RuleCategory = Exclude<Category, keyof typeof CATEGORY_RULES>;
+
+/** The id of a first-party rule. */
+export type RuleId = RuleCategory | (typeof CATEGORY_RULES)[keyof typeof CATEGORY_RULES][number];
+
+/**
+ * Every first-party rule id, in `CATEGORY_INFO` order. `fenced_directive` is in it
+ * and no finding names it: a fenced finding names the rule that matched.
+ */
+export const RULES: RuleId[] = CATEGORIES.flatMap((c): RuleId[] =>
+  c in CATEGORY_RULES ? [...CATEGORY_RULES[c as keyof typeof CATEGORY_RULES]] : [c as RuleCategory],
+);
+
 /** An error's code, or its message when it has none. */
 function reasonOf(error: unknown): string {
   return (error as NodeJS.ErrnoException)?.code || (error instanceof Error ? error.message : String(error));
@@ -333,6 +365,11 @@ export interface Finding {
    * an edit elsewhere in the file keeps the id (ADR 0013).
    */
   id: string;
+  /**
+   * The id of the rule that matched; a detector's own rule has an id outside `RULES`. When two rules
+   * match the same text, the rule of the more severe match is named, and of two alike the id that sorts first.
+   */
+  rule: string;
   category: Category;
   severity: Severity;
   surface: SurfaceKind;
@@ -477,6 +514,7 @@ export interface SurfaceReport {
 
 export interface BaselinedFinding {
   id: string;
+  rule: string;
   category: Category;
   severity: Severity;
   /** The first location, sorted. `also_in` carries the rest, as on `Finding`. */

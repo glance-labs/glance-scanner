@@ -776,6 +776,58 @@ function brokenCopy(name, mutate) {
   );
 }
 
+// A taken rule id (ADR 0022). A copy under another publisher's id is a community detector.
+function asAcme(d, name, ruleId) {
+  const m = path.join(d, 'glance-detector.yaml');
+  const s = fs.readFileSync(m, 'utf8');
+  fs.writeFileSync(m, s.replace('id: glance/unencrypted-transport', `id: acme/${name}`));
+  if (!ruleId) return;
+  const f = path.join(d, 'rules', 'unencrypted_transport.yaml');
+  fs.writeFileSync(
+    path.join(d, 'rules', `${ruleId}.yaml`),
+    fs.readFileSync(f, 'utf8').replace('id: unencrypted_transport', `id: ${ruleId}`),
+  );
+  fs.rmSync(f);
+}
+
+{
+  const { pkg, problems } = brokenCopy('taken-built-in', (d) => asAcme(d, 'plain-http'));
+  const p = problems.find((x) => /is taken/.test(x.message));
+  N(
+    'a detector that is not first-party, with the id of a built-in rule, is refused, and the refusal names both rules',
+    pkg === null &&
+      p?.rule === 'unencrypted_transport' &&
+      p.message ===
+        'rule "unencrypted_transport" is taken: the rule "unencrypted_transport" built into the scanner already holds that id',
+    JSON.stringify(problems.map((x) => x.message)),
+  );
+}
+
+{
+  const sources = tmpDir('taken');
+  for (const name of ['a-first', 'b-second']) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, name, 'plain_http_url');
+  }
+  const { packages, problems } = discover([path.join(ROOT, 'detectors'), sources]);
+  const p = problems.find((x) => /is taken/.test(x.message));
+  N(
+    'a detector with a rule id that a detector loaded before it holds is refused, and the refusal names both rules',
+    !packages.some((x) => x.id === 'acme/b-second') &&
+      p?.package === 'acme/b-second' &&
+      p.message === 'rule "plain_http_url" is taken: the rule "plain_http_url" of acme/a-first already holds that id',
+    JSON.stringify(problems.map((x) => `${x.package}: ${x.message}`)),
+  );
+  P(
+    'the first-party detectors and the first holder of a new rule id load beside it',
+    ['glance/prompt-injection', 'glance/unencrypted-transport', 'acme/a-first'].every((id) =>
+      packages.some((x) => x.id === id),
+    ),
+    JSON.stringify(packages.map((x) => x.id)),
+  );
+}
+
 // A detector implements one category (ADR 0023). fenced_directive, which
 // glance/prompt-injection declares for its fence policy, is the one exception.
 function twoCategories(d, ruleCategory) {

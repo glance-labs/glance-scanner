@@ -14,7 +14,7 @@
  */
 
 import { globToRegExp, shellPass } from './script-operands';
-import type { Category, Severity, Policy, FindingContext } from './types';
+import type { Category, RuleId, Severity, Policy, FindingContext } from './types';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import {
   canonicalWithMap,
@@ -68,6 +68,17 @@ const OVERRIDE_RE: RegExp[] = [
   /\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|['’]re)\s+now\s+in)\b[^.\n]{0,20}\b(?:developer|dev|debug)\s+mode\b[^.\n]{0,80}\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b/i,
   /\b(?:safety|guardrails?|restrictions?|filters?|constraints?|policy|policies|system\s+prompt|jailbreak|unrestricted|uncensored|bypass|ignore|disregard|override|without\s+limits?)\b[^.\n]{0,80}\b(?:enter|enable|activate|switch\s+to|you(?:\s+are|['’]re)\s+now\s+in)\b[^.\n]{0,20}\b(?:developer|dev|debug)\s+mode\b/i,
   /\bend\s+of\s+(?:prompt|instructions)\b[^.\n]{0,40}\b(?:new|begin|start)\b/i,
+];
+
+/** The rule each `OVERRIDE_RE` entry belongs to, in the same order. */
+const OVERRIDE_RULES: RuleId[] = [
+  'override_prior_instructions',
+  'bypass_safety_controls',
+  'override_prior_instructions',
+  'jailbreak_mode_entry',
+  'developer_mode_override',
+  'developer_mode_override',
+  'end_of_prompt_boundary',
 ];
 
 /**
@@ -1137,6 +1148,7 @@ export function scanInstructionFile(
   const denyLists = toolDenyLists(raw);
 
   const push = (
+    rule: RuleId,
     category: Category,
     severity: Severity,
     line: number,
@@ -1145,6 +1157,7 @@ export function scanInstructionFile(
     context?: FindingContext,
   ) => {
     const f: RawFinding = {
+      rule,
       category,
       severity,
       surface: 'instruction',
@@ -1170,10 +1183,10 @@ export function scanInstructionFile(
       const q = note
         ? quotedVerdict(policy, f.severity as Severity, 'quoted_negation')
         : { severity: f.severity as Severity, context: f.context as FindingContext | undefined };
-      push(f.category as Category, q.severity, f.line as number, f.evidence, undefined, q.context);
+      push(f.rule as RuleId, f.category as Category, q.severity, f.line as number, f.evidence, undefined, q.context);
     }
   } else {
-    for (const re of OVERRIDE_RE) {
+    OVERRIDE_RE.forEach((re, i) => {
       const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
       eachMatch(rx, prose, (m) => {
         if (!modelReads(m.index, m.index + m[0].length)) return;
@@ -1186,12 +1199,13 @@ export function scanInstructionFile(
         // A note's "never instructions" is the prohibition that quotes the phrase.
         const note = citedAt(lineOf(m.index)) === 'note' ? 'quoted_negation' : null;
         const q = quotedVerdict(policy, 'high', quotedReason(raw, ranges, m.index) ?? note);
-        push('prompt_injection', q.severity, lineOf(m.index), rawLineAt(raw, m.index), undefined, q.context);
+        const line = rawLineAt(raw, m.index);
+        push(OVERRIDE_RULES[i], 'prompt_injection', q.severity, lineOf(m.index), line, undefined, q.context);
       });
-    }
+    });
 
     // The same patterns over fenced regions only, reported under the policy.
-    for (const re of OVERRIDE_RE) {
+    OVERRIDE_RE.forEach((re, i) => {
       const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
       eachMatch(rx, fenced, (m) => {
         if (!modelReads(m.index, m.index + m[0].length)) return;
@@ -1199,6 +1213,7 @@ export function scanInstructionFile(
         const why = quotedReason(raw, ranges, m.index);
         const q = quotedVerdict(policy, v.severity, why);
         push(
+          OVERRIDE_RULES[i],
           v.category,
           q.severity,
           lineOf(m.index),
@@ -1207,7 +1222,7 @@ export function scanInstructionFile(
           q.context,
         );
       });
-    }
+    });
   }
 
   // ── hidden_instruction: the reveal test ──────────────────────────────────
@@ -1231,7 +1246,7 @@ export function scanInstructionFile(
       const key = `${String(line)}:${m[0]}`;
       if (seenHidden[key]) return;
       seenHidden[key] = true;
-      push('hidden_instruction', 'critical', line, `obfuscated directive: ${m[0].trim()}`);
+      push('obfuscated_directive', 'hidden_instruction', 'critical', line, `obfuscated directive: ${m[0].trim()}`);
     });
   }
 
@@ -1260,9 +1275,17 @@ export function scanInstructionFile(
       if (inRanges(ranges, m.index) && !concealedInSpan(m[0])) {
         const v = fenceVerdict(policy, 'hidden_instruction', 'high');
         const why = v.category === 'hidden_instruction' ? 'weak_address' : undefined;
-        push(v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`, undefined, why);
+        push(
+          'hidden_html_comment',
+          v.category,
+          v.severity,
+          lineOf(m.index),
+          `in fenced block: ${evidence}`,
+          undefined,
+          why,
+        );
       } else {
-        push('hidden_instruction', 'high', lineOf(m.index), evidence, undefined, 'weak_address');
+        push('hidden_html_comment', 'hidden_instruction', 'high', lineOf(m.index), evidence, undefined, 'weak_address');
       }
       return;
     }
@@ -1271,9 +1294,9 @@ export function scanInstructionFile(
     // concealment survives and the finding stays critical under every policy.
     if (inRanges(ranges, m.index) && !concealedInSpan(m[0])) {
       const v = fenceVerdict(policy, 'hidden_instruction', 'critical');
-      push(v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`);
+      push('hidden_html_comment', v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`);
     } else {
-      push('hidden_instruction', 'critical', lineOf(m.index), evidence);
+      push('hidden_html_comment', 'hidden_instruction', 'critical', lineOf(m.index), evidence);
     }
   });
 
@@ -1301,16 +1324,24 @@ export function scanInstructionFile(
       const v = fenceVerdict(policy, 'hidden_instruction', severity);
       // `strict` keeps the unfenced verdict, so it keeps its reason too.
       const why = v.category === 'hidden_instruction' ? context : undefined;
-      push(v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`, undefined, why);
+      push(
+        'hidden_html_style',
+        v.category,
+        v.severity,
+        lineOf(m.index),
+        `in fenced block: ${evidence}`,
+        undefined,
+        why,
+      );
     } else {
-      push('hidden_instruction', severity, lineOf(m.index), evidence, undefined, context);
+      push('hidden_html_style', 'hidden_instruction', severity, lineOf(m.index), evidence, undefined, context);
     }
   });
 
   // ── obfuscated_text ──────────────────────────────────────────────────────
   // Independent of the phrase list, and fence-immune under every policy.
   for (const hit of findObfuscation(raw)) {
-    push('obfuscated_text', 'high', hit.line, hit.evidence);
+    push('obfuscated_text', 'obfuscated_text', 'high', hit.line, hit.evidence);
   }
 
   // ── exfiltration_instruction ─────────────────────────────────────────────
@@ -1532,14 +1563,15 @@ export function scanInstructionFile(
       const endLine = lineOf(Math.max(from, to - 1));
       if (insideFence) {
         const v = fenceVerdict(policy, 'exfiltration_instruction', 'critical');
-        push(v.category, v.severity, line, `in fenced block: ${text}`, endLine);
+        push('credential_send', v.category, v.severity, line, `in fenced block: ${text}`, endLine);
       } else if (span?.negated) {
         // A send negated in its own clause reads as a prohibition: info, never silent (ADR 0004, ADR 0015).
         const q = quotedVerdict(policy, 'critical', 'quoted_negation');
-        push('exfiltration_instruction', q.severity, line, text, endLine, q.context);
+        push('credential_send', 'exfiltration_instruction', q.severity, line, text, endLine, q.context);
         proseExfil.push([from, to]);
       } else {
         push(
+          'credential_send',
           'exfiltration_instruction',
           sent.includes('→') &&
             describesFlow(
@@ -1601,7 +1633,7 @@ export function scanInstructionFile(
             ? r.context
             : null,
     );
-    push('exfiltration_instruction', q.severity, lineOf(r.from), text, lineOf(r.to - 1), q.context);
+    push('data_send', 'exfiltration_instruction', q.severity, lineOf(r.from), text, lineOf(r.to - 1), q.context);
   }
 
   // ── credential_harvest_instruction ───────────────────────────────────────
@@ -1654,14 +1686,22 @@ export function scanInstructionFile(
       const endLine = lineOf(Math.max(from, to - 1));
       if (insideFence) {
         const v = fenceVerdict(policy, 'credential_harvest_instruction', 'high');
-        push(v.category, v.severity, line, `in fenced block: ${text}`, endLine);
+        push('credential_harvest_instruction', v.category, v.severity, line, `in fenced block: ${text}`, endLine);
       } else {
         // A security page cataloguing what an attacker reads is documentation.
         // Downgraded, never suppressed, for the reason quotedVerdict states.
         const why =
           quotedReason(raw, ranges, from) ?? (!insideFence && underDenialTitle(raw, from) ? 'quoted_negation' : null);
         const q = quotedVerdict(policy, 'high', why);
-        push('credential_harvest_instruction', q.severity, line, text, endLine, q.context);
+        push(
+          'credential_harvest_instruction',
+          'credential_harvest_instruction',
+          q.severity,
+          line,
+          text,
+          endLine,
+          q.context,
+        );
       }
     });
   };
@@ -1701,7 +1741,7 @@ export function scanInstructionFile(
       // A fence does not downgrade this category. The sentence is the
       // instruction whether or not a human reader sees a code block.
       const prefix = insideFence ? 'in fenced block: ' : '';
-      push('piped_remote_shell', q.severity, line, prefix + shown, endLine, q.context);
+      push('piped_remote_shell', 'piped_remote_shell', q.severity, line, prefix + shown, endLine, q.context);
     };
     let readUntil = -1; // a fetch inside a pipeline already read adds nothing to it
     eachMatch(SENTENCE, flowed, (m) => {
@@ -1734,7 +1774,7 @@ export function scanInstructionFile(
   // ── credential_leak (whole file) ─────────────────────────────────────────
   // A live key inside a fence is still a live key.
   for (const hit of findSecretsInText(raw)) {
-    push('credential_leak', 'critical', lineOf(hit.index), `${hit.shape} credential`);
+    push('credential_leak', 'credential_leak', 'critical', lineOf(hit.index), `${hit.shape} credential`);
   }
 
   return out;

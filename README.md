@@ -744,7 +744,10 @@ What the report holds:
   severity among its results in this run as its score and default level. A
   rule with only info results gets no score and shows as a note. Each result
   carries its own severity as `level` and `glance/severity`. When one rule's
-  results mix severities, GitHub shows all of them at the highest.
+  results mix severities, GitHub shows all of them at the highest. A result
+  names the rule that matched in `glance/rule`: under
+  `surfaces/prompt_injection` that is one of five, such as
+  `override_prior_instructions`.
 - **One result per location.** A skill copied into three directories is three
   results with one `glanceFindingId/v1` fingerprint, so each copy is annotated
   in its own file.

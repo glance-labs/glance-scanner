@@ -448,6 +448,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
         r.line,
         r.evidence,
       ),
+      rule: r.rule,
       category: r.category,
       severity: r.severity,
       surface: r.surface,
@@ -489,9 +490,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     if (locations[f.id].indexOf(f.path) === -1) locations[f.id].push(f.path);
     // The same send twice on a line is one finding at its higher severity, not whichever came first.
     // The higher copy replaces the kept one whole, so its context comes with it.
-    if (severityRank(f.severity) > severityRank(byId[f.id].severity)) {
+    const higher = severityRank(f.severity) - severityRank(byId[f.id].severity);
+    if (higher > 0) {
       byId[f.id] = f;
       unique[slot[f.id]] = f;
+    } else if (higher === 0 && f.rule < byId[f.id].rule) {
+      // Two rules of one category matched the same text: of two copies alike, the rule id that sorts first is named.
+      byId[f.id].rule = f.rule;
     }
   }
   // A finding at any memory location is that memory's text, even when the

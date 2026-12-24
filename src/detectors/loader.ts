@@ -26,6 +26,7 @@ import {
 } from './engine';
 import { ENGINE_VERSION } from './tokenizer';
 import { severityRank } from '../severity';
+import { RULES } from '../surfaces/types';
 
 export type TrustTier = 'first_party' | 'certified' | 'community' | 'private';
 
@@ -115,6 +116,11 @@ export function computeTier(manifest: Manifest): TrustTier {
   if (Array.isArray(manifest.certifications) && manifest.certifications.length) return 'certified';
   if (manifest.distribution && manifest.distribution.channel === 'private_org') return 'private';
   return 'community';
+}
+
+/** Why a detector with a rule id that is already held does not load. `holder` says where the other rule is. */
+function takenBy(id: string, holder: string): string {
+  return `rule "${id}" is taken: the rule "${id}" ${holder} already holds that id`;
 }
 
 /** The caps a tier imposes. */
@@ -316,6 +322,13 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
       continue;
     }
 
+    // A first-party detector may ship a built-in rule under its id: that is the same rule (ADR 0022).
+    if (tier !== 'first_party' && (RULES as string[]).includes(rule.id)) {
+      problems.push({ package: pkgId, file: rel, rule: rule.id, message: takenBy(rule.id, 'built into the scanner') });
+      failed = true;
+      continue;
+    }
+
     // A rule may not emit a category or reach a surface its package did not
     // declare: a rule quietly exceeding the manifest makes it false.
     const emitted = [rule.category].concat(
@@ -456,6 +469,15 @@ function loadBundle(): LoadResult {
   };
 }
 
+/** The refusal for a detector with a rule id that a detector loaded before it holds, or null. */
+function takenRule(pkg: LoadedPackage, loaded: LoadedPackage[]): LoadProblem | null {
+  for (const { rule } of pkg.rules) {
+    const holder = loaded.find((p) => p.rules.some((r) => r.rule.id === rule.id));
+    if (holder) return { package: pkg.id, rule: rule.id, message: takenBy(rule.id, `of ${holder.id}`) };
+  }
+  return null;
+}
+
 /**
  * Discover and load every package in a set of source directories. Sources are
  * swept in order; a later one may add a package but never remove or replace one.
@@ -480,6 +502,11 @@ export function discover(sources?: string[]): LoadResult {
           package: pkg.id,
           message: `already loaded from ${seen[pkg.id]}; a later source may add a detector but never replace one`,
         });
+        continue;
+      }
+      const taken = takenRule(pkg, packages);
+      if (taken) {
+        problems.push(taken);
         continue;
       }
       seen[pkg.id] = dir;
