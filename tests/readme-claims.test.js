@@ -193,6 +193,8 @@ ok(
   gates.length > 0 && npxGates.length === 0,
   npxGates.join('\n'),
 );
+const npxInPlace = readme.match(/^npx\b.*\bglance-scanner scan \..*$/gm) || [];
+ok('no README command runs `npx glance-scanner scan .`', npxInPlace.length === 0, npxInPlace.join('\n'));
 
 // `npx skills add` installs a skill by the frontmatter `name`, which must match its folder.
 for (const dir of fs.readdirSync(path.join(ROOT, 'skills'))) {

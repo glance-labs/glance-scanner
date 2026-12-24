@@ -137,7 +137,7 @@ Run the image with `docker run` from a job step, as above. In GitHub Actions:
 - run: >-
     docker run --rm --read-only --network none
     -v "$PWD:/scan:ro"
-    ghcr.io/glance-labs/glance-scanner:v4 scan --sarif > glance.sarif
+    ghcr.io/glance-labs/glance-scanner:v4 scan --sarif > "$RUNNER_TEMP/glance.sarif"
 ```
 
 The image has no shell, so it cannot be a CI job's own image where the job

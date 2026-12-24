@@ -147,16 +147,18 @@ install, use `npx.cmd` in place of `npx`.
 > npx shows, and approving the new version yourself.
 
 If the skill is not in a git repository, for example an archive, get its files
-into a new, empty folder outside any project and scan that folder. Don't open
-it in your editor or agent first: some run a folder's tasks or hooks when it
-opens.
+into a subfolder of a new, empty folder outside any project, and run `npx` from
+the parent. Inside the subfolder, `npx` could run a fake scanner that the skill
+ships. Don't open the folder in your editor or agent first: some run a folder's
+tasks or hooks when it opens.
 
 macOS and Linux, including WSL on Windows:
 
 ```bash
 cd "$(mktemp -d)"
-# unpack or copy the skill's files here, then:
-npx -y glance-scanner scan . --ignore-tree-config
+mkdir skill
+# unpack or copy the skill's files into skill, then:
+npx -y glance-scanner scan skill --ignore-tree-config
 echo "exit $?"
 ```
 
@@ -164,8 +166,9 @@ Windows, in PowerShell:
 
 ```powershell
 Set-Location (New-Item -ItemType Directory (Join-Path $env:TEMP ([guid]::NewGuid())))
-# unpack or copy the skill's files here, then:
-npx -y glance-scanner scan . --ignore-tree-config
+New-Item -ItemType Directory skill
+# unpack or copy the skill's files into skill, then:
+npx -y glance-scanner scan skill --ignore-tree-config
 echo "exit $LASTEXITCODE"
 ```
 
@@ -231,7 +234,8 @@ In GitHub Actions, after the checkout step, use
 It installs the scanner outside the checkout, so the project cannot supply its
 own copy, and scans the checkout only. Replace `<version>` with a
 [release](https://github.com/glance-labs/glance-scanner-action/releases) tag or
-its commit SHA:
+its commit SHA. If the install fails, the step fails with npm's exit code,
+usually 1, and nothing is scanned:
 
 ```yaml
 - uses: glance-labs/glance-scanner-action@<version>
@@ -280,9 +284,10 @@ scanner wrote it. It reads a surfaces report, a
 both. If you ask, it also folds in results from other tools you ran yourself.
 
 ```bash
+npm install -g glance-scanner
 npx skills add glance-labs/glance-scanner --skill triage-findings
-npx glance-scanner scan . --json > glance-surfaces.json
-npx glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
+glance-scanner scan . --json > glance-surfaces.json
+glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
 ```
 
 `scan` with no directory is the same scan as `scan .`. `--keep-clone` leaves
@@ -295,12 +300,11 @@ start this skill on its own. Skills in this repository live in
 
 The skill reads a file that the scan flagged through `safe-excerpt`, not
 directly. `safe-excerpt` is meant for the agent running the skill; you do not
-need to run it yourself. The skill runs `glance-scanner` from your PATH, so install it globally first;
-`npx` inside the scanned repository would prefer a `glance-scanner` from that
-repository's `node_modules`.
+need to run it yourself. The skill runs the globally installed `glance-scanner`
+from your PATH; `npx` inside the scanned repository would prefer a
+`glance-scanner` from that repository's `node_modules`.
 
 ```bash
-npm install -g glance-scanner
 glance-scanner safe-excerpt --report glance-surfaces.json --id <finding id>
 ```
 
@@ -641,8 +645,8 @@ globally as shown there:
 
 ```sh
 #!/bin/sh
-# husky puts the project's node_modules/.bin first on PATH; skip it.
-PATH=${PATH#node_modules/.bin:}
+# husky and npm scripts put the project's node_modules/.bin on PATH; skip it.
+PATH=$(printf %s "$PATH" | command -p sed 's#[^:]*node_modules/\.bin/*:##g')
 exec glance-scanner scan .
 ```
 
@@ -659,7 +663,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: glance-labs/glance-scanner-action@<version>
+      - uses: glance-labs/glance-scanner-action@<version> # a release tag or commit SHA
 ```
 
 In the branch protection rule (or ruleset) for your default branch, require the
@@ -700,8 +704,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Uploads after exit 0 or 1. Exit 2 is an incomplete scan: an upload would close alerts.
-      - uses: glance-labs/glance-scanner-action@<version>
+      # Uploads complete scans only: uploading an incomplete one would close alerts.
+      - uses: glance-labs/glance-scanner-action@<version> # a release tag or commit SHA
         with: { upload-sarif: true }
 ```
 

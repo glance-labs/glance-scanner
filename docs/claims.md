@@ -79,7 +79,7 @@ packet.
 | `--verbose` stays on stderr and does not echo scanned values | `tests/verbose.test.js` |
 | The Benchmarks section links a surfaces run under `docs/benchmarks/false-positives/surfaces/` and quotes a scanner commit from that run | `tests/readme-claims.test.js` |
 | CONTRIBUTING.md, `docs/`, `tests/` and fixtures are not in the npm tarball | `tests/contributing-not-packed.test.js` |
-| No README workflow or hook example runs the scanner with `npx`, which would run a copy the project commits | `tests/readme-claims.test.js` |
+| No README workflow or hook example runs the scanner with `npx`, and no command runs `npx glance-scanner scan .`: `npx` would run a copy that the scanned folder ships | `tests/readme-claims.test.js` |
 | `npx skills add glance-labs/glance-scanner --skill triage-findings` installs a skill named `triage-findings` from `skills/` | `tests/readme-claims.test.js` checks the skill's `name` matches its folder |
 | `npx skills add glance-labs/glance-scanner --skill scanner-ai-analyze` installs a skill named `scanner-ai-analyze` from `skills/` | `tests/readme-claims.test.js` checks the skill's `name` matches its folder |
 | `ai-analyze-check` refuses a report that differs from the `scanner-ai-analyze` report schema, a path outside the directory, and a line past the end of the file | `tests/ai-analyze-check.test.js` |
