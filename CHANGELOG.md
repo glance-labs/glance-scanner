@@ -21,6 +21,13 @@ So does one to a credential file. The link was skipped without a word; it is sti
 scan now names it. If a `CLAUDE.md` or `.claude` links out of the project, scan a folder that holds both,
 or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a linked skill folder.
 
+### Changed
+
+**Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
+`replacement_instruction_header` is part of `override_prior_instructions`, and
+`developer_mode_override_reversed` is part of `developer_mode_override`. `detector list` and
+`detector lint` show the ids as they are now. A scan reports the same findings.
+
 ### Added
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
@@ -67,8 +74,9 @@ files, so their text stays withheld without `--include-memory-evidence`. A sessi
 `memories/<sessionId>/` folder is not read.
 
 **A detector rule can match the same words in more than one order.**
-An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
-for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
+A rule whose `match` is an `any_of`, with each child a sentence sequence or a single pattern with no
+`within`, compiles to one pattern per child, and each pattern runs on its own. A `none_of` on a child
+filters nothing. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
@@ -76,6 +84,9 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 **Servers under `servers` in a workspace `.vscode/mcp.json` are scanned.**
 That is the map VS Code reads in this file, and a server in it got no MCP finding, such as an unpinned
 `npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers` there is still read.
+
+**A detector rule loads with `within: clause` only on a child of a compiled sentence sequence.**
+A `none_of` under such a sequence could say it, and the engine did not read it as a clause.
 
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked

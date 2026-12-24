@@ -138,7 +138,7 @@ const EXEMPT = {
   detector:
     'rule tooling, not a report. `lint` and `test` print one line per rule and ' +
     'per fixture, and `list` prints one JSON object per installed package: two ' +
-    'packages and eight rules today, three orders of magnitude under one ' +
+    'packages and six rules today, three orders of magnitude under one ' +
     'buffer. It also does not have the defect this suite guards -- the ' +
     'subcommands use exitAfterFlush, never process.exit, so nothing queued on ' +
     'stdout is dropped. THIS EXEMPTION EXPIRES when a detector directory is ' +
