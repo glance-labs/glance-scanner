@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://glance.dev/schema/glance-rule.schema.json",
   "title": "Glance pattern rule, schema v1",
-  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. A finding id does not include the rule id, so renaming a rule does not break a baseline (docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6).",
+  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. For whether the rule id is in the finding id, see docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6.",
   "type": "object",
   "required": ["rule_version", "id", "category", "severity", "surfaces", "match", "evidence", "reason", "fixtures"],
   "additionalProperties": false,
@@ -13,7 +13,7 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "maxLength": 64,
-      "description": "Stable identifier, and part of every finding id. Must equal the file's basename."
+      "description": "Stable identifier, unique across every detector. Must equal the file's basename. For its place in the finding id, see docs/DETECTORS.md, item 6."
     },
     "category": { "$ref": "#/$defs/categoryId" },
     "severity": { "$ref": "#/$defs/severity", "description": "Base severity, before region and context resolution." },
