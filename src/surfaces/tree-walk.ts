@@ -15,45 +15,10 @@ import {
 } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
 import { endsWithPath, posixRelative } from './paths';
-import { budgeted, skipsDir, WALK_DEPTH } from './walk-limits';
+import { budgeted, sessionStoreOf, skipsDir, WALK_DEPTH } from './walk-limits';
 
 /** Called with a directory the walk could not list, and the error. */
 export type Unlisted = (dir: string, error: unknown) => void;
-
-// Session stores and history files, as paths below home; `*` is any one folder.
-// Each is skipped only there: a same-named folder elsewhere is walked (ADR-0012).
-// A project folder name starts with `-`, or a drive on Windows: see README.md.
-const CLAUDE_PROJECT_FOLDER = process.platform === 'win32' ? /^(-|[A-Za-z]--)/ : /^-/;
-// Read only for its `memory/`.
-const CLAUDE_PROJECT = ['.claude', 'projects', CLAUDE_PROJECT_FOLDER];
-export const SESSION_STORES: ReadonlyArray<ReadonlyArray<string | RegExp>> = [
-  CLAUDE_PROJECT,
-  ['.claude', 'history.jsonl'],
-  ['.claude', 'sessions'],
-  ['.codex', 'history.jsonl'],
-  ['.codex', 'sessions'],
-  ['.codex', 'archived_sessions'],
-  ['.grok', 'history.jsonl'],
-  ['.grok', 'sessions'],
-  ['.grok', 'memory', '*', 'sessions'],
-  ['.hermes', 'sessions'],
-  ['.hermes', 'profiles', '*', 'sessions'],
-  ['.pi', 'agent', 'sessions'],
-  ['.local', 'share', 'goose', 'sessions'],
-  ['.gemini', 'tmp'],
-  ['.cursor', 'sessions'],
-  ['.cursor', 'projects', '*', 'agent-transcripts'],
-];
-
-/** True for a store or history file, or anything in one, given as its path below home. */
-function isSessionPath(rel: readonly string[]): boolean {
-  return SESSION_STORES.some(
-    (store) =>
-      store.length <= rel.length &&
-      store.every((s, i) => s === '*' || (typeof s === 'string' ? s === rel[i] : s.test(rel[i]))) &&
-      (store !== CLAUDE_PROJECT || (rel.length > 3 && rel[3] !== 'memory')),
-  );
-}
 
 /** The root as segments below home, or null when it is not under home. */
 function belowHome(root: string, home: string): string[] | null {
@@ -105,6 +70,8 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
       }
       const real = follow ? realPath(full) : full;
       if (follow && !pathIsInside(follow.bound, real)) continue;
+      // Every file in a `.ssh` folder is a credential, so it is not listed either.
+      if (follow && isCredentialFile(path.join(real, '-'), [path.parse(real).root])) continue;
       let kind: { isFile(): boolean; isDirectory(): boolean } = e;
       try {
         if (e.isSymbolicLink()) kind = fs.statSync(full);
@@ -138,7 +105,7 @@ function walkProject(
   const top = belowHome(root, home);
   // Sessions by their path below home, and credentials anywhere: never opened or stat-ed.
   const isSession = (p: string) =>
-    !!top && isSessionPath([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
+    !!top && !!sessionStoreOf([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
   // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
@@ -215,6 +182,11 @@ export function walkScanTree(
   const global: ScanTree['global'] = [];
   for (const location of opts.globalLocations || []) {
     if (!location.found) continue;
+    // Not opened for auto-run checks when it links to a credential or session store. Discovery names it, except a
+    // linked session folder, which it reads.
+    const real = realPath(location.path);
+    if (isCredentialFile(location.kind === 'tree' ? path.join(real, '-') : real, [path.parse(real).root])) continue;
+    if (sessionStoreOf(posixRelative(realPath(home), real).split('/'))) continue;
     if (location.kind === 'file') global.push({ location, files: [location.path] });
     else if (location.kind === 'tree')
       global.push({

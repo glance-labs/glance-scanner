@@ -94,15 +94,15 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
     `${JSON.stringify(over)}\n${out}`,
   );
 
-  // A skill folder symlinked to a folder outside the repo, reported at the link path.
+  // A skill folder symlinked to another folder in the repo, reported at the link path.
   // Skipped where a symlink cannot be made, as on Windows without the privilege.
   const repo = tmp('oversized-symlinked-skill');
-  const outside = tmp('oversized-skill-target');
-  writeTree(outside, { 'SKILL.md': skill });
+  const store = path.join(repo, 'store');
+  writeTree(store, { 'SKILL.md': skill });
   let linked = true;
   try {
     fs.mkdirSync(path.join(repo, '.claude', 'skills'), { recursive: true });
-    fs.symlinkSync(outside, path.join(repo, '.claude', 'skills', 'linked'), 'dir');
+    fs.symlinkSync(store, path.join(repo, '.claude', 'skills', 'linked'), 'dir');
   } catch {
     linked = false;
   }

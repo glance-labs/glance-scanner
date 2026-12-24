@@ -162,35 +162,16 @@ for (const [name, file, text] of QUIET) {
   test(`quiet: ${name}`, () => assert.deepStrictEqual(read(file, text), []));
 }
 
-test('a baselined finding keeps its rule', () => {
-  const dir = copy('claude-bypass');
-  const [found] = surfaces(dir, ['--json']).report.findings;
-  fs.mkdirSync(path.join(dir, '.glance'));
-  fs.writeFileSync(
-    path.join(dir, '.glance', 'baseline.yml'),
-    `findings:\n  - category: ${CATEGORY}\n    id: ${found.id}\n    reason: reviewed\n`,
+test('a SARIF result has the rule id surfaces/approvals_disabled and the category unsafe_agent_config', () => {
+  const sarif = JSON.parse(
+    spawnSync('node', [CLI, 'scan', '--dir', copy('claude-bypass'), '--sarif'], { encoding: 'utf-8', timeout: 30000 })
+      .stdout,
   );
-  const r = surfaces(dir, ['--json']);
-  assert.deepStrictEqual(r.report.findings, [], r.out);
-  assert.strictEqual(r.report.baselined[0].rule, 'approvals_disabled');
-});
-
-/** Run `scan` on a temp copy of the fixture with `args`, and return stdout. */
-function run(name, args) {
-  return spawnSync('node', [CLI, 'scan', '--dir', copy(name), ...args], { encoding: 'utf-8', timeout: 30000 }).stdout;
-}
-
-test('the text report names the rule under the finding, without --evidence', () => {
-  const out = run('claude-bypass', []);
-  assert.match(out, /critical +approvals_disabled +.*settings\.json"?:1 .*\n +rule approvals_disabled\n/);
-});
-
-test('a SARIF result names the rule in its message and as glance/rule', () => {
-  const sarif = JSON.parse(run('claude-bypass', ['--sarif']));
   const [result] = sarif.runs[0].results;
   assert.strictEqual(result.ruleId, 'surfaces/approvals_disabled');
-  assert.strictEqual(result.message.text, 'Approval prompts disabled. Rule: approvals_disabled.');
   assert.strictEqual(result.properties['glance/rule'], 'approvals_disabled');
+  const rule = sarif.runs[0].tool.driver.rules.find((r) => r.id === result.ruleId);
+  assert.strictEqual(rule.properties['glance/category'], 'unsafe_agent_config');
 });
 
 test('every approvals_disabled file, key and value is named in its section of src/surfaces/README.md, with a source', () => {

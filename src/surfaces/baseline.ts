@@ -157,8 +157,8 @@ export function applyBaseline(
       matched.add(entry);
       baselined.push({
         id: f.id,
+        rule: f.rule,
         category: f.category,
-        ...(f.rule ? { rule: f.rule } : {}),
         severity: f.severity,
         path: f.path,
         ...(f.line !== undefined ? { line: f.line } : {}),

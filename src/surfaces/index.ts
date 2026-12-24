@@ -24,7 +24,7 @@ import {
 } from './types';
 import { scanMcpServer, type RawFinding } from './mcp-rules';
 import { scanSettingsText } from './settings';
-import { SHELL_PATH_RE, scanInstructionFile } from './instruction-rules';
+import { scanInstructionFile } from './instruction-rules';
 import { canonical } from './text';
 import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
 import { scanAutorun } from './autorun';
@@ -36,7 +36,7 @@ import { scanSkillBinaries } from './skill-binary';
 import { isExtensionManifest, manifestProse } from './desktop-extensions';
 import { fileKey, TEST_PATH_RE } from './paths';
 import { applyBaseline, baselineWarning, type Baseline } from './baseline';
-import type { CheckedLocation, PluginConfig } from './discover';
+import { realPath, type CheckedLocation, type PluginConfig } from './discover';
 import { startFileLog, type VerboseLog } from '../verbose';
 import { severityRank } from '../severity';
 import { renderPath } from '../render-safe';
@@ -50,6 +50,10 @@ export * from './config';
 export { findObfuscation } from './obfuscation';
 export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
 export { DEFAULT_MAX_FILE_BYTES } from './oversized';
+
+const REFUSED_SCRIPT =
+  'a config runs it, and it links out of the scanned folder or to a credential file, so it was not opened; ' +
+  'scan a folder that holds both, or pass --allow-incomplete';
 
 /**
  * Stable fingerprint over category, path, line and normalized evidence.
@@ -210,10 +214,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       : null;
   // A script an auto-run config runs is read the way a script in a hooks folder is.
   const listedKeys = new Set(listed.map((p) => fileKey(p.path)));
-  let prompts = listed.concat(
-    (autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })),
-  );
+  // One a skill keeps in its tests folder or archive is live once a config runs it.
   const configRuns = new Set((autorun?.scripts || []).map(fileKey));
+  let prompts = listed
+    .map((p) => (configRuns.has(fileKey(p.path)) ? { ...p, archived: undefined, test_fixture: undefined } : p))
+    .concat((autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })));
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
   const ciScripts = ci?.findings || [];
@@ -248,6 +253,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // entries and instruction files among them, which total_scanned leaves out.
   const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
+  // A script a config runs through a link that is not followed. Discovery read or named the ones it lists.
+  for (const file of autorun?.refused || []) {
+    if (listedKeys.has(fileKey(file)) || unscanned.includes(file)) continue;
+    unscanned.push(file);
+    // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+    console.error(`scan incomplete: ${couldNotScan('autorun', file, REFUSED_SCRIPT)}`);
+  }
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
 
@@ -280,10 +292,12 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // Content key per instruction file. The same skill copied into every profile is
   // the same file, and its findings are the same findings.
   const contentKey: Record<string, string> = {};
-  // Findings per content, scanned once: a copy gets them under its own path.
-  // Whether the path reads as shell is in the key: it changes what a printed command reports. A relinked file is
-  // never read as its target was, so its key holds all the rules read from a path: extension and test folder.
+  // Findings per content, scanned once: a copy gets them under its own path. The key holds all the rules
+  // read from a path, extension and test folder, so a copy never takes findings read another way.
   const byContent = new Map<string, RawFinding[]>();
+  // Each real file is read once, and each way of reading and rating it is judged once: many links can lead to one.
+  const hashes = new Map<string, string>();
+  const judged = new Set<string>();
 
   // What each content was found to hold, with what lowers or withholds it, to drop a link that adds nothing.
   const readings = new Set<string>();
@@ -294,21 +308,29 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   for (const p of prompts) {
     const scanned = startFileLog(opts.onVerbose, p.path, 'instruction');
     try {
-      const text = fs.readFileSync(p.path, 'utf8');
-      contentKey[p.path] = crypto.createHash('sha256').update(text).digest('hex');
+      const real = realPath(p.path);
+      let text: string | undefined;
+      const read = () => (text ??= fs.readFileSync(p.path, 'utf8'));
+      const hash = hashes.get(real) ?? crypto.createHash('sha256').update(read()).digest('hex');
+      hashes.set(real, hash);
+      contentKey[p.path] = hash;
       const configRun = configRuns.has(fileKey(p.path));
       // An extension manifest is JSON: only its prose fields are instructions.
       const manifest = isExtensionManifest(p.path);
-      const prose = manifest ? manifestProse(text) : text;
       const relinked = relinkedKeys.has(fileKey(p.path));
-      const asPath = relinked ? `link:${path.extname(p.path).toLowerCase()}:${TEST_PATH_RE.test(p.path)}:` : '';
-      const key = `${contentKey[p.path]}:${asPath}${configRun || SHELL_PATH_RE.test(p.path)}:${manifest}`;
-      const found = byContent.get(key) || scanInstructionFile(p.path, prose, policy, configRun);
+      // Not `path.extname`, which finds none in `.sh`.
+      const ext = /\.[^.]*$/.exec(path.basename(p.path).toLowerCase())?.[0];
+      const key = [contentKey[p.path], ext, TEST_PATH_RE.test(p.path), configRun, manifest].join(':');
+      const found =
+        byContent.get(key) || scanInstructionFile(p.path, manifest ? manifestProse(read()) : read(), policy, configRun);
       byContent.set(key, found);
       const secrecy = p.memory ? 'memory' : '';
       const lowered = p.archived ? 'archived' : p.test_fixture ? 'test' : '';
       const sign = (f: RawFinding, low: string) => signature(contentKey[p.path], f, `${secrecy}:${low}`);
-      if (relinked && found.every((f) => readings.has(sign(f, '')) || readings.has(sign(f, lowered)))) {
+      const reading = `${key}:${secrecy}:${lowered}`;
+      const repeat = judged.has(reading);
+      judged.add(reading);
+      if (relinked && (repeat || found.every((f) => readings.has(sign(f, '')) || readings.has(sign(f, lowered))))) {
         repeats.add(p.path);
         continue;
       }
@@ -437,12 +459,12 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
         r.line,
         r.evidence,
       ),
+      rule: r.rule,
       category: r.category,
       severity: r.severity,
       surface: r.surface,
       path: r.path,
     };
-    if (r.rule) f.rule = r.rule;
     if (r.line !== undefined) f.line = r.line;
     if (r.endLine !== undefined && r.endLine !== r.line) f.end_line = r.endLine;
     // Printed form only: the id above is over the raw evidence (ADR 0005, ADR 0013).
@@ -479,9 +501,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     if (locations[f.id].indexOf(f.path) === -1) locations[f.id].push(f.path);
     // The same send twice on a line is one finding at its higher severity, not whichever came first.
     // The higher copy replaces the kept one whole, so its context comes with it.
-    if (severityRank(f.severity) > severityRank(byId[f.id].severity)) {
+    const higher = severityRank(f.severity) - severityRank(byId[f.id].severity);
+    if (higher > 0) {
       byId[f.id] = f;
       unique[slot[f.id]] = f;
+    } else if (higher === 0 && f.rule < byId[f.id].rule) {
+      // Two rules of one category give one finding id: of two copies alike, the rule id that sorts first stays.
+      byId[f.id].rule = f.rule;
     }
   }
   // A finding at any memory location is that memory's text, even when the
@@ -502,7 +528,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       f.surface === 'instruction' &&
       f.category !== 'credential_leak' &&
       f.severity !== 'info' &&
-      locations[f.id].every((p) => testFixture.has(p))
+      locations[f.id].every((p) => testFixture.has(p) || archived.has(p))
     ) {
       f.severity = 'info';
       f.context = 'test_fixture';
@@ -511,9 +537,10 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       delete f.evidence;
       f.evidence_withheld = 'memory';
     }
+    const rank = (p: string) => (archived.has(p) ? 2 : testFixture.has(p) ? 1 : 0);
     const paths = locations[f.id].slice().sort((a, b) => {
-      // An archived copy goes after a live one, linked or not: the live copy is why it stays high.
-      if (archived.has(a) !== archived.has(b)) return archived.has(a) ? 1 : -1;
+      // An archived or test copy goes after a live one, linked or not: the live copy is why it stays high.
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
       // A linked copy goes after the file it links to, so the finding names the real file.
       if (linked.has(a) !== linked.has(b)) return linked.has(a) ? 1 : -1;
       return a < b ? -1 : a > b ? 1 : 0;

@@ -58,8 +58,6 @@ function surfaceRule(category: string): { category: string; rule: RuleDoc } {
 export function surfaceRow(f: SurfaceFinding): Row {
   const { category, rule } = surfaceRule(f.category);
   const parts = [`${rule.name}.`];
-  const named = f.rule ? renderField(f.rule, 80) : undefined;
-  if (named) parts.push(`Rule: ${named}.`);
   const label = f.context ? QUOTED_CONTEXT_LABEL[f.context] : undefined;
   if (label) parts.push(`${sentenceCase(label)}; downgraded.`);
   if (f.entries && f.entries > 1) {
@@ -86,9 +84,9 @@ export function surfaceRow(f: SurfaceFinding): Row {
     message: parts.join(' '),
     properties: {
       'glance/id': renderField(f.id, 64),
+      'glance/rule': renderField(f.rule, 200),
       'glance/severity': f.severity,
       'glance/surface': f.surface,
-      ...(named ? { 'glance/rule': named } : {}),
       ...(f.context ? { 'glance/context': f.context } : {}),
       ...(f.occurrences && f.occurrences > 1 ? { 'glance/occurrences': f.occurrences } : {}),
       ...(f.entries && f.entries > 1 ? { 'glance/entries': f.entries } : {}),

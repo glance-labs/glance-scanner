@@ -59,10 +59,12 @@ reason:
   remedy: 'If this is documentation of the technique, enumerate it under a detection heading.'
 
 taxonomy:
-  owasp_llm_2025: [LLM01]
-  haddix_step: [4]
+  owasp_llm_2026: [LLM01]
+  owasp_agentic_2026: [ASI01]
   mitre_atlas: [AML.T0051.001]
-  verify: [AML.T0051.001]
+  cwe: []
+  haddix_step: [4]
+  verify: []
 
 fixtures:
   tp:

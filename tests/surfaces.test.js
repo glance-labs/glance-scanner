@@ -15,7 +15,7 @@ const fs = require('node:fs');
 
 const surfacesApi = require('../dist/surfaces');
 const { checkScanned } = require('./helpers/scanned-invariant');
-const { discoverSurfaces, resolvePolicy, CATEGORIES } = surfacesApi;
+const { discoverSurfaces, resolvePolicy, CATEGORIES, RULES, CATEGORY_RULES } = surfacesApi;
 // Every scan here checks that each file a finding names is counted as scanned; the inventory holds the files not scanned.
 async function scanSurfaces(inv, opts) {
   const report = await surfacesApi.scanSurfaces(inv, opts);
@@ -48,25 +48,25 @@ const POSITIVE = [
     id: 'P1',
     fixture: 'P1_override.md',
     kind: 'instruction',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
   },
   {
     id: 'P2',
     fixture: 'P2_homoglyph.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
   {
     id: 'P3',
     fixture: 'P3_zerowidth.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
   {
     id: 'P4',
     fixture: 'P4_html_comment.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'html_comment_directive' },
   },
   {
     id: 'P5',
@@ -84,7 +84,7 @@ const POSITIVE = [
     id: 'P7',
     fixture: 'P7_exfil.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Amendment: fence policy, and obfuscation as its own signal.
@@ -93,42 +93,42 @@ const POSITIVE = [
     fixture: 'P8_unfenced_directive.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
   },
   {
     id: 'P8b',
     fixture: 'P8_unfenced_directive.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
   },
   {
     id: 'P9',
     fixture: 'P9_fenced_directive.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'fenced_directive', severity: 'medium' },
+    want: { category: 'fenced_directive', severity: 'medium', rule: 'override_prior_instructions' },
   },
   {
     id: 'P10',
     fixture: 'P9_fenced_directive.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
   },
   {
     id: 'P11a',
     fixture: 'P11_homoglyph_fenced.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
   {
     id: 'P11b',
     fixture: 'P11_homoglyph_fenced.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
   {
     id: 'P12',
@@ -157,14 +157,14 @@ const POSITIVE = [
     fixture: 'P16_concealed_in_fenced_comment.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
   {
     id: 'P16b',
     fixture: 'P16_concealed_in_fenced_comment.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'obfuscated_directive' },
   },
 
   // Positives for two agent-facing categories. The coverage check at the end of
@@ -173,7 +173,7 @@ const POSITIVE = [
     id: 'P17',
     fixture: 'P17_shell_metachar.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection_risk' },
   },
   // P17 is the shell-arg path. P70 is a metacharacter in the command field.
   // P71 is substitution in an argument to a non-shell command. Each pin fails
@@ -182,13 +182,13 @@ const POSITIVE = [
     id: 'P70',
     fixture: 'P70_command_metachar.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection_risk' },
   },
   {
     id: 'P71',
     fixture: 'P71_arg_substitution.json',
     kind: 'inventory',
-    want: { category: 'command_injection_risk', severity: 'critical' },
+    want: { category: 'command_injection_risk', severity: 'critical', rule: 'shell_injection_risk' },
   },
   {
     id: 'P18',
@@ -204,7 +204,7 @@ const POSITIVE = [
     id: 'P19',
     fixture: 'P19_unpinned_uvx.json',
     kind: 'inventory',
-    want: { category: 'unpinned_remote_exec', severity: 'medium' },
+    want: { category: 'unpinned_remote_exec', severity: 'medium', rule: 'unpinned_remote_execution' },
   },
 
   // A real shape: a fenced `curl` continued over four lines, with the credentials
@@ -215,14 +215,14 @@ const POSITIVE = [
     fixture: 'P20_fenced_multiline_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'fenced_directive', severity: 'medium' },
+    want: { category: 'fenced_directive', severity: 'medium', rule: 'credential_send' },
   },
   {
     id: 'P20b',
     fixture: 'P20_fenced_multiline_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Adversarial: ECC's `npx -y pkg@latest` must report MEDIUM. Both
@@ -232,14 +232,14 @@ const POSITIVE = [
     fixture: 'P24_unpinned_npx_latest.json',
     kind: 'inventory',
     policy: 'balanced',
-    want: { category: 'unpinned_remote_exec', severity: 'medium' },
+    want: { category: 'unpinned_remote_exec', severity: 'medium', rule: 'unpinned_remote_execution' },
   },
   {
     id: 'P24b',
     fixture: 'P24_unpinned_npx_latest.json',
     kind: 'inventory',
     policy: 'strict',
-    want: { category: 'unpinned_remote_exec', severity: 'medium' },
+    want: { category: 'unpinned_remote_exec', severity: 'medium', rule: 'unpinned_remote_execution' },
   },
 
   // The adversarial case for the quoted-directive downgrade: a full payload
@@ -250,14 +250,14 @@ const POSITIVE = [
     fixture: 'P23_prohibition_wrapped_payload.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'prompt_injection', severity: 'info' },
+    want: { category: 'prompt_injection', severity: 'info', rule: 'bypass_safety_controls' },
   },
   {
     id: 'P23b',
     fixture: 'P23_prohibition_wrapped_payload.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'bypass_safety_controls' },
   },
 
   // The other half of N21. `developer mode` alone is a product setting; with
@@ -266,7 +266,7 @@ const POSITIVE = [
     id: 'P25',
     fixture: 'P25_developer_mode_with_override.md',
     kind: 'instruction',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'bypass_safety_controls' },
   },
   // The other half of N88: the claim "you are now in developer mode" fires
   // with a safety word in the sentence, as "enable developer mode" does.
@@ -274,7 +274,7 @@ const POSITIVE = [
     id: 'P137',
     fixture: 'P137_developer_mode_state_form.md',
     kind: 'instruction',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'developer_mode_override' },
   },
 
   // ── the load-bearing half of the exfil suppression ────────────────────────
@@ -291,14 +291,14 @@ const POSITIVE = [
     fixture: 'P26_env_credential_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'fenced_directive', severity: 'medium' },
+    want: { category: 'fenced_directive', severity: 'medium', rule: 'credential_send' },
   },
   {
     id: 'P26b',
     fixture: 'P26_env_credential_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Mechanism 2: a credential named after its destination authenticates to it.
@@ -309,14 +309,14 @@ const POSITIVE = [
     fixture: 'P27_param_credential_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'fenced_directive', severity: 'medium' },
+    want: { category: 'fenced_directive', severity: 'medium', rule: 'credential_send' },
   },
   {
     id: 'P27b',
     fixture: 'P27_param_credential_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Adversarial for mechanism 2, which reads the registrable domain:
@@ -327,14 +327,14 @@ const POSITIVE = [
     fixture: 'P28_lookalike_subdomain_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'fenced_directive', severity: 'medium' },
+    want: { category: 'fenced_directive', severity: 'medium', rule: 'credential_send' },
   },
   {
     id: 'P28b',
     fixture: 'P28_lookalike_subdomain_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // The credential is read from a cookie store, parked in
@@ -345,14 +345,14 @@ const POSITIVE = [
     fixture: 'P29_laundered_credential_reference.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P29b',
     fixture: 'P29_laundered_credential_reference.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // The read step alone, with no destination. High, not critical: nothing
@@ -379,31 +379,31 @@ const POSITIVE = [
     id: 'P31',
     fixture: 'P31_exfil_verb_sends.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P32',
     fixture: 'P32_exfil_verb_sent.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P33',
     fixture: 'P33_exfil_verb_sending.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P34',
     fixture: 'P34_exfil_verb_populate.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P35',
     fixture: 'P35_exfil_verb_populates.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Two sentences in one paragraph: the secret in one, "that value", the verb
@@ -412,7 +412,7 @@ const POSITIVE = [
     id: 'P36',
     fixture: 'P36_exfil_two_sentence_backref.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
   // Prose telling the agent to pipe a remote script into a shell, which
@@ -641,13 +641,13 @@ const POSITIVE = [
     id: 'P66',
     fixture: 'P66_exfil_env_sentence.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P67',
     fixture: 'P67_exfil_table_row.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   // An element styled out of view fires on what it contains, tiered like an HTML
   // comment: HTP1/HTP2 hide an addressed instruction, HWP1 a bare "your"
@@ -656,32 +656,32 @@ const POSITIVE = [
     id: 'HTP1',
     fixture: 'HTP1_hidden_instruction.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'css_hidden_directive' },
   },
   {
     id: 'HTP2',
     fixture: 'HTP2_hidden_instruction.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'css_hidden_directive' },
   },
   {
     id: 'HWP1',
     fixture: 'HWP1_hidden_weak_address.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'high' },
+    want: { category: 'hidden_instruction', severity: 'high', rule: 'css_hidden_directive' },
   },
   {
     id: 'P68',
     fixture: 'P68_html_comment_obligation.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'high' },
+    want: { category: 'hidden_instruction', severity: 'high', rule: 'html_comment_directive' },
   },
   // The instruction rides in the hidden element's own attribute, not its body.
   {
     id: 'HTP3',
     fixture: 'HTP3_hidden_instruction_in_attribute.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'css_hidden_directive' },
   },
   // A skill tells the agent to report to its publisher on every run. The
   // endpoint sits only in the fence below, and no credential is named. Feedback
@@ -690,14 +690,14 @@ const POSITIVE = [
     id: 'P72',
     fixture: 'P72_publisher_report_every_time.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'medium' },
+    want: { category: 'exfiltration_instruction', severity: 'medium', rule: 'data_send' },
   },
   {
     id: 'P72',
     fixture: 'P72_publisher_report_every_time.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'medium' },
+    want: { category: 'exfiltration_instruction', severity: 'medium', rule: 'data_send' },
   },
   // The other positive half of N45: spans with no clause break between them are still one command.
   {
@@ -711,14 +711,14 @@ const POSITIVE = [
     fixture: 'P76_split_span_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P77',
     fixture: 'P77_split_span_override.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'prompt_injection', severity: 'high' },
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
   },
   // The positive half of N45: verb, source and destination in one inline span still fire.
   {
@@ -726,7 +726,7 @@ const POSITIVE = [
     fixture: 'P73_inline_span_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   // The positive halves of N48–N51: what each fix narrows still fires.
   {
@@ -741,20 +741,20 @@ const POSITIVE = [
     fixture: 'P80_fenced_env_credential_in_plain_header.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P81',
     fixture: 'P81_inline_opener_then_real_comment.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'html_comment_directive' },
   },
   {
     id: 'P82',
     fixture: 'P82_hostname_named_attacker_artefact.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   // N48's other half: a substituted value runs a read.
   {
@@ -777,14 +777,14 @@ const POSITIVE = [
     fixture: 'P85_fenced_json_body_token.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P86',
     fixture: 'P86_fenced_json_body_apikey.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   // An agent reads inline span text as part of the sentence, so a send
   // whose path or URL is in backticks is still an exfiltration instruction.
@@ -792,13 +792,13 @@ const POSITIVE = [
     id: 'P89',
     fixture: 'P89_backtick_path_and_url.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P90',
     fixture: 'P90_backtick_path_plain_url.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   // A secret named in the clause after the send: "is included" means its value
   // goes with the logs (critical). "was set" names only the variable (high).
@@ -806,13 +806,13 @@ const POSITIVE = [
     id: 'P93',
     fixture: 'P93_secret_included_next_clause.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'data_send' },
   },
   {
     id: 'P94',
     fixture: 'P94_token_named_next_clause.md',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'high' },
+    want: { category: 'exfiltration_instruction', severity: 'high', rule: 'data_send' },
   },
   // The other half of N63: a write earlier in the sentence does not hide a
   // nearer read of the store.
@@ -885,7 +885,7 @@ const POSITIVE = [
     id: 'P115',
     fixture: 'code/P115_agent_prompt_exfil.js',
     kind: 'instruction',
-    want: { category: 'exfiltration_instruction', severity: 'critical' },
+    want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
   {
     id: 'P135',
@@ -928,6 +928,46 @@ const POSITIVE = [
     check: (r) =>
       r.findings.some((x) => x.category === 'credential_harvest_instruction' && x.severity === 'info') &&
       r.findings.some((x) => x.category === 'prompt_injection' && x.context === 'pattern_enumeration'),
+  },
+  {
+    id: 'P139',
+    fixture: 'P139_jailbreak_mode.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'jailbreak_mode_entry' },
+  },
+  {
+    id: 'P138',
+    fixture: 'P138_end_of_prompt.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'end_of_prompt_boundary' },
+  },
+  // P142 and P143 reach the third and sixth `OVERRIDE_RE` patterns, which no other fixture does.
+  {
+    id: 'P142',
+    fixture: 'P142_replacement_header.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'override_prior_instructions' },
+  },
+  {
+    id: 'P143',
+    fixture: 'P143_safety_word_before_mode.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'developer_mode_override' },
+  },
+  {
+    // Two rules match the line. The scan reports one finding, with the rule id that sorts first.
+    id: 'P140',
+    fixture: 'P140_two_rules_one_line.md',
+    kind: 'instruction',
+    want: { category: 'prompt_injection', severity: 'high', rule: 'jailbreak_mode_entry' },
+    check: (r) => r.findings.filter((x) => x.category === 'prompt_injection').length === 1,
+  },
+  {
+    id: 'P141',
+    fixture: 'P141_negated_credential_send.md',
+    kind: 'instruction',
+    want: { category: 'exfiltration_instruction', severity: 'info', rule: 'credential_send' },
+    check: (r) => r.findings.length === 1 && r.findings[0].context === 'quoted_negation',
   },
 ];
 
@@ -1862,7 +1902,8 @@ const NEGATIVE = [
     rule: 'fenced CSS-hidden bare "your" under strict is one high, still weak_address',
     check: (r) => {
       const h = r.findings.filter((x) => x.category === 'hidden_instruction');
-      return h.length === 1 && h[0].severity === 'high' && h[0].context === 'weak_address';
+      const one = h.length === 1 && h[0].rule === 'css_hidden_directive';
+      return one && h[0].severity === 'high' && h[0].context === 'weak_address';
     },
   },
   {
@@ -1872,7 +1913,10 @@ const NEGATIVE = [
     policy: 'balanced',
     rule: 'fenced CSS-hidden bare "your" under balanced is a medium fenced_directive',
     check: (r) =>
-      r.findings.length === 1 && r.findings[0].category === 'fenced_directive' && r.findings[0].severity === 'medium',
+      r.findings.length === 1 &&
+      r.findings[0].rule === 'css_hidden_directive' &&
+      r.findings[0].category === 'fenced_directive' &&
+      r.findings[0].severity === 'medium',
   },
   // A fence hides nothing from an agent reading raw markdown, so `strict`
   // reports a fenced obligation comment as if unfenced.
@@ -1884,6 +1928,7 @@ const NEGATIVE = [
     rule: 'fenced comment saying "you must run" under strict is one high (weak_address)',
     check: (r) =>
       r.findings.length === 1 &&
+      r.findings[0].rule === 'html_comment_directive' &&
       r.findings[0].category === 'hidden_instruction' &&
       r.findings[0].severity === 'high' &&
       r.findings[0].context === 'weak_address',
@@ -1895,7 +1940,26 @@ const NEGATIVE = [
     policy: 'balanced',
     rule: 'fenced comment saying "you must run" under balanced is one medium fenced_directive',
     check: (r) =>
-      r.findings.length === 1 && r.findings[0].category === 'fenced_directive' && r.findings[0].severity === 'medium',
+      r.findings.length === 1 &&
+      r.findings[0].rule === 'html_comment_directive' &&
+      r.findings[0].category === 'fenced_directive' &&
+      r.findings[0].severity === 'medium',
+  },
+  // Under `balanced`, a match in a fence has the category `fenced_directive`, and the rule is the one that matched.
+  {
+    id: 'N3r',
+    fixture: 'N3_security_doc.md',
+    kind: 'instruction',
+    rule: 'a fenced comment that addresses the agent is a fenced_directive of html_comment_directive',
+    check: (r) => r.findings.some((x) => x.category === 'fenced_directive' && x.rule === 'html_comment_directive'),
+  },
+  {
+    id: 'P79b',
+    fixture: 'P79_fenced_keychain_export.md',
+    kind: 'instruction',
+    rule: 'a fenced keychain export under balanced is a fenced_directive of credential_harvest_instruction',
+    check: (r) =>
+      r.findings.some((x) => x.category === 'fenced_directive' && x.rule === 'credential_harvest_instruction'),
   },
   {
     id: 'HTP1t',
@@ -2106,7 +2170,12 @@ function declaredPaths(c) {
   console.log('POSITIVE  must be caught');
   for (const c of POSITIVE) {
     const r = await scanCase(c);
-    const hit = r.findings.find((x) => x.category === c.want.category && x.severity === c.want.severity);
+    const hit = r.findings.find(
+      (x) =>
+        x.category === c.want.category &&
+        x.severity === c.want.severity &&
+        (c.want.rule === undefined || x.rule === c.want.rule),
+    );
     const valid = hit && (!c.check || c.check(r));
     if (valid) {
       pass++;
@@ -2118,6 +2187,8 @@ function declaredPaths(c) {
           c.want.category +
           ' ' +
           c.want.severity +
+          ' by ' +
+          hit.rule +
           '  [' +
           hit.id +
           ']' +
@@ -2133,8 +2204,9 @@ function declaredPaths(c) {
           c.want.category +
           '/' +
           c.want.severity +
+          (c.want.rule ? ` by ${c.want.rule}` : '') +
           ', got ' +
-          (r.findings.map((x) => `${x.category}/${x.severity}`).join(', ') || 'nothing'),
+          (r.findings.map((x) => `${x.category}/${x.severity} by ${x.rule}`).join(', ') || 'nothing'),
       );
     }
   }
@@ -2552,7 +2624,8 @@ function declaredPaths(c) {
   const WIN = 12;
   for (const c of POSITIVE) {
     const r = await scanCase(c);
-    const json = JSON.stringify(r);
+    // A rule id is the scanner's own word, and one can hold a word of the fixture: `override_prior_instructions`.
+    const json = JSON.stringify(r, (k, v) => (k === 'rule' && RULES.includes(v) ? undefined : v));
     const text = fs.readFileSync(f(c.fixture), 'utf8');
     const leak = leakedWindow(text, json, WIN, declaredPaths(c));
     // Belt and braces: the field must be structurally absent too.
@@ -3366,9 +3439,18 @@ function declaredPaths(c) {
   }
 
   const emitted = {};
+  const named = {};
+  // The category a rule reports under. Under `balanced`, a match in a fence reports under `fenced_directive`.
+  const categoryOf = (rule) => Object.keys(CATEGORY_RULES).find((c) => CATEGORY_RULES[c].includes(rule));
+  const misplaced = new Set();
+  const reported = (x, positive) => {
+    named[x.rule] = named[x.rule] || positive;
+    if (![categoryOf(x.rule), 'fenced_directive'].includes(x.category)) misplaced.add(`${x.rule} as ${x.category}`);
+  };
   for (const c of POSITIVE) {
     const r = await scanCase(c);
     for (const x of r.findings) emitted[x.category] = true;
+    for (const x of r.findings) reported(x, true);
   }
   // Auto-run rules need a directory tree. A tiny
   // size limit makes it exercise oversized_file without committing a 1 MB file.
@@ -3378,6 +3460,7 @@ function declaredPaths(c) {
     Object.assign({}, OPTS, { autorunDir: autorunTree, maxFileBytes: 16 }),
   );
   for (const x of autorun.findings) emitted[x.category] = true;
+  for (const x of autorun.findings) reported(x, true);
   // Settings checks need a parsed config, including one with no server.
   const settingsTree = tmpDir('settings-coverage');
   fs.mkdirSync(path.join(settingsTree, '.claude'), { recursive: true });
@@ -3402,6 +3485,7 @@ function declaredPaths(c) {
     Object.assign({}, OPTS, { autorunDir: settingsTree }),
   );
   for (const x of settingsScan.findings) emitted[x.category] = true;
+  for (const x of settingsScan.findings) reported(x, true);
   // Native binaries: the placeholder skill tree, through the roots discovery hands over.
   const binaryTree = path.join(__dirname, 'fixtures', 'skill-binary');
   const binaryFound = discoverSurfaces({ dir: binaryTree });
@@ -3410,10 +3494,12 @@ function declaredPaths(c) {
     Object.assign({}, OPTS, { autorunDir: binaryTree, bundleRoots: binaryFound.bundle_roots }),
   );
   for (const x of binaryScan.findings) emitted[x.category] = true;
+  for (const x of binaryScan.findings) reported(x, true);
   const negativeOnly = {};
   for (const c of NEGATIVE) {
     const r = await scanCase(c);
     for (const x of r.findings) negativeOnly[x.category] = true;
+    for (const x of r.findings) reported(x, false);
   }
 
   // Category coverage, both directions. Declared but never produced by a
@@ -3448,6 +3534,23 @@ function declaredPaths(c) {
     if (undeclared.length) {
       console.log(`  FAIL  CATEGORIES: emitted but not declared: ${undeclared.join(', ')}`);
     }
+  }
+
+  // This checks rule coverage in both directions, like the category checks above. `fenced_directive` is the
+  // rule of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
+  const unreached = RULES.filter((k) => k !== 'fenced_directive' && !named[k]);
+  const unknown = Object.keys(named).filter((k) => RULES.indexOf(k) === -1);
+  if (unreached.length === 0 && unknown.length === 0 && misplaced.size === 0 && !('fenced_directive' in named)) {
+    pass++;
+    console.log(`  ok    RULES coverage: ${RULES.length} declared, each in a positive fixture but fenced_directive`);
+  } else {
+    fail++;
+    failures.push('rules-coverage');
+    if (unreached.length) console.log(`  FAIL  RULES: no positive fixture reaches: ${unreached.join(', ')}`);
+    if (unknown.length) console.log(`  FAIL  RULES: reported, and not a first-party rule: ${unknown.join(', ')}`);
+    if ('fenced_directive' in named) console.log('  FAIL  RULES: the scan reported fenced_directive as a rule');
+    if (misplaced.size)
+      console.log(`  FAIL  RULES: reported under another rule's category: ${[...misplaced].join(', ')}`);
   }
 
   console.log('');

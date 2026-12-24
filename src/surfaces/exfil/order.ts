@@ -183,8 +183,10 @@ const SUBJECT_LED = new RegExp(
  * Guard, a negated list: in "don't publish, post, or message" the negator heads every item, though a comma
  * starts a clause. A list closes with "or", "nor" or "/", or with "and" after single verbs ("don't post, send, and").
  */
+// An item starts at a non-space, or is masked code (only spaces). If it could also start at the space that `\s*` takes,
+// the work would double with each item of a long list.
 const NEGATED_LIST = new RegExp(
-  String.raw`(?:(?:^|[.!?:;]\s+)${MARKER.slice(1)}|\b(?:does|do|must|should|will|may|can)\s*)(?:do\s+not|don['’]t|never|not|n['’]t|cannot)\s+(?:(?:[^,.!?:;/]{1,60}[,/]\s*)+((?:or|nor)\s+)?|(?:[\w-]+,\s*)+and\s+)$`,
+  String.raw`(?:(?:^|[.!?:;]\s+)${MARKER.slice(1)}|\b(?:does|do|must|should|will|may|can)\s*)(?:do\s+not|don['’]t|never|not|n['’]t|cannot)\s+(?:(?:(?:[^\s,.!?:;/][^,.!?:;/]{0,59}|(?<=[\s,/]\s))[,/]\s*)+((?:or|nor)\s+)?|(?:[\w-]+,\s*)+and\s+)$`,
   'i',
 );
 

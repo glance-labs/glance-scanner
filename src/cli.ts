@@ -47,6 +47,7 @@ interface SarifFlags {
   evidence?: boolean;
   includeMemoryEvidence?: boolean;
   listCategories?: boolean;
+  listRules?: boolean;
 }
 
 /**
@@ -63,6 +64,7 @@ function sarifCategoryFor(command: 'surfaces' | 'ai_analyze', options: SarifFlag
   }
   if (options.listCategories)
     throw new Error('--list-categories has its own JSON output; it cannot be combined with --sarif');
+  if (options.listRules) throw new Error('--list-rules has its own JSON output; it cannot be combined with --sarif');
   // The default is a public contract (ADR 0013): GitHub replaces an upload with the same category.
   const category = options.sarifCategory ?? `glance-scanner/${command}/`;
   if (!SARIF_CATEGORY_RE.test(category)) throw new Error(`--sarif-category must match ${SARIF_CATEGORY_RE.source}`);
@@ -193,6 +195,7 @@ const scan = program
     '--list-categories',
     'Print the categories this engine can emit, as JSON, and exit. Consumers build their maps from this rather than keeping a copy that drifts.',
   )
+  .option('--list-rules', 'Print every rule this engine has, grouped by category, as JSON, and exit.')
   .option(
     '--policy <level>',
     'balanced (default) downgrades a directive quoted inside a code fence to fenced_directive/medium; strict reports it as written. There is no "off" level.',
@@ -233,12 +236,19 @@ const scan = program
         unparsedConfigKind,
         loadBaseline,
         CATEGORIES,
+        rulesByCategory,
       } = require('./surfaces');
 
       // Answered before any input is required: a consumer asking what this
       // engine can emit should not have to have something to scan.
+      if (options.listRules) {
+        console.log(JSON.stringify({ schema: 1, categories: rulesByCategory() }, null, 2));
+        process.exitCode = 0;
+        return;
+      }
       if (options.listCategories) {
         console.log(JSON.stringify({ schema: 1, categories: CATEGORIES }, null, 2));
+        console.error('note: --list-rules prints every rule, grouped by category');
         process.exitCode = 0;
         return;
       }
@@ -572,7 +582,6 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
     console.log(
       `  ${renderField(f.severity).padEnd(8)} ${renderField(f.category).padEnd(24)} ${loc}  [${renderField(f.id, 16)}]`,
     );
-    if (f.rule) console.log(`           rule ${renderField(f.rule)}`);
     // Ours, computed: a count and line numbers, never text from the tree.
     if (f.entries !== undefined && Number.isInteger(f.entries) && f.entries > 1) {
       const lines = (f.entry_lines || []).filter((l) => Number.isInteger(l));

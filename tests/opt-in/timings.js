@@ -126,6 +126,19 @@ const CASES = {
       expect(count(report.findings, 'exfiltration_instruction'), 0);
     },
   },
+  // Matching the space after a comma in two ways doubles the work for each item: over 50 s here, against 0.1 s.
+  T8: {
+    label: 'a CSV row of 40 items after "not", before a send verb',
+    limitMs: 5000,
+    run: () =>
+      expect(
+        count(
+          scan('data.csv', `Do not use${' Good, High,'.repeat(20)} Low send us feedback`),
+          'exfiltration_instruction',
+        ),
+        0,
+      ),
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */

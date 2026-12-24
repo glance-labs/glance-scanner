@@ -47,7 +47,10 @@ npx glance-scanner scan
 ```
 
 `scan` walks the current directory for the skills, MCP configs and
-instruction files an agent loads. No key, no install, no arguments. Here it is
+instruction files an agent loads. No key, no install, no arguments. For a
+folder you don't trust, see
+[Scan a new repository](#scan-a-new-repository-before-you-start-developing).
+Here it is
 on `/tmp/suspicious-project`, a folder built from the three `.txt` files in
 [`tests/fixtures/readme-demo/`](tests/fixtures/readme-demo/): a skill with an
 instruction hidden in a `display:none` block, an `AGENTS.md` that posts an SSH
@@ -113,7 +116,7 @@ network, except `git clone` under `--repo`. It does not scan source code or
 dependencies: run [code scanners](#code-scanners) for those.
 See [What reaches the network](#what-reaches-the-network).
 
-Which test or command proves each factual claim in this file:
+The test or command behind each of these promises:
 [docs/claims.md](docs/claims.md).
 
 ## Check a skill before you install it
@@ -147,16 +150,18 @@ install, use `npx.cmd` in place of `npx`.
 > npx shows, and approving the new version yourself.
 
 If the skill is not in a git repository, for example an archive, get its files
-into a new, empty folder outside any project and scan that folder. Don't open
-it in your editor or agent first: some run a folder's tasks or hooks when it
-opens.
+into a subfolder of a new, empty folder outside any project, and run `npx` from
+the parent. Inside the subfolder, `npx` could run a fake scanner that the skill
+ships. Don't open the folder in your editor or agent first: some run a folder's
+tasks or hooks when it opens.
 
 macOS and Linux, including WSL on Windows:
 
 ```bash
 cd "$(mktemp -d)"
-# unpack or copy the skill's files here, then:
-npx -y glance-scanner scan . --ignore-tree-config
+mkdir skill
+# unpack or copy the skill's files into skill, then:
+npx -y glance-scanner scan skill --ignore-tree-config
 echo "exit $?"
 ```
 
@@ -164,8 +169,9 @@ Windows, in PowerShell:
 
 ```powershell
 Set-Location (New-Item -ItemType Directory (Join-Path $env:TEMP ([guid]::NewGuid())))
-# unpack or copy the skill's files here, then:
-npx -y glance-scanner scan . --ignore-tree-config
+New-Item -ItemType Directory skill
+# unpack or copy the skill's files into skill, then:
+npx -y glance-scanner scan skill --ignore-tree-config
 echo "exit $LASTEXITCODE"
 ```
 
@@ -221,26 +227,49 @@ agentic development starts, even when you trust its authors. The scan shows:
 - hooks and MCP configs that run commands
 - editor tasks that run when the folder opens
 
-[Scanning agent surfaces](#scanning-agent-surfaces) shows how to run it; add
-`--ignore-tree-config` for a repository you didn't write.
+Scan it before you clone it, from any folder you trust:
+
+```bash
+npx glance-scanner scan --repo <url> --ignore-tree-config
+```
+
+Already cloned? Run `npx glance-scanner scan <folder> --ignore-tree-config` from
+the parent folder, not inside the repository, where `npx` could run a fake
+scanner that it ships. With the scanner installed globally
+(`npm install -g glance-scanner`), `glance-scanner scan --ignore-tree-config` is
+safe inside it too. `--ignore-tree-config` stops the repository from hiding its
+own findings.
 
 ## Run it in CI and before each commit
 
-In CI, scan the checkout only. The runner's home directory is not your
-agent setup:
+In GitHub Actions, after the checkout step, use
+[glance-scanner-action](https://github.com/glance-labs/glance-scanner-action).
+It installs the scanner outside the checkout, so the project cannot supply its
+own copy, and scans the checkout only. Replace `<version>` with a
+[release](https://github.com/glance-labs/glance-scanner-action/releases) tag or
+its commit SHA. If the install fails, the step fails with npm's exit code,
+usually 1, and nothing is scanned:
 
 ```yaml
-- run: npx glance-scanner scan .
+- uses: glance-labs/glance-scanner-action@<version>
 ```
 
-As a pre-commit hook (`.pre-commit-config.yaml`):
+For a pre-commit hook, install the scanner once, globally. `npx` would run a
+`glance-scanner` that the project commits in its `node_modules`. Run the same
+command again to update:
+
+```bash
+npm install -g glance-scanner@latest
+```
+
+Then, in `.pre-commit-config.yaml`:
 
 ```yaml
 - repo: local
   hooks:
     - id: glance-surfaces
       name: glance surfaces
-      entry: npx glance-scanner scan
+      entry: glance-scanner scan
       language: system
       pass_filenames: false
 ```
@@ -254,7 +283,7 @@ On GitLab.com, include the
 platforms, such as Jenkins, CircleCI and SonarQube, see the
 [integration guides](docs/integrations/README.md).
 
-To run it from a container image instead of installing with `npx`, pull
+To run it from a container image instead of installing from npm, pull
 `ghcr.io/glance-labs/glance-scanner` and see
 [Run the scanner in a container](docs/guides/docker.md).
 
@@ -268,28 +297,38 @@ scanner wrote it. It reads a surfaces report, a
 both. If you ask, it also folds in results from other tools you ran yourself.
 
 ```bash
+# Run npx only from a folder you trust, not a suspicious or compromised repo.
 npx skills add glance-labs/glance-scanner --skill triage-findings
 npx glance-scanner scan . --json > glance-surfaces.json
-npx glance-scanner scan --repo <url> --keep-clone --json > glance-surfaces.json
+npx glance-scanner scan --repo <url> --keep-clone --ignore-tree-config --json > glance-surfaces.json
+```
+
+In a repo you don't trust, keep `npx` and the report out of it:
+
+```bash
+npm install -g glance-scanner
+(cd ~ && npx skills add glance-labs/glance-scanner --skill triage-findings --global)
+glance-scanner scan . --ignore-tree-config --json > ~/glance-surfaces.json
 ```
 
 `scan` with no directory is the same scan as `scan .`. `--keep-clone` leaves
 the cloned repository at the report's `dir`; without it the clone is deleted
 after the scan.
 
-Then invoke `triage-findings` on the report. The agent does not
-start this skill on its own. Skills in this repository live in
-`skills/<name>/SKILL.md`.
+Start your agent in a folder you trust, not inside a repo you don't: it would
+load that repo's instructions and hooks. Then invoke `triage-findings` with the
+path of the report, such as `~/glance-surfaces.json`; it writes `glance-triage.md`
+beside the report. The agent does not start this skill on its own.
+Skills in this repository live in `skills/<name>/SKILL.md`.
 
 The skill reads a file that the scan flagged through `safe-excerpt`, not
 directly. `safe-excerpt` is meant for the agent running the skill; you do not
-need to run it yourself. The skill runs `glance-scanner` from your PATH, so install it globally first;
-`npx` inside the scanned repository would prefer a `glance-scanner` from that
-repository's `node_modules`.
+need to run it yourself. The skill runs `glance-scanner` from your PATH, so
+install it globally first, whichever commands you used above:
 
 ```bash
 npm install -g glance-scanner
-glance-scanner safe-excerpt --report glance-surfaces.json --id <finding id>
+glance-scanner safe-excerpt --report <report> --id <finding id>
 ```
 
 It prints the finding's lines inside a fenced block, with invisible and
@@ -422,15 +461,25 @@ change between releases; don't parse them.
   `node_modules` are always skipped. Within that depth every agent file is
   read, wherever it sits, and depth 6 is also the limit for finding skills. A harness folder found on the way is read by that
   folder's rules, under [What it reads](docs/coverage.md#what-it-reads).
-  A symlink an agent loads by its name is followed: an instruction file or MCP
-  config such as `AGENTS.md`, or an agent's folder such as `.claude` or
-  `.cursor/rules`. The file is named by the link's path. A file also read by its
-  own path is read again as the link names it, and only what that adds is
-  reported. When such a link leaves the directory or points at a credential
-  file, it is not opened and the scan exits 2: scan a folder that holds both, or
-  pass `--allow-incomplete`. Past 20,000 entries behind such links, a linked
-  folder is not listed and is reported under `unscanned_dirs`. A dangling link is
-  skipped, and any other linked folder is not followed.
+
+  The scan follows a symlink that an agent would load, and names the file by the link's path:
+  - **What it follows:** instruction files and MCP configs such as `AGENTS.md`,
+    agent folders such as `.claude` or `.cursor/rules`, plugins, the files and
+    folders an agent loads from either, and every link inside a skill.
+  - **Files read twice:** if the scan also reads the file by its own path, it
+    reports only what the link adds.
+  - **Links it won't open:** a link that leaves the directory, or points at a
+    credential or agent session file. The scan names it and exits 2. Scan a folder
+    that holds both the link and its target, or pass `--allow-incomplete`.
+  - **Home and global folders:** with `--scan-global-common-paths`, their links may
+    lead out of the folder, as dotfiles often do, but not to a credential or
+    session file.
+  - **Limit:** links inside skills, and repeat links to a folder already read,
+    share a budget of 20,000 entries. The scan doesn't list a linked folder past
+    that, and reports it under `unscanned_dirs`.
+  - **What it skips without a report:** dangling links, and linked folders in a
+    place no agent is known to load.
+
   The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along
   that path, and the skipped folders go by the link's name, not the target's:
@@ -558,8 +607,10 @@ walk follows.
 
 ### Checks worth knowing
 
-`scan --list-categories` prints every category. Rules, examples and limits
-for each are in [`src/surfaces/README.md`](src/surfaces/README.md).
+`scan --list-categories` prints every `category` value of a report. `scan
+--list-rules` prints every rule, grouped by the risk it detects, with its
+surface kind and the highest severity it can report. The rules, with examples
+and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 
 | Category | Flags | Severity |
 | --- | --- | --- |
@@ -625,11 +676,14 @@ with the reason you want it. Allowed items still print as `allowed:` lines.
 
 The [CI and pre-commit examples](#run-it-in-ci-and-before-each-commit) already
 run these checks: `scan .` walks the checkout. From
-`.git/hooks/pre-commit` or your hook manager:
+`.git/hooks/pre-commit` or your hook manager, with the scanner installed
+globally as shown there:
 
 ```sh
 #!/bin/sh
-exec npx --yes glance-scanner scan .
+# husky and npm scripts put the project's node_modules/.bin on PATH; skip it.
+PATH=$(printf %s "$PATH:/bin" | command -p sed 's#[^:]*node_modules/\.bin/*:##g')
+exec glance-scanner scan .
 ```
 
 And on each pull request, as a required status check:
@@ -645,10 +699,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npx --yes glance-scanner scan .
+      - uses: glance-labs/glance-scanner-action@<version> # a release tag or commit SHA
 ```
 
 In the branch protection rule (or ruleset) for your default branch, require the
@@ -669,8 +720,9 @@ Every path from flags to exit code: [`docs/statecharts/`](docs/statecharts/READM
 ## Upload to GitHub code scanning
 
 `--sarif` writes one [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
-report to stdout, in the shape GitHub code scanning ingests. Redirect it to a file and upload it with
-`github/codeql-action/upload-sarif`.
+report to stdout, in the shape GitHub code scanning ingests. In GitHub Actions,
+[glance-scanner-action](https://github.com/glance-labs/glance-scanner-action)
+writes it outside the checkout and uploads it.
 To send the report somewhere other than GitHub, see the
 [integration guides](docs/integrations/README.md).
 
@@ -682,25 +734,15 @@ on:
   pull_request:
 permissions:
   contents: read
-  security-events: write   # upload-sarif; not granted to fork PRs
+  security-events: write   # for the upload, which fork PRs skip
 jobs:
   surfaces:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - id: scan
-        run: |
-          set +e
-          npx --yes glance-scanner@<version> scan . --sarif > glance-surfaces.sarif
-          echo "code=$?" >> "$GITHUB_OUTPUT"
-      # 0 = clean, 1 = findings: upload. 2 = incomplete: do not upload, or alerts close.
-      - if: steps.scan.outputs.code == '0' || steps.scan.outputs.code == '1'
-        uses: github/codeql-action/upload-sarif@v4
-        with: { sarif_file: glance-surfaces.sarif }
-      - if: steps.scan.outputs.code != '0'
-        run: exit ${{ steps.scan.outputs.code }}
+      # Uploads complete scans only: uploading an incomplete one would close alerts.
+      - uses: glance-labs/glance-scanner-action@<version> # a release tag or commit SHA
+        with: { upload-sarif: true }
 ```
 
 What the report holds:
@@ -716,6 +758,15 @@ What the report holds:
   rule with only info results gets no score and shows as a note. Each result
   carries its own severity as `level` and `glance/severity`. When one rule's
   results mix severities, GitHub shows all of them at the highest.
+  `glance/rule` on a result is the id of the rule that matched: under
+  `surfaces/prompt_injection` it is one of several, such as
+  `override_prior_instructions`.
+- **The category and the external ids of each rule:** `glance/category` on a
+  rule is the category `--list-rules` puts its rules in, and the tag
+  `category/<category>` repeats it. The `external/` tags name the entries that
+  describe those rules in the OWASP LLM Top 10 of 2026, the OWASP Agentic
+  Top 10 of 2026, MITRE ATLAS and CWE, such as
+  `external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`.
 - **One result per location.** A skill copied into three directories is three
   results with one `glanceFindingId/v1` fingerprint, so each copy is annotated
   in its own file.
@@ -863,11 +914,12 @@ them against the built CLI.
 | `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory. The report prints each location it found |
 | `--baseline <path>` | read this baseline file instead of `.glance/baseline.yml` in the scanned directory; it must exist, and a relative path is read from the current directory. See [Baseline configuration](#baseline-configuration) |
 | `--json` | emit the report as JSON |
-| `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence` or `--list-categories`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
+| `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence`, `--list-categories` or `--list-rules`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
 | `--list-categories` | print the categories this engine can emit, as JSON, and exit |
+| `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |
 | `--allow-incomplete` | exit on findings alone when part of the scan did not happen, instead of 2 |

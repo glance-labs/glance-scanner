@@ -52,7 +52,7 @@ its path, such as a skill in Hermes `skills/.archive/`, at home, in any
 profile, or under `HERMES_HOME`. An instruction-file finding found only in such
 files is `info` with the `archived` context; one also in another file keeps its
 severity, and so does an auto-run finding. A finding that keeps its severity
-names the live copy.
+names the live path: a copy, or a link the walk follows.
 
 An entry with `"test_fixture": true` is a script or code file, such as `.js`,
 `.py` or `.tsx`, in a skill's test folder or named like test code, measured
@@ -61,6 +61,10 @@ location never carry it. An instruction-file finding found only in such files
 is `info` with the `test_fixture` context under `balanced`; `credential_leak`
 and a finding already at `info` are left as they are. Discovery sets it; an
 inventory without it gets no downgrade.
+
+Neither key lowers a finding in a script run by a command the
+[auto-run check](#rules-auto-run-surfaces) reads. Text found only in files with one
+key or the other is `info` under `balanced`.
 
 `scan` accepts `code_files` and never reads them, so an adapter that still
 lists them needs no change. Those files are not scanned, and `total_scanned` does not count
@@ -473,8 +477,7 @@ file is read as text, and any command hook in the known hook files is
 | `wildcard_tool_approval` | high | an MCP server entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or boolean `true`, or a list containing `*` or `Tool(*)`. A list of named tools does not fire: the scanner does not know which tools the server has |
 | `approvals_disabled` | critical | an agent settings file turns off the prompt that asks the user to approve a tool call. Files, keys and severities are in the table below |
 
-An `approvals_disabled` finding carries `rule`, with or without `--evidence`.
-Its evidence is the key and value that fired, such as
+The evidence of an `approvals_disabled` finding is the key and value that fired, such as
 `permissions.defaultMode bypassPermissions`. For a rule in a list it is the
 list's key and the rule's fields: `permissions action=* resource=* effect=allow`.
 
@@ -570,9 +573,11 @@ typing a command, the shape the [testmetest worm](https://safedep.io/blog/testme
   `.ps1` or `.cmd`, or starts with `#!`, so `./bin/tool && bash run.sh` reads
   only `run.sh` when `bin/tool` has neither. A script must sit in the scanned
   directory, by its path and by its real path. A link to a credential file is
-  checked by its target and never opened. With `--scan-global-common-paths`, a script under home counts
-  the same way. A rule's prose is not a command, so the script the rule's
-  finding names is read too.
+  checked by its target and never opened. A script linked to one, or out of the
+  directory, is named as not scanned, and the scan is incomplete. With
+  `--scan-global-common-paths`, a script under home counts the same way. A
+  rule's prose is not a command, so the script the rule's finding names is read
+  too.
 - **Command shapes that are not followed, on purpose.** Each names no file the
   scanner can know, or needs a second parser.
   - Inline code: `node -e "require('./x.js')"`, `python -c "..."`.
@@ -686,7 +691,7 @@ it reads to one list in `index.ts`. The list holds the auto-run files, the scrip
 they run, and the prompt, MCP and settings files that discovery picked, each file once. A config that did not
 parse is on the list, because the scan still read it. The size check does not use the
 `tree-walk.ts` list, so it still reports a skill under `build/` or `vendor/`, more than 6
-folders down or behind a symlink that leads out of the scanned folder. It also runs when there is no such walk, as with `--inventory`.
+folders down or behind a symlink that leads out of a global folder. It also runs when there is no such walk, as with `--inventory`.
 The CI-script check is not a surface, but its callers, such as `package.json` or a
 `Makefile`, are on the list: it reads one over the limit as empty, so a script named
 only there is reported as unreferenced. Its other files under a CI root are not on the
@@ -856,7 +861,7 @@ stops matching when the script changes.
 What it does to the report:
 
 - A baselined finding is removed from `findings` and the counts, and does not
-  affect the exit code. It is listed under `baselined` in the JSON, with id,
+  affect the exit code. The JSON lists it under `baselined`, with id, rule,
   category, severity, path, line, reason, and `occurrences` and `also_in` when
   copies merged into it. It is also printed as a `baselined:` line, with an
   `also in` line per copy.
@@ -925,10 +930,10 @@ turn detection off on itself and always scan clean.
   "total_scanned": 217,
   "counts": {"critical": 0, "high": 0, "medium": 0, "info": 4},
   "findings": [
-    {"id": "a3f1c209", "category": "prompt_injection", "severity": "high",
-     "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
-    {"id": "9c2e0011", "category": "exfiltration_instruction", "severity": "critical",
-     "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
+    {"id": "a3f1c209", "rule": "override_prior_instructions", "category": "prompt_injection",
+     "severity": "high", "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
+    {"id": "9c2e0011", "rule": "credential_send", "category": "exfiltration_instruction",
+     "severity": "critical", "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
      "end_line": 41, "occurrences": 22,
      "also_in": ["profiles/b/skills/y/SKILL.md", "..."]}
   ]
@@ -950,9 +955,31 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
-`rule` is the scanner's own name for the rule that fired, never text from the
-scanned tree. Only an `approvals_disabled` finding has one today. It is not part
-of the `id`, and a baselined finding keeps it.
+`rule` is the id of the rule that matched. `CATEGORY_RULES` in `types.ts` lists
+the rules of each category. A rule id and a category id are separate names, and
+many are equal, such as `credential_leak`. Three categories hold several rules:
+`prompt_injection`, `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
+finding, `rule` is the rule that matched inside the fence. Two matches with one
+`id` are one finding, such as two `prompt_injection` rules that match on one
+line. Its `rule` is the rule of the more severe match, and of two alike the
+rule id that sorts first.
+
+`--list-rules` prints every rule under the category `RULE_INFO` in `types.ts`
+gives it, with its surface kind and the highest severity it can report:
+
+```json
+{"schema": 1, "categories": [{"id": "unsafe_agent_config", "rules": [
+  {"id": "hooks_disabled", "surface": "settings", "severity": "critical"}]}]}
+```
+
+These categories group the rules by risk. Some have another id than the
+`category` field of `--json`: `--list-rules` puts `credential_send` under
+`data_exfiltration`, and `--json` gives its `category` as
+`exfiltration_instruction`. `RULE_INFO` also holds the
+ids of each rule in four external lists: the OWASP LLM Top 10 of 2026, the
+OWASP Agentic Top 10 of 2026, MITRE ATLAS v2026.12 and CWE 5.1. `--sarif`
+writes the category and those ids as tags on a rule, and GitHub keeps 10 tags
+per rule.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one

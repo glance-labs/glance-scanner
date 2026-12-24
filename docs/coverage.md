@@ -128,7 +128,7 @@ How the walk decides what to read:
 | Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. OpenCode's plugin folders and Pi's extension folders hold the code itself, so every text file there is read. In code, the prompt rules read comments and prompt strings, such as a tool's `description`, and skip the rest. |
 | Named files | MCP configs and always-loaded instruction files are read wherever the walk finds them. |
 | Parent folders | Inside a git repository, always-loaded instruction files in parent folders up to the root are read. |
-| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file that leads out of the scanned directory, or to a credential file, is not opened, and makes the scan incomplete. |
+| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file or folder outside the scanned directory, or any agent's link to a credential or session file, is not opened, and makes the scan incomplete. |
 | Incomplete | A file or folder that could not be read or parsed makes the scan exit 2, unless you pass `--allow-incomplete`. |
 
 ### Walk rules in full
@@ -137,21 +137,26 @@ How the walk decides what to read:
   decides. Images, fonts and archives are skipped.
 - **Skills:** outside an agent folder, a `SKILL.md` is read by name only.
   Inside one, every text file below the skill is read, however deep. A
-  symlink in an agent folder is followed only to a skill folder or to a file
-  the agent loads. An agent folder is walked 8 levels deep, and a skill nested
-  deeper is not found and not warned about.
+  symlink is followed where an agent loads it, and anywhere inside a skill:
+  [Where it looks](../README.md#where-it-looks) has the rules. Two kinds are
+  skipped without a report: a Python virtual environment's own links, and a link
+  in a home or global folder to an outside folder with no `SKILL.md`.
+  An agent folder is walked 8 levels deep, and a skill nested deeper is not found and not warned about.
 - **Hermes skills:** these rules apply to `~/.hermes/skills/`, to each
   profile's `skills/`, and to the same folders under `$HERMES_HOME`. Their `.hub/` holds hub
   state and catalog caches and is skipped. An instruction-file finding in
   `.archive/` is `info` with `archived`:
   Hermes lists no archived skill and loads one only when asked for its path.
-  If the same text is also in a live skill, the finding keeps its severity and
-  names the live copy.
+  If the same text is also in a live skill, or at a live link the walk follows,
+  the finding keeps its severity and names the live path.
 - **Test code:** a finding found only in a skill's test scripts, such as a
   `.js` file in the skill's `tests/` or `fixtures/` folder or a `*.test.js`
   file, is `info` with `test_fixture`. Markdown and files the agent loads, such
   as `SKILL.md`, commands, rules or `CLAUDE.md`, keep their severity.
-  `--policy strict` keeps its severity.
+  `--policy strict` keeps its severity. So does a live copy, or a live link the
+  walk follows, and the finding names that path. A script run by a command the
+  [auto-run check](../README.md#auto-run-surfaces) reads keeps its severity
+  too. Text found only in test and archived copies is `info`.
 - **Installed plugins:** in a plugins folder, a folder is a plugin root when
   it holds a manifest, is where the agent installs plugins, or holds
   `.mcp.json`, `.lsp.json` or `hooks/hooks.json` and is not already inside a
@@ -180,15 +185,17 @@ How the walk decides what to read:
   scanned directory cannot point outside it.
 - **Transcripts:** `--scan-global-common-paths` skips transcript and session
   folders, except each Claude project's `memory/`. A plain directory walk reads
-  them like any other folder.
+  them like any other folder. An agent folder's link to one is not followed.
 - **Never read:** besides the list in the table, `auth.json`,
   `.credentials.json`, `.env` and `.env.*`, and the default SSH key names with
   their `.pub` files. A script that an auto-run config runs is skipped if it
   is binary or a private key.
 - **MCP shapes:** each agent's own config shape is read, such as OpenCode's
-  `mcp`, Codex and Grok `[mcp_servers]` tables, goose `extensions` and VS Code
-  `servers`. JSON with comments and trailing commas is accepted. Claude Code's
-  local-scope servers in `~/.claude.json` are read as `local:<path>:<name>`.
+  `mcp`, Codex and Grok `[mcp_servers]` tables, goose `extensions`, and the
+  `servers` map of VS Code and Visual Studio in a project's `.mcp.json` and in
+  `mcp.json` under `.vscode`, `.vs` or `.cursor`. JSON with comments and
+  trailing commas is accepted. Claude Code's local-scope servers in
+  `~/.claude.json` are read as `local:<path>:<name>`.
 - **Incomplete:** these make the scan exit 2 unless you pass
   `--allow-incomplete`:
   - an MCP config that does not parse

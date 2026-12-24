@@ -5,7 +5,7 @@
 # this one there is no point carrying the rest.
 manifest_version: 1
 id: glance/unencrypted-transport
-version: 1.1.0
+version: 1.2.0
 kind: pattern
 plane: [static]
 
@@ -58,7 +58,7 @@ emits:
 
 taxonomy:
   glance: [unencrypted_transport]
-  owasp_llm_2025: []
+  owasp_llm_2026: []
   cwe: [CWE-319]
   haddix_step: [2]
   kill_chain: [collection]

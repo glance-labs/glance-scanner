@@ -12,7 +12,7 @@ import * as path from 'node:path';
 import { parseTree, type Node } from 'jsonc-parser';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import { parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
-import { asObject } from './types';
+import { asObject, type Category, type RuleId } from './types';
 import { lineIndex } from './text';
 import type { Severity } from './types';
 
@@ -397,15 +397,14 @@ function opencodeAllowsAll(doc: Record<string, unknown>): WildcardRule | null {
 function push(
   out: RawFinding[],
   file: string,
-  category: RawFinding['category'],
+  category: Category & RuleId,
   evidence: string,
   line: number | undefined,
   severity: RawFinding['severity'] = 'high',
-  rule?: RawFinding['rule'],
 ): void {
   out.push({
+    rule: category,
     category,
-    ...(rule ? { rule } : {}),
     severity,
     surface: 'settings',
     path: file,
@@ -434,13 +433,13 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
     const first = held[0].key;
     const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
     const evidence = held.map(({ key, value }) => `${key.join('.')} ${value}`).join(', ');
-    push(out, file, 'approvals_disabled', evidence, line, row.severity, 'approvals_disabled');
+    push(out, file, 'approvals_disabled', evidence, line, row.severity);
   }
   const allowsAll = isOpencodeConfig(file) ? opencodeAllowsAll(root) : null;
   if (allowsAll) {
     const { path: at, evidence } = allowsAll;
     const line = lineAt(text, tree, at, String(at[0]), lineOf);
-    push(out, file, 'approvals_disabled', evidence, line, 'critical', 'approvals_disabled');
+    push(out, file, 'approvals_disabled', evidence, line, 'critical');
   }
 
   for (const { scope, path: scopePath } of scopes) {
@@ -458,6 +457,7 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
         index === undefined ? [...scopePath, 'permissions', 'allow'] : [...scopePath, 'permissions', 'allow', index];
       const line = lineAt(text, tree, jsonPath, shown, lineOf);
       out.push({
+        rule: 'wildcard_shell_allow',
         category: 'wildcard_shell_allow',
         severity: 'high',
         surface: 'settings',

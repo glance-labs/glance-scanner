@@ -15,6 +15,7 @@ import {
   ALLOWLIST_PATH,
   type AllowedAutorun,
   type Category,
+  type RuleId,
   type Severity,
   type TreeConfig,
   type UnparsedKind,
@@ -26,10 +27,10 @@ import {
   fieldOf,
   isBlank,
   isCredentialFile,
-  isWorkspaceVscodeMcp,
   MCP_CONFIG_NAMES,
   type PluginConfig,
   serverMapOf,
+  workspaceServersOf,
 } from './discover';
 import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
@@ -40,6 +41,7 @@ import { shellPass } from './script-operands';
 import { startFileLog, type VerboseLog } from '../verbose';
 
 export interface AutorunFinding {
+  rule: RuleId;
   category: Category;
   severity: Severity;
   surface: 'autorun';
@@ -73,6 +75,8 @@ export interface AutorunResult {
   unscanned: string[];
   /** Scripts in `dir` that the commands run, each once. Read like a script in a hooks folder. */
   scripts: string[];
+  /** Links that a command runs as a script, not opened: out of the scan, or to a credential file. */
+  refused: string[];
 }
 
 export interface AutorunOptions {
@@ -433,14 +437,15 @@ function within(root: string, p: string): boolean {
 /**
  * Every script the items run, each once: the script in each part of the command. It
  * must sit in `dir`, or under home with the global flag, by its real path too. A
- * credential file is never stat-ed or read.
+ * credential file is never stat-ed or read. A link to one, or out of the scan, is `refused`.
  */
-function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): string[] {
+function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scripts: string[]; refused: string[] } {
   const inScope = (p: string) =>
     within(dir, p) || (scope.scanGlobalCommonPaths && !!scope.home && within(scope.home, p));
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
   const realRoots = roots.map((r) => (r ? realPath(r) : r));
   const byKey = new Map<string, string>();
+  const refused: string[] = [];
   for (const item of items) {
     const owner = ownerOf(item.file, scope);
     const vars: Record<string, string> = {
@@ -459,18 +464,17 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): strin
       found.push({ script: scriptFor([word], item.file, base, scope), interpreted: op.interpreted });
     }
     for (const { script, interpreted } of found) {
-      // A link to a credential file is a credential file: checked by its target before any open.
-      if (
-        !script ||
-        isCredentialFile(script, roots) ||
-        isCredentialFile(realPath(script), realRoots) ||
-        !inScope(script)
-      )
+      if (!script || isCredentialFile(script, roots)) continue;
+      // Checked by where a link leads before any open, so only its name can say it is a script.
+      if (isCredentialFile(realPath(script), realRoots) || !inScope(script)) {
+        const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
+        if (named) refused.push(script);
         continue;
+      }
       if ((interpreted || isScriptFile(script)) && isReadableText(script)) byKey.set(fileKey(script), script);
     }
   }
-  return [...byKey.values()];
+  return { scripts: [...byKey.values()], refused };
 }
 
 function sha256Of(file: string): string {
@@ -513,7 +517,7 @@ export function parseAllowlist(text: string, label = ALLOWLIST_PATH, user = fals
 }
 
 interface CommandItem {
-  category: Category;
+  category: Category & RuleId;
   file: string;
   event: string;
   command: string;
@@ -585,7 +589,7 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
         scope,
       );
       return {
-        category: 'autorun_on_open' as Category,
+        category: 'autorun_on_open' as const,
         file,
         event: 'folderOpen',
         command,
@@ -599,8 +603,7 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
 function mcpItems(file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string): CommandItem[] {
   const lineOf = lineOfSnippet(text);
   const obj = doc && typeof doc === 'object' ? (doc as Record<string, unknown>) : null;
-  const maps = obj ? [serverMapOf(file, obj)] : [];
-  if (obj && isWorkspaceVscodeMcp(file)) maps.push(serverMapOf(file, obj, 'vscode'));
+  const maps = obj ? [serverMapOf(file, obj), workspaceServersOf(file, obj)] : [];
   // A name is not narrowed to a string: what the config holds passes through.
   const entries: Array<[string, unknown]> = maps.flatMap((servers) =>
     Array.isArray(servers)
@@ -683,7 +686,7 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
 type Builder = (file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string) => CommandItem[];
 type Parser = {
   build: Builder | 'rule';
-  category: Category;
+  category: Category & RuleId;
   /** Reads a file that is not JSONC: undefined when it holds nothing that runs, null when unparsed. */
   read?: (file: string) => Parsed | null | undefined;
 };
@@ -773,6 +776,7 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
     if (group.length === 1) {
       const [item] = group;
       out.push({
+        rule: 'autorun_hook',
         category: 'autorun_hook',
         severity: 'high',
         surface: 'autorun',
@@ -787,6 +791,7 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
     // the lines are distinct ones and may number fewer than the entries.
     const lines = [...new Set(sorted.map((i) => i.line).filter((l): l is number => l !== undefined))];
     out.push({
+      rule: 'autorun_hook',
       category: 'autorun_hook',
       severity: 'high',
       surface: 'autorun',
@@ -927,6 +932,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       continue;
     }
     findings.push({
+      rule: item.category,
       category: item.category,
       severity: 'high',
       surface: 'autorun',
@@ -945,7 +951,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
     checkedFiles,
     unparsed,
     unscanned,
-    scripts: scriptsIn(dir, items, scope),
+    ...scriptsIn(dir, items, scope),
   };
 }
 
@@ -1136,6 +1142,7 @@ function cursorRule(
     items: [],
     info: [
       {
+        rule: 'autorun_agent_rule',
         category: 'autorun_agent_rule',
         severity: 'info',
         surface: 'autorun',
