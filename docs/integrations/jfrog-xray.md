@@ -32,7 +32,7 @@ not describe Xray reading evidence that came from another tool.
   `JFROG_CLI_SIGNING_KEY`.
 - A build already published to Artifactory as build info, or an artifact
   path, to attach the evidence to.
-- Node 22.5 or later for the scan.
+- Node 22.12 or later for the scan.
 
 ### Commands
 
