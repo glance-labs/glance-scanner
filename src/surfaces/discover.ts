@@ -22,9 +22,15 @@ import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
-import { asObject } from './values';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
-import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList, couldNotScan } from './types';
+import {
+  asObject,
+  type Inventory,
+  type McpServerEntry,
+  type InstructionFileEntry,
+  couldNotList,
+  couldNotScan,
+} from './types';
 import { budgeted, HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
 
 export const INSTRUCTION_FILE_NAMES = [
@@ -231,8 +237,6 @@ export function parseDocument(file: string, text: string): unknown {
 export function isBlank(text: string): boolean {
   return text.trim() === '';
 }
-
-export { asObject };
 
 /** `v?.[key]` for a parsed value: undefined unless `v` is an object or an array. */
 export function fieldOf(v: unknown, key: string): unknown {

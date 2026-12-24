@@ -19,17 +19,10 @@ import {
   type TreeConfig,
   type UnparsedKind,
   type Warning,
+  asObject,
   couldNotScan,
 } from './types';
-import {
-  asObject,
-  fieldOf,
-  isBlank,
-  isCredentialFile,
-  MCP_CONFIG_NAMES,
-  type PluginConfig,
-  serverMapOf,
-} from './discover';
+import { fieldOf, isBlank, isCredentialFile, MCP_CONFIG_NAMES, type PluginConfig, serverMapOf } from './discover';
 import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
 import { readsTreeFile } from '../tree-config';

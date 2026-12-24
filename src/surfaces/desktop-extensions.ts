@@ -9,7 +9,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { type Node, type ParseError, parseTree } from 'jsonc-parser';
-import { asObject } from './values';
+import { asObject } from './types';
 
 export const EXTENSIONS_DIR = 'Claude Extensions';
 export const EXTENSION_SETTINGS_DIR = 'Claude Extensions Settings';
