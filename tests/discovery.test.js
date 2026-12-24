@@ -2504,6 +2504,20 @@ check(
   vsWorkspaceFinding('servers') && vsWorkspaceFinding('mcpServers'),
   `servers: ${vsWorkspaceFinding('servers')}, mcpServers: ${vsWorkspaceFinding('mcpServers')}`,
 );
+// C26: a `servers` entry in .vscode/mcp.json that runs a repo script is an auto-run.
+const vsScriptRoot = tmp('cli-vscode-script');
+writeIn(vsScriptRoot, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
+const vsScriptFile = writeIn(
+  vsScriptRoot,
+  '.vscode/mcp.json',
+  JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
+);
+const vsScript = json(glance(['--dir', vsScriptRoot, '--json', '--fail-on', 'none']));
+check(
+  'C26 a servers entry in .vscode/mcp.json that runs a repo script gets autorun_repo_script',
+  !!vsScript && vsScript.findings.some((f) => f.category === 'autorun_repo_script' && f.path === vsScriptFile),
+  vsScript ? JSON.stringify(vsScript.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
+);
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under

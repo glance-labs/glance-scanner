@@ -149,6 +149,11 @@ function contentKeys(doc: Record<string, unknown>): string[] {
   return Object.keys(doc).filter((k) => k !== '$schema');
 }
 
+/** A workspace `.vscode/mcp.json`: VS Code's `servers` map is read there beside `mcpServers`. */
+export function isWorkspaceVscodeMcp(file: string): boolean {
+  return path.basename(file) === 'mcp.json' && path.basename(path.dirname(file)) === '.vscode';
+}
+
 /** A server entry as a flat `.mcp.json` holds it: a command or an endpoint. */
 function looksLikeServer(v: unknown): boolean {
   const o = asObject(v);
@@ -299,9 +304,7 @@ function parseMcpConfig(
 
   let out: McpServerEntry[] = [];
   const map = dialect === 'mcpb' ? extensionServers(file, doc) : serverMapOf(file, doc, dialect);
-  // A workspace `.vscode/mcp.json` holds VS Code's `servers` map, read beside `mcpServers`.
-  const workspaceVscode = path.basename(file) === 'mcp.json' && path.basename(path.dirname(file)) === '.vscode';
-  const maps = workspaceVscode && dialect === 'mcpServers' ? [map, serverMapOf(file, doc, 'vscode')] : [map];
+  const maps = isWorkspaceVscodeMcp(file) && dialect === 'mcpServers' ? [map, serverMapOf(file, doc, 'vscode')] : [map];
   for (const m of maps) {
     if (Array.isArray(m)) {
       for (const v of m) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
