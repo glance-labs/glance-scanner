@@ -1522,7 +1522,10 @@ writeIn(quiet, 'blank/.hermes/config.yaml', '');
 const quietInv = discoverSurfaces({ dir: quiet }).inventory;
 check(
   'U3 empty maps, VS Code servers, stray mcp.json, hooks-only and settings files do not warn',
-  !quietInv.unparsed_configs && !quietInv.unrecognized_configs && quietInv.mcp_servers.length === 0,
+  // Only `.vscode/mcp.json` reads its `servers` map; Visual Studio's `.mcp.json` does not yet.
+  !quietInv.unparsed_configs &&
+    !quietInv.unrecognized_configs &&
+    JSON.stringify(serverNames({ inventory: quietInv })) === '["gh"]',
   JSON.stringify([quietInv.unparsed_configs, quietInv.unrecognized_configs, serverNames({ inventory: quietInv })]),
 );
 
@@ -2484,6 +2487,22 @@ check(
   'C23 a VS Code .vscode/mcp.json exits 0 with nothing on stderr',
   vscodeCli.status === 0 && vscodeCli.stderr === '',
   `exit ${vscodeCli.status} stderr: ${vscodeCli.stderr.trim().slice(0, 240)}`,
+);
+// C25: `servers` in a workspace .vscode/mcp.json gets the MCP rules, as `mcpServers` there does.
+const vsWorkspaceFinding = (key) => {
+  const root = tmp(`cli-vscode-${key}`);
+  const file = writeIn(
+    root,
+    '.vscode/mcp.json',
+    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'vs-workspace-unpinned-pkg'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
+};
+check(
+  'C25 a remote-run command under servers or mcpServers in .vscode/mcp.json gets the MCP finding',
+  vsWorkspaceFinding('servers') && vsWorkspaceFinding('mcpServers'),
+  `servers: ${vsWorkspaceFinding('servers')}, mcpServers: ${vsWorkspaceFinding('mcpServers')}`,
 );
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────

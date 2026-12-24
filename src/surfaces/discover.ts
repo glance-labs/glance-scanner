@@ -299,10 +299,15 @@ function parseMcpConfig(
 
   let out: McpServerEntry[] = [];
   const map = dialect === 'mcpb' ? extensionServers(file, doc) : serverMapOf(file, doc, dialect);
-  if (Array.isArray(map)) {
-    for (const v of map) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
-  } else if (map) {
-    for (const name of Object.keys(map)) out.push(asEntry(name, map[name]));
+  // A workspace `.vscode/mcp.json` holds VS Code's `servers` map, read beside `mcpServers`.
+  const workspaceVscode = path.basename(file) === 'mcp.json' && path.basename(path.dirname(file)) === '.vscode';
+  const maps = workspaceVscode && dialect === 'mcpServers' ? [map, serverMapOf(file, doc, 'vscode')] : [map];
+  for (const m of maps) {
+    if (Array.isArray(m)) {
+      for (const v of m) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
+    } else if (m) {
+      for (const name of Object.keys(m)) out.push(asEntry(name, m[name]));
+    }
   }
   // Claude Code's local scope, its default: `claude mcp add` writes the server
   // under the project's entry in ~/.claude.json. The name carries the project,
@@ -320,7 +325,7 @@ function parseMcpConfig(
   // Claude and Gemini settings, and Codex config.toml, carry hook entries.
   const hooks = !!doc.hooks && typeof doc.hooks === 'object' && Object.keys(doc.hooks).length > 0;
   // VS Code's and Visual Studio's `servers` map is known. It is read in VS
-  // Code's user folder (the `vscode` dialect), and not yet elsewhere.
+  // Code's user folder and `.vscode/mcp.json`, and not yet elsewhere.
   const vscodeServers = !!asObject(doc.servers);
   const recognized = !mcpOnly || !!map || hooks || vscodeServers || contentKeys(doc).length === 0;
   return { entries: out, state: recognized ? 'read' : 'unrecognized', hooks };
