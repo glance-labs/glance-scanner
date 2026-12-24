@@ -32,7 +32,8 @@ default locations:
   says what it lacks.
 
 `tests/discovery.test.js` checks the agent rows, and the folder and MCP cells,
-against `discover.ts`, and checks that this matrix and the README's are the same. The Instructions cells, and 🔴 versus —, come from each agent's
+against `discover.ts`, and checks that this matrix and the README's are the
+same. The Instructions cells, and 🔴 versus —, come from each agent's
 documentation. Extra locations that a user adds in a setting or an environment
 variable are not read and are not marked.
 
@@ -48,7 +49,6 @@ variable are not read and are not marked.
 - goose's hooks are read through its plugins.
 - Antigravity's hooks are its `hooks.json` files.
 - Gemini CLI saves memory to `~/.gemini/GEMINI.md`, an instruction file.
-
 
 ### No file of this kind
 

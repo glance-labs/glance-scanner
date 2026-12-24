@@ -1642,13 +1642,14 @@ check(
 }
 
 // ── The docs/coverage.md surface table ─────────────────────────────────────
-// Each example path in the table is planted and must be read. A `~/` path
-// goes in the fake home and is read through the global locations. Any other
-// path goes in the project.
-const tableStarts = ['| Surface | Read |'].map((h) => coverageDoc.indexOf(h));
-const tableLines = [].concat(
-  ...tableStarts.map((at) => coverageDoc.slice(at, coverageDoc.indexOf('\n\n', at)).split('\n').slice(2)),
-);
+// Each example path in the table is planted and must be read: a `~/` path in the fake
+// home, read through the global locations, and any other path in the project.
+const tableOf = (text, header) => {
+  const at = text.indexOf(header);
+  return at === -1 ? [] : text.slice(at, text.indexOf('\n\n', at)).split('\n');
+};
+const surfaceTable = tableOf(coverageDoc, '| Surface | Read |');
+const tableLines = surfaceTable.slice(2);
 // Folders a harness loads. Any other folder is named only to say where a file sits.
 const TREE_NAMES = [
   'skills',
@@ -1716,7 +1717,7 @@ const wrongClaims = claims.filter((c) =>
 );
 check(
   'R1 the docs/coverage.md harness claims match what is read',
-  tableStarts.every((at) => at !== -1) && claims.length > tableLines.length && wrongClaims.length === 0,
+  surfaceTable.length > 0 && claims.length > tableLines.length && wrongClaims.length === 0,
   wrongClaims.map((c) => `unread \`${c.token}\``).join('; ') || `${claims.length} claim(s)`,
 );
 // The other direction, by class: every kind of harness folder the code reads,
@@ -1794,10 +1795,7 @@ const MATRIX_NO_TREE = {
   'VS Code/Rules': 'VS Code loads .claude/rules and ~/.claude/rules, Claude rows',
   'VS Code/Hooks': 'VS Code loads hooks in .claude/settings.json and settings.local.json, Claude rows',
 };
-const matrixOf = (text) => {
-  const at = text.indexOf('| Agent | Instructions |');
-  return at === -1 ? [] : text.slice(at, text.indexOf('\n\n', at)).split('\n');
-};
+const matrixOf = (text) => tableOf(text, '| Agent | Instructions |');
 const matrixLines = matrixOf(readme);
 const cellsOf = (line) =>
   line
