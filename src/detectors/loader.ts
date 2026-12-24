@@ -479,9 +479,9 @@ function takenRule(pkg: LoadedPackage, loaded: LoadedPackage[]): LoadProblem | n
 }
 
 /**
- * Discover and load every package in a set of source directories. Sources are
- * swept in order; a later one may add a package but never remove or replace one.
- * With no sources and no `detectors/` beside `dist/`, the build's bundle is read.
+ * Discover and load every package in a set of source directories. Discovery sweeps the sources in order; a
+ * later one may add a package but never replace one, and no detector takes a rule id of a first-party one.
+ * With no sources and no `detectors/` beside `dist/`, it reads the build's bundle.
  */
 export function discover(sources?: string[]): LoadResult {
   if (!sources && !fs.existsSync(packagesDir()) && fs.existsSync(bundleFile())) return loadBundle();
@@ -509,9 +509,9 @@ export function discover(sources?: string[]): LoadResult {
     }
   }
 
-  // A fork replaces, never overlays: loading a parent with its derivative would
-  // run both. Both are dropped, since dropping only the derivative would
-  // silently give the org the rules it forked away from.
+  // A fork replaces, never overlays: loading a parent with its derivative would run both. Discovery drops
+  // both, since dropping only the derivative would silently give the org the rules it forked away from.
+  // A fork that holds a built-in rule id never gets here: `loadPackage` refuses it, and its parent loads.
   const ids = packages.map((p) => p.id);
   const conflicted: { [id: string]: true } = {};
   for (const p of packages) {

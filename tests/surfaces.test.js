@@ -3522,7 +3522,7 @@ function declaredPaths(c) {
     }
   }
 
-  // Rule coverage, both directions, like the categories above. `fenced_directive` is the
+  // This checks rule coverage in both directions, like the category checks above. `fenced_directive` is the
   // rule of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
   const unreached = RULES.filter((k) => k !== 'fenced_directive' && !named[k]);
   const unknown = Object.keys(named).filter((k) => k === 'fenced_directive' || RULES.indexOf(k) === -1);

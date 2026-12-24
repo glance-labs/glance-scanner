@@ -820,7 +820,7 @@ stops matching when the script changes.
 What it does to the report:
 
 - A baselined finding is removed from `findings` and the counts, and does not
-  affect the exit code. It is listed under `baselined` in the JSON, with id, rule,
+  affect the exit code. The JSON lists it under `baselined`, with id, rule,
   category, severity, path, line, reason, and `occurrences` and `also_in` when
   copies merged into it. It is also printed as a `baselined:` line, with an
   `also in` line per copy.

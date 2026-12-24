@@ -30,8 +30,8 @@ or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a link
 
 **A detector with a rule id that is already taken does not load.**
 A rule id is global. `detector lint` refuses a detector that is not first-party and uses the id of a
-built-in rule, such as `credential_leak`. When two detectors hold one rule id, the second does not
-load. The refusal names both rules.
+built-in rule, such as `credential_leak`. When two detectors hold one rule id, the first-party one
+loads, and of two others the first. The refusal names both rules.
 
 ### Added
 

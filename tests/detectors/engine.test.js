@@ -869,6 +869,44 @@ function asAcme(d, name, ruleId) {
   );
 }
 
+{
+  const sources = tmpDir('order');
+  for (const [name, id, rule] of [
+    ['a-early', 'acme/early', 'plain_http_url'],
+    ['b-ours', 'glance/later', 'plain_ws_url'],
+  ]) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, 'x', rule);
+    const m = path.join(d, 'glance-detector.yaml');
+    fs.writeFileSync(m, fs.readFileSync(m, 'utf8').replace('id: acme/x', `id: ${id}`));
+  }
+  const { packages, problems } = discover([sources]);
+  P(
+    'discovery returns the detectors in the order it found them, a community one before a first-party one',
+    packages.map((x) => x.id).join() === 'acme/early,glance/later' && problems.length === 0,
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
+{
+  const sources = tmpDir('fork-of-ours');
+  const d = path.join(sources, 'fork');
+  execFileSync('cp', ['-R', SRC, d]);
+  const m = path.join(d, 'glance-detector.yaml');
+  const s = fs.readFileSync(m, 'utf8').replace('id: glance/unencrypted-transport', 'id: org/fork');
+  fs.writeFileSync(m, s.replace('extends: null', 'extends: glance/unencrypted-transport@1.2.0'));
+  const { packages, problems } = discover([path.join(ROOT, 'detectors'), sources]);
+  N(
+    'the loader refuses a fork that holds the built-in rule id of its first-party parent, and the parent loads',
+    packages.some((x) => x.id === 'glance/unencrypted-transport') &&
+      !packages.some((x) => x.id === 'org/fork') &&
+      problems.length === 1 &&
+      /built into the scanner/.test(problems[0].message),
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
 // A detector implements one category (ADR 0023). fenced_directive, which
 // glance/prompt-injection declares for its fence policy, is the one exception.
 function twoCategories(d, ruleCategory) {
