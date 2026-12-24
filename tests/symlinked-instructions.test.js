@@ -498,6 +498,26 @@ for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   );
 }
 
+// A SKILL.md that is a link hides nothing beside it: another linked file, or the hooks of a plugin.
+{
+  const dir = tmp('exposed-beside');
+  const hooks = { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node x.js' }] }] } };
+  writeTree(dir, {
+    'store/body.txt': 'x\n',
+    'store/notes.txt': PLANTED,
+    '.claude/plugins/p/hooks/hooks.json': JSON.stringify(hooks),
+  });
+  link(dir, '.claude/skills/x/SKILL.md', '../../../store/body.txt');
+  link(dir, '.claude/skills/x/notes.md', '../../../store/notes.txt');
+  link(dir, '.claude/plugins/p/SKILL.md', '../../../store/body.txt');
+  const { found, paths } = scan(dir);
+  ok(
+    'beside a linked SKILL.md, a linked file and a plugin hook are still read',
+    paths.includes('.claude/skills/x/notes.md') && found.some((f) => f.category === 'autorun_hook'),
+    found,
+  );
+}
+
 // One agent folder linked from a skill's tests folder and from the skill itself, in both name orders.
 for (const [test, live] of [
   ['a', 'z'],

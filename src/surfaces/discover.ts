@@ -347,6 +347,8 @@ interface Walked {
   archived?: boolean;
   /** The folder holding the `SKILL.md` that made this a skill. */
   skillRoot?: string;
+  /** A skill in a text tree whose `SKILL.md` is a link: its other file links are followed too. */
+  followFiles?: boolean;
 }
 
 /**
@@ -1244,8 +1246,14 @@ function walk(
     limits = HARNESS_TREE_WALK;
     depth = 0;
   }
-  if (walked.row && !walked.skill && entries.some((e) => e.isFile() && e.name === 'SKILL.md')) {
-    walked = { ...walked, text: true, skill: true, skillRoot: dir };
+  const skillFile = walked.row && !walked.skill ? entries.find((e) => e.name === 'SKILL.md') : undefined;
+  // A plugin root whose `SKILL.md` is a link stays a plugin, so its hooks and MCP servers are read.
+  const linkedSkill =
+    !!skillFile?.isSymbolicLink() &&
+    holdsAny(dir, [['SKILL.md']]) &&
+    (walked.text || !pluginRootAt(dir, walked, entries).plugin);
+  if (skillFile?.isFile() || linkedSkill) {
+    walked = { ...walked, text: true, skill: true, skillRoot: dir, followFiles: linkedSkill && walked.text };
     visit.bundle?.(dir);
   }
   // Only a plugins tree reads by name; every other harness tree is text.
@@ -1323,10 +1331,11 @@ function linkedKind(link: string, walked: Walked, linked: Set<string>): { isFile
       !!MCP_CONFIGS[base] ||
       !!harnessFileAt(link) ||
       instructionAllowed(link, walked) ||
-      (!!walked.text && !walked.skill);
+      (!!walked.text && (!walked.skill || !!walked.followFiles));
     return loaded ? stat : NEITHER;
   }
-  const key = `${real}\0${exposure(path.join(link, 'SKILL.md'), walked)}`;
+  // `text` too: a plugins folder can read the same target as a plugin, by name.
+  const key = [real, exposure(path.join(link, 'SKILL.md'), walked), !!walked.text].join('\0');
   if (!stat.isDirectory() || linked.has(key)) return NEITHER;
   try {
     if (!fs.statSync(path.join(real, 'SKILL.md')).isFile()) return NEITHER;
