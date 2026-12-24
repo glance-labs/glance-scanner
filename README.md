@@ -826,7 +826,7 @@ administrators are held to it too. A check that admins can skip does not stop a
 worm that pushes with an admin's token.
 
 Full rules, schema and limitations: [`src/surfaces/README.md`](src/surfaces/README.md).
-Every path from flags to exit code: [`docs/STATECHARTS.md`](docs/STATECHARTS.md#scan).
+Every path from flags to exit code: [`docs/statecharts/`](docs/statecharts/README.md#scan).
 
 ### Known gaps
 
