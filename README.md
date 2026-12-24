@@ -510,7 +510,7 @@ default locations:
 | Claude Code | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
 | Claude Desktop | — | 🟢 | — | 🔴 | — | — | — | — | — |
 | Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — |
-| Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | — | 🟢 | 🟢 |
+| Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Grok | 🟡\* | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
 | OpenCode | 🟢 | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
 | Hermes | 🟡\* | 🟢 | 🟢 | 🟢 | — | — | 🟢 | 🟢 | 🟢 |
@@ -518,7 +518,7 @@ default locations:
 | Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
 | Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🔴 |
-| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | — |
+| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🔴 | 🟡\* | 🟡\* | 🟢 |
 
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
@@ -576,10 +576,10 @@ shows. A path that starts with `~/` is read only with
 | Skills | ✅ every text file in a harness skills folder, such as `.claude/skills`, `~/.agents/skills` or OpenCode's `.opencode/skill` |
 | Plugins | ✅ installed plugins, such as `~/.claude/plugins`, `~/.cursor/plugins` or Gemini CLI's `~/.gemini/extensions`, and a plugin in the scanned folder, such as a cloned plugin repository |
 | Subagents | ✅ agent launch prompts, such as `.claude/agents`, `~/.codex/agents`, OpenCode's `.opencode/agent`, `.opencode/mode` and `.opencode/modes` |
-| Slash commands | ✅ command templates, such as `.cursor/commands`, `~/.pi/agent/prompts`, OpenCode's `.opencode/command`, Claude's `~/.claude/workflows` and goose's `.goose/recipes` |
+| Slash commands | ✅ command templates, such as `.cursor/commands`, `~/.pi/agent/prompts`, `~/.codex/prompts`, OpenCode's `.opencode/command`, Claude's `~/.claude/workflows` and goose's `.goose/recipes` |
 | Rules | ✅ rule folders, such as `.cursor/rules` or `~/.grok/rules` |
 | Hooks | ✅ hook definitions (`hooks.json`, and a `hooks` entry in a settings file, a skill's `SKILL.md` frontmatter, or the frontmatter of a Claude subagent in `.claude/agents` or of a command file in `.claude/commands`, and their `~/.claude` twins) and each harness's hooks folder, where hook scripts usually live, such as `.claude/hooks`. A script that a hook or another auto-run config runs is read too, wherever it sits in the scanned directory. Some command shapes are not followed, and the surfaces notes list them |
-| Memory | ✅ memory a harness loads into the system prompt, such as `~/.hermes/memories`, `~/.claude/agent-memory`, a Claude project's `~/.claude/projects/p/memory` or goose's `.goose/memory` |
+| Memory | ✅ memory a harness loads into the system prompt, such as `~/.hermes/memories`, `~/.claude/agent-memory`, a Claude project's `~/.claude/projects/p/memory`, goose's `.goose/memory`, or VS Code Copilot Chat's user and repo memory, such as `~/.config/Code/User/workspaceStorage/h/github.copilot-chat/memory-tool/memories/repo` on Linux |
 
 How the walk decides what to read:
 

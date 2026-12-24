@@ -786,6 +786,8 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'codex', root: 'codex', rel: ['agents'], kind: 'tree' },
   // The scripts hooks.json and config.toml [hooks] run.
   { harness: 'codex', root: 'codex', rel: ['hooks'], kind: 'tree' },
+  // Custom prompts, loaded as slash commands. Deprecated for skills, still loaded.
+  { harness: 'codex', root: 'codex', rel: ['prompts'], kind: 'tree' },
   // Memories. memory_summary.md is in every system prompt, MEMORY.md is the
   // handbook the agent searches, and skills/ holds memory skills. Not
   // rollout_summaries/ or raw_memories.md: those are distilled transcripts.
@@ -946,6 +948,22 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // (https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
   { harness: 'vscode', root: 'vscode-user', rel: ['mcp.json'], kind: 'file', mcp: 'vscode' },
   { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'mcp.json'], kind: 'file', mcp: 'vscode' },
+  // Copilot Chat's memory tool: user memory, and repo memory per workspace hash. Not
+  // the per-session `memories/<sessionId>/` folders beside `repo/`.
+  {
+    harness: 'vscode',
+    root: 'vscode-user',
+    rel: ['globalStorage', 'github.copilot-chat', 'memory-tool', 'memories'],
+    kind: 'tree',
+    memory: true,
+  },
+  {
+    harness: 'vscode',
+    root: 'vscode-user',
+    rel: ['workspaceStorage', '*', 'github.copilot-chat', 'memory-tool', 'memories', 'repo'],
+    kind: 'tree',
+    memory: true,
+  },
 ];
 
 /** A row's path below the home or project directory, before any override moves it. */
