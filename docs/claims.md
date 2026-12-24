@@ -10,7 +10,7 @@ packet.
 
 | Claim | Proof |
 | --- | --- |
-| The scanner in this repository is MIT licensed | `tests/readme-claims.test.js` reads `LICENSE` |
+| The scanner in this repository is licensed under the Apache License 2.0 | `tests/readme-claims.test.js` reads `LICENSE` and `NOTICE`, and checks that the package ships both |
 | Glance guard is not in this package or this tree | `tests/readme-claims.test.js` checks `git ls-files` and `package.json` `files`. `bash hooks/pre-push` refuses a tracked guard path |
 | The CLI version is the version in `package.json` | `tests/readme-claims.test.js` runs `node dist/cli.js --version` |
 | `scan` starts no external tool and never uses the network, whatever the scanned directory holds, except `git clone` under `--repo` | `tests/no-external-tools.test.js` runs it under `node --permission`, which refuses child processes, with `tests/helpers/net-tripwire.js`. `tests/surfaces-repo.test.js` covers `--repo` |
@@ -39,9 +39,9 @@ packet.
 | The default global scan says the locations were checked and prints each one it found, and `--json` lists the same found locations | `tests/discovery.test.js` (C24a and C24b) |
 | `scan` and `scan --dir .` are the same scan | `tests/discovery.test.js` and `tests/cli-commands.test.js` |
 | `--inventory` cannot be combined with a directory or `--scan-global-common-paths` | `tests/discovery.test.js` |
-| The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus dash, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
+| The coverage matrix folder and MCP cells match `discover.ts`, and the README and `docs/coverage.md` copies are the same. Instruction cells, and red versus dash, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
 | Of a Claude Desktop extension's files, only `manifest.json` is scanned: its MCP server, and its descriptions and prompts as instructions. Its bundled code is not read, its settings file is parsed for `isEnabled` only, an extension switched off there is skipped, and the keys in its settings never reach a report | `tests/claude-desktop-extensions.test.js` (DX1, DX3, DX4, DX5, DX6, DX8, DX9, DX10 and DX12) |
-| The path examples under What it reads are files the walk reads | `tests/discovery.test.js` |
+| The path examples under What it reads, in `docs/coverage.md`, are files the walk reads | `tests/discovery.test.js` |
 | The walk skips binaries, `.git`, `node_modules` and credential files, and stops at depth 6 | `tests/discovery.test.js`, `tests/walk-depth.test.js` |
 | The walk follows a project symlink an agent loads, to an instruction file, MCP config or agent folder. One that leaves the scan or names a credential file is not opened and exits 2, and a dangling one is skipped. A file also read by its own path is reported again only for what the link adds. Past 20,000 entries behind such links, a linked folder is reported | `tests/symlinked-instructions.test.js` |
 | The auto-run and CI-script walk follows a symlink to a target inside the scan, names its files by the link's path, never enters a session store or credential folder that way, and reports a linked folder past its budget of 20,000 entries | `tests/walk-depth.test.js` |

@@ -7,6 +7,13 @@ git log.
 
 ## Unreleased
 
+### Changed
+
+**The license is now the Apache License 2.0.**
+It was MIT. Apache 2.0 adds a patent grant from each contributor, and a copy you share keeps `LICENSE`
+and the new `NOTICE` file, which the package now ships. Releases up to and including 4.1.0 stay under
+the MIT License.
+
 ### Breaking
 
 **A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**

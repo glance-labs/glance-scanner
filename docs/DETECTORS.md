@@ -1,7 +1,7 @@
 # Writing a detector rule
 
 Glance's built-in rules are moving from TypeScript to data. A rule is a YAML
-file; the engine that evaluates it lives in `src/detectors/` and is MIT, like
+file; the engine that evaluates it lives in `src/detectors/` and is Apache-2.0, like
 the rest of the scanner.
 
 This is Phase 0a: the schema, the engine, the loader, and two categories

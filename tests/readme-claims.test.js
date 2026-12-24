@@ -64,9 +64,10 @@ ok(
 );
 ok('the README does not say scanning twice costs nothing', !/costs nothing/.test(readme));
 ok('the README says the flag names are checked against the built CLI', /tests\/readme-claims\.test\.js/.test(readme));
+const coverageDoc = fs.readFileSync(path.join(ROOT, 'docs', 'coverage.md'), 'utf8');
 ok(
-  'the matrix says instruction cells and red versus dash come from agent docs',
-  /The Instructions cells, and[\s\S]{0,80}come from each agent's/.test(readme),
+  'docs/coverage.md says instruction cells and red versus dash come from agent docs',
+  /The Instructions cells, and[\s\S]{0,80}come from each agent's/.test(coverageDoc),
 );
 
 const runLink = readme.match(/\]\((docs\/benchmarks\/false-positives\/surfaces\/[^/]+\/results\.md)\)/);
@@ -89,7 +90,19 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const version = spawnSync(process.execPath, [CLI, '--version'], { encoding: 'utf8' });
 ok('the CLI version is package.json', (version.stdout || '').trim() === pkg.version, version.stdout);
 const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
-ok('LICENSE is the MIT license', license.startsWith('MIT License'));
+ok(
+  'LICENSE is the Apache 2.0 license',
+  license.trimStart().startsWith('Apache License\n') && license.includes('Version 2.0, January 2004'),
+);
+ok(
+  'LICENSE names the copyright holders in place of the template',
+  license.includes('Copyright (c) 2026 Golem Labs and Glance contributors') && !license.includes('[yyyy]'),
+);
+ok(
+  'NOTICE names the copyright holders',
+  fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8').includes('Copyright (c) 2026 Golem Labs and Glance contributors'),
+);
+ok('the published package files include NOTICE', (pkg.files || []).includes('NOTICE'));
 const boundary = spawnSync('bash', [path.join(ROOT, 'tools', 'boundary-check.sh'), ROOT], { encoding: 'utf8' });
 ok('no guard product or other private material is tracked in this repo', boundary.status === 0, boundary.stdout);
 ok('the published package files do not include a guard', !(pkg.files || []).some((f) => /guard/i.test(f)));
