@@ -118,7 +118,7 @@ export function computeTier(manifest: Manifest): TrustTier {
   return 'community';
 }
 
-/** Why a detector with a rule id that is already held does not load. `holder` says where the other rule is. */
+/** Why a detector does not load when another rule holds one of its rule ids. `holder` says where that rule is. */
 function takenBy(id: string, holder: string): string {
   return `rule "${id}" is taken: the rule "${id}" ${holder} already holds that id`;
 }
@@ -469,7 +469,7 @@ function loadBundle(): LoadResult {
   };
 }
 
-/** The refusal for a detector with a rule id that a detector loaded before it holds, or null. */
+/** The refusal for a detector with a rule id that one of the `loaded` detectors holds, or null. */
 function takenRule(pkg: LoadedPackage, loaded: LoadedPackage[]): LoadProblem | null {
   for (const { rule } of pkg.rules) {
     const holder = loaded.find((p) => p.rules.some((r) => r.rule.id === rule.id));
@@ -504,11 +504,6 @@ export function discover(sources?: string[]): LoadResult {
         });
         continue;
       }
-      const taken = takenRule(pkg, packages);
-      if (taken) {
-        problems.push(taken);
-        continue;
-      }
       seen[pkg.id] = dir;
       packages.push(pkg);
     }
@@ -535,7 +530,14 @@ export function discover(sources?: string[]): LoadResult {
     }
   }
 
-  return { packages: packages.filter((p) => !conflicted[p.id]), problems };
+  // After the forks: a fork holds its parent's rule ids, and both are dropped above.
+  const kept: LoadedPackage[] = [];
+  for (const p of packages.filter((p) => !conflicted[p.id])) {
+    const taken = takenRule(p, kept);
+    if (taken) problems.push(taken);
+    else kept.push(p);
+  }
+  return { packages: kept, problems };
 }
 
 /** What `detector list` prints for the loaded set. */

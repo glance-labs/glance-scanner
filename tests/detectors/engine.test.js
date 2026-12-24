@@ -776,7 +776,7 @@ function brokenCopy(name, mutate) {
   );
 }
 
-// A taken rule id (ADR 0022). A copy under another publisher's id is a community detector.
+// ADR 0022 refuses a taken rule id. A copy under another publisher's id is a community detector.
 function asAcme(d, name, ruleId) {
   const m = path.join(d, 'glance-detector.yaml');
   const s = fs.readFileSync(m, 'utf8');
@@ -825,6 +825,27 @@ function asAcme(d, name, ruleId) {
       packages.some((x) => x.id === id),
     ),
     JSON.stringify(packages.map((x) => x.id)),
+  );
+}
+
+{
+  const sources = tmpDir('fork');
+  for (const [name, id] of [
+    ['a-parent', 'acme/parent'],
+    ['b-fork', 'org/fork'],
+  ]) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, 'x', 'plain_http_url');
+    const m = path.join(d, 'glance-detector.yaml');
+    const s = fs.readFileSync(m, 'utf8').replace('id: acme/x', `id: ${id}`);
+    fs.writeFileSync(m, id === 'org/fork' ? s.replace('extends: null', 'extends: acme/parent@1.2.0') : s);
+  }
+  const { packages, problems } = discover([sources]);
+  N(
+    "a fork and its parent are both dropped, though the fork holds its parent's rule id",
+    packages.length === 0 && problems.length === 1 && /^extends acme\/parent/.test(problems[0].message),
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
   );
 }
 

@@ -244,8 +244,8 @@ export type RuleCategory = Exclude<Category, keyof typeof CATEGORY_RULES>;
 export type RuleId = RuleCategory | (typeof CATEGORY_RULES)[keyof typeof CATEGORY_RULES][number];
 
 /**
- * Every first-party rule id, in `CATEGORY_INFO` order. `fenced_directive` is in it
- * and no finding names it: a fenced finding names the rule that matched.
+ * Every first-party rule id, in `CATEGORY_INFO` order. `fenced_directive` is in it and is
+ * the `rule` of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
  */
 export const RULES: RuleId[] = CATEGORIES.flatMap((c): RuleId[] =>
   c in CATEGORY_RULES ? [...CATEGORY_RULES[c as keyof typeof CATEGORY_RULES]] : [c as RuleCategory],
@@ -366,8 +366,8 @@ export interface Finding {
    */
   id: string;
   /**
-   * The id of the rule that matched; a detector's own rule has an id outside `RULES`. When two rules
-   * match the same text, the rule of the more severe match is named, and of two alike the id that sorts first.
+   * The id of the rule that matched. Two matches with one finding id are one finding: it holds the rule
+   * of the more severe match, and of two alike the rule id that sorts first.
    */
   rule: string;
   category: Category;

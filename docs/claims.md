@@ -67,6 +67,7 @@ packet.
 | A SARIF log cut at 25,000 results is an incomplete scan, exit 2 | `tests/sarif.test.js` and `tests/ai-analyze-check.test.js` |
 | A baselined finding prints a `baselined:` line with its reason | `tests/baseline.test.js` |
 | A baselined finding is not a SARIF result | `tests/baseline.test.js` |
+| `glance/rule` on a SARIF result is the id of the rule that matched | `tests/sarif.test.js` |
 | Rule ids are pinned, and a replaced id is listed in `deprecatedIds` | `tests/sarif.test.js` and `tests/fixtures/sarif/rule-ids.txt` |
 | Paths under `--repo` are relative to the clone | `tests/finding-paths.test.js` |
 | The flag names in the README tables match `node dist/cli.js --help` | `tests/readme-claims.test.js` |

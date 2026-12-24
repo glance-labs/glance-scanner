@@ -165,7 +165,7 @@ const surf = tree(SURFACE_TREE);
     JSON.stringify(agentRule.map((x) => [x.level, x.properties])),
   );
   ok(
-    'every result names the rule that matched, and its rule id still holds the category',
+    'glance/rule on every result is the rule that matched, and the rule id still holds the category',
     results.length > 0 &&
       results.every((x) => typeof x.properties['glance/rule'] === 'string' && x.properties['glance/rule']) &&
       inj.every((x) => x.properties['glance/rule'] === 'override_prior_instructions') &&

@@ -918,10 +918,11 @@ re-hiding the same directive a different way.
 category's name, except `unpinned_remote_exec`, whose rule is
 `unpinned_remote_execution`, and `command_injection_risk`, whose rule is
 `shell_injection`. Three categories hold several rules: `prompt_injection`,
-`hidden_instruction` and `exfiltration_instruction`. A `fenced_directive` finding
-gives the rule that matched inside the fence. When two rules of one category
-match the same text, the one finding gives the rule of the more severe match,
-and of two alike the id that sorts first.
+`hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
+finding, `rule` is the rule that matched inside the fence. Two matches with one
+`id` are one finding, such as two `prompt_injection` rules that match on one
+line. Its `rule` is the rule of the more severe match, and of two alike the
+rule id that sorts first.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one
