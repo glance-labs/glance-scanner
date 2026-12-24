@@ -22,6 +22,13 @@ folder is an MCP config, and its descriptions and prompts are scanned as instruc
 is not read. The extension's settings file, which holds the keys typed into the extension, is parsed for
 `isEnabled` only, and an extension switched off there is skipped.
 
+**`scan` reads VS Code agent plugins in `~/.copilot/installed-plugins`.**
+A plugin there is read like any installed plugin: its skills, its manifest at `plugin.json`,
+`.github/plugin/plugin.json` or `.plugin/plugin.json`, and the `agents`, `commands`, `rules` and
+`hooks` folders in its `com.github.copilot/`. Its `hooks.json`, `hooks/hooks.json` and
+`com.github.copilot/hooks/hooks.json` are hook configs. A cloned folder holding
+`.github/plugin/plugin.json` is read as a plugin too.
+
 **VS Code prompt files are read.**
 `scan` reads `*.prompt.md` slash commands in `.github/prompts`, and with `--scan-global-common-paths`
 the user `prompts` folder and each profile's `profiles/<id>/prompts`. The user folders' instruction

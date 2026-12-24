@@ -361,6 +361,9 @@ function enterTree(root: string, row: HarnessSurface): Walked {
  * Claude Code's saved workflows and output styles.
  */
 const PLUGIN_TEXT_DIRS = ['skills', 'agents', 'commands', 'hooks', 'rules', 'workflows', 'output-styles'];
+/** VS Code's folder of the prompt folders in `COPILOT_TEXT_DIRS`, at a plugin root. */
+const COPILOT_DIR = 'com.github.copilot';
+const COPILOT_TEXT_DIRS = ['agents', 'commands', 'rules', 'hooks'];
 
 /**
  * A plugin root is where `PLUGIN_TEXT_DIRS` are read; a `commands/` deeper in
@@ -374,6 +377,9 @@ const PLUGIN_MANIFESTS = [
   ['.cursor-plugin', 'plugin.json'],
   ['.codex-plugin', 'plugin.json'],
   ['.grok-plugin', 'plugin.json'],
+  // VS Code's: its own, and the legacy one.
+  ['.github', 'plugin', 'plugin.json'],
+  ['.plugin', 'plugin.json'],
   ['plugin.json'],
   ['plugin.yaml'],
 ];
@@ -382,7 +388,8 @@ const PLUGIN_ROOT_MARKERS = [['.mcp.json'], ['.lsp.json'], ['hooks', 'hooks.json
 /**
  * What makes a folder in the directory walk a plugin, read like an installed
  * one: an agent's manifest, or an agent's `hooks/hooks.json`. A bare
- * `.mcp.json`, `plugin.json` or `plugin.yaml` is too common a name on its own.
+ * `.mcp.json`, `plugin.json` or `plugin.yaml` is too common a name on its own,
+ * and so is VS Code's legacy `.plugin/plugin.json`.
  */
 const CLONED_PLUGIN_MARKERS = [
   ['.claude-plugin', 'plugin.json'],
@@ -390,6 +397,7 @@ const CLONED_PLUGIN_MARKERS = [
   ['.codex-plugin', 'plugin.json'],
   ['.grok-plugin', 'plugin.json'],
   ['.antigravity-plugin', 'plugin.json'],
+  ['.github', 'plugin', 'plugin.json'],
   ['gemini-extension.json'],
 ];
 
@@ -452,7 +460,7 @@ function hasPluginSchema(dir: string): boolean {
  * plugins folder holds `<name>/`, and Grok also loads one from Claude's
  * `~/.claude/plugins/<name>/`. Claude Code and Codex keep installed copies
  * in `cache/<marketplace>/<plugin>/<version>/`, and Grok in
- * `marketplaces/<marketplace>/<name>/`.
+ * `marketplaces/<marketplace>/<name>/`, and VS Code in `<marketplace>/<name>/`.
  */
 function installSpot(dir: string, walked: Walked): 'none' | 'spot' | 'version' {
   const relative = path.relative(walked.root, dir);
@@ -464,6 +472,7 @@ function installSpot(dir: string, walked: Walked): 'none' | 'spot' | 'version' {
     if (matches(['cache', '*', '*', '*'])) return 'version';
     return matches(['*']) ? 'spot' : 'none';
   }
+  if (walked.row?.harness === 'vscode' && matches(['*', '*'])) return 'spot';
   return matches(['*']) || matches(['marketplaces', '*', '*']) ? 'spot' : 'none';
 }
 
@@ -488,7 +497,9 @@ function pluginRootAt(dir: string, walked: Walked, entries: fs.Dirent[]): { root
   const marker = !walked.inPlugin && holdsAny(dir, PLUGIN_ROOT_MARKERS);
   const spot = installSpot(dir, walked);
   const root = manifest || marker || spot !== 'none';
-  const holds = entries.some((e) => e.isDirectory() && PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1);
+  const holds = entries.some(
+    (e) => e.isDirectory() && (PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1 || e.name === COPILOT_DIR),
+  );
   return { root, plugin: root && (manifest || marker || spot === 'version' || holds) };
 }
 
@@ -975,6 +986,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // (https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
   { harness: 'vscode', root: 'vscode-user', rel: ['mcp.json'], kind: 'file', mcp: 'vscode' },
   { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'mcp.json'], kind: 'file', mcp: 'vscode' },
+  // Agent plugins, in <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL
+  // install (https://code.visualstudio.com/docs/agent-customization/agent-plugins).
+  { harness: 'vscode', root: 'home', rel: ['.copilot', 'installed-plugins'], kind: 'tree' },
   // Prompt files (`*.prompt.md`), loaded as slash commands. The user folder also
   // holds the user's `*.instructions.md` and `*.agent.md` files.
   { harness: 'vscode', root: 'project', rel: ['.github', 'prompts'], kind: 'tree' },
@@ -1007,12 +1021,12 @@ function defaultSegments(row: HarnessSurface): readonly string[] {
   return row.rel;
 }
 
-/** A plugins folder, or Gemini CLI's extensions folder, which holds the same thing. */
+/** A plugins folder, or Gemini CLI's extensions folder or VS Code's installed-plugins, which hold the same thing. */
 function isPluginTree(row: HarnessSurface): boolean {
   if (row === CLONED_PLUGIN) return true;
   const segments = defaultSegments(row);
   const last = segments[segments.length - 1];
-  return row.kind === 'tree' && (last === 'plugins' || last === 'extensions');
+  return row.kind === 'tree' && (last === 'plugins' || last === 'extensions' || last === 'installed-plugins');
 }
 
 /** Every harness tree in the table, with the trailing path that identifies it. */
@@ -1097,7 +1111,18 @@ function pluginOwnFiles(dir: string, below: Walked, visit: Visit, walkDir: (d: s
   const text: Walked = { ...below, text: true };
   for (const name of ['.mcp.json', 'mcp.json'])
     if (isFile(path.join(dir, name))) visit(path.join(dir, name), below, 'mcp');
-  if (isFile(path.join(dir, 'hooks', 'hooks.json'))) visit(path.join(dir, 'hooks', 'hooks.json'), text, 'hooks');
+  const hookFiles = [['hooks', 'hooks.json']];
+  // VS Code also loads these; elsewhere a root hooks.json is no plugin's hook config.
+  if (below.row?.harness === 'vscode') hookFiles.push(['hooks.json'], [COPILOT_DIR, 'hooks', 'hooks.json']);
+  for (const f of hookFiles) if (isFile(path.join(dir, ...f))) visit(path.join(dir, ...f), text, 'hooks');
+  for (const name of COPILOT_TEXT_DIRS) {
+    const sub = path.join(dir, COPILOT_DIR, name);
+    try {
+      if (fs.lstatSync(sub).isDirectory()) walkDir(sub, text);
+    } catch {
+      // absent
+    }
+  }
   for (const [key, target] of declaredPaths(dir)) {
     const kind = DECLARED_PATHS[key];
     const rule = kind === 'rules' && !!below.cursor;
