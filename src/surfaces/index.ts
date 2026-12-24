@@ -33,7 +33,7 @@ import { type Unlisted, walkScanTree } from './tree-walk';
 import { createTreeListing, type TreeListing } from './listing';
 import { DEFAULT_MAX_FILE_BYTES, scanOversized } from './oversized';
 import { scanSkillBinaries } from './skill-binary';
-import { fileKey } from './paths';
+import { fileKey, TEST_PATH_RE } from './paths';
 import { applyBaseline, baselineWarning, type Baseline } from './baseline';
 import type { CheckedLocation, PluginConfig } from './discover';
 import { startFileLog, type VerboseLog } from '../verbose';
@@ -164,6 +164,10 @@ export interface ScanOptions {
   listing?: TreeListing;
   /** Called with a directory the auto-run walk could not list. */
   unlisted?: Unlisted;
+  /** Surface files discovery found and would not open, already named on stderr. */
+  unscannedFiles?: string[];
+  /** Paths whose file was read before by another path. One that adds no finding is not reported or counted. */
+  relinked?: string[];
 }
 
 export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Promise<SurfaceReport> {
@@ -205,16 +209,17 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       : null;
   // A script an auto-run config runs is read the way a script in a hooks folder is.
   const listedKeys = new Set(listed.map((p) => fileKey(p.path)));
-  const prompts = listed.concat(
+  let prompts = listed.concat(
     (autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })),
   );
   const configRuns = new Set((autorun?.scripts || []).map(fileKey));
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
   const ciScripts = ci?.findings || [];
-  // The size check reads every file a surface reads, once each, and a config that
-  // did not parse. Of the CI-script check's reads, only its callers: an oversized one is
-  // read as empty. Its other .github/ files would bring back images.
+  // The size check reads each file a surface reads once, by its first path, and a config that did not
+  // parse. Of the CI-script check's reads, only its callers: an oversized one is read as empty. Its
+  // other .github/ files would bring back images.
+  const relinkedKeys = new Set((opts.relinked || []).map(fileKey));
   const oversized = scanOversized(
     surfaceFiles([
       autorun?.checkedFiles || [],
@@ -224,7 +229,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       inv.unparsed_configs || [],
       inv.unrecognized_configs || [],
       ci?.callerFiles || [],
-    ]),
+    ]).filter((file) => !relinkedKeys.has(fileKey(file))),
     maxFileBytes,
   );
   const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir);
@@ -240,7 +245,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // Files found and then not scanned, from this run only: a list an input
   // inventory carried would name no path on stderr. `unread` counts the server
   // entries and instruction files among them, which total_scanned leaves out.
-  const unscanned: string[] = [];
+  const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
@@ -275,8 +280,15 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // the same file, and its findings are the same findings.
   const contentKey: Record<string, string> = {};
   // Findings per content, scanned once: a copy gets them under its own path.
-  // Whether the path reads as shell is in the key: it changes what a printed command reports.
+  // Whether the path reads as shell is in the key: it changes what a printed command reports. A relinked file is
+  // never read as its target was, so its key holds all the rules read from a path: extension and test folder.
   const byContent = new Map<string, RawFinding[]>();
+
+  // What each content was found to hold, with what lowers or withholds it, to drop a link that adds nothing.
+  const readings = new Set<string>();
+  const signature = (key: string, f: RawFinding, context = '') =>
+    JSON.stringify([key, f.category, f.severity, f.context, f.line, f.endLine, f.evidence, context]);
+  const repeats = new Set<string>();
 
   for (const p of prompts) {
     const scanned = startFileLog(opts.onVerbose, p.path, 'instruction');
@@ -284,9 +296,19 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       const text = fs.readFileSync(p.path, 'utf8');
       contentKey[p.path] = crypto.createHash('sha256').update(text).digest('hex');
       const configRun = configRuns.has(fileKey(p.path));
-      const key = `${contentKey[p.path]}:${configRun || SHELL_PATH_RE.test(p.path)}`;
+      const relinked = relinkedKeys.has(fileKey(p.path));
+      const asPath = relinked ? `link:${path.extname(p.path).toLowerCase()}:${TEST_PATH_RE.test(p.path)}:` : '';
+      const key = `${contentKey[p.path]}:${asPath}${configRun || SHELL_PATH_RE.test(p.path)}`;
       const found = byContent.get(key) || scanInstructionFile(p.path, text, policy, configRun);
       byContent.set(key, found);
+      const secrecy = p.memory ? 'memory' : '';
+      const lowered = p.archived ? 'archived' : p.test_fixture ? 'test' : '';
+      const sign = (f: RawFinding, low: string) => signature(contentKey[p.path], f, `${secrecy}:${low}`);
+      if (relinked && found.every((f) => readings.has(sign(f, '')) || readings.has(sign(f, lowered)))) {
+        repeats.add(p.path);
+        continue;
+      }
+      for (const f of found) readings.add(sign(f, lowered));
       // A loop, not a spread: a 16 MiB file yields more findings than a call takes arguments.
       for (const f of found) raws.push(f.path === p.path ? f : { ...f, path: p.path });
       scannedPaths.add(p.path);
@@ -299,6 +321,8 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       unread++;
     }
   }
+
+  prompts = prompts.filter((p) => !repeats.has(p.path));
 
   // Settings checks. A file with no servers is not in `servers`, and
   // one with no hooks is not in `prompts`, so this is the pass that reads it.
@@ -313,7 +337,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     try {
       const text = fs.readFileSync(file, 'utf8');
       settingsContentKey[file] = crypto.createHash('sha256').update(text).digest('hex');
-      raws.push(...scanSettingsText(file, text));
+      const found = scanSettingsText(file, text);
+      const signed = found.map((f) => signature(settingsContentKey[file], f));
+      if (relinkedKeys.has(fileKey(file)) && signed.every((s) => readings.has(s))) continue;
+      for (const s of signed) readings.add(s);
+      raws.push(...found);
       scannedPaths.add(file);
       scanned(categoriesOf('settings'));
       if (!counted.has(file)) settingsOnly++;

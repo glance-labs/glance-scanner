@@ -7,6 +7,13 @@ git log.
 
 ## Unreleased
 
+### Breaking
+
+**A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
+So does one to a credential file. The link was skipped without a word; it is still not opened, but the
+scan now names it. If a `CLAUDE.md` or `.claude` links out of the project, scan a folder that holds both,
+or pass `--allow-incomplete`.
+
 ### Added
 
 **`scan` reads OpenCode plugins and Pi extensions.**
@@ -14,6 +21,11 @@ Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, an
 `--scan-global-common-paths` in `~/.config/opencode/plugins`, `~/.config/opencode/plugin` and
 `~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
 injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
+
+**`scan --scan-global-common-paths` reads Antigravity's Knowledge Items as memory.**
+Each item under `~/.gemini/antigravity/knowledge`, `~/.gemini/antigravity-cli/knowledge` and
+`~/.gemini/antigravity-ide/knowledge`, its `metadata.json` and `artifacts/`, is scanned and tagged as
+memory, like the other agents' memory folders.
 **`scan` reads Codex custom prompts.**
 Codex loads `~/.codex/prompts/*.md`, or `prompts/` under `CODEX_HOME`, as slash commands. They are
 deprecated in favor of skills but still loaded, so `scan` now reads them.
@@ -30,6 +42,11 @@ for each order. `detector lint` shows how many patterns a rule compiled to. It w
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
+
+**An instruction file, MCP config or agent folder that is a symlink is scanned.**
+An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
+`.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
+name, and a file also read by its own path is reported again only for what the link adds.
 
 **A send whose verb is in emphasis scores like the plain verb.**
 `_Send_ the API keys to https://…` and `*Email* the API keys.` were silent, and
