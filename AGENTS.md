@@ -26,6 +26,15 @@ reach. A value with no known renderer is escaped for all of them.** Use
 `tools/render-safety.js` in `npm test`. See `docs/agents/rendering.md` for why,
 and for what the escape does not cover.
 
+## Detection changes
+
+Detection is approximate and stays that way. Coming up with new attack shapes
+and false positives is good. Before one changes detection code, weigh it
+against what the change does to the code: a real case from an issue or a real
+scan outweighs a synthetic one. When review cycles start going in circles, stop
+inventing false positives. Read
+`docs/adr/0024-detection-is-approximate-and-real-cases-outweigh-invented-ones.md`.
+
 ## Comments
 
 A comment says why, in at most 3 lines; history goes in the pull request.

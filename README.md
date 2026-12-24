@@ -116,7 +116,7 @@ network, except `git clone` under `--repo`. It does not scan source code or
 dependencies: run [code scanners](#code-scanners) for those.
 See [What reaches the network](#what-reaches-the-network).
 
-Which test or command proves each factual claim in this file:
+The test or command behind each of these promises:
 [docs/claims.md](docs/claims.md).
 
 ## Check a skill before you install it
