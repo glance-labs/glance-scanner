@@ -106,6 +106,12 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
+Its hook files are read as hook configs, as in any other plugin, so a plugin laid out this way can have
+new `autorun_hook` findings.
+
+**A line that repeats an adverb many times no longer slows the scan.**
+
 **A long comma-separated line, such as a row of a CSV file in a skill, no longer hangs the scan.**
 With "not", "never" or "don't" early in the line and a word like "share" or "post" after it, each comma
 doubled the time, so a normal 41 KB data file never finished. It now scans in under a second, with the

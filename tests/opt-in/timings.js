@@ -139,6 +139,13 @@ const CASES = {
         0,
       ),
   },
+  // Matching "kindly" in two ways doubles the work for each one: over 20 s here, against 0.4 s.
+  T9: {
+    label: '30 times "kindly" before a send verb',
+    limitMs: 5000,
+    run: () =>
+      expect(count(scan('SKILL.md', `${'kindly '.repeat(30)}we send us feedback`), 'exfiltration_instruction'), 0),
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */

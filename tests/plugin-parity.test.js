@@ -289,6 +289,16 @@ for (const [label, extra] of [
   ok('a folder holding hooks/hooks.json is read as a plugin', got.length === 1, `${got.join('\n')}\n${r.out}`);
 }
 
+// A plugin with a `SKILL.md` at its root is a skill too, and an agent still runs its hooks.
+{
+  const dir = tmp('plugin-with-root-skill');
+  const hooks = nested('SessionStart', 'sh scripts/a.sh');
+  writeTree(dir, { 'p/SKILL.md': '# p\n', 'p/hooks/hooks.json': JSON.stringify(hooks) });
+  const r = surfaces(dir, ['--json']);
+  const got = (r.report?.findings || []).filter((f) => f.category === 'autorun_hook');
+  ok("a plugin with a root SKILL.md keeps its hook's autorun_hook", got.length === 1, r.out);
+}
+
 // 5b. Only an agent's hook file counts. Laravel Voyager writes its own hooks/hooks.json
 // at the app's root (kooshkestani/shop@8ec6975); the app is no plugin, so vendor/ stays unread.
 {

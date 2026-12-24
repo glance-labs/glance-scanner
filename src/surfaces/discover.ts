@@ -520,8 +520,8 @@ function holdsAny(dir: string, files: string[][]): boolean {
 /**
  * Whether `dir` is a plugin root, and whether it holds a plugin. An install spot
  * can be a container (Claude's `cache/`, a `local/` folder) with no plugin of its
- * own, and a loose README or LICENSE does not make it one. A root `SKILL.md` makes
- * the folder a skill; a Claude cache `<version>/` always holds a plugin.
+ * own, and a loose README or LICENSE does not make it one. A Claude cache `<version>/`
+ * always holds a plugin. A plugin with a root `SKILL.md` is a skill too, and its hooks still run.
  */
 function pluginRootAt(
   dir: string,
@@ -1301,8 +1301,7 @@ function walk(
     visit.bundle(dir);
   }
   let below = walked;
-  // A folder with a plain `SKILL.md` is read as a skill, not as a plugin.
-  if (plugin?.plugin && !plainSkill) {
+  if (plugin?.plugin) {
     // Rules are a Cursor Plugins component, which needs this manifest.
     const cursor = holdsAny(dir, [['.cursor-plugin', 'plugin.json']]);
     below = { ...walked, inPlugin: plugin.inPlugin, plugin: dir, cursor };

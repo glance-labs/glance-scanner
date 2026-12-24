@@ -276,12 +276,14 @@ for (const key of ['mcpServers', 'hooks', 'commands']) {
   ok(`a file declared as ${key} is named`, named.join() === path.join(dir, 'bin/python3'), named);
 }
 
-// A folder with its own `SKILL.md` file is read as a skill, and not as a plugin too.
+// A plugin with its own `SKILL.md` file is read as a skill, and its hooks still run.
 {
   const dir = path.join(root, 'both');
   writeTree(dir, { ...PLUG, 'plug/SKILL.md': 'x\n', 'plug/hooks/hooks.json': '{}' });
   const configs = discover(dir).found.plugin_configs;
-  ok('a plugin that is a skill lists no plugin config', !configs, JSON.stringify(configs));
+  const hooks = path.join(dir, 'plug/hooks/hooks.json');
+  const listed = configs?.length === 1 && configs[0].path === hooks && configs[0].kind === 'hooks';
+  ok('a plugin that is a skill lists its hook file', listed, JSON.stringify(configs));
 }
 
 // Whether a global folder may link out is worked out once for each folder, however many files a linked skill has.
