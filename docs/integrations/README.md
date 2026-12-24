@@ -16,8 +16,9 @@ The same three facts hold in every guide:
 
 - **The scan reads agent surfaces only:** skills, MCP configs, hooks and
   instruction files. It does not scan source code or dependencies.
-- **`--sarif` writes the report to stdout:** redirect it to a file. The job
-  log is stderr.
+- **`--sarif` writes the report to stdout:** redirect it to a file outside the
+  project, because the project can hold a symlink at the path you write to. The
+  job log is stderr.
 - **Exit codes:** 0 is a complete scan with nothing at or above `--fail-on`,
   1 is findings at or above it, 2 is an incomplete scan or an error. Treat a
   report from an exit 2 run as partial. See
