@@ -27,6 +27,8 @@ match:
         - within: sentence
           max_gap: 80
           macro: $SAFETY_TOKEN
+    # The same three parts with the safety vocabulary first. A sequence is ordered,
+    # and the scanner ships each order as its own pattern.
     - all_of:
         - macro: $SAFETY_TOKEN
         - within: sentence
