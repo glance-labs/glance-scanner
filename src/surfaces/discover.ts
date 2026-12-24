@@ -980,6 +980,11 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // Agent plugins, in <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL
   // install (https://code.visualstudio.com/docs/agent-customization/agent-plugins).
   { harness: 'vscode', root: 'home', rel: ['.copilot', 'installed-plugins'], kind: 'tree' },
+  // Prompt files (`*.prompt.md`), loaded as slash commands. The user folder also
+  // holds the user's `*.instructions.md` and `*.agent.md` files.
+  { harness: 'vscode', root: 'project', rel: ['.github', 'prompts'], kind: 'tree' },
+  { harness: 'vscode', root: 'vscode-user', rel: ['prompts'], kind: 'tree' },
+  { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'prompts'], kind: 'tree' },
   // Copilot Chat's memory tool: user memory, and repo memory per workspace hash. Not
   // the per-session `memories/<sessionId>/` folders beside `repo/`.
   {

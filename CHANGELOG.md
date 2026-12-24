@@ -23,6 +23,11 @@ A plugin there is read like any installed plugin: its skills, its manifest at `p
 `com.github.copilot/hooks/hooks.json` are hook configs. A cloned folder holding
 `.github/plugin/plugin.json` is read as a plugin too.
 
+**VS Code prompt files are read.**
+`scan` reads `*.prompt.md` slash commands in `.github/prompts`, and with `--scan-global-common-paths`
+the user `prompts` folder and each profile's `profiles/<id>/prompts`. The user folders' instruction
+and agent files are read too.
+
 **`scan --scan-global-common-paths` reads Antigravity's Knowledge Items as memory.**
 Each item under `~/.gemini/antigravity/knowledge`, `~/.gemini/antigravity-cli/knowledge` and
 `~/.gemini/antigravity-ide/knowledge`, its `metadata.json` and `artifacts/`, is scanned and tagged as
