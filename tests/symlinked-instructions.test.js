@@ -355,6 +355,20 @@ for (const [at, sub] of [
     'so do many links to one skill in an agent folder, and the first is always read',
     unscanned_dirs?.length > 0 && inventory.instruction_files.length > 301,
   );
+
+  // Folders that all link to each other multiply. Six are past the budget, yet few enough to end without one.
+  const clique = tmp('linked-budget-clique');
+  const agents = ['.claude', '.cursor', '.agents', '.codex', '.gemini', '.pi'];
+  for (const i of agents.keys())
+    for (const to of agents.keys()) if (to !== i) link(clique, `n${i}/${agents[to]}`, `../n${to}`);
+  const repeats = discoverSurfaces({ dir: clique, home });
+  ok('so do folders that all link to each other', repeats.unscanned_dirs?.length > 0, repeats.unscanned_dirs?.length);
+  const run = scan(clique);
+  ok(
+    'and the scan exits 2 and names the budget',
+    run.status === 2 && /over the budget of 20000 entries behind links/.test(run.out),
+    run.status,
+  );
 }
 
 // A finding is rated by, and reported at, the most exposed path that reaches its text.
@@ -628,6 +642,21 @@ for (const [test, live] of [
       found,
     );
   }
+}
+
+// A file read first as a command and then as memory still has its evidence withheld.
+{
+  const base = tmp('linked-memory');
+  writeTree(base, { 'home/.claude/commands/c.md': PLANTED, 'proj/a.txt': '' });
+  link(base, 'home/.hermes/memories', '../.claude/commands');
+  const env = { HOME: path.join(base, 'home'), USERPROFILE: path.join(base, 'home') };
+  const args = ['--json', '--scan-global-common-paths', '--evidence'];
+  const found = surfaces(path.join(base, 'proj'), args, env).report?.findings || [];
+  ok(
+    'a command file that is also memory through a link has its evidence withheld',
+    found.length > 0 && found.every((f) => f.evidence_withheld === 'memory' && !('evidence' in f)),
+    found,
+  );
 }
 
 // Two agents share one skill, by a folder link and by a command link: one file, reported once.
