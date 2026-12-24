@@ -113,6 +113,13 @@ const TREES = {
   }),
 };
 
+/** Copies what each link leads to. Below the top folder, `dereference` in Node 22's `cpSync` leaves links as links. */
+function copyTree(from, to) {
+  if (!fs.statSync(from).isDirectory()) return fs.copyFileSync(from, to);
+  fs.mkdirSync(to, { recursive: true });
+  for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
+}
+
 let canLink = true;
 try {
   fs.symlinkSync('x', path.join(home, 'probe'));
@@ -137,7 +144,7 @@ for (const [name, tree] of Object.entries(TREES)) {
         fs.symlinkSync(path.relative(path.dirname(full), path.join(dir, target)), full);
       }
       const copies = path.join(tmp('link-order-copies'), 'tree');
-      fs.cpSync(dir, copies, { recursive: true, dereference: true });
+      copyTree(dir, copies);
       return { linked: scan(dir), copied: scan(copies), status };
     });
     const [{ linked, status }] = results;
