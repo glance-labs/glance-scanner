@@ -1,6 +1,6 @@
 # Detection is approximate, and a rule changes only for a probable case
 
-The scanner reads prose and code with deterministic patterns. It does not understand either, so it will never be hermetic: every rule has misses and false positives. Each new rule, and each change to one, lets a reviewer invent dozens more of both. Answering each with a narrower pattern never ends, and it leaves rules nobody can read or safely change.
+The scanner mostly reads prose: instructions written for an agent. It reads them with deterministic patterns, which match wording and do not understand meaning, so it will never be hermetic: every rule has misses and false positives. Each new rule, and each change to one, lets a reviewer invent dozens more of both. Answering each with a narrower pattern never ends, and it leaves rules nobody can read or safely change.
 
 So a new attack shape or false positive is judged by how probable it is, before any detection code changes:
 
