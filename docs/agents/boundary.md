@@ -62,7 +62,6 @@ summarise private material.
 ## The licence
 
 The scanner is open source because "runs locally, uploads nothing" is
-unverifiable if nobody can read the code. It is Apache 2.0, for the patent grant
-and because `NOTICE` keeps the attribution in every copy. `LICENSE` holds the
+unverifiable if nobody can read the code. It is Apache 2.0. `LICENSE` holds the
 Apache 2.0 text alone, so tools that detect a licence read it as Apache-2.0.
 `NOTICE` holds the copyright line. Releases up to and including 4.1.0 are MIT.
