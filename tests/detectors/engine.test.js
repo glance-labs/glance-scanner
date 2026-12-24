@@ -282,6 +282,19 @@ N('a compiled any_of declines when no branch matches', fire({ any_of: [SEQ_AB, S
       'within: clause inside a none_of is refused under a compiled any_of',
       /within: clause/.test(refusal({ any_of: [SEQ_AB, { regex: 'x' }], ...blocked('clause') }) || ''),
     );
+    const onChild = { none_of: [{ within: 'clause', regex: 'so' }] };
+    N(
+      'within: clause inside a none_of on a child of a compiled match is refused',
+      [
+        { any_of: [SEQ_AB, { regex: 'x', ...onChild }] },
+        { any_of: [{ ...SEQ_AB, ...onChild }, { regex: 'x' }] },
+        { all_of: [{ regex: 'alpha', ...onChild }, SEQ_AB.all_of[1]] },
+      ].every((match) => /within: clause/.test(refusal(match) || '')),
+    );
+    N(
+      'within: clause on the first child of a compiled sequence is refused',
+      /within: clause/.test(refusal({ all_of: [{ within: 'clause', regex: 'alpha' }, SEQ_AB.all_of[1]] }) || ''),
+    );
     P(
       'within: sentence inside a none_of loads under a compiled any_of',
       !refusal({ any_of: [SEQ_AB, { regex: 'x' }], ...blocked('sentence') }),

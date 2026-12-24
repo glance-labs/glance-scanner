@@ -351,9 +351,14 @@ export function flagsIgnored(compiled: CompiledRule): boolean {
   return compiled.single || compiled.branches ? (match.none_of || []).some(onCombinator) : onCombinator(match);
 }
 
-/** Does any node say `within: clause`? Only a compiled sequence knows a clause. */
-function usesClause(n: MatchNode): boolean {
-  return n.within === 'clause' || [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])].some(usesClause);
+/** Does `n`, or a node below it, say `within: clause` where no compiled sequence reads it? */
+function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolean {
+  if (n.within === 'clause' && !read) return true;
+  const kidsRead = sequences.includes(n);
+  return (
+    (n.all_of || []).some((k, i) => strayClause(k, sequences, kidsRead && i > 0)) ||
+    [...(n.any_of || []), ...(n.none_of || [])].some((k) => strayClause(k, sequences))
+  );
 }
 
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
@@ -366,10 +371,10 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   let flags = '';
   const seq = compileSentenceSeq(rule.match, macros, id);
   const branchSources = seq ? null : compileBranches(rule.match, macros, id);
-  // A `none_of` runs as a tree even under a compiled match, and a tree knows no clause.
-  const asTree = seq || branchSources ? rule.match.none_of || [] : [rule.match];
-  if (asTree.some(usesClause)) {
-    throw new RuleError(id, '`within: clause` needs a compiled sentence sequence');
+  // Only a compiled sequence knows a clause. A tree does not, and every `none_of` is one.
+  const sequences = seq ? [rule.match] : branchSources ? (rule.match.any_of || []).filter((k) => k.all_of) : [];
+  if (strayClause(rule.match, sequences)) {
+    throw new RuleError(id, 'only a child after the first of a compiled sentence sequence may say `within: clause`');
   }
   if (seq) {
     singleSource = seq.source;
