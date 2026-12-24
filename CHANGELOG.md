@@ -16,6 +16,12 @@ A plugin there is read like any installed plugin: its skills, its manifest at `p
 `com.github.copilot/hooks/hooks.json` are hook configs. A cloned folder holding
 `.github/plugin/plugin.json` is read as a plugin too.
 
+**`--scan-global-common-paths` reads VS Code Copilot Chat's memory-tool memories.**
+User memory in `<User>/globalStorage/github.copilot-chat/memory-tool/memories/` and repo memory in
+`<User>/workspaceStorage/<hash>/github.copilot-chat/memory-tool/memories/repo/` are listed as memory
+files, so their text stays withheld without `--include-memory-evidence`. A session's own
+`memories/<sessionId>/` folder is not read.
+
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
 for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on

@@ -345,6 +345,16 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
         failed = true;
       }
     }
+    // A detector implements one category (ADR 0023): every rule declares the first.
+    if (rule.category !== declaredCategories[0] && declaredCategories.indexOf(rule.category) !== -1) {
+      problems.push({
+        package: pkgId,
+        file: rel,
+        rule: rule.id,
+        message: `declares category "${rule.category}", but a detector implements one category, "${declaredCategories[0]}"`,
+      });
+      failed = true;
+    }
     if (severityRank(rule.severity) > severityRank(maxSev)) {
       problems.push({
         package: pkgId,
@@ -386,6 +396,19 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
     } catch (e) {
       const msg = e instanceof RuleError ? e.message : (e as Error).message;
       problems.push({ package: pkgId, file: rel, rule: rule.id, message: msg });
+      failed = true;
+    }
+  }
+
+  // A detector implements one category (ADR 0023). It may also declare
+  // fenced_directive, which a fence policy reports, until
+  // glance-labs/glance-scanner#236 decides whether that category stays.
+  for (const c of declaredCategories.slice(1)) {
+    if (c !== 'fenced_directive') {
+      problems.push({
+        package: pkgId,
+        message: `declares category "${c}", but a detector implements one category, "${declaredCategories[0]}"`,
+      });
       failed = true;
     }
   }
