@@ -588,8 +588,7 @@ variable are not read and are not marked.
 #### Not read yet
 
 - **Grok, Hermes and Pi:** some case variants of `AGENTS.md` and `CLAUDE.md` in
-  parent folders, and for Grok and Pi in the agent's home. Grok also skips file
-  paths in `~/.grok/hooks-paths`.
+  parent folders, and for Grok and Pi in the agent's home.
 - **OpenCode and Pi:** plugins installed from npm, which OpenCode caches in
   `~/.cache/opencode/node_modules`, and Pi packages.
 - **VS Code:** its user and profile `mcp.json`, a workspace `.mcp.json`,
@@ -681,8 +680,8 @@ How the walk decides what to read:
   reaches them, but are not looked up in parents.
 - **Home overrides:** `CODEX_HOME`, `XDG_CONFIG_HOME` and the other variables
   that move an agent's home are followed. Every Hermes profile is read. Grok's
-  `~/.grok/hooks-paths` adds hook folders, and one inside the scanned
-  directory cannot point outside it.
+  `~/.grok/hooks-paths` adds hook folders and hook files, and one inside the
+  scanned directory cannot point outside it.
 - **Transcripts:** `--scan-global-common-paths` skips transcript and session
   folders, except each Claude project's `memory/`. A plain directory walk reads
   them like any other folder.

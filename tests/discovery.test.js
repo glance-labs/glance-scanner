@@ -1103,6 +1103,30 @@ check(
   plantedHookPaths.indexOf(outsideHook) === -1 && plantedHookPaths.indexOf(insideHook) !== -1,
   plantedHookPaths.join(', '),
 );
+// A listed file is loaded as a hook settings file, under any name:
+// classify_grok_hook_source in crates/codegen/xai-grok-hooks/src/discovery.rs.
+const fileHooksHome = tmp('hooks-paths-file-home');
+const listedHook = writeIn(tmp('hooks-paths-file'), 'team-hooks.json', PLANTED);
+writeIn(fileHooksHome, '.grok/hooks-paths', `${listedHook}\n`);
+const fileHooksScan = scan(tmp('empty'), fileHooksHome);
+check(
+  'HP3 ~/.grok/hooks-paths reads a listed file as a Grok hook file',
+  promptPaths(fileHooksScan).indexOf(listedHook) !== -1 &&
+    fileHooksScan.global_common_paths.locations.some((l) => l.path === listedHook && l.kind === 'file' && l.found),
+  promptPaths(fileHooksScan).join(', '),
+);
+const pinnedFiles = tmp('planted-grok-files');
+const outsideFile = writeIn(tmp('outside-hook-file'), 'x.json', PLANTED);
+const insideFile = writeIn(pinnedFiles, 'team/hook.json', PLANTED);
+writeIn(pinnedFiles, 'grok-home/hooks-paths', `${[outsideFile, insideFile].join('\n')}\n`);
+const pinnedFilePaths = promptPaths(
+  scan(pinnedFiles, tmp('empty'), { GROK_HOME: path.join(pinnedFiles, 'grok-home') }),
+);
+check(
+  'HP4 a hooks-paths file inside the scanned tree does not add files outside it, and still reads a listed file inside it',
+  pinnedFilePaths.indexOf(outsideFile) === -1 && pinnedFilePaths.indexOf(insideFile) !== -1,
+  pinnedFilePaths.join(', '),
+);
 
 // The table is the list. A probe goes at each location it expands to, so a
 // row that is listed and then not classified fails.
