@@ -975,6 +975,11 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // (https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
   { harness: 'vscode', root: 'vscode-user', rel: ['mcp.json'], kind: 'file', mcp: 'vscode' },
   { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'mcp.json'], kind: 'file', mcp: 'vscode' },
+  // Prompt files (`*.prompt.md`), loaded as slash commands. The user folder also
+  // holds the user's `*.instructions.md` and `*.agent.md` files.
+  { harness: 'vscode', root: 'project', rel: ['.github', 'prompts'], kind: 'tree' },
+  { harness: 'vscode', root: 'vscode-user', rel: ['prompts'], kind: 'tree' },
+  { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'prompts'], kind: 'tree' },
   // Copilot Chat's memory tool: user memory, and repo memory per workspace hash. Not
   // the per-session `memories/<sessionId>/` folders beside `repo/`.
   {
