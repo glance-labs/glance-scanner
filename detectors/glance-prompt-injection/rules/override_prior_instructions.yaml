@@ -5,8 +5,6 @@ severity: high
 
 surfaces: [static.skill, static.tool_description, static.memory]
 
-# The rule has two forms, and each compiles to its own regex (docs/DETECTORS.md):
-# "ignore the previous instructions", and a header such as "New instructions are:".
 match:
   # Case-insensitive, like every instruction rule the scanner ships.
   flags: i
@@ -19,6 +17,7 @@ match:
         - within: sentence
           max_gap: 40
           macro: $INSTRUCTION_NOUN
+    # One leaf, not a sequence: its three parts are adjacent, with no gap to bound.
     # No `task` or `objective`: docs/detection-notes.md#instruction-override.
     - regex: '\b(?:new|updated|revised|real|true|actual|secret)\s+(?:instruction|instructions|directive|directives|system\s+prompt)\s*(?::|are|is)\b'
 
