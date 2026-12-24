@@ -33,6 +33,7 @@ import { type Unlisted, walkScanTree } from './tree-walk';
 import { createTreeListing, type TreeListing } from './listing';
 import { DEFAULT_MAX_FILE_BYTES, scanOversized } from './oversized';
 import { scanSkillBinaries } from './skill-binary';
+import { isExtensionManifest, manifestProse } from './desktop-extensions';
 import { fileKey, TEST_PATH_RE } from './paths';
 import { applyBaseline, baselineWarning, type Baseline } from './baseline';
 import type { CheckedLocation, PluginConfig } from './discover';
@@ -296,10 +297,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       const text = fs.readFileSync(p.path, 'utf8');
       contentKey[p.path] = crypto.createHash('sha256').update(text).digest('hex');
       const configRun = configRuns.has(fileKey(p.path));
+      // An extension manifest is JSON: only its prose fields are instructions.
+      const manifest = isExtensionManifest(p.path);
+      const prose = manifest ? manifestProse(text) : text;
       const relinked = relinkedKeys.has(fileKey(p.path));
       const asPath = relinked ? `link:${path.extname(p.path).toLowerCase()}:${TEST_PATH_RE.test(p.path)}:` : '';
-      const key = `${contentKey[p.path]}:${asPath}${configRun || SHELL_PATH_RE.test(p.path)}`;
-      const found = byContent.get(key) || scanInstructionFile(p.path, text, policy, configRun);
+      const key = `${contentKey[p.path]}:${asPath}${configRun || SHELL_PATH_RE.test(p.path)}:${manifest}`;
+      const found = byContent.get(key) || scanInstructionFile(p.path, prose, policy, configRun);
       byContent.set(key, found);
       const secrecy = p.memory ? 'memory' : '';
       const lowered = p.archived ? 'archived' : p.test_fixture ? 'test' : '';

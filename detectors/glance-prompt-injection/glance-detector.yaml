@@ -30,7 +30,7 @@ provenance:
   commit: null
   built_at: null
 
-license: MIT
+license: Apache-2.0
 
 extends: null
 lineage: null

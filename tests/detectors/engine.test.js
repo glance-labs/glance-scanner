@@ -265,6 +265,10 @@ N('a compiled any_of declines when no branch matches', fire({ any_of: [SEQ_AB, S
       .join() === 'i,is,i',
   );
   N(
+    'an any_of with a leaf child that names a scope stays a match tree',
+    probe({ any_of: [SEQ_AB, { within: 'sentence', regex: 'x' }] }).branches === null,
+  );
+  N(
     'within: clause on a leaf child of an any_of is refused',
     /within: clause/.test(refusal({ any_of: [SEQ_AB, { within: 'clause', regex: 'x' }] }) || ''),
   );

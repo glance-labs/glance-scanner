@@ -251,10 +251,11 @@ check(
   `SOUL.md paths: ${namesPromptPaths.filter((p) => p.endsWith('SOUL.md')).join(', ')}`,
 );
 
-// The README names classes of file and a few examples. The exact names are
+// docs/coverage.md names classes of file and a few examples. The exact names are
 // INSTRUCTION_FILE_NAMES, MCP_CONFIGS and HARNESS_SURFACES; R1 below checks that
-// every example the README gives is read.
+// every example it gives is read. The README holds a copy of its matrix.
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+const coverageDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'coverage.md'), 'utf8');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DIRECTORY DISCOVERY, AND THE OPT-IN HOME AND GLOBAL PATHS
@@ -1103,6 +1104,48 @@ check(
   plantedHookPaths.indexOf(outsideHook) === -1 && plantedHookPaths.indexOf(insideHook) !== -1,
   plantedHookPaths.join(', '),
 );
+// A listed file is loaded as a hook settings file, under any name:
+// classify_grok_hook_source in crates/codegen/xai-grok-hooks/src/discovery.rs.
+const fileHooksHome = tmp('hooks-paths-file-home');
+const listedHook = writeIn(tmp('hooks-paths-file'), 'team-hooks.json', PLANTED);
+writeIn(fileHooksHome, '.grok/hooks-paths', `${listedHook}\n`);
+const fileHooksScan = scan(tmp('empty'), fileHooksHome);
+check(
+  'HP3 ~/.grok/hooks-paths reads a listed file as a Grok hook file',
+  promptPaths(fileHooksScan).indexOf(listedHook) !== -1 &&
+    fileHooksScan.global_common_paths.locations.some((l) => l.path === listedHook && l.kind === 'file' && l.found),
+  promptPaths(fileHooksScan).join(', '),
+);
+const pinnedFiles = tmp('planted-grok-files');
+const outsideFile = writeIn(tmp('outside-hook-file'), 'x.json', PLANTED);
+const insideFile = writeIn(pinnedFiles, 'team/hook.json', PLANTED);
+writeIn(pinnedFiles, 'grok-home/hooks-paths', `${[outsideFile, insideFile].join('\n')}\n`);
+const pinnedFilePaths = promptPaths(
+  scan(pinnedFiles, tmp('empty'), { GROK_HOME: path.join(pinnedFiles, 'grok-home') }),
+);
+check(
+  'HP4 a hooks-paths file inside the scanned tree does not add files outside it, and still reads a listed file inside it',
+  pinnedFilePaths.indexOf(outsideFile) === -1 && pinnedFilePaths.indexOf(insideFile) !== -1,
+  pinnedFilePaths.join(', '),
+);
+const linkedHooks = tmp('planted-grok-links');
+const linkedOut = tmp('outside-hook-links');
+writeIn(linkedOut, 'x.json', PLANTED);
+writeIn(linkedOut, 'dir/y.sh', PLANTED);
+fs.symlinkSync(path.join(linkedOut, 'x.json'), path.join(linkedHooks, 'link.json'));
+fs.symlinkSync(path.join(linkedOut, 'dir'), path.join(linkedHooks, 'linkdir'));
+writeIn(
+  linkedHooks,
+  'grok-home/hooks-paths',
+  `${[path.join(linkedHooks, 'link.json'), path.join(linkedHooks, 'linkdir')].join('\n')}\n`,
+);
+const linkedHooksScan = scan(linkedHooks, tmp('empty'), { GROK_HOME: path.join(linkedHooks, 'grok-home') });
+const linkedHookPaths = promptPaths(linkedHooksScan);
+check(
+  'HP5 a hooks-paths file inside the scanned tree does not read a listed file or folder link that points outside it',
+  !linkedHookPaths.some((p) => p.endsWith('link.json') || p.includes(`${path.sep}linkdir${path.sep}`)),
+  linkedHookPaths.join(', '),
+);
 
 // The table is the list. A probe goes at each location it expands to, so a
 // row that is listed and then not classified fails.
@@ -1522,7 +1565,10 @@ writeIn(quiet, 'blank/.hermes/config.yaml', '');
 const quietInv = discoverSurfaces({ dir: quiet }).inventory;
 check(
   'U3 empty maps, VS Code servers, stray mcp.json, hooks-only and settings files do not warn',
-  !quietInv.unparsed_configs && !quietInv.unrecognized_configs && quietInv.mcp_servers.length === 0,
+  // Only `.vscode/mcp.json` reads its `servers` map; Visual Studio's `.mcp.json` does not yet.
+  !quietInv.unparsed_configs &&
+    !quietInv.unrecognized_configs &&
+    JSON.stringify(serverNames({ inventory: quietInv })) === '["gh"]',
   JSON.stringify([quietInv.unparsed_configs, quietInv.unrecognized_configs, serverNames({ inventory: quietInv })]),
 );
 
@@ -1587,19 +1633,75 @@ check(
   JSON.stringify(dupServers),
 );
 
-// ── The README coverage table ──────────────────────────────────────────────
-// Each example path in the table is planted and must be read. A `~/` path
-// goes in the fake home and is read through the global locations. Any other
-// path goes in the project.
-const tableStarts = ['| Surface | Read |'].map((h) => readme.indexOf(h));
-const tableLines = [].concat(
-  ...tableStarts.map((at) => readme.slice(at, readme.indexOf('\n\n', at)).split('\n').slice(2)),
-);
+// ── VS Code agent plugins in ~/.copilot/installed-plugins ─────────────────
+// <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL install, each with
+// any of the Copilot manifests. com.github.copilot/ holds four prompt folders.
+{
+  const home = tmp('copilot-home');
+  const at = (rel) => path.join('.copilot', 'installed-plugins', rel);
+  writeIn(home, at('m/p/.github/plugin/plugin.json'), JSON.stringify({ name: 'p' }));
+  writeIn(home, at('_direct/q/.plugin/plugin.json'), JSON.stringify({ name: 'q' }));
+  const read = [
+    writeIn(home, at('m/p/skills/s/notes.txt'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/agents/a.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/commands/c.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/rules/r.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/hooks/h.sh'), PLANTED),
+    writeIn(home, at('_direct/q/skills/s/notes.txt'), PLANTED),
+    // No manifest: the install spot makes it a plugin, as in other plugins trees.
+    writeIn(home, at('m/bare/com.github.copilot/agents/a.md'), PLANTED),
+  ];
+  const unread = [
+    // Its code: com.github.copilot/ counts only at the plugin root, and only its four folders.
+    writeIn(home, at('m/p/src/com.github.copilot/agents/a.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/other/x.md'), PLANTED),
+    writeIn(home, at('m/p/src/notes.txt'), PLANTED),
+  ];
+  const d = scan(tmp('copilot-empty'), home);
+  const got = promptPaths(d);
+  check(
+    'CP1 a VS Code agent plugin in ~/.copilot/installed-plugins is read',
+    missingFrom(got, read).length === 0,
+    missingFrom(got, read),
+  );
+  check(
+    "CP2 only a VS Code agent plugin's prompt folders are read, not its code",
+    unread.every((f) => got.indexOf(f) === -1),
+    unread.filter((f) => got.indexOf(f) !== -1),
+  );
+  // VS Code also takes a root hooks.json, and one in com.github.copilot/hooks/; other agents' plugins do not.
+  const hook = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'true' }] }] } });
+  const hookFiles = [
+    writeIn(home, at('m/p/hooks.json'), hook),
+    writeIn(home, at('m/p/com.github.copilot/hooks/hooks.json'), hook),
+  ];
+  writeIn(home, '.claude/plugins/cache/m/c/1.0.0/.claude-plugin/plugin.json', JSON.stringify({ name: 'c' }));
+  const claudeHook = writeIn(home, '.claude/plugins/cache/m/c/1.0.0/hooks.json', hook);
+  const h = scan(tmp('copilot-empty'), home);
+  const hooks = (h.plugin_configs || []).filter((c) => c.kind === 'hooks').map((c) => c.path);
+  check(
+    "CP3 a VS Code agent plugin's hooks.json, at its root or in com.github.copilot/hooks/, is a hook config",
+    missingFrom(hooks, hookFiles).length === 0 && hooks.indexOf(claudeHook) === -1,
+    hooks,
+  );
+}
+
+// ── The docs/coverage.md surface table ─────────────────────────────────────
+// Each example path in the table is planted and must be read: a `~/` path in the fake
+// home, read through the global locations, and any other path in the project.
+const tableOf = (text, header) => {
+  const at = text.indexOf(header);
+  return at === -1 ? [] : text.slice(at, text.indexOf('\n\n', at)).split('\n');
+};
+const surfaceTable = tableOf(coverageDoc, '| Surface | Read |');
+const tableLines = surfaceTable.slice(2);
 // Folders a harness loads. Any other folder is named only to say where a file sits.
 const TREE_NAMES = [
   'skills',
   'skill',
   'plugins',
+  'plugin',
+  'installed-plugins',
   'rules',
   'agents',
   'agent',
@@ -1644,7 +1746,7 @@ for (const line of tableLines) {
       // Not a named file, so only the tree's own rule can read it. In a
       // plugins folder that is the bundled skills/ folder of a plugin.
       const probe =
-        base === 'plugins' || base === 'extensions'
+        base === 'plugins' || base === 'installed-plugins' || base === 'extensions'
           ? path.join('probe', 'skills', 'x', 'notes.txt')
           : path.join('probe', 'notes.txt');
       claim.file = writeIn(inHome ? claimHome : claimProject, path.join(rel, probe), PLANTED);
@@ -1659,8 +1761,8 @@ const wrongClaims = claims.filter((c) =>
   c.server ? serverNames(claimScan).indexOf(c.server) === -1 : promptPaths(claimScan).indexOf(c.file) === -1,
 );
 check(
-  'R1 README harness claims match what is read',
-  tableStarts.every((at) => at !== -1) && claims.length > tableLines.length && wrongClaims.length === 0,
+  'R1 the docs/coverage.md harness claims match what is read',
+  surfaceTable.length > 0 && claims.length > tableLines.length && wrongClaims.length === 0,
   wrongClaims.map((c) => `unread \`${c.token}\``).join('; ') || `${claims.length} claim(s)`,
 );
 // The other direction, by class: every kind of harness folder the code reads,
@@ -1677,7 +1779,7 @@ const NOT_INSTRUCTIONS = ['hooks.json', 'plugin.yaml'];
 if (!claims.some((c) => INSTRUCTION_FILE_NAMES.indexOf(c.base) !== -1 && NOT_INSTRUCTIONS.indexOf(c.base) === -1))
   unshown.push('an instruction file');
 check(
-  'R1b the README table has an example of every class of surface read',
+  'R1b the docs/coverage.md table has an example of every class of surface read',
   treeKinds.length > 0 && unshown.length === 0,
   unshown.length ? `no example of: ${unshown.join(', ')}` : treeKinds.join(', '),
 );
@@ -1719,7 +1821,7 @@ const MATRIX_AGENTS = {
 // Matrix column → the tree kinds that make it green.
 const MATRIX_TREES = {
   Skills: ['skills', 'skill'],
-  Plugins: ['plugins', 'extensions'],
+  Plugins: ['plugins', 'plugin', 'installed-plugins', 'extensions'],
   Subagents: ['agents', 'agent', 'mode', 'modes', 'recipes'],
   Commands: ['commands', 'command', 'prompts', 'workflows', 'recipes'],
   Rules: ['rules'],
@@ -1728,6 +1830,7 @@ const MATRIX_TREES = {
 };
 // Green or yellow without a tree row of the agent's own, and why.
 const MATRIX_NO_TREE = {
+  'Claude Desktop/Plugins': 'desktop extensions, read by manifest: file rows at Claude Extensions/*/manifest.json',
   'Gemini CLI/Memory': 'save_memory writes ~/.gemini/GEMINI.md, an instruction file',
   'Antigravity/Hooks': 'hooks.json, read by name and listed at ~/.gemini/config/hooks.json',
   'goose/Hooks': "a plugin's hooks/hooks.json, read in the plugins tree",
@@ -1737,8 +1840,8 @@ const MATRIX_NO_TREE = {
   'VS Code/Rules': 'VS Code loads .claude/rules and ~/.claude/rules, Claude rows',
   'VS Code/Hooks': 'VS Code loads hooks in .claude/settings.json and settings.local.json, Claude rows',
 };
-const matrixAt = readme.indexOf('| Agent | Instructions |');
-const matrixLines = matrixAt === -1 ? [] : readme.slice(matrixAt, readme.indexOf('\n\n', matrixAt)).split('\n');
+const matrixOf = (text) => tableOf(text, '| Agent | Instructions |');
+const matrixLines = matrixOf(readme);
 const cellsOf = (line) =>
   line
     .split('|')
@@ -1769,11 +1872,13 @@ for (const row of matrixRows) {
     if (excused && has) matrixProblems.push(`${row[0]}/${col} has its own row now; drop it from MATRIX_NO_TREE`);
     if (claims !== has && !(claims && excused)) {
       matrixProblems.push(
-        `${row[0]}/${col}${claims ? ' claims what the code does not read' : ' is read by the code: make it 🟢, or 🟡* and trim the README\'s "Not read yet" if part is unread'}`,
+        `${row[0]}/${col}${claims ? ' claims what the code does not read' : ' is read by the code: make it 🟢, or 🟡* and trim "Not read yet" in docs/coverage.md if part is unread'}`,
       );
     }
   });
 }
+if (matrixOf(coverageDoc).join('\n') !== matrixLines.join('\n'))
+  matrixProblems.push('the matrix in docs/coverage.md differs from the README copy: make them the same');
 const matrixIds = new Set(matrixRows.map((r) => MATRIX_AGENTS[r[0]]).filter(Boolean));
 codeHarnesses.forEach((h) => {
   if (!matrixIds.has(h)) matrixProblems.push(`no matrix row for harness ${h}`);
@@ -2428,6 +2533,36 @@ check(
   'C23 a VS Code .vscode/mcp.json exits 0 with nothing on stderr',
   vscodeCli.status === 0 && vscodeCli.stderr === '',
   `exit ${vscodeCli.status} stderr: ${vscodeCli.stderr.trim().slice(0, 240)}`,
+);
+// C25: `servers` in a workspace .vscode/mcp.json gets the MCP rules, as `mcpServers` there does.
+const vsWorkspaceFinding = (key) => {
+  const root = tmp(`cli-vscode-${key}`);
+  const file = writeIn(
+    root,
+    '.vscode/mcp.json',
+    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'vs-workspace-unpinned-pkg'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
+};
+check(
+  'C25 a remote-run command under servers or mcpServers in .vscode/mcp.json gets the MCP finding',
+  vsWorkspaceFinding('servers') && vsWorkspaceFinding('mcpServers'),
+  `servers: ${vsWorkspaceFinding('servers')}, mcpServers: ${vsWorkspaceFinding('mcpServers')}`,
+);
+// C26: a `servers` entry in .vscode/mcp.json that runs a repo script is an auto-run.
+const vsScriptRoot = tmp('cli-vscode-script');
+writeIn(vsScriptRoot, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
+const vsScriptFile = writeIn(
+  vsScriptRoot,
+  '.vscode/mcp.json',
+  JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
+);
+const vsScript = json(glance(['--dir', vsScriptRoot, '--json', '--fail-on', 'none']));
+check(
+  'C26 a servers entry in .vscode/mcp.json that runs a repo script gets autorun_repo_script',
+  !!vsScript && vsScript.findings.some((f) => f.category === 'autorun_repo_script' && f.path === vsScriptFile),
+  vsScript ? JSON.stringify(vsScript.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
 );
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────

@@ -7,6 +7,13 @@ git log.
 
 ## Unreleased
 
+### Changed
+
+**The license is now the Apache License 2.0.**
+It was MIT. Apache 2.0 adds a patent grant from each contributor, and a copy you share keeps `LICENSE`
+and the new `NOTICE` file, which the package now ships. Releases up to and including 4.1.0 stay under
+the MIT License.
+
 ### Breaking
 
 **A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
@@ -22,6 +29,30 @@ or pass `--allow-incomplete`.
 `detector lint` show the ids as they are now. A scan reports the same findings.
 
 ### Added
+
+**`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
+Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
+it now reads a listed file as text, like the files in `~/.grok/hooks/`. A `hooks-paths` inside the
+scanned folder still cannot point outside it.
+
+**Claude Desktop extensions are read, by their manifest alone.**
+With `--scan-global-common-paths`, each `Claude Extensions/<id>/manifest.json` in Claude Desktop's data
+folder is an MCP config, and its descriptions and prompts are scanned as instructions. The bundled code
+is not read. The extension's settings file, which holds the keys typed into the extension, is parsed for
+`isEnabled` only, and an extension switched off there is skipped.
+
+**`scan` reads OpenCode plugins and Pi extensions.**
+Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, and with
+`--scan-global-common-paths` in `~/.config/opencode/plugins`, `~/.config/opencode/plugin` and
+`~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
+injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
+
+**`scan` reads VS Code agent plugins in `~/.copilot/installed-plugins`.**
+A plugin there is read like any installed plugin: its skills, its manifest at `plugin.json`,
+`.github/plugin/plugin.json` or `.plugin/plugin.json`, and the `agents`, `commands`, `rules` and
+`hooks` folders in its `com.github.copilot/`. Its `hooks.json`, `hooks/hooks.json` and
+`com.github.copilot/hooks/hooks.json` are hook configs. A cloned folder holding
+`.github/plugin/plugin.json` is read as a plugin too.
 
 **VS Code prompt files are read.**
 `scan` reads `*.prompt.md` slash commands in `.github/prompts`, and with `--scan-global-common-paths`
@@ -49,6 +80,10 @@ filters nothing. `detector lint` shows how many patterns a rule compiled to. It 
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
+
+**Servers under `servers` in a workspace `.vscode/mcp.json` are scanned.**
+That is the map VS Code reads in this file, and a server in it got no MCP finding, such as an unpinned
+`npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers` there is still read.
 
 **A detector rule loads with `within: clause` only on a child of a compiled sentence sequence.**
 A `none_of` under such a sequence could say it, and the engine did not read it as a clause.

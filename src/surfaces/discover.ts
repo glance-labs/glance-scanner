@@ -22,7 +22,15 @@ import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
-import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList, couldNotScan } from './types';
+import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
+import {
+  asObject,
+  type Inventory,
+  type McpServerEntry,
+  type InstructionFileEntry,
+  couldNotList,
+  couldNotScan,
+} from './types';
 import { budgeted, HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
 
 export const INSTRUCTION_FILE_NAMES = [
@@ -79,9 +87,10 @@ export const INSTRUCTION_FILE_NAMES = [
  * `mcpServers` is also `mcp_servers`, in JSON, TOML (Codex, Grok) and YAML
  * (Hermes). OpenCode's `mcp` entries put the command and its arguments in one
  * array. goose `extensions` use `cmd`, `envs` and `uri`. VS Code's `servers`
- * entries have the `mcpServers` shape.
+ * entries have the `mcpServers` shape. A Claude Desktop extension's `mcpb`
+ * manifest holds one server, in `server.mcp_config`.
  */
-type McpDialect = 'mcpServers' | 'opencode' | 'goose' | 'vscode';
+type McpDialect = 'mcpServers' | 'opencode' | 'goose' | 'vscode' | 'mcpb';
 
 /** Order `serverMapOf` is asked in. The first key present in a group is the map. */
 export const MCP_DIALECTS: McpDialect[] = ['mcpServers', 'opencode', 'goose', 'vscode'];
@@ -91,6 +100,7 @@ export const SERVER_KEYS: Record<McpDialect, string[]> = {
   opencode: ['mcp'],
   goose: ['extensions'],
   vscode: ['servers'],
+  mcpb: [],
 };
 
 /** MCP config filenames read wherever the walk finds them. */
@@ -137,6 +147,11 @@ function isMcpOnlyConfig(file: string, row: HarnessSurface | undefined): boolean
 /** Keys that describe the file, not a server. */
 function contentKeys(doc: Record<string, unknown>): string[] {
   return Object.keys(doc).filter((k) => k !== '$schema');
+}
+
+/** A workspace `.vscode/mcp.json`: VS Code's `servers` map is read there beside `mcpServers`. */
+export function isWorkspaceVscodeMcp(file: string): boolean {
+  return path.basename(file) === 'mcp.json' && path.basename(path.dirname(file)) === '.vscode';
 }
 
 /** A server entry as a flat `.mcp.json` holds it: a command or an endpoint. */
@@ -228,10 +243,6 @@ export function isBlank(text: string): boolean {
   return text.trim() === '';
 }
 
-export function asObject(v: unknown): Record<string, unknown> | null {
-  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-}
-
 /** `v?.[key]` for a parsed value: undefined unless `v` is an object or an array. */
 export function fieldOf(v: unknown, key: string): unknown {
   return v && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined;
@@ -292,11 +303,14 @@ function parseMcpConfig(
   };
 
   let out: McpServerEntry[] = [];
-  const map = serverMapOf(file, doc, dialect);
-  if (Array.isArray(map)) {
-    for (const v of map) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
-  } else if (map) {
-    for (const name of Object.keys(map)) out.push(asEntry(name, map[name]));
+  const map = dialect === 'mcpb' ? extensionServers(file, doc) : serverMapOf(file, doc, dialect);
+  const maps = isWorkspaceVscodeMcp(file) && dialect === 'mcpServers' ? [map, serverMapOf(file, doc, 'vscode')] : [map];
+  for (const m of maps) {
+    if (Array.isArray(m)) {
+      for (const v of m) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
+    } else if (m) {
+      for (const name of Object.keys(m)) out.push(asEntry(name, m[name]));
+    }
   }
   // Claude Code's local scope, its default: `claude mcp add` writes the server
   // under the project's entry in ~/.claude.json. The name carries the project,
@@ -314,7 +328,7 @@ function parseMcpConfig(
   // Claude and Gemini settings, and Codex config.toml, carry hook entries.
   const hooks = !!doc.hooks && typeof doc.hooks === 'object' && Object.keys(doc.hooks).length > 0;
   // VS Code's and Visual Studio's `servers` map is known. It is read in VS
-  // Code's user folder (the `vscode` dialect), and not yet elsewhere.
+  // Code's user folder and `.vscode/mcp.json`, and not yet elsewhere.
   const vscodeServers = !!asObject(doc.servers);
   const recognized = !mcpOnly || !!map || hooks || vscodeServers || contentKeys(doc).length === 0;
   return { entries: out, state: recognized ? 'read' : 'unrecognized', hooks };
@@ -359,6 +373,9 @@ function enterTree(root: string, row: HarnessSurface): Walked {
  * Claude Code's saved workflows and output styles.
  */
 const PLUGIN_TEXT_DIRS = ['skills', 'agents', 'commands', 'hooks', 'rules', 'workflows', 'output-styles'];
+/** VS Code's folder of the prompt folders in `COPILOT_TEXT_DIRS`, at a plugin root. */
+const COPILOT_DIR = 'com.github.copilot';
+const COPILOT_TEXT_DIRS = ['agents', 'commands', 'rules', 'hooks'];
 
 /**
  * A plugin root is where `PLUGIN_TEXT_DIRS` are read; a `commands/` deeper in
@@ -372,6 +389,9 @@ const PLUGIN_MANIFESTS = [
   ['.cursor-plugin', 'plugin.json'],
   ['.codex-plugin', 'plugin.json'],
   ['.grok-plugin', 'plugin.json'],
+  // VS Code's: its own, and the legacy one.
+  ['.github', 'plugin', 'plugin.json'],
+  ['.plugin', 'plugin.json'],
   ['plugin.json'],
   ['plugin.yaml'],
 ];
@@ -380,7 +400,8 @@ const PLUGIN_ROOT_MARKERS = [['.mcp.json'], ['.lsp.json'], ['hooks', 'hooks.json
 /**
  * What makes a folder in the directory walk a plugin, read like an installed
  * one: an agent's manifest, or an agent's `hooks/hooks.json`. A bare
- * `.mcp.json`, `plugin.json` or `plugin.yaml` is too common a name on its own.
+ * `.mcp.json`, `plugin.json` or `plugin.yaml` is too common a name on its own,
+ * and so is VS Code's legacy `.plugin/plugin.json`.
  */
 const CLONED_PLUGIN_MARKERS = [
   ['.claude-plugin', 'plugin.json'],
@@ -388,6 +409,7 @@ const CLONED_PLUGIN_MARKERS = [
   ['.codex-plugin', 'plugin.json'],
   ['.grok-plugin', 'plugin.json'],
   ['.antigravity-plugin', 'plugin.json'],
+  ['.github', 'plugin', 'plugin.json'],
   ['gemini-extension.json'],
 ];
 
@@ -450,7 +472,7 @@ function hasPluginSchema(dir: string): boolean {
  * plugins folder holds `<name>/`, and Grok also loads one from Claude's
  * `~/.claude/plugins/<name>/`. Claude Code and Codex keep installed copies
  * in `cache/<marketplace>/<plugin>/<version>/`, and Grok in
- * `marketplaces/<marketplace>/<name>/`.
+ * `marketplaces/<marketplace>/<name>/`, and VS Code in `<marketplace>/<name>/`.
  */
 function installSpot(dir: string, walked: Walked): 'none' | 'spot' | 'version' {
   const relative = path.relative(walked.root, dir);
@@ -462,6 +484,7 @@ function installSpot(dir: string, walked: Walked): 'none' | 'spot' | 'version' {
     if (matches(['cache', '*', '*', '*'])) return 'version';
     return matches(['*']) ? 'spot' : 'none';
   }
+  if (walked.row?.harness === 'vscode' && matches(['*', '*'])) return 'spot';
   return matches(['*']) || matches(['marketplaces', '*', '*']) ? 'spot' : 'none';
 }
 
@@ -486,7 +509,9 @@ function pluginRootAt(dir: string, walked: Walked, entries: fs.Dirent[]): { root
   const marker = !walked.inPlugin && holdsAny(dir, PLUGIN_ROOT_MARKERS);
   const spot = installSpot(dir, walked);
   const root = manifest || marker || spot !== 'none';
-  const holds = entries.some((e) => e.isDirectory() && PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1);
+  const holds = entries.some(
+    (e) => e.isDirectory() && (PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1 || e.name === COPILOT_DIR),
+  );
   return { root, plugin: root && (manifest || marker || spot === 'version' || holds) };
 }
 
@@ -500,6 +525,9 @@ const SSH_KEY_NAMES = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', 'id_ecdsa_s
 const CREDENTIAL_PREFIXES = ['.env.'];
 // A `.ssh` folder below a root (the scanned folder or home).
 const CREDENTIAL_DIRS = ['.ssh'];
+// Folders whose files are credentials wherever they sit: a Claude Desktop
+// extension's settings hold the keys typed into its `userConfig`.
+const CREDENTIAL_PARENTS = [EXTENSION_SETTINGS_DIR];
 
 // Credential files are never opened: a finding on one fires on every machine.
 // A `.ssh` folder counts only below one of `roots`.
@@ -507,6 +535,7 @@ export function isCredentialFile(file: string, roots: readonly string[] = []): b
   const base = path.basename(file);
   if (CREDENTIAL_NAMES.includes(base) || SSH_KEY_NAMES.includes(base)) return true;
   if (CREDENTIAL_PREFIXES.some((p) => base.startsWith(p))) return true;
+  if (CREDENTIAL_PARENTS.includes(path.basename(path.dirname(file)))) return true;
   for (const root of roots) {
     const rel = root ? path.relative(root, file) : '';
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) continue;
@@ -695,6 +724,8 @@ interface HarnessSurface {
    * see `InstructionFileEntry.memory`.
    */
   memory?: true;
+  /** A folder of plugin code the agent loads, not of plugin roots: every text file is read. */
+  code?: true;
 }
 
 /**
@@ -848,6 +879,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'opencode', root: 'config', rel: ['opencode', 'skill'], kind: 'tree' },
   { harness: 'opencode', root: 'config', rel: ['opencode', 'mode'], kind: 'tree' },
   { harness: 'opencode', root: 'config', rel: ['opencode', 'modes'], kind: 'tree' },
+  // Plugin code, .ts and .js files and package folders, loaded at startup. `plugin` is the older name.
+  { harness: 'opencode', root: 'config', rel: ['opencode', 'plugins'], kind: 'tree', code: true },
+  { harness: 'opencode', root: 'config', rel: ['opencode', 'plugin'], kind: 'tree', code: true },
 
   // Hermes. HERMES_HOME replaces ~/.hermes.
   ...HERMES_HOME_ROWS,
@@ -861,6 +895,8 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'pi', root: 'pi', rel: ['prompts'], kind: 'tree' },
   // Subagent definitions, as the pi-subagents extensions load them.
   { harness: 'pi', root: 'pi', rel: ['agents'], kind: 'tree' },
+  // Extension code, .ts and .js files and package folders, loaded at startup.
+  { harness: 'pi', root: 'pi', rel: ['extensions'], kind: 'tree', code: true },
   { harness: 'pi', root: 'pi', rel: ['SYSTEM.md'], kind: 'file' },
   { harness: 'pi', root: 'pi', rel: ['APPEND_SYSTEM.md'], kind: 'file' },
   { harness: 'pi', root: 'pi', rel: ['AGENTS.md'], kind: 'file' },
@@ -927,6 +963,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'opencode', root: 'project', rel: ['.opencode', 'skill'], kind: 'tree' },
   { harness: 'opencode', root: 'project', rel: ['.opencode', 'mode'], kind: 'tree' },
   { harness: 'opencode', root: 'project', rel: ['.opencode', 'modes'], kind: 'tree' },
+  { harness: 'opencode', root: 'project', rel: ['.opencode', 'plugins'], kind: 'tree', code: true },
+  { harness: 'opencode', root: 'project', rel: ['.opencode', 'plugin'], kind: 'tree', code: true },
+  { harness: 'pi', root: 'project', rel: ['.pi', 'extensions'], kind: 'tree', code: true },
   // Cursor's rules are .mdc files at any depth below the folder.
   { harness: 'cursor', root: 'project', rel: ['.cursor', 'rules'], kind: 'tree' },
   // The cross-harness `.agents` folder, like `.agents/skills`.
@@ -950,6 +989,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // Claude Desktop. The path is per-platform. It does not follow
   // XDG_CONFIG_HOME: on Linux it stays ~/.config/Claude.
   { harness: 'claude', root: 'claude-desktop', rel: ['claude_desktop_config.json'], kind: 'file' },
+  // Desktop extensions: the manifest only, both an MCP config and prose the
+  // model reads. Not a tree, so the bundle's code is never walked.
+  { harness: 'claude', root: 'claude-desktop', rel: [EXTENSIONS_DIR, '*', 'manifest.json'], kind: 'file', mcp: 'mcpb' },
 
   // goose global config. Unix follows XDG_CONFIG_HOME. Windows is
   // %APPDATA%\Block\goose\config and has no skills tree there.
@@ -966,6 +1008,9 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   // (https://code.visualstudio.com/docs/copilot/customization/mcp-servers).
   { harness: 'vscode', root: 'vscode-user', rel: ['mcp.json'], kind: 'file', mcp: 'vscode' },
   { harness: 'vscode', root: 'vscode-user', rel: ['profiles', '*', 'mcp.json'], kind: 'file', mcp: 'vscode' },
+  // Agent plugins, in <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL
+  // install (https://code.visualstudio.com/docs/agent-customization/agent-plugins).
+  { harness: 'vscode', root: 'home', rel: ['.copilot', 'installed-plugins'], kind: 'tree' },
   // Prompt files (`*.prompt.md`), loaded as slash commands. The user folder also
   // holds the user's `*.instructions.md` and `*.agent.md` files.
   { harness: 'vscode', root: 'project', rel: ['.github', 'prompts'], kind: 'tree' },
@@ -998,12 +1043,13 @@ function defaultSegments(row: HarnessSurface): readonly string[] {
   return row.rel;
 }
 
-/** A plugins folder, or Gemini CLI's extensions folder, which holds the same thing. */
+/** A plugins folder, or Gemini CLI's extensions folder or VS Code's installed-plugins, which hold the same thing. A `code` row is not one. */
 function isPluginTree(row: HarnessSurface): boolean {
   if (row === CLONED_PLUGIN) return true;
+  if (row.code) return false;
   const segments = defaultSegments(row);
   const last = segments[segments.length - 1];
-  return row.kind === 'tree' && (last === 'plugins' || last === 'extensions');
+  return row.kind === 'tree' && (last === 'plugins' || last === 'extensions' || last === 'installed-plugins');
 }
 
 /** Every harness tree in the table, with the trailing path that identifies it. */
@@ -1088,7 +1134,18 @@ function pluginOwnFiles(dir: string, below: Walked, visit: Visit, walkDir: (d: s
   const text: Walked = { ...below, text: true };
   for (const name of ['.mcp.json', 'mcp.json'])
     if (isFile(path.join(dir, name))) visit(path.join(dir, name), below, 'mcp');
-  if (isFile(path.join(dir, 'hooks', 'hooks.json'))) visit(path.join(dir, 'hooks', 'hooks.json'), text, 'hooks');
+  const hookFiles = [['hooks', 'hooks.json']];
+  // VS Code also loads these; elsewhere a root hooks.json is no plugin's hook config.
+  if (below.row?.harness === 'vscode') hookFiles.push(['hooks.json'], [COPILOT_DIR, 'hooks', 'hooks.json']);
+  for (const f of hookFiles) if (isFile(path.join(dir, ...f))) visit(path.join(dir, ...f), text, 'hooks');
+  for (const name of COPILOT_TEXT_DIRS) {
+    const sub = path.join(dir, COPILOT_DIR, name);
+    try {
+      if (fs.lstatSync(sub).isDirectory()) walkDir(sub, text);
+    } catch {
+      // absent
+    }
+  }
   for (const [key, target] of declaredPaths(dir)) {
     const kind = DECLARED_PATHS[key];
     const rule = kind === 'rules' && !!below.cursor;
@@ -1334,23 +1391,21 @@ function globalLocations(opts: DiscoveryOptions, list: TreeListing): GlobalLocat
     if (row.root === 'project' || (row.unixOnly && platform === 'win32')) continue;
     for (const p of expandStars(bases[row.root], row.rel, list)) out.push({ row, path: p });
   }
-  const grokHooks: HarnessSurface = { harness: 'grok', root: 'grok', rel: ['hooks'], kind: 'tree' };
   const seen = new Set(out.map((g) => path.resolve(g.path)));
-  for (const p of extraGrokHookRoots(bases.grok, path.resolve(opts.dir))) {
+  for (const { path: p, kind } of extraGrokHookRoots(bases.grok, path.resolve(opts.dir))) {
     if (seen.has(p)) continue;
     seen.add(p);
-    out.push({ row: grokHooks, path: p });
+    out.push({ row: { harness: 'grok', root: 'grok', rel: ['hooks'], kind }, path: p });
   }
   return out;
 }
 
 /**
- * Extra Grok hook directories named in `$GROK_HOME/hooks-paths`, read as Grok
- * does: one absolute path per line, trimmed; relative, `~` and missing paths are
- * skipped, and a URL is never opened. When the file sits inside the scanned
- * directory, listed roots outside it are ignored.
+ * Hook folders and files named in `$GROK_HOME/hooks-paths`, one absolute path a line as Grok reads it;
+ * relative, `~`, missing and URL lines are skipped. When the registry sits inside the
+ * scanned directory, listed paths outside it are ignored.
  */
-function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
+function extraGrokHookRoots(grokHome: string, scannedDir: string): Array<{ path: string; kind: 'file' | 'tree' }> {
   const registry = path.join(grokHome, 'hooks-paths');
   let content: string;
   try {
@@ -1359,7 +1414,8 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
     return [];
   }
   const pinned = pathIsInside(scannedDir, registry);
-  const out: string[] = [];
+  const realScanned = realPath(scannedDir);
+  const out: Array<{ path: string; kind: 'file' | 'tree' }> = [];
   const seen = new Set<string>();
   for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -1367,7 +1423,8 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) continue;
     if (!path.isAbsolute(trimmed)) continue;
     const resolved = path.resolve(trimmed);
-    if (pinned && !pathIsInside(scannedDir, resolved)) continue;
+    // By real path, so a link inside the scanned folder cannot reach out of it.
+    if (pinned && !pathIsInside(realScanned, realPath(resolved))) continue;
     if (seen.has(resolved)) continue;
     let stat: fs.Stats;
     try {
@@ -1375,9 +1432,9 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): string[] {
     } catch {
       continue;
     }
-    if (!stat.isDirectory()) continue;
+    if (!stat.isDirectory() && !stat.isFile()) continue;
     seen.add(resolved);
-    out.push(resolved);
+    out.push({ path: resolved, kind: stat.isDirectory() ? 'tree' : 'file' });
   }
   return out;
 }
@@ -1552,8 +1609,12 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const classify = (file: string, walked?: Walked, config?: PluginConfig['kind'], projectLink = false): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
+    // A disabled extension does not run and its prose reaches no model.
+    if (row?.mcp === 'mcpb' && extensionDisabled(file)) return;
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
-    const isInstruction = !dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked)));
+    const isInstruction =
+      dialect === 'mcpb' ||
+      (!dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked))));
     if (!dialect && !isInstruction) return;
     const real = realPath(file);
     const again = seen.has(real);
