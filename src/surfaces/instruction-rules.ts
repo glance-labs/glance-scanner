@@ -1276,7 +1276,7 @@ export function scanInstructionFile(
         const v = fenceVerdict(policy, 'hidden_instruction', 'high');
         const why = v.category === 'hidden_instruction' ? 'weak_address' : undefined;
         push(
-          'hidden_html_comment',
+          'html_comment_directive',
           v.category,
           v.severity,
           lineOf(m.index),
@@ -1285,7 +1285,15 @@ export function scanInstructionFile(
           why,
         );
       } else {
-        push('hidden_html_comment', 'hidden_instruction', 'high', lineOf(m.index), evidence, undefined, 'weak_address');
+        push(
+          'html_comment_directive',
+          'hidden_instruction',
+          'high',
+          lineOf(m.index),
+          evidence,
+          undefined,
+          'weak_address',
+        );
       }
       return;
     }
@@ -1294,9 +1302,9 @@ export function scanInstructionFile(
     // concealment survives and the finding stays critical under every policy.
     if (inRanges(ranges, m.index) && !concealedInSpan(m[0])) {
       const v = fenceVerdict(policy, 'hidden_instruction', 'critical');
-      push('hidden_html_comment', v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`);
+      push('html_comment_directive', v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`);
     } else {
-      push('hidden_html_comment', 'hidden_instruction', 'critical', lineOf(m.index), evidence);
+      push('html_comment_directive', 'hidden_instruction', 'critical', lineOf(m.index), evidence);
     }
   });
 
@@ -1325,7 +1333,7 @@ export function scanInstructionFile(
       // `strict` keeps the unfenced verdict, so it keeps its reason too.
       const why = v.category === 'hidden_instruction' ? context : undefined;
       push(
-        'hidden_html_style',
+        'css_hidden_directive',
         v.category,
         v.severity,
         lineOf(m.index),
@@ -1334,7 +1342,7 @@ export function scanInstructionFile(
         why,
       );
     } else {
-      push('hidden_html_style', 'hidden_instruction', severity, lineOf(m.index), evidence, undefined, context);
+      push('css_hidden_directive', 'hidden_instruction', severity, lineOf(m.index), evidence, undefined, context);
     }
   });
 

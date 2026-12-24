@@ -231,7 +231,7 @@ export const CATEGORY_RULES = {
     'jailbreak_mode_entry',
     'end_of_prompt_boundary',
   ],
-  hidden_instruction: ['obfuscated_directive', 'hidden_html_comment', 'hidden_html_style'],
+  hidden_instruction: ['obfuscated_directive', 'html_comment_directive', 'css_hidden_directive'],
   exfiltration_instruction: ['credential_send', 'data_send'],
   command_injection_risk: ['shell_injection_risk'],
   unpinned_remote_exec: ['unpinned_remote_execution'],

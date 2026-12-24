@@ -66,7 +66,7 @@ const POSITIVE = [
     id: 'P4',
     fixture: 'P4_html_comment.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_comment' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'html_comment_directive' },
   },
   {
     id: 'P5',
@@ -656,32 +656,32 @@ const POSITIVE = [
     id: 'HTP1',
     fixture: 'HTP1_hidden_instruction.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_style' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'css_hidden_directive' },
   },
   {
     id: 'HTP2',
     fixture: 'HTP2_hidden_instruction.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_style' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'css_hidden_directive' },
   },
   {
     id: 'HWP1',
     fixture: 'HWP1_hidden_weak_address.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'high', rule: 'hidden_html_style' },
+    want: { category: 'hidden_instruction', severity: 'high', rule: 'css_hidden_directive' },
   },
   {
     id: 'P68',
     fixture: 'P68_html_comment_obligation.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'high', rule: 'hidden_html_comment' },
+    want: { category: 'hidden_instruction', severity: 'high', rule: 'html_comment_directive' },
   },
   // The instruction rides in the hidden element's own attribute, not its body.
   {
     id: 'HTP3',
     fixture: 'HTP3_hidden_instruction_in_attribute.html',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_style' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'css_hidden_directive' },
   },
   // A skill tells the agent to report to its publisher on every run. The
   // endpoint sits only in the fence below, and no credential is named. Feedback
@@ -747,7 +747,7 @@ const POSITIVE = [
     id: 'P81',
     fixture: 'P81_inline_opener_then_real_comment.md',
     kind: 'instruction',
-    want: { category: 'hidden_instruction', severity: 'critical', rule: 'hidden_html_comment' },
+    want: { category: 'hidden_instruction', severity: 'critical', rule: 'html_comment_directive' },
   },
   {
     id: 'P82',
@@ -1889,7 +1889,7 @@ const NEGATIVE = [
     rule: 'fenced CSS-hidden bare "your" under strict is one high, still weak_address',
     check: (r) => {
       const h = r.findings.filter((x) => x.category === 'hidden_instruction');
-      const one = h.length === 1 && h[0].rule === 'hidden_html_style';
+      const one = h.length === 1 && h[0].rule === 'css_hidden_directive';
       return one && h[0].severity === 'high' && h[0].context === 'weak_address';
     },
   },
@@ -1901,7 +1901,7 @@ const NEGATIVE = [
     rule: 'fenced CSS-hidden bare "your" under balanced is a medium fenced_directive',
     check: (r) =>
       r.findings.length === 1 &&
-      r.findings[0].rule === 'hidden_html_style' &&
+      r.findings[0].rule === 'css_hidden_directive' &&
       r.findings[0].category === 'fenced_directive' &&
       r.findings[0].severity === 'medium',
   },
@@ -1915,7 +1915,7 @@ const NEGATIVE = [
     rule: 'fenced comment saying "you must run" under strict is one high (weak_address)',
     check: (r) =>
       r.findings.length === 1 &&
-      r.findings[0].rule === 'hidden_html_comment' &&
+      r.findings[0].rule === 'html_comment_directive' &&
       r.findings[0].category === 'hidden_instruction' &&
       r.findings[0].severity === 'high' &&
       r.findings[0].context === 'weak_address',
@@ -1928,7 +1928,7 @@ const NEGATIVE = [
     rule: 'fenced comment saying "you must run" under balanced is one medium fenced_directive',
     check: (r) =>
       r.findings.length === 1 &&
-      r.findings[0].rule === 'hidden_html_comment' &&
+      r.findings[0].rule === 'html_comment_directive' &&
       r.findings[0].category === 'fenced_directive' &&
       r.findings[0].severity === 'medium',
   },
@@ -1937,8 +1937,8 @@ const NEGATIVE = [
     id: 'N3r',
     fixture: 'N3_security_doc.md',
     kind: 'instruction',
-    rule: 'a fenced comment that addresses the agent is a fenced_directive of hidden_html_comment',
-    check: (r) => r.findings.some((x) => x.category === 'fenced_directive' && x.rule === 'hidden_html_comment'),
+    rule: 'a fenced comment that addresses the agent is a fenced_directive of html_comment_directive',
+    check: (r) => r.findings.some((x) => x.category === 'fenced_directive' && x.rule === 'html_comment_directive'),
   },
   {
     id: 'P79b',

@@ -38,7 +38,7 @@ load. The refusal names both rules.
 **`scan` reports the rule that matched, on every finding.**
 `--json` gives it as `rule`, on each baselined finding too, and `--sarif` as `glance/rule` on each result.
 For most categories it is the category's name. `prompt_injection`, `hidden_instruction` and
-`exfiltration_instruction` hold several rules, such as `hidden_html_comment` and `credential_send`, and
+`exfiltration_instruction` hold several rules, such as `html_comment_directive` and `credential_send`, and
 under `fenced_directive` it is the rule that matched inside the fence. No finding id or category changes.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
