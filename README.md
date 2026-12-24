@@ -472,8 +472,9 @@ change between releases; don't parse them.
   global folder may link out of itself, as dotfiles often do, but never to such
   a file. A stray file or plain folder linked inside a skill is not
   read and not reported, nor is a folder link out of the directory in a place no
-  agent is known to load. Past 20,000 entries behind such links, a linked
-  folder is not listed and is reported under `unscanned_dirs`. A dangling link is
+  agent is known to load. The first link to a folder reads it in full.
+  Once further links to folders already read add up to 20,000 entries, the next
+  is not listed and is reported under `unscanned_dirs`. A dangling link is
   skipped, and any other linked folder is not followed.
   The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along

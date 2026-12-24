@@ -203,6 +203,27 @@ for (const [place, rows, files, skillDir, also] of PLACES) {
   ok('a plugin that is a skill lists no plugin config', !configs, JSON.stringify(configs));
 }
 
+// Whether a global folder may link out is worked out once for each folder, however many files a linked skill has.
+{
+  const lookups = [2, 40].map((files) => {
+    const at = path.join(root, `many${files}`);
+    writeTree(at, { 'project/a.txt': 'x\n', 'store/SKILL.md': 'x\n' });
+    for (let i = 0; i < files; i++) writeTree(at, { [`store/${i}.md`]: 'x\n' });
+    const skills = path.join(at, 'home/.claude/skills');
+    link(path.join(skills, 's'), path.join(at, 'store'));
+    const original = fs.realpathSync;
+    let count = 0;
+    fs.realpathSync = (p, ...rest) => {
+      if (p === skills || p === path.join(at, 'home')) count++;
+      return original.call(fs, p, ...rest);
+    };
+    discoverSurfaces({ dir: path.join(at, 'project'), home: path.join(at, 'home'), scanGlobalCommonPaths: true });
+    fs.realpathSync = original;
+    return count;
+  });
+  ok('the folders above a linked skill are resolved no more often for more files', lookups[0] === lookups[1], lookups);
+}
+
 // Every text file of a skill is read, however deep, whether its `SKILL.md` is a file or a link.
 {
   const dir = path.join(root, 'deep');

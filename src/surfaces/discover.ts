@@ -1636,12 +1636,22 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const store = storeOf(real);
     return !!store && store !== storeOf(path.join(realPath(path.dirname(full)), path.basename(full)));
   };
+  // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
+  const globalFolders = new Map<string, boolean>();
+  const inGlobal = (folder: string): boolean => {
+    let known = globalFolders.get(folder);
+    if (known === undefined) {
+      const above = path.dirname(folder);
+      known = (above !== folder && inGlobal(above)) || realGlobals.some((g) => pathIsInside(g, realPath(folder)));
+      globalFolders.set(folder, known);
+    }
+    return known;
+  };
   // Why what `full` leads to must not be opened. A global folder may link out of itself: dotfiles are often kept
   // elsewhere. Nothing else may leave the scan, and no link may lead to a credential or session file.
   const offLimits = (full: string, real: string, isFolder = false): string | undefined => {
     // Judged by the folders above it, so a project link into a global folder keeps that folder's own links.
-    const inGlobal = () => ancestorsOf(full).some((d) => realGlobals.some((g) => pathIsInside(g, realPath(d))));
-    if (!inScan(full, real) && !inGlobal()) return OUT_OF_SCAN;
+    if (!inGlobal(path.dirname(full)) && !inScan(full, real)) return OUT_OF_SCAN;
     // `-` stands for any file in a folder: all of them are credentials in a `.ssh` folder.
     if (isCredentialFile(isFolder ? path.join(real, '-') : real, [realDir, path.parse(real).root]))
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';

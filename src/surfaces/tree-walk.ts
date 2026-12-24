@@ -182,7 +182,8 @@ export function walkScanTree(
   const global: ScanTree['global'] = [];
   for (const location of opts.globalLocations || []) {
     if (!location.found) continue;
-    // Discovery names one linked to a credential or session file; it is not opened here either.
+    // Not opened for auto-run checks when it links to a credential or session store. Discovery names it, except a
+    // linked session folder, which it reads.
     const real = realPath(location.path);
     if (isCredentialFile(location.kind === 'tree' ? path.join(real, '-') : real, [path.parse(real).root])) continue;
     if (sessionStoreOf(posixRelative(realPath(home), real).split('/'))) continue;

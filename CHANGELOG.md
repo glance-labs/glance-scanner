@@ -17,9 +17,10 @@ the MIT License.
 ### Breaking
 
 **A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
-So does one to a credential file, or to an agent's session or history file. Links inside agent and plugin folders follow the same rule. The link is
-not opened, and the scan names it. Scan a folder that holds both, or pass `--allow-incomplete`. With
-`--scan-global-common-paths`, a global folder may still link out of itself, but not to such a file.
+So does one to a credential file, or to an agent's session or history file. Links inside agent and
+plugin folders follow the same rule. The link is not opened, and the scan names it. Scan a folder that
+holds both, or pass `--allow-incomplete`. With `--scan-global-common-paths`, a global folder may still
+link out of itself, but not to such a file.
 
 ### Changed
 
@@ -96,8 +97,9 @@ A `none_of` under such a sequence could say it, and the engine did not read it a
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
 `.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
 name, and a file also read by its own path is reported again only for what the link adds. Links inside
-agent and plugin folders follow the same rules. A native binary in a skill that a plugin links to is now
-reported for that skill, with a new id: a baseline that lists it needs updating.
+agent and plugin folders follow the same rules. When a plugin's whole `skills`
+folder is a link, a native binary in one of its skills is now reported for that skill, with a new id. If
+your baseline lists one, update that entry.
 
 **A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text.**
 A live link the scan follows, to an archived skill or a skill's test script, now keeps the finding's
