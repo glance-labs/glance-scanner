@@ -86,6 +86,19 @@ test('a copy outside a test folder keeps the severity of a copy under fixtures/'
   assert.deepStrictEqual(await scan(files), KEPT);
 });
 
+test('a skill script first reached through a link under another skill tests/ keeps its severity', async () => {
+  const dir = tmpDir('test-fixture-link', { real: true });
+  const skills = path.join(dir, '.claude/skills');
+  for (const name of ['a/tests', 'b']) fs.mkdirSync(path.join(skills, name), { recursive: true });
+  for (const name of ['a', 'b']) fs.writeFileSync(path.join(skills, name, 'SKILL.md'), `# ${name}\n`);
+  fs.writeFileSync(path.join(skills, 'b/serve.js'), JS);
+  fs.symlinkSync(path.join(skills, 'b'), path.join(skills, 'a/tests/b'));
+  const { inventory, relinked } = discoverSurfaces({ dir, home: tmpDir('test-fixture-home') });
+  const report = await scanSurfaces(inventory, { policy: 'balanced', relinked });
+  assert.deepStrictEqual(summary(report), KEPT);
+  assert.ok(report.findings.every((f) => f.path === path.join(skills, 'b/serve.js')));
+});
+
 // Each is loaded by its name or location, so a test-like folder on its path is no reason to trust it.
 const LOADED = {
   '.claude/commands/test/run.md': {},

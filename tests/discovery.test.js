@@ -430,7 +430,7 @@ const projectPrompts = [
   writeIn(project, '.claude/plugins/cache/mkt/plug/1.0.0/hooks/hooks.json', JSON.stringify({ hooks: {} })),
   // Hook scripts, the payloads hook entries run, and the plugin's beside its hooks.json.
   writeIn(project, '.claude/hooks/check-style.sh', PLANTED),
-  writeIn(project, '.codex/hooks/stop.py', PLANTED),
+  writeIn(project, '.codex/hooks/stop.py', `prompt = """\n${PLANTED}"""\n`),
   writeIn(project, '.cursor/hooks/format.sh', PLANTED),
   writeIn(project, '.gemini/hooks/security.sh', PLANTED),
   writeIn(project, '.claude/plugins/cache/mkt/plug/1.0.0/hooks/guard.sh', PLANTED),
@@ -449,7 +449,7 @@ const projectPrompts = [
   // A folder holding SKILL.md is a skill: every text file below it is read,
   // at any depth, even in a plugin's code.
   writeIn(project, '.grok/plugins/nob/SKILL.md', PLANTED),
-  writeIn(project, '.grok/plugins/nob/src/commands/c.js', PLANTED),
+  writeIn(project, '.grok/plugins/nob/src/commands/c.js', `/*\n${PLANTED}*/\n`),
   writeIn(project, '.grok/plugins/nob/src/a/b/c/d/e/f/g/h/deep.md', PLANTED),
   writeIn(project, '.claude/skills/x/SKILL.md', PLANTED),
   writeIn(project, '.claude/skills/x/deep/a/b/c/d/e/f/g/h/i/b.txt', PLANTED),
@@ -1917,7 +1917,7 @@ check(
   sameScan(implicit, absDir),
   absDir ? absDir.dir : 'unparseable',
 );
-const plantedProject = projectPrompts.filter((p) => fs.readFileSync(p, 'utf8') === PLANTED);
+const plantedProject = projectPrompts.filter((p) => fs.readFileSync(p, 'utf8').includes(PLANTED));
 check(
   'C6b every planted project surface is scanned and reported, rules, agents, commands and hooks included',
   plantedProject.length > 20 && missingFrom(findingPaths(implicit), plantedProject).length === 0,
