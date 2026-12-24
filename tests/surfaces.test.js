@@ -3540,7 +3540,7 @@ function declaredPaths(c) {
   // rule of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
   const unreached = RULES.filter((k) => k !== 'fenced_directive' && !named[k]);
   const unknown = Object.keys(named).filter((k) => RULES.indexOf(k) === -1);
-  if (unreached.length === 0 && unknown.length === 0 && misplaced.size === 0 && !named.fenced_directive) {
+  if (unreached.length === 0 && unknown.length === 0 && misplaced.size === 0 && !('fenced_directive' in named)) {
     pass++;
     console.log(`  ok    RULES coverage: ${RULES.length} declared, each in a positive fixture but fenced_directive`);
   } else {
@@ -3548,7 +3548,7 @@ function declaredPaths(c) {
     failures.push('rules-coverage');
     if (unreached.length) console.log(`  FAIL  RULES: no positive fixture reaches: ${unreached.join(', ')}`);
     if (unknown.length) console.log(`  FAIL  RULES: reported, and not a first-party rule: ${unknown.join(', ')}`);
-    if (named.fenced_directive) console.log('  FAIL  RULES: the scan reported fenced_directive as a rule');
+    if ('fenced_directive' in named) console.log('  FAIL  RULES: the scan reported fenced_directive as a rule');
     if (misplaced.size)
       console.log(`  FAIL  RULES: reported under another rule's category: ${[...misplaced].join(', ')}`);
   }

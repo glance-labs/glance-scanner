@@ -530,7 +530,7 @@ export function discover(sources?: string[]): LoadResult {
     }
   }
 
-  // After the forks: a fork holds its parent's rule ids, and the pass above drops both.
+  // This runs after the fork pass: a fork may hold its parent's rule ids, and that pass drops both.
   // First-party detectors go first, so no other publisher takes one of their rule ids (ADR 0022).
   const live = packages.filter((p) => !conflicted[p.id]);
   const ours = (p: LoadedPackage) => p.tier === 'first_party';
