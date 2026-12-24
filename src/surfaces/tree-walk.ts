@@ -15,11 +15,7 @@ import {
 } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
 import { endsWithPath, posixRelative } from './paths';
-import { skipsDir, WALK_DEPTH } from './walk-limits';
-
-// Entries listed behind links per walked root; past it, a linked folder is reported unlisted.
-// The most in 25 public agent repos was 13,368, so this leaves room and stops fan-out.
-const LINK_BUDGET = 20_000;
+import { budgeted, skipsDir, WALK_DEPTH } from './walk-limits';
 
 /** Called with a directory the walk could not list, and the error. */
 export type Unlisted = (dir: string, error: unknown) => void;
@@ -159,13 +155,9 @@ function walkProject(
     for (const seg of rel ? rel.split(path.sep) : []) chain.push(path.join(chain[chain.length - 1], seg));
     links.push({ full, depth, up: chain });
   };
-  let spent = 0;
-  const behindLink: TreeListing = (dir) => {
-    if (spent >= LINK_BUDGET) throw new Error(`over the budget of ${LINK_BUDGET} entries behind links`);
-    const entries = [...list(dir)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    spent += entries.length;
-    return entries;
-  };
+  const withinBudget = budgeted(list);
+  const behindLink: TreeListing = (dir) =>
+    [...withinBudget(dir)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const files = walk(root, list, unlisted, {
     maxDepth: WALK_DEPTH,
     skip: (full, isDir, depth) => isSession(full) || (isDir && skipDir(full, path.basename(full), depth)),
