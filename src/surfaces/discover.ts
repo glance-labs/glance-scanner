@@ -23,7 +23,7 @@ import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
 import { type Inventory, type McpServerEntry, type InstructionFileEntry, couldNotList, couldNotScan } from './types';
-import { HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
+import { budgeted, HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
 
 export const INSTRUCTION_FILE_NAMES = [
   'SKILL.md',
@@ -592,6 +592,8 @@ export interface Discovery {
   unscanned_dirs?: string[];
   /** Links an agent loads as a surface, not read for where they lead, sorted. Omitted when there are none. */
   unscanned_files?: string[];
+  /** Paths reached through a link whose file was read before by another path: `scanSurfaces` keeps what each adds. */
+  relinked?: string[];
   /** Hook files, MCP configs, Cursor rules and skills of the plugins the walk found, for the auto-run check. */
   plugin_configs?: PluginConfig[];
   /** Skill folders and plugin roots the walk entered, sorted. */
@@ -1510,9 +1512,19 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const realDir = realPath(dir);
   // A project link is not opened when it leaves the scanned folder or names a credential file.
   const offLimits = (real: string): string | undefined => {
-    if (!pathIsInside(realDir, real)) return 'it is a link out of the scanned folder';
-    return isCredentialFile(real, [realDir]) ? 'it is a link to a credential file' : undefined;
+    if (!pathIsInside(realDir, real))
+      return 'it links out of the scanned folder and was not opened; scan a folder that holds both, or pass --allow-incomplete';
+    if (isCredentialFile(real, [realDir]))
+      return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
+    return undefined;
   };
+  // Set once the links are followed. How a file reads depends on the path an agent loads it by, so a file
+  // read before is read again under the link's path, and only what that adds is reported.
+  let followingLinks = false;
+  const relinked = new Set<string>();
+  const readPaths = new Set<string>();
+  const readServers = new Set<string>();
+  const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
@@ -1523,17 +1535,18 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const isInstruction = !dialect && (!!row || (walked?.text ? isTextFile(file) : instructionAllowed(file, walked)));
     if (!dialect && !isInstruction) return;
     const real = realPath(file);
-    // A project link can load as instructions a file read as an MCP config, or the reverse.
-    const as = `${real}\0${dialect ? 'mcp' : 'instruction'}`;
-    if (seen.has(projectLink ? as : real)) return;
-    const refused = projectLink && offLimits(real);
+    const again = seen.has(real);
+    if (again && (!followingLinks || readPaths.has(file))) return;
+    const refused = projectLink && !again && offLimits(real);
     if (refused) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
       console.error(`scan incomplete: ${couldNotScan(dialect ? 'mcp' : 'instruction', file, refused)}`);
       return;
     }
-    seen.add(real).add(as);
+    seen.add(real);
+    readPaths.add(file);
+    if (again) relinked.add(file);
     if (config && walked?.plugin) plugin_configs.push({ path: file, kind: config, root: walked.plugin });
     // A plugin skill's or command file's frontmatter hooks resolve `${CLAUDE_PLUGIN_ROOT}` from the plugin.
     else if (walked?.plugin && isPluginFrontmatterFile(file, walked.plugin))
@@ -1541,9 +1554,11 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
-      mcp_servers.push(...parsed.entries);
+      const fresh = parsed.entries.filter((e) => !readServers.has(serverKey(real, e)));
+      for (const e of fresh) readServers.add(serverKey(real, e));
+      mcp_servers.push(...fresh);
       if (parsed.state === 'unparsed') unparsed.push(file);
-      if (parsed.state === 'unrecognized') unrecognized.push(file);
+      if (parsed.state === 'unrecognized' && !again) unrecognized.push(file);
       // A settings file with no servers still parsed. The settings checks
       // read it from here, because it is on neither list below.
       if (parsed.state === 'read') config_files.push(file);
@@ -1598,10 +1613,13 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     global_common_paths = { checked: true, locations: checked };
   }
 
-  // Last, so a file keeps the path it is read by without a link. Following a folder can add
-  // links; `followed` holds each folder and agent path once, so a loop ends.
-  const followed = new Set<string>();
-  const linkedSkills = new Set<string>();
+  // Last, so a file keeps the path it is read by without a link. Following a folder can add links;
+  // `followed` holds the depth each folder and agent path was walked from, so a loop ends.
+  followingLinks = true;
+  const followed = new Map<string, number>();
+  const behindLinks = budgeted(list);
+  const readGlobally = opts.scanGlobalCommonPaths ? locations.filter((l) => l.row.kind === 'tree') : [];
+  const realGlobals = readGlobally.map((l) => realPath(l.path));
   for (const { full, walked, depth } of links) {
     let stat: fs.Stats | undefined;
     try {
@@ -1614,17 +1632,21 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const folder = !stat || stat.isDirectory() ? harnessFolderAt(full) : undefined;
     if (!folder || skipsDir(full, walked.root)) continue;
     const real = realPath(full);
-    const key = `${real}\0${folder}`;
-    if (followed.has(key)) continue;
-    followed.add(key);
+    // The global scan walked this very path.
+    if (stat && readGlobally.some((l) => l.path === full)) continue;
     // `-` stands for any file in it: all of them are credentials in a `.ssh` folder.
-    const refused = offLimits(path.join(real, '-'));
+    const refused = !realGlobals.some((g) => pathIsInside(g, real)) && offLimits(path.join(real, '-'));
     if (refused) {
-      unlisted(full, refused);
+      // A link above global locations, such as `~/.claude`: the global scan read what an agent loads there.
+      if (!readGlobally.some((l) => isInside(full, l.path))) unlisted(full, refused);
       continue;
     }
     const row = treeAt(full);
-    walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, list, row ? 0 : depth + 1, linkedSkills);
+    const from = row ? 0 : depth + 1;
+    const key = [real, folder, !!walked.row, !!walked.text].join('\0');
+    if ((followed.get(key) ?? Infinity) <= from) continue;
+    followed.set(key, from);
+    walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, behindLinks, from);
   }
 
   // By real path, so a home directory reached through a symlink still counts.
@@ -1641,6 +1663,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     global_common_paths,
     ...(unscannedDirs.size ? { unscanned_dirs: [...unscannedDirs].sort() } : {}),
     ...(unscannedFiles.size ? { unscanned_files: [...unscannedFiles].sort() } : {}),
+    ...(relinked.size ? { relinked: [...relinked] } : {}),
     ...(plugin_configs.length ? { plugin_configs } : {}),
     ...(bundles.size ? { bundle_roots: [...bundles.values()].sort() } : {}),
   };

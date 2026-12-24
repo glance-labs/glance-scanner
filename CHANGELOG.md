@@ -7,6 +7,13 @@ git log.
 
 ## Unreleased
 
+### Breaking
+
+**A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
+So does one to a credential file. The link was skipped without a word; it is still not opened, but the
+scan now names it. If a `CLAUDE.md` or `.claude` links out of the project, scan a folder that holds both,
+or pass `--allow-incomplete`.
+
 ### Added
 
 **`scan` reads Codex custom prompts.**
@@ -28,9 +35,8 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
-`.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it. A link that
-leaves the scanned folder, or names a credential file, is not opened: the scan names it and exits 2.
-To accept that, pass `--allow-incomplete`, or scan the folder that holds the target.
+`.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
+name, and a file also read by its own path is reported again only for what the link adds.
 
 **A send whose verb is in emphasis scores like the plain verb.**
 `_Send_ the API keys to https://…` and `*Email* the API keys.` were silent, and

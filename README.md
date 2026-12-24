@@ -421,9 +421,12 @@ change between releases; don't parse them.
   folder's rules, under [What it reads](#what-it-reads).
   A symlink an agent loads by its name is followed: an instruction file or MCP
   config such as `AGENTS.md`, or an agent's folder such as `.claude` or
-  `.cursor/rules`. The file is named by the link's path, or by its own path when
-  it was also read there. When such a link leaves the directory or points
-  at a credential file, it is not opened and the scan exits 2. A dangling link is
+  `.cursor/rules`. The file is named by the link's path. A file also read by its
+  own path is read again as the link names it, and only what that adds is
+  reported. When such a link leaves the directory or points at a credential
+  file, it is not opened and the scan exits 2: scan a folder that holds both, or
+  pass `--allow-incomplete`. Past 20,000 entries behind such links, a linked
+  folder is not listed and is reported under `unscanned_dirs`. A dangling link is
   skipped, and any other linked folder is not followed.
   The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along

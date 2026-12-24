@@ -325,6 +325,7 @@ const scan = program
         listing,
         unlisted: unlistedInto(unlistedDirs),
         unscannedFiles: discovery?.unscanned_files,
+        relinked: discovery?.relinked,
       });
       if (discovery && unlistedDirs.size) discovery.unscanned_dirs = [...unlistedDirs].sort();
       // An inventory may list source files; the scan never reads
@@ -406,6 +407,7 @@ const scan = program
                     inventory: undefined,
                     plugin_configs: undefined,
                     bundle_roots: undefined,
+                    relinked: undefined,
                     // Only the locations that were found: which paths we try is ours.
                     global_common_paths: discovery.global_common_paths.checked
                       ? {
