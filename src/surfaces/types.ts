@@ -492,6 +492,8 @@ type ListedRule = { id: RuleId; surface: SurfaceKind; severity: Severity };
 export function rulesByCategory(): { id: string; rules: ListedRule[] }[] {
   const groups: Record<string, ListedRule[]> = {};
   for (const id of Object.keys(RULE_INFO) as RuleId[]) {
+    // shortcut: a rule's surface kind and highest severity are those of its `CATEGORY_RULES` category, until
+    // glance-labs/glance-scanner#236 moves both to the rule.
     const c = CATEGORY_INFO[CATEGORIES.find((k) => (CATEGORY_RULES[k] as readonly string[]).includes(id)) as Category];
     groups[RULE_INFO[id].category] ??= [];
     groups[RULE_INFO[id].category].push({ id, surface: c.kind, severity: c.highest });

@@ -224,8 +224,8 @@ is a technique or a sub-technique. ATLAS removes ids between releases, so take
 every id of a rule from one release: the bundled rules use v2026.12.
 
 `verify` is optional. It lists the ids of the block that the author has not
-checked against the published list, so an unchecked id is marked as one. The
-bundled rules have none: `verify: []`.
+checked against the published list, so a reader can tell an unchecked id from a
+checked one. The bundled rules have none: `verify: []`.
 
 ### Limits
 

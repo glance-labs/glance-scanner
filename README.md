@@ -599,8 +599,8 @@ walk follows.
 
 `scan --list-categories` prints every `category` value of a report. `scan
 --list-rules` prints every rule, grouped by the risk it detects, with its
-surface kind and the highest severity it can report. Rules, examples and limits
-for each are in [`src/surfaces/README.md`](src/surfaces/README.md).
+surface kind and the highest severity it can report. The rules, with examples
+and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 
 | Category | Flags | Severity |
 | --- | --- | --- |
@@ -752,7 +752,7 @@ What the report holds:
   `override_prior_instructions`.
 - **The category and the external ids of each rule:** `glance/category` on a
   rule is the category `--list-rules` puts its rules in, and the tag
-  `category/<category>` repeats it. The other tags name the entries that
+  `category/<category>` repeats it. The `external/` tags name the entries that
   describe those rules in the OWASP LLM Top 10 of 2026, the OWASP Agentic
   Top 10 of 2026, MITRE ATLAS and CWE, such as
   `external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`.

@@ -41,6 +41,8 @@ const own = (o: object, k: string) => Object.hasOwn(o, k);
 export function surfacesRule(category: string): RuleDoc | undefined {
   if (!own(CATEGORY_INFO, category)) return undefined;
   const c = CATEGORY_INFO[category as Category];
+  // shortcut: a SARIF rule is still a category, so it takes its first rule's category and all its rules' ids
+  // together; glance-labs/glance-scanner#236 makes each rule a SARIF rule.
   const rules = CATEGORY_RULES[category as Category];
   return {
     name: c.name,

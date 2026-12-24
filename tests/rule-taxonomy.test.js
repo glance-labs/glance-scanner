@@ -43,7 +43,16 @@ test('a bundled YAML rule carries the taxonomy of its row in the rule table', ()
       assert.deepStrictEqual(r.taxonomy[key], [...RULE_INFO[r.id][key]], `${r.id} ${key}`);
 });
 
-// Loads a copy of a bundled detector with `cut` taken out of its rule file. Returns the package and the problems.
+test('a bundled manifest lists, under each taxonomy key, the ids of its rules together', () => {
+  const { packages } = discover([path.join(ROOT, 'detectors')]);
+  assert.strictEqual(packages.length, 2);
+  for (const p of packages)
+    for (const key of TAXONOMY_KEYS) {
+      const ofRules = new Set(p.rules.flatMap((r) => r.rule.taxonomy[key]));
+      assert.deepStrictEqual([...(p.manifest.taxonomy[key] ?? [])].sort(), [...ofRules].sort(), `${p.id} ${key}`);
+    }
+});
+
 function loadWithout(cut) {
   const dir = path.join(tmpDir('taxonomy'), 'pkg');
   execFileSync('cp', ['-R', path.join(ROOT, 'detectors', 'glance-unencrypted-transport'), dir]);
@@ -101,6 +110,7 @@ const SARIF_RULES = toSarif(
   { srcRoot: '/r', version: '0.0.0', category: 'c/' },
 ).runs[0].tool.driver.rules;
 
+// shortcut: this guards the first-rule lookup of `surfacesRule`, and goes with it in glance-labs/glance-scanner#236.
 test('the rules of one SARIF rule share a category', () => {
   for (const c of CATEGORIES)
     assert.strictEqual(new Set(CATEGORY_RULES[c].map((r) => RULE_INFO[r].category)).size, 1, `surfaces/${c}`);
@@ -157,15 +167,22 @@ test('--sarif writes the category and the tags on a rule', () => {
   ]);
 });
 
-test('--list-rules prints every rule once, under its category, with its surface kind and highest severity', () => {
+test('--list-rules prints every rule once, under its category and in the order of the rule table, with its surface kind and highest severity', () => {
   const r = scan('--list-rules');
   assert.strictEqual(r.status, 0);
   assert.strictEqual(r.stderr, '');
   const out = JSON.parse(r.stdout);
   assert.strictEqual(out.schema, 1);
-  assert.deepStrictEqual(out.categories.flatMap((c) => c.rules.map((x) => x.id)).sort(), [...RULES].sort());
+  assert.deepStrictEqual(
+    out.categories.flatMap((c) => c.rules.map((x) => x.id)),
+    Object.keys(RULE_INFO),
+  );
+  assert.deepStrictEqual(
+    out.categories.map((c) => c.id),
+    [...new Set(Object.values(RULE_INFO).map((row) => row.category))],
+  );
   for (const c of out.categories) for (const x of c.rules) assert.strictEqual(RULE_INFO[x.id].category, c.id, x.id);
-  // One rule whose category has its own name, and one whose `--json` category is another id (`exfiltration_instruction`).
+  // Two sample groups: a rule alone in its category, and three rules that `--json` reports under two other categories.
   const group = (id) => out.categories.find((c) => c.id === id).rules;
   assert.deepStrictEqual(group('scan_coverage'), [{ id: 'oversized_file', surface: 'oversized', severity: 'medium' }]);
   assert.deepStrictEqual(group('data_exfiltration'), [

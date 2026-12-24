@@ -47,7 +47,7 @@ Most rule ids equal their category's id. `prompt_injection`, `hidden_instruction
 under `fenced_directive` it is the rule that matched inside the fence. No finding id or category changes.
 
 **`scan --list-rules` prints every rule by category, and `--sarif` names each rule's category and external ids.**
-A SARIF rule has `glance/category` and a `category/` tag. Its other tags name the entries that describe it
+A SARIF rule has `glance/category` and a `category/` tag. Its `external/` tags name the entries that describe it
 in the OWASP LLM Top 10 of 2026, the OWASP Agentic Top 10 of 2026, MITRE ATLAS and CWE, such as
 `external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`. `--list-categories` prints what it printed, and
 names `--list-rules` on stderr.
