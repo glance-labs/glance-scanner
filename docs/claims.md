@@ -24,7 +24,6 @@ packet.
 | An instruction-file finding found only in a script or code file under a skill's test folder is `info` with `test_fixture`; markdown and files the agent loads by name or location keep their severity, and so does `--policy strict` | `tests/test-fixture-context.test.js` |
 | `scan` fails on `high` by default: a `medium` finding exits 0, a `high` one exits 1, and `--fail-on medium` makes a `medium` one exit 1 | `tests/exit-codes.test.js` |
 | A clean scan exits 0 with `nothing to report.` | `tests/exit-codes.test.js` |
-| A scan that could not read something exits 0 or 1 only with `--allow-incomplete`, and the state chart's paths are replayed by the tests | `tests/exit-codes.test.js`, `tests/sarif.test.js` and `tests/surfaces-repo.test.js`. TLC checks the model in `docs/statecharts/` (`docs/STATECHARTS.md`) |
 | The text report names a finding by file and line, withholds the matched text, and `--evidence` adds it | `tests/discovery.test.js` (C16b) |
 | An unpinned `npx -y` fetch is flagged (`unpinned_remote_exec`, medium), and so is a remote script piped into a shell (`piped_remote_shell`, high) | `tests/surfaces.test.js` |
 | A skill file that cannot be read exits 2 with `scan incomplete:` | `tests/exit-codes.test.js` |

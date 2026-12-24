@@ -113,9 +113,9 @@ With the pstack `statechart` skill, from `docs/statecharts/`:
 statechart Surfaces.tla --config Surfaces.cfg --view surfaces-view.ts --out /tmp/surfaces
 ```
 
-The chart above is `chart.mmd`, and the README's
-[How a scan reaches its exit code](../README.md#how-a-scan-reaches-its-exit-code)
-holds the same copy. Update both, and the model, in the same pull request as a
+The chart above is `chart.mmd`, and
+[CONTRIBUTING.md](../CONTRIBUTING.md#how-a-scan-reaches-its-exit-code) holds the
+same copy. Update both, and the model, in the same pull request as a
 change to how `scan` picks its exit code.
 
 TLC visits 60 distinct states, and `UnreadSurfacesAreNamed`,
