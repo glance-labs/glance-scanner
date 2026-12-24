@@ -112,7 +112,7 @@ characters that is neither a sentence terminator nor a newline.
 
 For each child of the example, the result is character for character a pattern
 in `src/surfaces/instruction-rules.ts`. `tests/detectors/engine.test.js` asserts
-exactly that, for all seven patterns of `OVERRIDE_RE`.
+the same of each of the seven patterns of `OVERRIDE_RE`.
 
 That is not an optimisation. A tree evaluated as a tree reports the span of its
 first child; each shipped pattern is one regex whose span runs from the first

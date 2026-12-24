@@ -50,6 +50,9 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A detector rule with `within: clause` inside a `none_of` does not load.**
+Under a sentence sequence or a compiled `any_of`, the engine read that scope as the whole file.
+
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
 `.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's

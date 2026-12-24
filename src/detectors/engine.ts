@@ -296,7 +296,7 @@ export function compileSentenceSeq(
   return { source, flags };
 }
 
-/** A leaf's own regex flags. `g` and `y` are the engine's to set. */
+/** A leaf's own regex flags, less `g` and `y`: the engine decides how a pattern scans. */
 function leafFlags(n: MatchNode): string {
   return (n.flags || (n.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
 }
@@ -366,7 +366,9 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   let flags = '';
   const seq = compileSentenceSeq(rule.match, macros, id);
   const branchSources = seq ? null : compileBranches(rule.match, macros, id);
-  if (!seq && !branchSources && usesClause(rule.match)) {
+  // A `none_of` runs as a tree even under a compiled match, and a tree knows no clause.
+  const asTree = seq || branchSources ? rule.match.none_of || [] : [rule.match];
+  if (asTree.some(usesClause)) {
     throw new RuleError(id, '`within: clause` needs a compiled sentence sequence');
   }
   if (seq) {
