@@ -12,7 +12,7 @@ import * as path from 'node:path';
 import { parseTree, type Node } from 'jsonc-parser';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import { parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
-import { asObject, type RuleCategory } from './types';
+import { asObject, type Category, type RuleId } from './types';
 import { lineIndex } from './text';
 
 const APPROVAL_KEYS = ['autoApprove', 'alwaysAllow', 'auto_approve', 'always_allow'];
@@ -240,7 +240,7 @@ function hooksSwitchedOff(file: string, doc: Record<string, unknown>): JsonPath 
 function push(
   out: RawFinding[],
   file: string,
-  category: RuleCategory,
+  category: Category & RuleId,
   evidence: string,
   line: number | undefined,
   severity: RawFinding['severity'] = 'high',

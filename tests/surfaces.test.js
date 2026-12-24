@@ -3441,7 +3441,7 @@ function declaredPaths(c) {
   const emitted = {};
   const named = {};
   // The category a rule reports under. Under `balanced`, a match in a fence reports under `fenced_directive`.
-  const categoryOf = (rule) => Object.keys(CATEGORY_RULES).find((c) => CATEGORY_RULES[c].includes(rule)) || rule;
+  const categoryOf = (rule) => Object.keys(CATEGORY_RULES).find((c) => CATEGORY_RULES[c].includes(rule));
   const misplaced = new Set();
   const reported = (x, positive) => {
     named[x.rule] = named[x.rule] || positive;

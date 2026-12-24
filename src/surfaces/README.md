@@ -914,11 +914,10 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
-`rule` is the id of the rule that matched. A category with one rule gives it the
-category's name, except `unpinned_remote_exec`, whose rule is
-`unpinned_remote_execution`, and `command_injection_risk`, whose rule is
-`shell_injection_risk`. Three categories hold several rules: `prompt_injection`,
-`hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
+`rule` is the id of the rule that matched. `CATEGORY_RULES` in `types.ts` lists
+the rules of each category. A rule id and a category id are separate names, and
+many are equal, such as `credential_leak`. Three categories hold several rules:
+`prompt_injection`, `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
 finding, `rule` is the rule that matched inside the fence. Two matches with one
 `id` are one finding, such as two `prompt_injection` rules that match on one
 line. Its `rule` is the rule of the more severe match, and of two alike the

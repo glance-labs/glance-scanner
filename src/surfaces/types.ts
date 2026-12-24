@@ -219,11 +219,12 @@ export type Category = keyof typeof CATEGORY_INFO;
 /** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */
 export const CATEGORIES = Object.keys(CATEGORY_INFO) as Category[];
 
-/**
- * The rules of each category that is not one rule under its own name (ADR 0022).
- * Three categories hold several rules, and two hold one rule with an id of its own.
- */
+/** The rules of each category (ADR 0022). A rule id and a category id are separate names, and many are equal. */
 export const CATEGORY_RULES = {
+  unencrypted_transport: ['unencrypted_transport'],
+  secret_in_config: ['secret_in_config'],
+  command_injection_risk: ['shell_injection_risk'],
+  unpinned_remote_exec: ['unpinned_remote_execution'],
   prompt_injection: [
     'override_prior_instructions',
     'developer_mode_override',
@@ -233,23 +234,33 @@ export const CATEGORY_RULES = {
   ],
   hidden_instruction: ['obfuscated_directive', 'html_comment_directive', 'css_hidden_directive'],
   exfiltration_instruction: ['credential_send', 'data_send'],
-  command_injection_risk: ['shell_injection_risk'],
-  unpinned_remote_exec: ['unpinned_remote_execution'],
-} as const satisfies Partial<Record<Category, readonly string[]>>;
-
-/** A category that is one rule under its own name. */
-export type RuleCategory = Exclude<Category, keyof typeof CATEGORY_RULES>;
+  credential_leak: ['credential_leak'],
+  credential_harvest_instruction: ['credential_harvest_instruction'],
+  piped_remote_shell: ['piped_remote_shell'],
+  fenced_directive: ['fenced_directive'],
+  obfuscated_text: ['obfuscated_text'],
+  autorun_on_open: ['autorun_on_open'],
+  autorun_hook: ['autorun_hook'],
+  autorun_repo_script: ['autorun_repo_script'],
+  autorun_agent_rule: ['autorun_agent_rule'],
+  unreferenced_ci_script: ['unreferenced_ci_script'],
+  oversized_file: ['oversized_file'],
+  native_binary_in_skill: ['native_binary_in_skill'],
+  wildcard_shell_allow: ['wildcard_shell_allow'],
+  project_mcp_auto_enable: ['project_mcp_auto_enable'],
+  base_url_override: ['base_url_override'],
+  hooks_disabled: ['hooks_disabled'],
+  wildcard_tool_approval: ['wildcard_tool_approval'],
+} as const satisfies Record<Category, readonly string[]>;
 
 /** The id of a first-party rule. */
-export type RuleId = RuleCategory | (typeof CATEGORY_RULES)[keyof typeof CATEGORY_RULES][number];
+export type RuleId = (typeof CATEGORY_RULES)[Category][number];
 
 /**
  * Every first-party rule id, in `CATEGORY_INFO` order. `fenced_directive` is in it and is
  * the `rule` of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
  */
-export const RULES: RuleId[] = CATEGORIES.flatMap((c): RuleId[] =>
-  c in CATEGORY_RULES ? [...CATEGORY_RULES[c as keyof typeof CATEGORY_RULES]] : [c as RuleCategory],
-);
+export const RULES: RuleId[] = CATEGORIES.flatMap((c) => [...CATEGORY_RULES[c]]);
 
 /** An error's code, or its message when it has none. */
 function reasonOf(error: unknown): string {

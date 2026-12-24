@@ -14,7 +14,8 @@ import { parseEntryList } from '../parsers/config-yaml';
 import {
   ALLOWLIST_PATH,
   type AllowedAutorun,
-  type RuleCategory,
+  type Category,
+  type RuleId,
   type Severity,
   type TreeConfig,
   type UnparsedKind,
@@ -40,8 +41,8 @@ import { shellPass } from './script-operands';
 import { startFileLog, type VerboseLog } from '../verbose';
 
 export interface AutorunFinding {
-  rule: RuleCategory;
-  category: RuleCategory;
+  rule: RuleId;
+  category: Category;
   severity: Severity;
   surface: 'autorun';
   path: string;
@@ -514,7 +515,7 @@ export function parseAllowlist(text: string, label = ALLOWLIST_PATH, user = fals
 }
 
 interface CommandItem {
-  category: RuleCategory;
+  category: Category & RuleId;
   file: string;
   event: string;
   command: string;
@@ -683,7 +684,7 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
 type Builder = (file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string) => CommandItem[];
 type Parser = {
   build: Builder | 'rule';
-  category: RuleCategory;
+  category: Category & RuleId;
   /** Reads a file that is not JSONC: undefined when it holds nothing that runs, null when unparsed. */
   read?: (file: string) => Parsed | null | undefined;
 };
