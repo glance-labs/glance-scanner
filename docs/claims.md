@@ -38,7 +38,7 @@ packet.
 | The default global scan says the locations were checked and prints each one it found, and `--json` lists the same found locations | `tests/discovery.test.js` (C24a and C24b) |
 | `scan` and `scan --dir .` are the same scan | `tests/discovery.test.js` and `tests/cli-commands.test.js` |
 | `--inventory` cannot be combined with a directory or `--scan-global-common-paths` | `tests/discovery.test.js` |
-| The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus grey, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
+| The coverage matrix folder and MCP cells match `discover.ts`. Instruction cells, and red versus dash, are taken from each agent's documentation and are not checked against the code | `tests/discovery.test.js` |
 | The path examples under What it reads are files the walk reads | `tests/discovery.test.js` |
 | The walk skips binaries, `.git`, `node_modules` and credential files, and stops at depth 6 | `tests/discovery.test.js`, `tests/walk-depth.test.js` |
 | The walk follows a project symlink an agent loads, to an instruction file, MCP config or agent folder. One that leaves the scan or names a credential file is not opened and exits 2, and a dangling one is skipped. A file also read by its own path is reported again only for what the link adds. Past 20,000 entries behind such links, a linked folder is reported | `tests/symlinked-instructions.test.js` |

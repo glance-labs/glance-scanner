@@ -514,26 +514,26 @@ default locations:
 | Agent | Instructions | MCP | Skills | Plugins | Subagents | Commands | Rules | Hooks | Memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| Claude Desktop | ⚪ | 🟢 | ⚪ | 🔴 | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ |
-| Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ |
-| Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ | 🟢 | 🟢 |
+| Claude Desktop | — | 🟢 | — | 🔴 | — | — | — | — | — |
+| Cursor | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — |
+| Codex | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Grok | 🟡\* | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| OpenCode | 🟢 | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | ⚪ | ⚪ | ⚪ |
-| Hermes | 🟡\* | 🟢 | 🟢 | 🟢 | ⚪ | ⚪ | 🟢 | 🟢 | 🟢 |
-| goose | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ | 🟢 | 🟢 |
-| Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | ⚪ | ⚪ | ⚪ |
-| Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | ⚪ | 🟢 | 🟢 |
+| OpenCode | 🟢 | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
+| Hermes | 🟡\* | 🟢 | 🟢 | 🟢 | — | — | 🟢 | 🟢 | 🟢 |
+| goose | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
+| Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
+| Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
 | VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🟢 | 🟡\* | 🟡\* | 🟢 |
 
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
 - 🔴 the agent loads files of this kind, and `scan` does not read them yet.
-- ⚪ the agent has no file of this kind. [Grey cells](#grey-cells) says what it
-  lacks.
+- — the agent has no file of this kind. [No file of this kind](#no-file-of-this-kind)
+  says what it lacks.
 
 A test checks the agent rows, and the folder and MCP cells, against
-`discover.ts`. The Instructions cells, and 🔴 versus grey, come from each agent's
+`discover.ts`. The Instructions cells, and 🔴 versus —, come from each agent's
 documentation. Extra locations that a user adds in a setting or an environment
 variable are not read and are not marked.
 
@@ -548,7 +548,7 @@ variable are not read and are not marked.
 
 </details>
 
-#### Grey cells
+#### No file of this kind
 
 - **Claude Desktop:** the chat and
   [Cowork](https://claude.com/docs/cowork/overview) keep instructions, skills
