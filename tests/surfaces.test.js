@@ -1945,7 +1945,7 @@ const NEGATIVE = [
       r.findings[0].category === 'fenced_directive' &&
       r.findings[0].severity === 'medium',
   },
-  // In a fence, the category is `fenced_directive` and the rule is the one that matched.
+  // Under `balanced`, a match in a fence has the category `fenced_directive`, and the rule is the one that matched.
   {
     id: 'N3r',
     fixture: 'N3_security_doc.md',
@@ -3440,7 +3440,7 @@ function declaredPaths(c) {
 
   const emitted = {};
   const named = {};
-  // The category a rule reports under. In a fence it reports under `fenced_directive` instead.
+  // The category a rule reports under. Under `balanced`, a match in a fence reports under `fenced_directive`.
   const categoryOf = (rule) => Object.keys(CATEGORY_RULES).find((c) => CATEGORY_RULES[c].includes(rule)) || rule;
   const misplaced = new Set();
   const reported = (x, positive) => {
