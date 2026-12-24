@@ -15,6 +15,12 @@ Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, an
 `~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
 injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
 
+**`--scan-global-common-paths` reads VS Code Copilot Chat's memory-tool memories.**
+User memory in `<User>/globalStorage/github.copilot-chat/memory-tool/memories/` and repo memory in
+`<User>/workspaceStorage/<hash>/github.copilot-chat/memory-tool/memories/repo/` are listed as memory
+files, so their text stays withheld without `--include-memory-evidence`. A session's own
+`memories/<sessionId>/` folder is not read.
+
 **A detector rule can match the same words in more than one order.**
 An `any_of` whose children are all sentence sequences now reports the same spans as a separate rule
 for each order. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
