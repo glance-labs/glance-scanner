@@ -10,7 +10,7 @@ A **known gap** is a case where the scanner is wrong today and the correct resul
 
 No test asserts that a miss stays silent. An out-of-scope shape may be filed as a known-gap `todo`; a sensitive miss is kept out of this repo (ADR 0017). If support for the shape comes later, that change adds the positive test.
 
-A detector fix changes the detector, and in tests it only drops `.todo` or the label from the cases it fixes.
+A rule fix changes the rule, and in tests it only drops `.todo` or the label from the cases it fixes.
 
 ## Consequences
 

@@ -181,7 +181,8 @@
               "type": "array",
               "items": { "$ref": "#/$defs/categoryId" },
               "minItems": 1,
-              "uniqueItems": true
+              "uniqueItems": true,
+              "description": "The first entry is the one category the detector implements, and every rule declares it. The only other entry allowed is fenced_directive, which a fence policy reports, until glance-labs/glance-scanner#236 decides whether it stays."
             },
             "max_severity": { "$ref": "#/$defs/severity" }
           }
