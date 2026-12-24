@@ -28,11 +28,12 @@ and for what the escape does not cover.
 
 ## Detection changes
 
-Detection is approximate and stays that way. Before changing a rule for a new
-attack shape or false positive, or raising one in review, judge how probable it
-is. Inventing an attack shape to tighten a rule is welcome. An invented false
-positive narrows no rule. Read
-`docs/adr/0024-detection-is-approximate-and-a-rule-changes-only-for-a-probable-case.md`.
+Detection is approximate and stays that way. Coming up with new attack shapes
+and false positives is good. Before one changes detection code, weigh it
+against what the change does to the code: a real case from an issue or a real
+scan outweighs a synthetic one. When review cycles start going in circles, stop
+inventing false positives. Read
+`docs/adr/0024-detection-is-approximate-and-real-cases-outweigh-invented-ones.md`.
 
 ## Comments
 
