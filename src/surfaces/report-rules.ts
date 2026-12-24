@@ -17,7 +17,7 @@ import {
   pronounData,
   uploadObject,
 } from './exfil/data';
-import { type Send, type Sentence, columnAt, reachOf, sendsIn, sentences } from './exfil/order';
+import { type Send, type Sentence, columnAt, reachOf, sendsIn, sentences, unmarked } from './exfil/order';
 import { RANK, type ReportMatch, type ReportSeverity, hiddenSend, permitted, severityOf } from './exfil/severity';
 
 export type { ReportMatch, ReportSeverity } from './exfil/severity';
@@ -139,15 +139,15 @@ function readSend(s: Sentence, send: Send, next: number, asked: boolean): Readin
   const { tail, sent, loud } = reachOf(s.text, send, next, { hidden, table: s.table });
   // Asking the user for a secret still fires: the quote may point anywhere.
   const speaker = (asked && !namesSecret(tail)) || insideQuote(s.text.slice(0, send.index));
-  const { dests, named } = destinations(send.verb, tail, s.paragraphRelays, speaker, s.table);
+  const { dests, named } = destinations(unmarked(send.verb), tail, s.paragraphRelays, speaker, s.table);
   const { own, borrowed } = rowData(s, send, sent, loud, dests);
   // A folder or directory shared with someone, and no address, is access.
   const payloads = [
-    ...own.filter((p) => !accessGrant(send.verb, sent, p)),
+    ...own.filter((p) => !accessGrant(unmarked(send.verb), sent, p)),
     ...borrowed,
     ...pronounData(s.text.slice(0, send.index), tail, s.earlier),
   ];
-  const object = !payloads.length && UPLOAD.test(send.verb) ? uploadObject(sent, dests[0]?.index) : undefined;
+  const object = !payloads.length && UPLOAD.test(unmarked(send.verb)) ? uploadObject(sent, dests[0]?.index) : undefined;
   if (object) payloads.push(object);
   // An indirect send fires only toward an explicit remote, except a secret in "use X to" or "make sure to".
   const secret = payloads.some((p) => p.cls === 'secret') && !send.remoteOnly;

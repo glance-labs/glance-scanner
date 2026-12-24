@@ -11,7 +11,8 @@
 import * as path from 'node:path';
 import { parseTree, type Node } from 'jsonc-parser';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
-import { asObject, parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
+import { parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
+import { asObject } from './types';
 import { lineIndex } from './text';
 import type { Severity } from './types';
 

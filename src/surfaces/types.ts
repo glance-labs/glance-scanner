@@ -235,6 +235,11 @@ function reasonOf(error: unknown): string {
 }
 
 /** `could not scan <surface> file <path>: <reason>`, escaped, for the line that says so. */
+/** A parsed value as an object, or null when it is not one. */
+export function asObject(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
 export function couldNotScan(surface: SurfaceKind, file: string, error: unknown): string {
   return `could not scan ${surface} file ${escapeControls(path.resolve(file))}: ${escapeControls(reasonOf(error))}`;
 }
@@ -323,7 +328,8 @@ export interface Inventory {
   config_files?: string[];
   /**
    * Files that were found and then could not be scanned: an unreadable prompt,
-   * auto-run or settings file, or an MCP config with an entry whose scan failed.
+   * auto-run or settings file, an MCP config with an entry whose scan failed, or
+   * a link to such a file that leaves the scanned folder or names a credential file.
    * Omitted when there are none. Same incomplete-scan contract as unparsed.
    */
   unscanned_files?: string[];

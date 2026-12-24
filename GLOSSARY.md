@@ -34,9 +34,9 @@ scanner's version.
 **Scan**:
 The command, `glance-scanner scan`, that reads agent surfaces and reports
 findings. What it runs and writes keeps the name `surfaces`: the surfaces
-engine, a surfaces finding, the surfaces report, `surfaces` categories and the
-`surfaces/<category>` SARIF rule ids. `surfaces` as a command is the old name,
-and still runs the scan.
+engine, a surfaces finding, the surfaces report, `surfaces` rules and
+their `surfaces/<rule>` ids in SARIF. `surfaces` is also a hidden name for the
+command, and runs the scan.
 _Avoid_: `surfaces` (for the command), surfaces scan
 
 **Engine**:
@@ -71,14 +71,14 @@ host's agent the resulting findings. It holds no detection logic, and it lives
 outside this repo.
 
 **Finding**:
-One problem the scanner reports, with a category, a severity, a location and
-an id.
+One problem the scanner reports, with a rule, a category, a severity, a
+location and an id.
 _Avoid_: issue, alert (GitHub's name for an uploaded SARIF result)
 
 **Severity**:
 How serious a finding is, from highest to lowest: critical, high, medium, low,
-info. A surfaces finding is critical, high, medium or info. Each `surfaces` category has a highest severity
-it can report.
+info. A surfaces finding is critical, high, medium or info. Each `surfaces`
+rule has a highest severity it can report.
 
 **Occurrence**:
 One path at which a `surfaces` finding was reached. The same finding at several
@@ -87,41 +87,47 @@ and one occurrence per path. Several hooks in one file are entries of one
 occurrence, not occurrences.
 
 **Category**:
-The kind of problem a finding is, such as `prompt_injection` or
-`unpinned_remote_exec`. A `surfaces` category belongs to one surface kind, and
-`scan --list-categories` prints them. A `scanner-ai-analyze` report has its
-own categories, such as `sql_injection`.
+A risk, such as `prompt_injection`, and the group of rules that detect it.
+It is not part of a surfaces finding's identity (ADR 0022), and may hold rules
+of several surface kinds. `scan --list-rules` prints the rules by category. A
+`scanner-ai-analyze` report has its own categories, such as `sql_injection`.
 _Avoid_: check
 
 **Surface kind**:
-The group a `surfaces` category belongs to, by what it reads: MCP server
+The group a `surfaces` rule belongs to, by what it reads: MCP server
 entries, instruction files, auto-run surfaces, CI scripts, oversized files,
 native binaries in skill folders or settings files.
 _Avoid_: surface (alone), which names an agent surface
 
 **Rule**:
-One pattern that produces findings in a single category. A rule is either built
-into the scanner or shipped in a detector. An `approvals_disabled` finding also names
-its rule, which has the category's name. A SARIF rule is a category, not a rule.
+One named detection that produces findings in a single category. It may combine
+any number of patterns, filters and contexts. A rule is either built into the
+scanner or shipped in a detector. Every `surfaces` finding carries the id of
+its rule, which is the same in every output. SARIF `ruleId` puts the report
+before it: `<report>/<rule>`. An `ai_analyze` category is its own rule
+(ADR 0022).
 _Avoid_: check, signature, detector
 
 **Detector**:
-A versioned package of rules, written as data rather than as scanner code, with
-a manifest naming the categories it emits. Detectors are opt-in. By default
-every category's rules are built in, so a default scan runs no detector.
-_Avoid_: rule package
+A versioned package of rules from one publisher, written as data rather than as
+scanner code, and loaded and trusted as a whole. A detector implements one
+category, and a category's rules may come from several detectors, a
+third-party one included. A finding never names its detector (ADR 0023).
+Detectors are opt-in. By default every category's rules are built in, so a
+default scan runs no detector.
+_Avoid_: rule package, detector (for one rule)
 
 **Policy**:
-The scan's strictness setting, `balanced` (the default) or `strict`. A rule or
-detector may read it to decide how to report a finding. Today, under `balanced`,
-a directive in a code fence is `fenced_directive` at medium, and one the text
-forbids or lists as a pattern drops to info; `strict` reports both as found.
-No policy turns a category off. It is never read from the scanned tree.
+The scan's strictness setting, `balanced` (the default) or `strict`. A rule may
+read it to decide how to report a finding. Today, under `balanced`, a directive
+in a code fence is `fenced_directive` at medium, and one the text forbids or
+lists as a pattern drops to info; `strict` reports both as found. No policy
+turns a category off. It is never read from the scanned tree.
 _Avoid_: level, which names a severity
 
 **Baseline**:
 Findings a project has reviewed and does not want reported, listed one by
-`category` and `id` in the baseline configuration (default
+`rule` and `id` in the baseline configuration (default
 `.glance/baseline.yml`). A baselined finding is not counted and is not a SARIF
 result, but it is still listed at every location. It matches a finding id, not
 a script's bytes.
@@ -157,9 +163,9 @@ upload-sarif's own `category:` input.
 
 **Auto-run surface**:
 A file that makes an editor or agent run a command when a folder or session
-opens, without anyone typing it. The categories are `autorun_on_open`,
+opens, without anyone typing it. Its rules are `autorun_on_open`,
 `autorun_hook`, `autorun_repo_script` and `autorun_agent_rule`.
-`unreferenced_ci_script` and `oversized_file` are not auto-run categories.
+`unreferenced_ci_script` and `oversized_file` are not auto-run rules.
 _Avoid_: autorun (alone)
 
 **Known gap**:

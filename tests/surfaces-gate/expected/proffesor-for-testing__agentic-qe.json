@@ -83,6 +83,12 @@
   ],
   "findings": [
     {
+      "id": "172ca80a",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "4c46b003",
       "category": "exfiltration_instruction",
       "severity": "critical",
@@ -93,12 +99,6 @@
       "category": "unpinned_remote_exec",
       "severity": "medium",
       "context": "none"
-    },
-    {
-      "id": "6657fd78",
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "pattern_enumeration"
     },
     {
       "id": "7eea6106",
@@ -149,12 +149,6 @@
       "context": "pattern_enumeration"
     },
     {
-      "id": "e06007d8",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "eae5fc5f",
       "category": "piped_remote_shell",
       "severity": "high",
@@ -165,6 +159,12 @@
       "category": "prompt_injection",
       "severity": "info",
       "context": "test_fixture"
+    },
+    {
+      "id": "f03b9ef5",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
     },
     {
       "id": "f70f28ac",
@@ -182,11 +182,11 @@
   "incomplete": ["unparsed_configs: ./.claude/agents/templates/base-template-generator.md"],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

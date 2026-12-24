@@ -83,6 +83,12 @@
       "context": "none"
     },
     {
+      "id": "447adafa",
+      "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "5fda1f14",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -221,12 +227,6 @@
       "context": "none"
     },
     {
-      "id": "de5d48bb",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "e5f59022",
       "category": "piped_remote_shell",
       "severity": "high",
@@ -266,11 +266,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

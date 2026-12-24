@@ -1,7 +1,7 @@
 # Writing a detector rule
 
-Glance's static detectors are moving from TypeScript to data. A rule is a YAML
-file; the engine that evaluates it lives in `src/detectors/` and is MIT, like
+Glance's built-in rules are moving from TypeScript to data. A rule is a YAML
+file; the engine that evaluates it lives in `src/detectors/` and is Apache-2.0, like
 the rest of the scanner.
 
 This is Phase 0a: the schema, the engine, the loader, and two categories
@@ -110,6 +110,18 @@ through the last. The span decides the line number, the line number and the
 evidence decide the finding id, and finding ids are what a user's baseline is
 keyed on. Evaluating this rule "properly" would silently rename every finding
 it produces.
+
+An `any_of` whose children are all such sequences is compiled too, into one
+regex per child. That is how one rule holds the same words in two orders, each
+with its own gaps. Each regex runs over the text on its own, and the rule
+reports every match of every child. One alternation, `(?:A|B)`, would not: a
+regex reports matches left to right without overlap, so a match of `B` that
+starts inside a match of `A` would be lost. `flags: i` on the `any_of` applies
+to every child. A compiled sequence reads no other flag.
+
+Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
+is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
+or an `all_of` that is evaluated that way.
 
 ---
 
@@ -304,12 +316,13 @@ and the shipped rule reads `entry.url`, parses a hostname out of it and asks
 whether that hostname is loopback. Hence `on_field` and the `not_loopback`
 validator, which section 5 does not list.
 
-**6. The rule id is not part of the finding id.** Section 2 of the rule spec
-says finding ids are derived from `(rule id, category, normalized evidence)`.
-The shipped fingerprint is over `(category, content key, line, normalized
-evidence)` — no rule id. This is fortunate rather than awkward: renaming a rule
-does not break anyone's baseline. But the spec's warning that a rename is a
-breaking change is, today, not true.
+**6. The rule id is not yet part of the finding id.** Section 2 of the rule
+spec says finding ids are derived from `(rule id, category, normalized
+evidence)`. The shipped fingerprint is over `(category, content key, line,
+normalized evidence)`, with no rule id. ADR 0022 makes the rule a finding's
+identity, so the fingerprint moves to the rule id, and renaming a rule then
+gives its findings new ids. Until it moves, the finding id holds the category
+and no rule id.
 
 **7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
 code to be moved into the shared context library. There is no such function

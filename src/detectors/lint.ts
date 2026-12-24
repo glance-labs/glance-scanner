@@ -17,6 +17,7 @@ import { tokenize } from './tokenizer';
 import {
   runTextRule,
   runEntryRule,
+  flagsIgnored,
   type CompiledRule,
   type EntryRecord,
   type Fixture,
@@ -112,8 +113,18 @@ export function lint(dir: string): LintResult {
         ' tp, ' +
         fpN +
         ' fp' +
-        (c.singleSource ? '  [compiled to one pattern]' : '  [match tree]'),
+        (c.singleSource
+          ? '  [compiled to one pattern]'
+          : c.branches
+            ? `  [compiled to ${c.branches.length} patterns]`
+            : '  [match tree]'),
     );
+    if (flagsIgnored(c)) {
+      say(
+        lines,
+        `  warn  ${ident(c.rule.id)}: \`flags\` on \`any_of\` or \`all_of\` is ignored in a match tree; put it on each leaf`,
+      );
+    }
   }
 
   say(lines, '');

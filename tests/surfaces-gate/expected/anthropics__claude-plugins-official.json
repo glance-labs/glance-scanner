@@ -83,12 +83,6 @@
       "context": "none"
     },
     {
-      "id": "43b74ae2",
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "pattern_enumeration"
-    },
-    {
       "id": "45cd4437",
       "category": "prompt_injection",
       "severity": "info",
@@ -129,16 +123,22 @@
       "category": "autorun_hook",
       "severity": "high",
       "context": "none"
+    },
+    {
+      "id": "f5c6f1a3",
+      "category": "exfiltration_instruction",
+      "severity": "info",
+      "context": "pattern_enumeration"
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

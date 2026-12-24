@@ -1,6 +1,6 @@
 # glance-scanner
 
-The `glance-scanner` CLI. Public and MIT licensed.
+The `glance-scanner` CLI. Public and Apache 2.0 licensed.
 
 ## Which repository this is
 
@@ -10,7 +10,7 @@ branch in the first line of every report. See `docs/agents/issue-tracker.md`.
 
 ## The boundary
 
-Three repos, separate on purpose: this one (public, MIT scanner),
+Three repos, separate on purpose: this one (public, Apache 2.0 scanner),
 `glance-guard-private` and `glance-site`. Guard source, internal documents, the site,
 diagnostic HTTP endpoints and build output must never be committed here.
 Platform adapters are not in this repository; they were extracted. An adapter

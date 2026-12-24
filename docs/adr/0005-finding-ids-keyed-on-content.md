@@ -1,10 +1,10 @@
 # Finding ids are keyed on file content, not location
 
-A surface finding's id is a fingerprint over its category, line, and normalised evidence, plus `'content:' + sha256(file)` in place of the file's path (`fingerprint()` in `src/surfaces/index.ts`). A file's identity is its bytes.
+A surfaces finding's id is a fingerprint over its rule (ADR 0022), line, and normalised evidence, plus `'content:' + sha256(file)` in place of the file's path (`fingerprint()` in `src/surfaces/index.ts`). A file's identity is its bytes.
 
 - **One copy, one finding.** The same skill copied into twenty-two profile directories, or the same repo cloned to two paths, is one finding carrying both addresses, not many.
 - **Ids stay stable.** An id that moved with the directory couldn't be baselined or suppressed.
-- **Edits don't re-alert.** Evidence is normalised with the same canonicalisation the detectors use, so a whitespace edit, a case change, or the same directive hidden a different way doesn't mint a new id.
+- **Edits don't re-alert.** Evidence is normalised with the same canonicalisation the rules use, so a whitespace edit, a case change, or the same directive hidden a different way doesn't mint a new id.
 
 ## Consequences
 

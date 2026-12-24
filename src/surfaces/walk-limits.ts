@@ -4,6 +4,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { TreeListing } from './listing';
 
 /**
  * How many folders below its root a walk of the scanned folder goes. Depth 8 cost
@@ -18,6 +19,23 @@ export const WALK_DEPTH = 6;
  * plugins sit about as deep.
  */
 export const HARNESS_WALK_DEPTH = 8;
+
+/**
+ * Entries one walk lists behind links; past it, a linked folder is reported unlisted.
+ * The most in 25 public agent repos was 13,368, so this leaves room and stops fan-out.
+ */
+export const LINK_BUDGET = 20_000;
+
+/** `list`, refusing once it has listed `LINK_BUDGET` entries. */
+export function budgeted(list: TreeListing): TreeListing {
+  let spent = 0;
+  return (dir) => {
+    if (spent >= LINK_BUDGET) throw new Error(`over the budget of ${LINK_BUDGET} entries behind links`);
+    const entries = list(dir);
+    spent += entries.length;
+    return entries;
+  };
+}
 
 /** Never entered by any walk, not even for a skill. */
 export const NEVER_ENTER: readonly string[] = ['.git', 'node_modules'];

@@ -4,8 +4,8 @@ Apply these when you create an issue, open a pull request, or take one over.
 `gh label list --repo glance-labs/glance-scanner` is the tracker.
 Update this file when you add or remove a label.
 
-Triage names are in `docs/agents/triage-labels.md`. Status and milestone live
-on the board, not in labels: see `docs/agents/issue-tracker.md`.
+Triage names are in `docs/agents/triage-labels.md`. Status lives on
+the board, not in labels: see `docs/agents/issue-tracker.md`.
 
 ## How to apply
 
