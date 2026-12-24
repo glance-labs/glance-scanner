@@ -6,7 +6,7 @@ else rather than copying it.
 | Home | Holds | Changes |
 |---|---|---|
 | `README.md` | What a user needs to install, run and trust the scanner | With the product |
-| `docs/claims.md` | Each factual README claim and the test that proves it | With the README |
+| `docs/claims.md` | The README's main promises and the test that proves each | When a pull request adds or breaks a promise, on purpose |
 | `docs/guides/` | One way to run the scanner, end to end, for a user the README sends there: a page each, such as `docker.md` | With the product |
 | `CONTRIBUTING.md` | How to build, test and send a change | With the tooling |
 | `docs/DETECTORS.md` | How to write a detector rule | With the rule format |
@@ -24,7 +24,8 @@ else rather than copying it.
 | Code comment | The local why, beside the code it explains. See `docs/agents/comments.md` | With the code |
 
 - **The README is public prose for users:** it never links an ADR or a
-  `docs/agents/` page. A claim added there gets its row in `docs/claims.md`.
+  `docs/agents/` page. Editing it needs no row in `docs/claims.md`; add one
+  only for a new promise a user relies on to trust the scanner.
 - **A README section that outgrows a screen becomes a guide:** move it to
   `docs/guides/` and leave the README a sentence and a link.
 - **A detail that only explains code goes in a comment beside it:** not in an
