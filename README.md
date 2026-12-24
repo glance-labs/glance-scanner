@@ -524,7 +524,7 @@ default locations:
 | Pi | 🟡\* | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 | — | — | — |
 | Gemini CLI | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | — | 🟢 | 🟢 |
 | Antigravity | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| VS Code | 🟡\* | 🟡\* | 🟡\* | 🔴 | 🟡\* | 🟢 | 🟡\* | 🟡\* | 🟢 |
+| VS Code | 🟡\* | 🟡\* | 🟡\* | 🟢 | 🟡\* | 🟢 | 🟡\* | 🟡\* | 🟢 |
 
 - 🟢 read.
 - 🟡\* partly read. [Not read yet](#not-read-yet) says what is missing.
@@ -558,13 +558,14 @@ variable are not read and are not marked.
 - **OpenCode:** plugins.
 - **VS Code:** its user and profile `mcp.json`, a workspace `.mcp.json`,
   `AGENTS.md`, `CLAUDE.md`, and the `.claude` and `.agents` folders it shares
-  with other agents are read, and so is `mcpServers` in `.vscode/mcp.json`.
+  with other agents are read, and so are `mcpServers` in `.vscode/mcp.json` and
+  agent plugins in `~/.copilot/installed-plugins`.
   Prompt files in `.github/prompts` and in the user and profile `prompts`
   folders are read, and so are the instruction and agent files those user
   folders hold. Not read yet: the `servers` map in `.vscode/mcp.json`, the
   remote server's user config, Copilot's own instruction, skill, agent, hook
-  and MCP files under `.github/` and `~/.copilot/`, hooks in Copilot's
-  settings, Copilot plugins, and the Insiders and VSCodium folders.
+  and MCP files under `.github/` and elsewhere in `~/.copilot/`, hooks in
+  Copilot's settings, and the Insiders and VSCodium folders.
 
 ### What it reads
 
@@ -579,7 +580,7 @@ shows. A path that starts with `~/` is read only with
 | Always-loaded instruction files | ✅ the files a harness loads on every run, found by name anywhere in the walk, such as `AGENTS.md`, `AGENT.md` and `.cursorrules`, the same in each harness home, such as `~/.codex/AGENTS.md`, and output styles in `~/.claude/output-styles` |
 | MCP and settings files | ✅ JSON, TOML and YAML configs that declare MCP servers, such as `.mcp.json`, `.claude/settings.json` and `~/.codex/config.toml` |
 | Skills | ✅ every text file in a harness skills folder, such as `.claude/skills`, `~/.agents/skills` or OpenCode's `.opencode/skill` |
-| Plugins | ✅ installed plugins, such as `~/.claude/plugins`, `~/.cursor/plugins` or Gemini CLI's `~/.gemini/extensions`, and a plugin in the scanned folder, such as a cloned plugin repository |
+| Plugins | ✅ installed plugins, such as `~/.claude/plugins`, `~/.cursor/plugins`, Gemini CLI's `~/.gemini/extensions` or VS Code's `~/.copilot/installed-plugins`, and a plugin in the scanned folder, such as a cloned plugin repository |
 | Subagents | ✅ agent launch prompts, such as `.claude/agents`, `~/.codex/agents`, OpenCode's `.opencode/agent`, `.opencode/mode` and `.opencode/modes` |
 | Slash commands | ✅ command templates, such as `.cursor/commands`, `~/.pi/agent/prompts`, `~/.codex/prompts`, OpenCode's `.opencode/command`, Claude's `~/.claude/workflows` and goose's `.goose/recipes` |
 | Rules | ✅ rule folders, such as `.cursor/rules` or `~/.grok/rules` |
@@ -626,12 +627,14 @@ How the walk decides what to read:
   plugin. Claude's `marketplaces/` and `.trash/` are skipped.
 - **Plugins in the scanned folder:** the directory walk reads a plugin it
   finds, such as a cloned one, the same way. There a folder is a plugin only
-  when it holds an agent's manifest, a Hermes `plugin.yaml` beside
-  `__init__.py`, or an agent's `hooks/hooks.json`. A `.mcp.json` or a
+  when it holds an agent's manifest, such as `.claude-plugin/plugin.json` or
+  VS Code's `.github/plugin/plugin.json` (not its legacy `.plugin/plugin.json`),
+  a Hermes `plugin.yaml` beside `__init__.py`, or an agent's `hooks/hooks.json`. A `.mcp.json` or a
   `commands/` folder alone does not make one, and an agent's own folder, such
   as `.claude/`, never is.
 - **Inside a plugin:** named files, skills, the prompt folders at its root and
-  any paths its manifest declares inside the plugin are read. The walk still
+  in VS Code's `com.github.copilot/`, and any paths its manifest declares
+  inside the plugin are read. The walk still
   enters every other folder except `.git/` and `node_modules/`, because plugins
   often run hooks from `dist/`.
 - **Named files:** a settings file with `mcpServers` counts in any folder, and
