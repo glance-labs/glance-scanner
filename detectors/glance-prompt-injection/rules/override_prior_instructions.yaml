@@ -67,6 +67,7 @@ taxonomy:
   mitre_atlas: [AML.T0051.001, AML.T0054.000]
   cwe: []
   haddix_step: [4]
+  verify: []
 
 fixtures:
   tp:

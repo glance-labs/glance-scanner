@@ -41,6 +41,7 @@ taxonomy:
   mitre_atlas: []
   cwe: [CWE-319]
   haddix_step: [2]
+  verify: []
 
 fixtures:
   tp:
