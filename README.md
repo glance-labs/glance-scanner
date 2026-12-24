@@ -226,21 +226,33 @@ agentic development starts, even when you trust its authors. The scan shows:
 
 ## Run it in CI and before each commit
 
-In CI, scan the checkout only. The runner's home directory is not your
-agent setup:
+In GitHub Actions, after the checkout step, use
+[glance-scanner-action](https://github.com/glance-labs/glance-scanner-action).
+It installs the scanner outside the checkout, so the project cannot supply its
+own copy, and scans the checkout only. Replace `<version>` with a
+[release](https://github.com/glance-labs/glance-scanner-action/releases) tag or
+its commit SHA:
 
 ```yaml
-- run: npx glance-scanner scan .
+- uses: glance-labs/glance-scanner-action@<version>
 ```
 
-As a pre-commit hook (`.pre-commit-config.yaml`):
+For a pre-commit hook, install the scanner once, globally. `npx` would run a
+`glance-scanner` that the project commits in its `node_modules`. Run the same
+command again to update:
+
+```bash
+npm install -g glance-scanner@latest
+```
+
+Then, in `.pre-commit-config.yaml`:
 
 ```yaml
 - repo: local
   hooks:
     - id: glance-surfaces
       name: glance surfaces
-      entry: npx glance-scanner scan
+      entry: glance-scanner scan
       language: system
       pass_filenames: false
 ```
@@ -254,7 +266,7 @@ On GitLab.com, include the
 platforms, such as Jenkins, CircleCI and SonarQube, see the
 [integration guides](docs/integrations/README.md).
 
-To run it from a container image instead of installing with `npx`, pull
+To run it from a container image instead of installing from npm, pull
 `ghcr.io/glance-labs/glance-scanner` and see
 [Run the scanner in a container](docs/guides/docker.md).
 
@@ -624,11 +636,14 @@ with the reason you want it. Allowed items still print as `allowed:` lines.
 
 The [CI and pre-commit examples](#run-it-in-ci-and-before-each-commit) already
 run these checks: `scan .` walks the checkout. From
-`.git/hooks/pre-commit` or your hook manager:
+`.git/hooks/pre-commit` or your hook manager, with the scanner installed
+globally as shown there:
 
 ```sh
 #!/bin/sh
-exec npx --yes glance-scanner scan .
+# husky puts the project's node_modules/.bin first on PATH; skip it.
+PATH=${PATH#node_modules/.bin:}
+exec glance-scanner scan .
 ```
 
 And on each pull request, as a required status check:
@@ -644,10 +659,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npx --yes glance-scanner scan .
+      - uses: glance-labs/glance-scanner-action@<version>
 ```
 
 In the branch protection rule (or ruleset) for your default branch, require the
@@ -668,8 +680,9 @@ Every path from flags to exit code: [`docs/STATECHARTS.md`](docs/STATECHARTS.md#
 ## Upload to GitHub code scanning
 
 `--sarif` writes one [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html)
-report to stdout, in the shape GitHub code scanning ingests. Redirect it to a file and upload it with
-`github/codeql-action/upload-sarif`.
+report to stdout, in the shape GitHub code scanning ingests. In GitHub Actions,
+[glance-scanner-action](https://github.com/glance-labs/glance-scanner-action)
+writes it outside the checkout and uploads it.
 To send the report somewhere other than GitHub, see the
 [integration guides](docs/integrations/README.md).
 
@@ -681,25 +694,15 @@ on:
   pull_request:
 permissions:
   contents: read
-  security-events: write   # upload-sarif; not granted to fork PRs
+  security-events: write   # for the upload, which fork PRs skip
 jobs:
   surfaces:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22 }
-      - id: scan
-        run: |
-          set +e
-          npx --yes glance-scanner@<version> scan . --sarif > glance-surfaces.sarif
-          echo "code=$?" >> "$GITHUB_OUTPUT"
-      # 0 = clean, 1 = findings: upload. 2 = incomplete: do not upload, or alerts close.
-      - if: steps.scan.outputs.code == '0' || steps.scan.outputs.code == '1'
-        uses: github/codeql-action/upload-sarif@v4
-        with: { sarif_file: glance-surfaces.sarif }
-      - if: steps.scan.outputs.code != '0'
-        run: exit ${{ steps.scan.outputs.code }}
+      # Uploads after exit 0 or 1. Exit 2 is an incomplete scan: an upload would close alerts.
+      - uses: glance-labs/glance-scanner-action@<version>
+        with: { upload-sarif: true }
 ```
 
 What the report holds:
