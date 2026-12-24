@@ -330,6 +330,10 @@ function scanRows(tag, rows, filesOf, { alone = () => false } = {}) {
     ['"$PWD/x.sh"', ['x.sh']],
     ['cd tools && "$PWD/x.sh"', ['tools/x.sh']],
     ['cd tools; popd; ./x.sh', ['tools/x.sh']],
+    // `cd -` goes back to the folder the last move left, and is unknown before any move.
+    ['cd tools; cd ..; cd -; sh x.sh', ['tools/x.sh']],
+    ['pushd tools && cd .. && cd - && ./x.sh', ['tools/x.sh']],
+    ['cd -; ./x.sh', []],
     ['cd "$X"; cd tools; ./x.sh', []],
     ['cd "$X"; "$PWD/x.sh"', []],
     ['cd "$X" && bash "$PWD"/x.sh', []],

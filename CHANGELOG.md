@@ -73,6 +73,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A hook command's `cd -` goes back to the previous folder.**
+It went to the home folder, as a bare `cd` does, so in `cd tools; cd ..; cd -; sh x.sh` the scan looked for
+`x.sh` in the wrong place and missed `tools/x.sh`. Before any other move, the folder `cd -` returns to is unknown.
+
 **Servers under `servers` in a workspace `.vscode/mcp.json` are scanned.**
 That is the map VS Code reads in this file, and a server in it got no MCP finding, such as an unpinned
 `npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers` there is still read.
