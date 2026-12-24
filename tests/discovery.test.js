@@ -1045,7 +1045,7 @@ check(
 );
 // A planted link must not point the walk outside the tree: a
 // folder link counts only when its target holds SKILL.md, a stray file link
-// inside a skill is not read, and no link inside a followed skill is followed.
+// inside a skill is not read, and no link out of the scan is followed, from a linked skill either.
 const plantedTree = tmp('planted-links');
 const bigOutside = tmp('big-outside');
 writeIn(bigOutside, 'notes.md', PLANTED);
