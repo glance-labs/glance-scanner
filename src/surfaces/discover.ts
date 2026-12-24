@@ -795,6 +795,8 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'codex', root: 'codex', rel: ['agents'], kind: 'tree' },
   // The scripts hooks.json and config.toml [hooks] run.
   { harness: 'codex', root: 'codex', rel: ['hooks'], kind: 'tree' },
+  // Custom prompts, loaded as slash commands. Deprecated for skills, still loaded.
+  { harness: 'codex', root: 'codex', rel: ['prompts'], kind: 'tree' },
   // Memories. memory_summary.md is in every system prompt, MEMORY.md is the
   // handbook the agent searches, and skills/ holds memory skills. Not
   // rollout_summaries/ or raw_memories.md: those are distilled transcripts.
