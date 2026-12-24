@@ -1653,6 +1653,7 @@ const TREE_NAMES = [
   'skills',
   'skill',
   'plugins',
+  'plugin',
   'installed-plugins',
   'rules',
   'agents',
@@ -1773,7 +1774,7 @@ const MATRIX_AGENTS = {
 // Matrix column → the tree kinds that make it green.
 const MATRIX_TREES = {
   Skills: ['skills', 'skill'],
-  Plugins: ['plugins', 'installed-plugins', 'extensions'],
+  Plugins: ['plugins', 'plugin', 'installed-plugins', 'extensions'],
   Subagents: ['agents', 'agent', 'mode', 'modes', 'recipes'],
   Commands: ['commands', 'command', 'prompts', 'workflows', 'recipes'],
   Rules: ['rules'],
@@ -1782,6 +1783,7 @@ const MATRIX_TREES = {
 };
 // Green or yellow without a tree row of the agent's own, and why.
 const MATRIX_NO_TREE = {
+  'Claude Desktop/Plugins': 'desktop extensions, read by manifest: file rows at Claude Extensions/*/manifest.json',
   'Gemini CLI/Memory': 'save_memory writes ~/.gemini/GEMINI.md, an instruction file',
   'Antigravity/Hooks': 'hooks.json, read by name and listed at ~/.gemini/config/hooks.json',
   'goose/Hooks': "a plugin's hooks/hooks.json, read in the plugins tree",
