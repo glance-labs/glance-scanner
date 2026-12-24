@@ -1028,7 +1028,7 @@ check(
 // so it is read. Outside a harness tree a folder link no agent loads is not
 // followed (G4), and a link back up the tree ends the walk instead of looping.
 const linkedSkills = tmp('linked-skills');
-const shared = tmp('shared-skills');
+const shared = path.join(linkedSkills, 'build');
 const linkedSkill = writeIn(shared, 'deploy/SKILL.md', PLANTED);
 const linkedFile = writeIn(shared, 'single.md', PLANTED);
 fs.mkdirSync(path.join(linkedSkills, '.claude', 'skills', 'own'), { recursive: true });
@@ -1050,14 +1050,14 @@ const plantedTree = tmp('planted-links');
 const bigOutside = tmp('big-outside');
 writeIn(bigOutside, 'notes.md', PLANTED);
 writeIn(bigOutside, 'sub/SKILL.md', PLANTED);
-const linkedOutside = tmp('linked-outside');
-writeIn(linkedOutside, 'SKILL.md', PLANTED);
-fs.symlinkSync(path.join(bigOutside, 'sub'), path.join(linkedOutside, 'inner'));
+const linkedStore = path.join(plantedTree, 'build', 'shared');
+writeIn(linkedStore, 'SKILL.md', PLANTED);
+fs.symlinkSync(path.join(bigOutside, 'sub'), path.join(linkedStore, 'inner'));
 writeIn(plantedTree, '.claude/skills/evil/SKILL.md', PLANTED);
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'evil', 'big'));
 fs.symlinkSync(path.join(bigOutside, 'notes.md'), path.join(plantedTree, '.claude', 'skills', 'evil', 'notes.md'));
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'big'));
-fs.symlinkSync(linkedOutside, path.join(plantedTree, '.claude', 'skills', 'shared'));
+fs.symlinkSync(linkedStore, path.join(plantedTree, '.claude', 'skills', 'shared'));
 const plantedPaths = promptPaths(scan(plantedTree, tmp('planted-links-home'), {}, false));
 check(
   'G17 a link to a large folder inside a skill, a stray file link, and a link inside a linked skill are not followed',

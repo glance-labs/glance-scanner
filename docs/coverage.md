@@ -129,7 +129,7 @@ How the walk decides what to read:
 | Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. OpenCode's plugin folders and Pi's extension folders hold the code itself, so every text file there is read. In code, the prompt rules read comments and prompt strings, such as a tool's `description`, and skip the rest. |
 | Named files | MCP configs and always-loaded instruction files are read wherever the walk finds them. |
 | Parent folders | Inside a git repository, always-loaded instruction files in parent folders up to the root are read. |
-| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file that leads out of the scanned directory, or to a credential file, is not opened, and makes the scan incomplete. |
+| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file or folder that leads out of the scanned directory, or any agent's link to a credential file, is not opened, and makes the scan incomplete. |
 | Incomplete | A file or folder that could not be read or parsed makes the scan exit 2, unless you pass `--allow-incomplete`. |
 
 ### Walk rules in full
@@ -138,8 +138,10 @@ How the walk decides what to read:
   decides. Images, fonts and archives are skipped.
 - **Skills:** outside an agent folder, a `SKILL.md` is read by name only.
   Inside one, every text file below the skill is read, however deep. A
-  symlink in an agent folder is followed only to a skill folder or to a file
-  the agent loads. An agent folder is walked 8 levels deep, and a skill nested
+  symlink in an agent or plugin folder is followed to a file or a folder the
+  agent loads, not to a stray file inside a skill. In a home or global folder,
+  a link to a folder outside it is followed only when that is a skill folder.
+  An agent folder is walked 8 levels deep, and a skill nested
   deeper is not found and not warned about.
 - **Hermes skills:** these rules apply to `~/.hermes/skills/`, to each
   profile's `skills/`, and to the same folders under `$HERMES_HOME`. Their `.hub/` holds hub

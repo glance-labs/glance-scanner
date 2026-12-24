@@ -215,6 +215,9 @@ export function walkScanTree(
   const global: ScanTree['global'] = [];
   for (const location of opts.globalLocations || []) {
     if (!location.found) continue;
+    // Discovery names one linked to a credential file; it is not opened here either.
+    const real = realPath(location.path);
+    if (isCredentialFile(location.kind === 'tree' ? path.join(real, '-') : real, [path.parse(real).root])) continue;
     if (location.kind === 'file') global.push({ location, files: [location.path] });
     else if (location.kind === 'tree')
       global.push({
