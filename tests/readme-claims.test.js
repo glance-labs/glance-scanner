@@ -89,7 +89,9 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 const version = spawnSync(process.execPath, [CLI, '--version'], { encoding: 'utf8' });
 ok('the CLI version is package.json', (version.stdout || '').trim() === pkg.version, version.stdout);
 const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
-ok('LICENSE is the MIT license', license.startsWith('MIT License'));
+ok('LICENSE is the Apache 2.0 license', license.trimStart().startsWith('Apache License\n') && license.includes('Version 2.0, January 2004'));
+ok('NOTICE names the copyright holders', fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8').includes('Copyright (c) 2026 Golem Labs and Glance contributors'));
+ok('the published package files include NOTICE', (pkg.files || []).includes('NOTICE'));
 const boundary = spawnSync('bash', [path.join(ROOT, 'tools', 'boundary-check.sh'), ROOT], { encoding: 'utf8' });
 ok('no guard product or other private material is tracked in this repo', boundary.status === 0, boundary.stdout);
 ok('the published package files do not include a guard', !(pkg.files || []).some((f) => /guard/i.test(f)));

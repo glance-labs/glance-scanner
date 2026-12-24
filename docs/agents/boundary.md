@@ -6,7 +6,7 @@ enforce most of it, both by running `tools/boundary-check.sh`. If either fires,
 it is right. Enable the hook in each clone
 with `git config core.hooksPath hooks`.
 
-**This repo is PUBLIC and MIT licensed.** Everything committed here is world
+**This repo is PUBLIC and Apache 2.0 licensed.** Everything committed here is world
 readable, permanently, including anything later deleted, because the history is
 public too. Private material has reached this repo before.
 
@@ -14,7 +14,7 @@ public too. Private material has reached this repo before.
 
 | Repo | Visibility / licence | Holds |
 |---|---|---|
-| `glance-scanner` | **public**, MIT | the `glance-scanner` CLI |
+| `glance-scanner` | **public**, Apache 2.0 | the `glance-scanner` CLI |
 | `glance-guard-private` | separate product | Glance guard: detectors, judge, hook adapter |
 | `glance-site` | private | marketing site, build system, `api/` endpoints |
 
@@ -47,7 +47,7 @@ rules below still apply to any consumer of the scanner.
 
 - **No detection logic:** an adapter discovers paths, runs
   `glance-scanner scan`, and formats the result. Every rule, threshold and
-  severity stays in `src/surfaces/`, which is already public and MIT.
+  severity stays in `src/surfaces/`, which is already public and Apache 2.0.
 - **No guard material:** no detector, judge, sanitizer or corpus case, whether
   imported, vendored or copied. Blocking is the guard's job. An adapter that
   needs to block belongs in `glance-guard-private`.
@@ -61,6 +61,8 @@ summarise private material.
 
 ## The licence
 
-The scanner is MIT because "runs locally, uploads nothing" is unverifiable if
-nobody can read the code. `LICENSE` holds the MIT text alone, so tools that
-detect a licence read it as MIT.
+The scanner is open source because "runs locally, uploads nothing" is
+unverifiable if nobody can read the code. It is Apache 2.0, for the patent grant
+and because `NOTICE` keeps the attribution in every copy. `LICENSE` holds the
+Apache 2.0 text alone, so tools that detect a licence read it as Apache-2.0.
+`NOTICE` holds the copyright line. Releases up to and including 4.1.0 are MIT.

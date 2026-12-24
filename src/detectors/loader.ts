@@ -234,12 +234,12 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
     return null;
   }
 
-  // This repository is MIT. A package sitting in it under another licence is a
+  // This repository is Apache-2.0. A package sitting in it under another licence is a
   // licensing claim nobody made.
-  if (manifest.license !== 'MIT') {
+  if (manifest.license !== 'Apache-2.0') {
     problems.push({
       package: pkgId,
-      message: `licence is ${manifest.license}; packages in this repository must be MIT`,
+      message: `licence is ${manifest.license}; packages in this repository must be Apache-2.0`,
     });
     return null;
   }

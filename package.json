@@ -9,6 +9,7 @@
   "files": [
     "dist/",
     "LICENSE",
+    "NOTICE",
     "README.md",
     "CHANGELOG.md",
     "package.json"
@@ -43,7 +44,7 @@
     "glance"
   ],
   "author": "Golem Labs and Glance contributors",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22.12.0"
   },

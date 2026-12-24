@@ -10,7 +10,7 @@
 
 **Scan the files your coding agent obeys.**
 
-[![CI][ci-badge]][ci] [![npm](https://img.shields.io/npm/v/glance-scanner?color=d1481f&label=npm)](https://www.npmjs.com/package/glance-scanner) [![License: MIT](https://img.shields.io/badge/license-MIT-241a15)](LICENSE)
+[![CI][ci-badge]][ci] [![npm](https://img.shields.io/npm/v/glance-scanner?color=d1481f&label=npm)](https://www.npmjs.com/package/glance-scanner) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-241a15)](LICENSE)
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-241a15)](#agent-coverage-matrix) [![Claude Desktop](https://img.shields.io/badge/Claude_Desktop-241a15)](#agent-coverage-matrix) [![Cursor](https://img.shields.io/badge/Cursor-241a15)](#agent-coverage-matrix) [![Codex](https://img.shields.io/badge/Codex-241a15)](#agent-coverage-matrix) [![Grok](https://img.shields.io/badge/Grok-241a15)](#agent-coverage-matrix) [![OpenCode](https://img.shields.io/badge/OpenCode-241a15)](#agent-coverage-matrix) [![Hermes](https://img.shields.io/badge/Hermes-241a15)](#agent-coverage-matrix) [![goose](https://img.shields.io/badge/goose-241a15)](#agent-coverage-matrix) [![Pi](https://img.shields.io/badge/Pi-241a15)](#agent-coverage-matrix) [![Gemini CLI](https://img.shields.io/badge/Gemini_CLI-241a15)](#agent-coverage-matrix) [![Antigravity](https://img.shields.io/badge/Antigravity-241a15)](#agent-coverage-matrix) [![VS Code (partial)](https://img.shields.io/badge/VS_Code_%28partial%29-241a15)](#agent-coverage-matrix)
 
@@ -108,7 +108,7 @@ Glance scanner has one primary command, `scan`:
 | --- | --- | --- |
 | [`scan`](#scanning-agent-surfaces) | skills and other instruction files (rules, hooks, subagents, slash commands, memory), MCP and settings files, and editor tasks that run when a folder opens | text that tells the agent to ignore earlier instructions, text hidden from a human reader, instructions to send data out or to read a credential store, literal secrets, a remote script piped into a shell, an unpinned `npx -y`, and configs that run a repository script on open or as a hook. `scan --list-categories` prints the full list |
 
-MIT licensed. Runs locally. `scan` starts no external tool and uses no
+Apache 2.0 licensed. Runs locally. `scan` starts no external tool and uses no
 network, except `git clone` under `--repo`. It does not scan source code or
 dependencies: run [code scanners](#code-scanners) for those.
 See [What reaches the network](#what-reaches-the-network).
@@ -1248,7 +1248,7 @@ wrong, we want the case, because that is the part that is hard to get right.
 
 ## License and scope
 
-The scanner in this repository is MIT licensed. Use it, fork it, ship it,
+The scanner in this repository is licensed under the Apache License 2.0. Use it, fork it, ship it,
 sell it. That is deliberate: a tool that claims to run locally and upload
 nothing is only worth believing if you can read it.
 
@@ -1256,4 +1256,6 @@ nothing is only worth believing if you can read it.
 lives in this repository, and this licence covers only what does. Glance guard
 is free for one developer on your own model key.
 
-MIT. Copyright (c) 2026 Golem Labs and Glance contributors.
+Apache-2.0. Copyright (c) 2026 Golem Labs and Glance contributors. A copy you
+share keeps [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to and including
+4.1.0 are MIT, and stay MIT.
