@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * `.glance/baseline.yml` suppresses one
- * reviewed finding by id and rule or category, at any severity. A suppressed finding
+ * `.glance/baseline.yml` baselines one
+ * reviewed finding by id and rule or category, at any severity. A baselined finding
  * leaves the findings and the SARIF results and stays visible as a baselined
  * line. A typo'd, incomplete or stale entry exits 2.
  */
@@ -299,7 +299,7 @@ console.log('\nBASELINE  2c. an entry names its finding by rule or by category')
     JSON.stringify(f),
   );
   ok(
-    'by rule: the finding is baselined, exit 0',
+    'by rule: the scan baselines the finding and exits 0',
     byRule.status === 0 && byRule.json?.findings.length === 0 && byRule.json?.baselined?.[0]?.id === f.id,
     byRule.out.slice(0, 400),
   );
@@ -310,9 +310,56 @@ console.log('\nBASELINE  2c. an entry names its finding by rule or by category')
   );
   const other = byKey('rule', 'developer_mode_override');
   ok(
-    'another rule of the same category: exits 2, and the error names that rule',
-    other.status === 2 && /line 2: no developer_mode_override finding with id/.test(other.out),
+    'another rule of the same category: the scan exits 2, and the error gives the rule and category to write',
+    other.status === 2 &&
+      /line 2: the id [0-9a-f]{8} is that of a finding with rule override_prior_instructions and category prompt_injection, not rule developer_mode_override/.test(
+        other.out,
+      ),
     `status=${other.status} ${other.out.slice(0, 400)}`,
+  );
+
+  // Inside a code fence the category is `fenced_directive`, and the rule is the one that matched in the fence.
+  const fenced = tree({ 'a/SKILL.md': `Example:\n\n\`\`\`\n${INJECTION}\`\`\`\n` });
+  const g = surfaces(fenced, ['--json']).json.findings[0];
+  const fencedBy = (key, value) => {
+    writeBaseline(fenced, `findings:\n  - id: "${g.id}"\n    ${key}: ${value}\n    reason: reviewed\n`);
+    return surfaces(fenced, ['--json']);
+  };
+  ok(
+    'in a fence: the category is fenced_directive and the rule is the one that matched',
+    g.category === 'fenced_directive' && g.rule === 'override_prior_instructions',
+    JSON.stringify(g),
+  );
+  for (const [key, value] of [
+    ['rule', g.rule],
+    ['category', g.category],
+  ]) {
+    const r = fencedBy(key, value);
+    ok(
+      `in a fence, by ${key}: the scan baselines the finding`,
+      r.json?.findings.length === 0 && r.json?.baselined?.[0]?.id === g.id,
+      r.out.slice(0, 400),
+    );
+  }
+  const asRule = fencedBy('rule', 'fenced_directive');
+  ok(
+    'in a fence, with the category written as the rule: the scan exits 2, and the error gives the rule',
+    asRule.status === 2 &&
+      /is that of a finding with rule override_prior_instructions and category fenced_directive/.test(asRule.out),
+    `status=${asRule.status} ${asRule.out.slice(0, 400)}`,
+  );
+  writeBaseline(
+    fenced,
+    `findings:\n  - id: "${g.id}"\n    rule: ${g.rule}\n    reason: reviewed\n  - id: "${g.id}"\n    category: ${g.category}\n    reason: reviewed\n`,
+  );
+  const twice = surfaces(fenced, ['--json']);
+  ok(
+    'one finding named by rule and again by category: the scan exits 2, and the error names both lines',
+    twice.status === 2 &&
+      /baseline\.yml line 5: this entry names the same finding as the one at \.glance\/baseline\.yml line 2/.test(
+        twice.out,
+      ),
+    `status=${twice.status} ${twice.out.slice(0, 400)}`,
   );
 }
 
@@ -383,19 +430,14 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
       /line 2: baseline entry 1: "rule" is required/,
     ],
     [
-      'an entry by rule that repeats an entry by category',
+      'an entry by rule for the finding of an entry by category',
       `findings:\n${good}  - id: "${info.id}"\n    rule: autorun_agent_rule\n    reason: reviewed\n`,
-      /line 5: baseline entry 2 repeats entry 1/,
-    ],
-    [
-      'two entries with one id, under two rules of one category',
-      `findings:\n  - id: "${info.id}"\n    rule: credential_send\n    reason: reviewed\n  - id: "${info.id}"\n    rule: data_send\n    reason: reviewed\n`,
-      /line 5: baseline entry 2 has the id of entry 1, under another rule of the same category/,
+      /line 5: this entry names the same finding as the one at \.glance\/baseline\.yml line 2/,
     ],
     [
       'the right id under the wrong rule',
       `findings:\n  - id: "${info.id}"\n    rule: autorun_hook\n    reason: reviewed\n`,
-      /line 2: no autorun_hook finding with id/,
+      /line 2: the id [0-9a-f]{8} is that of a finding with rule autorun_agent_rule and category autorun_agent_rule, not rule autorun_hook/,
     ],
     [
       'an unknown top-level key',
@@ -414,7 +456,7 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
     [
       'the right id under the wrong category',
       `findings:\n  - id: "${info.id}"\n    category: autorun_hook\n    reason: reviewed\n`,
-      /line 2: no autorun_hook finding with id/,
+      /line 2: the id [0-9a-f]{8} is that of a finding with rule autorun_agent_rule and category autorun_agent_rule, not category autorun_hook/,
     ],
   ];
   for (const [label, body, want] of cases) {

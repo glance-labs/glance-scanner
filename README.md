@@ -1028,11 +1028,11 @@ findings:
   finding stays baselined when its script changes. To pin the script, use the
   allowlist with `sha256`.
 - These exit 2 with the file and line: an unknown or missing key, a malformed
-  id, an unknown rule or category, an entry with both, a repeated entry, an
-  entry that matches no finding, and YAML features the file may not use:
-  anchors, aliases, tags or a second document. So does an entry whose finding
-  also has a copy outside the scanned directory, such as a home copy under
-  `--scan-global-common-paths`.
+  id, an unknown rule or category, an entry with both, two entries for one
+  finding, an entry that matches no finding, and YAML features the file may
+  not use: anchors, aliases, tags or a second document. So does an entry whose
+  finding also has a copy outside the scanned directory, such as a home copy
+  under `--scan-global-common-paths`.
 - An edit can give a finding a new id. Its entry then exits 2 until you review
   the finding and update the entry.
 

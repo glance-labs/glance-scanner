@@ -799,10 +799,10 @@ The format:
 - A config error exits 2, names the file and line, and writes no report. The
   errors are an unknown or missing key, an empty value, an id that is not 8
   lowercase hex digits, a rule or category the scanner does not have, an entry
-  with both `rule` and `category`, a repeated entry, and an entry that matches
-  no finding in the scan. A typo'd id and a stale one look the same, so neither
-  is skipped. An entry whose finding also has a location outside the scanned
-  directory exits 2 too, and names that location.
+  with both `rule` and `category`, two entries for one finding, and an entry
+  that matches no finding in the scan. A typo'd id and a stale one look the
+  same, so neither is skipped. An entry whose finding also has a location
+  outside the scanned directory exits 2 too, and names that location.
 - An empty file, or one with only comments, baselines nothing. An empty file
   named with `--baseline` is still announced, as `(0 entries)`.
 

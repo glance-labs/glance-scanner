@@ -16,7 +16,6 @@ import { isInside } from './paths';
 import { readsTreeFile } from '../tree-config';
 import {
   CATEGORIES,
-  CATEGORY_RULES,
   DEFAULT_BASELINE_PATH,
   RULES,
   type BaselinedFinding,
@@ -58,10 +57,9 @@ export function loadBaseline(dir: string, flag?: string, tree?: TreeConfig): Bas
 
 export interface BaselineEntry {
   id: string;
-  /** The category the entry names, or the category of the rule it names. */
-  category: Category;
-  /** The rule the entry names, when it names one. */
-  rule?: string;
+  /** The key the entry names its finding by, and that key's value. */
+  key: 'rule' | 'category';
+  name: string;
   reason: string;
   /** `<file> line N`, for errors about the entry. */
   at: string;
@@ -70,8 +68,8 @@ export interface BaselineEntry {
 const KEYS = ['id', 'rule', 'category', 'reason'];
 /** A surfaces finding id: `fingerprint()` in `index.ts`. */
 const ID_RE = /^[0-9a-f]{8}$/;
-/** A map key, never output. */
-const keyOf = (category: string, id: string): string => `${category} ${id}`;
+/** Whether `e` names `f`: the id is equal, and so is the rule or category the entry gives. */
+const names = (e: BaselineEntry, f: Finding): boolean => e.id === f.id && f[e.key] === e.name;
 
 /**
  * The entries of `config`, or null when the default file is absent. A missing
@@ -100,7 +98,7 @@ function readBaseline(config: BaselineConfig): BaselineEntry[] | null {
  * list of entries with `id`, `reason`, and `rule` or `category`, all strings.
  */
 export function parseBaseline(text: string, label: string): BaselineEntry[] {
-  const seen = new Map<string, { n: number; rule?: string }>();
+  const seen = new Map<string, number>();
   return parseEntryList(text, {
     label,
     listKey: 'findings',
@@ -115,34 +113,21 @@ export function parseBaseline(text: string, label: string): BaselineEntry[] {
       throw new Error(`${at('category')}: baseline entry ${i + 1} has "rule" and "category"; give one of them`);
     if (!(e.rule ?? e.category)?.trim())
       throw new Error(`${at()}: baseline entry ${i + 1}: "rule" is required, or "category" in its place`);
-    // shortcut: an id is unique within a category, so an entry by rule keys on its rule's category;
-    // glance-labs/glance-scanner#236 makes the rule the key.
-    const category = e.category ?? CATEGORIES.find((c) => (CATEGORY_RULES[c] as readonly string[]).includes(e.rule));
-    if (e.rule !== undefined && !(RULES as string[]).includes(e.rule))
+    const key = e.rule !== undefined ? 'rule' : 'category';
+    const name = e[key];
+    if (key === 'rule' && !(RULES as string[]).includes(name))
       throw new Error(
-        CATEGORIES.includes(e.rule as Category)
-          ? `${at('rule')}: "${e.rule}" is a category, not a rule; write it under "category", or give the rule that --json prints`
-          : `${at('rule')}: unknown rule "${escapeControls(e.rule)}"; run --list-rules`,
+        CATEGORIES.includes(name as Category)
+          ? `${at('rule')}: "${name}" is a category, not a rule; write it under "category", or give the rule that --json prints`
+          : `${at('rule')}: unknown rule "${escapeControls(name)}"; run --list-rules`,
       );
-    if (!CATEGORIES.includes(category as Category))
-      throw new Error(`${at('category')}: unknown category "${escapeControls(e.category)}"; run --list-categories`);
-    const key = keyOf(category as Category, e.id);
-    const prior = seen.get(key);
-    if (prior !== undefined)
-      throw new Error(
-        `${at()}: baseline entry ${i + 1} ` +
-          (prior.rule && e.rule && prior.rule !== e.rule
-            ? `has the id of entry ${prior.n}, under another rule of the same category`
-            : `repeats entry ${prior.n}`),
-      );
-    seen.set(key, { n: i + 1, rule: e.rule });
-    return {
-      id: e.id,
-      category: category as Category,
-      ...(e.rule !== undefined ? { rule: e.rule } : {}),
-      reason: e.reason,
-      at: at(),
-    };
+    if (key === 'category' && !CATEGORIES.includes(name as Category))
+      throw new Error(`${at('category')}: unknown category "${escapeControls(name)}"; run --list-categories`);
+    const seenAs = `${key} ${name} ${e.id}`;
+    const prior = seen.get(seenAs);
+    if (prior !== undefined) throw new Error(`${at()}: baseline entry ${i + 1} repeats entry ${prior + 1}`);
+    seen.set(seenAs, i);
+    return { id: e.id, key, name, reason: e.reason, at: at() };
   });
 }
 
@@ -162,26 +147,27 @@ export function baselineWarning(config: BaselineConfig, entries: number): Warnin
  * Move each finding an entry names from `findings` to `baselined`. A finding
  * with a location outside `dir`, the scanned directory (a home copy under
  * --scan-global-common-paths), is never baselined, wherever the file is.
- * Throws on an entry that matches nothing, and on one whose finding also has a
- * location outside `dir`, naming that location.
+ * Throws on an entry that matches nothing, on two entries that name one finding, and on an entry
+ * whose finding also has a location outside `dir`, naming that location.
  */
 export function applyBaseline(
   findings: Finding[],
   entries: BaselineEntry[],
   dir: string,
 ): { findings: Finding[]; baselined: BaselinedFinding[] } {
-  const byKey = new Map(entries.map((e) => [keyOf(e.category, e.id), e]));
   const kept: Finding[] = [];
   const baselined: BaselinedFinding[] = [];
   const matched = new Set<BaselineEntry>();
+  const byId = new Map<string, BaselineEntry[]>();
+  for (const e of entries) byId.set(e.id, [...(byId.get(e.id) ?? []), e]);
   for (const f of findings) {
-    const named = byKey.get(keyOf(f.category, f.id));
-    const entry = named && (named.rule === undefined || named.rule === f.rule) ? named : undefined;
+    const [entry, second] = (byId.get(f.id) ?? []).filter((e) => names(e, f));
+    if (second) throw new Error(`${second.at}: this entry names the same finding as the one at ${entry.at}`);
     const paths = [f.path, ...(f.also_in || [])];
     const outside = paths.filter((p) => !isInside(dir, p));
     if (entry && outside.length && outside.length < paths.length) {
       throw new Error(
-        `${entry.at}: the ${entry.rule ?? entry.category} finding with id ${entry.id} matched, but it also has a location outside the scanned directory ` +
+        `${entry.at}: the ${entry.name} finding with id ${entry.id} matched, but it also has a location outside the scanned directory ` +
           `(${escapeControls(outside[0])}), and a baseline covers only the scanned directory. Remove the entry, or fix the copy outside the directory.`,
       );
     }
@@ -202,9 +188,16 @@ export function applyBaseline(
     }
   }
   const stale = entries.find((e) => !matched.has(e));
+  const other = stale && findings.find((f) => f.id === stale.id && !names(stale, f));
+  if (stale && other) {
+    throw new Error(
+      `${stale.at}: the id ${stale.id} is that of a finding with rule ${other.rule} and category ${other.category}, ` +
+        `not ${stale.key} ${stale.name}. Write the rule or the category that --json prints for it.`,
+    );
+  }
   if (stale) {
     throw new Error(
-      `${stale.at}: no ${stale.rule ?? stale.category} finding with id ${stale.id} in the scanned directory. ` +
+      `${stale.at}: no ${stale.name} finding with id ${stale.id} in the scanned directory. ` +
         'Fix the id, or remove the entry if the finding is gone. If the scanned file changed, its finding may have a new id; review the finding before you baseline the new id.',
     );
   }
