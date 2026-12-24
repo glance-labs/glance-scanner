@@ -5,7 +5,7 @@ where the scanner breaks one of its own rules today. An orange state is a
 report that a red path can reach, so that report is wrong only in some runs.
 
 `scan` follows the exit-code contract in the README's
-[Exit codes](../README.md#exit-codes) section. A rejected command line exits 2 like a
+[Exit codes](../../README.md#exit-codes) section. A rejected command line exits 2 like a
 bad option value such as `--fail-on banana` or `--policy off`. The chart's arrow
 "a rejected command line or flag value" stands for all of these: an unknown
 option (the removed `--root`), an option with no value, a missing required
@@ -18,8 +18,8 @@ not a directory, a bad baseline, and `--sarif` with `--json`, `--evidence` or
 
 The chart is drawn from a TLA+ model of the code, checked with TLC, the TLA+
 model checker, which visits every reachable state and tests each rule there.
-The model and the view that names the states are in
-[`statecharts/`](statecharts/). Each rule is an invariant in the model:
+The model is [`Surfaces.tla`](Surfaces.tla), and
+[`surfaces-view.ts`](surfaces-view.ts) names its states. Each rule is an invariant in the model:
 
 - `OneMeansFinding`: exit 1 means a finding at or above `--fail-on`.
 - `UnreadSurfacesAreNamed`: every surface the scan found and did not read is
@@ -107,14 +107,14 @@ stateDiagram-v2
 
 ## Drawing it again
 
-With the pstack `statechart` skill, from `docs/statecharts/`:
+With the pstack `statechart` skill, from a copy of this folder:
 
 ```sh
 statechart Surfaces.tla --config Surfaces.cfg --view surfaces-view.ts --out /tmp/surfaces
 ```
 
 The chart above is `chart.mmd`, and
-[CONTRIBUTING.md](../CONTRIBUTING.md#how-a-scan-reaches-its-exit-code) holds the
+[CONTRIBUTING.md](../../CONTRIBUTING.md#how-a-scan-reaches-its-exit-code) holds the
 same copy. Update both, and the model, in the same pull request as a
 change to how `scan` picks its exit code.
 

@@ -24,6 +24,11 @@ may still link out of itself, but not to a credential file.
 
 ### Added
 
+**`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
+Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
+it now reads a listed file as text, like the files in `~/.grok/hooks/`. A `hooks-paths` inside the
+scanned folder still cannot point outside it.
+
 **Claude Desktop extensions are read, by their manifest alone.**
 With `--scan-global-common-paths`, each `Claude Extensions/<id>/manifest.json` in Claude Desktop's data
 folder is an MCP config, and its descriptions and prompts are scanned as instructions. The bundled code
@@ -68,6 +73,10 @@ for each order. `detector lint` shows how many patterns a rule compiled to. It w
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
+
+**Servers under `servers` in a workspace `.vscode/mcp.json` are scanned.**
+That is the map VS Code reads in this file, and a server in it got no MCP finding, such as an unpinned
+`npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers` there is still read.
 
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked

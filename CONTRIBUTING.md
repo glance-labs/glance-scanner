@@ -216,4 +216,4 @@ The chart is drawn from a TLA+ model that TLC, the TLA+ model checker, verifies,
 and the tests replay its paths. A change to how `scan` picks its exit code
 updates the model in [`docs/statecharts/`](docs/statecharts/) and this chart in
 the same pull request. The rules, what the model leaves out, and how to draw
-the chart again are in [`docs/STATECHARTS.md`](docs/STATECHARTS.md).
+the chart again are in [`docs/statecharts/`](docs/statecharts/README.md).

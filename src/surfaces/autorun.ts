@@ -22,7 +22,15 @@ import {
   asObject,
   couldNotScan,
 } from './types';
-import { fieldOf, isBlank, isCredentialFile, MCP_CONFIG_NAMES, type PluginConfig, serverMapOf } from './discover';
+import {
+  fieldOf,
+  isBlank,
+  isCredentialFile,
+  isWorkspaceVscodeMcp,
+  MCP_CONFIG_NAMES,
+  type PluginConfig,
+  serverMapOf,
+} from './discover';
 import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
 import { readsTreeFile } from '../tree-config';
@@ -590,11 +598,15 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
 
 function mcpItems(file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string): CommandItem[] {
   const lineOf = lineOfSnippet(text);
-  const servers = (doc && typeof doc === 'object' && serverMapOf(file, doc as Record<string, unknown>)) || {};
+  const obj = doc && typeof doc === 'object' ? (doc as Record<string, unknown>) : null;
+  const maps = obj ? [serverMapOf(file, obj)] : [];
+  if (obj && isWorkspaceVscodeMcp(file)) maps.push(serverMapOf(file, obj, 'vscode'));
   // A name is not narrowed to a string: what the config holds passes through.
-  const entries: Array<[string, unknown]> = Array.isArray(servers)
-    ? servers.map((s): [string, unknown] => [(fieldOf(s, 'name') || '(unnamed)') as string, s])
-    : Object.entries(servers);
+  const entries: Array<[string, unknown]> = maps.flatMap((servers) =>
+    Array.isArray(servers)
+      ? servers.map((s): [string, unknown] => [(fieldOf(s, 'name') || '(unnamed)') as string, s])
+      : Object.entries(servers || {}),
+  );
   const items: CommandItem[] = [];
   for (const [name, server] of entries) {
     const command = fieldOf(server, 'command');
