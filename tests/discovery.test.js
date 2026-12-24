@@ -430,7 +430,7 @@ const projectPrompts = [
   writeIn(project, '.claude/plugins/cache/mkt/plug/1.0.0/hooks/hooks.json', JSON.stringify({ hooks: {} })),
   // Hook scripts, the payloads hook entries run, and the plugin's beside its hooks.json.
   writeIn(project, '.claude/hooks/check-style.sh', PLANTED),
-  writeIn(project, '.codex/hooks/stop.py', PLANTED),
+  writeIn(project, '.codex/hooks/stop.py', `prompt = """\n${PLANTED}"""\n`),
   writeIn(project, '.cursor/hooks/format.sh', PLANTED),
   writeIn(project, '.gemini/hooks/security.sh', PLANTED),
   writeIn(project, '.claude/plugins/cache/mkt/plug/1.0.0/hooks/guard.sh', PLANTED),
@@ -449,7 +449,7 @@ const projectPrompts = [
   // A folder holding SKILL.md is a skill: every text file below it is read,
   // at any depth, even in a plugin's code.
   writeIn(project, '.grok/plugins/nob/SKILL.md', PLANTED),
-  writeIn(project, '.grok/plugins/nob/src/commands/c.js', PLANTED),
+  writeIn(project, '.grok/plugins/nob/src/commands/c.js', `/*\n${PLANTED}*/\n`),
   writeIn(project, '.grok/plugins/nob/src/a/b/c/d/e/f/g/h/deep.md', PLANTED),
   writeIn(project, '.claude/skills/x/SKILL.md', PLANTED),
   writeIn(project, '.claude/skills/x/deep/a/b/c/d/e/f/g/h/i/b.txt', PLANTED),
@@ -1003,16 +1003,17 @@ check(
 );
 
 // `.claude/skills` as a symlink to ../.agents/skills, as in a tester's real
-// repo, must not read every skill twice.
+// repo, must not report every skill twice: `scanSurfaces`
+// drops a relinked path that adds nothing.
 const linkHome = tmp('link-home');
 writeIn(linkHome, '.agents/skills/deploy/SKILL.md', PLANTED);
 fs.mkdirSync(path.join(linkHome, '.claude'), { recursive: true });
 fs.symlinkSync(path.join('..', '.agents', 'skills'), path.join(linkHome, '.claude', 'skills'));
 const linked = scan(tmp('empty'), linkHome);
 check(
-  'G13 a skill reachable through a symlinked folder is read once',
-  linked.inventory.instruction_files.length === 1,
-  `${linked.inventory.instruction_files.length} instruction file(s), expected 1`,
+  'G13 a skill reachable through a symlinked folder is listed again only as a relinked path',
+  linked.inventory.instruction_files.length === 2 && linked.relinked?.length === 1,
+  `${linked.inventory.instruction_files.length} instruction file(s), ${linked.relinked?.length} relinked`,
 );
 // Dedupe is by real path, never by file name.
 const twoHome = tmp('two-home');
@@ -1565,10 +1566,9 @@ writeIn(quiet, 'blank/.hermes/config.yaml', '');
 const quietInv = discoverSurfaces({ dir: quiet }).inventory;
 check(
   'U3 empty maps, VS Code servers, stray mcp.json, hooks-only and settings files do not warn',
-  // Only `.vscode/mcp.json` reads its `servers` map; Visual Studio's `.mcp.json` does not yet.
   !quietInv.unparsed_configs &&
     !quietInv.unrecognized_configs &&
-    JSON.stringify(serverNames({ inventory: quietInv })) === '["gh"]',
+    JSON.stringify(serverNames({ inventory: quietInv }).sort()) === '["gh","local"]',
   JSON.stringify([quietInv.unparsed_configs, quietInv.unrecognized_configs, serverNames({ inventory: quietInv })]),
 );
 
@@ -1962,7 +1962,7 @@ check(
   sameScan(implicit, absDir),
   absDir ? absDir.dir : 'unparseable',
 );
-const plantedProject = projectPrompts.filter((p) => fs.readFileSync(p, 'utf8') === PLANTED);
+const plantedProject = projectPrompts.filter((p) => fs.readFileSync(p, 'utf8').includes(PLANTED));
 check(
   'C6b every planted project surface is scanned and reported, rules, agents, commands and hooks included',
   plantedProject.length > 20 && missingFrom(findingPaths(implicit), plantedProject).length === 0,
@@ -2534,36 +2534,44 @@ check(
   vscodeCli.status === 0 && vscodeCli.stderr === '',
   `exit ${vscodeCli.status} stderr: ${vscodeCli.stderr.trim().slice(0, 240)}`,
 );
-// C25: `servers` in a workspace .vscode/mcp.json gets the MCP rules, as `mcpServers` there does.
-const vsWorkspaceFinding = (key) => {
-  const root = tmp(`cli-vscode-${key}`);
+// C25: `servers` gets the MCP rules, as `mcpServers` does, in VS Code's
+// .vscode/mcp.json and in the other files Visual Studio reads it from.
+const SERVERS_FILES = ['.vscode/mcp.json', '.vs/mcp.json', '.cursor/mcp.json', '.mcp.json'];
+const workspaceFinding = (rel, key) => {
+  const root = tmp(`cli-servers-${rel.replace(/\W/g, '')}-${key}`);
   const file = writeIn(
     root,
-    '.vscode/mcp.json',
-    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'vs-workspace-unpinned-pkg'] } } }),
+    rel,
+    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'ws-unpinned-pkg'] } } }),
   );
   const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
   return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
 };
-check(
-  'C25 a remote-run command under servers or mcpServers in .vscode/mcp.json gets the MCP finding',
-  vsWorkspaceFinding('servers') && vsWorkspaceFinding('mcpServers'),
-  `servers: ${vsWorkspaceFinding('servers')}, mcpServers: ${vsWorkspaceFinding('mcpServers')}`,
-);
-// C26: a `servers` entry in .vscode/mcp.json that runs a repo script is an auto-run.
-const vsScriptRoot = tmp('cli-vscode-script');
-writeIn(vsScriptRoot, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
-const vsScriptFile = writeIn(
-  vsScriptRoot,
-  '.vscode/mcp.json',
-  JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
-);
-const vsScript = json(glance(['--dir', vsScriptRoot, '--json', '--fail-on', 'none']));
-check(
-  'C26 a servers entry in .vscode/mcp.json that runs a repo script gets autorun_repo_script',
-  !!vsScript && vsScript.findings.some((f) => f.category === 'autorun_repo_script' && f.path === vsScriptFile),
-  vsScript ? JSON.stringify(vsScript.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
-);
+for (const rel of SERVERS_FILES) {
+  const servers = workspaceFinding(rel, 'servers');
+  const mcpServers = workspaceFinding(rel, 'mcpServers');
+  check(
+    `C25 a remote-run command under servers or mcpServers in ${rel} gets the MCP finding`,
+    servers && mcpServers,
+    `servers: ${servers}, mcpServers: ${mcpServers}`,
+  );
+}
+// C26: a `servers` entry that runs a repo script is an auto-run.
+for (const rel of SERVERS_FILES) {
+  const root = tmp(`cli-servers-script-${rel.replace(/\W/g, '')}`);
+  writeIn(root, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
+  const file = writeIn(
+    root,
+    rel,
+    JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  check(
+    `C26 a servers entry in ${rel} that runs a repo script gets autorun_repo_script`,
+    !!out && out.findings.some((f) => f.category === 'autorun_repo_script' && f.path === file),
+    out ? JSON.stringify(out.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
+  );
+}
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under
