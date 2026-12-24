@@ -149,9 +149,17 @@ function contentKeys(doc: Record<string, unknown>): string[] {
   return Object.keys(doc).filter((k) => k !== '$schema');
 }
 
-/** A workspace `.vscode/mcp.json`: VS Code's `servers` map is read there beside `mcpServers`. */
-export function isWorkspaceVscodeMcp(file: string): boolean {
-  return path.basename(file) === 'mcp.json' && path.basename(path.dirname(file)) === '.vscode';
+/**
+ * The `servers` map, beside `mcpServers`, that VS Code reads in `.vscode/mcp.json`
+ * and Visual Studio also in `.vs/`, `.cursor/` and `.mcp.json`. Null when absent.
+ */
+export function workspaceServersOf(file: string, doc: Record<string, unknown>): Record<string, unknown> | null {
+  const base = path.basename(file);
+  const ide = base === 'mcp.json' && ['.vscode', '.vs', '.cursor'].includes(path.basename(path.dirname(file)));
+  if (!ide && base !== '.mcp.json') return null;
+  // A flat `.mcp.json` may name one server `servers`: that is a server, not a map.
+  if (looksLikeServer(doc.servers)) return null;
+  return asObject(doc.servers);
 }
 
 /** A server entry as a flat `.mcp.json` holds it: a command or an endpoint. */
@@ -304,7 +312,7 @@ function parseMcpConfig(
 
   let out: McpServerEntry[] = [];
   const map = dialect === 'mcpb' ? extensionServers(file, doc) : serverMapOf(file, doc, dialect);
-  const maps = isWorkspaceVscodeMcp(file) && dialect === 'mcpServers' ? [map, serverMapOf(file, doc, 'vscode')] : [map];
+  const maps = dialect === 'mcpServers' ? [map, workspaceServersOf(file, doc)] : [map];
   for (const m of maps) {
     if (Array.isArray(m)) {
       for (const v of m) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
@@ -328,7 +336,7 @@ function parseMcpConfig(
   // Claude and Gemini settings, and Codex config.toml, carry hook entries.
   const hooks = !!doc.hooks && typeof doc.hooks === 'object' && Object.keys(doc.hooks).length > 0;
   // VS Code's and Visual Studio's `servers` map is known. It is read in VS
-  // Code's user folder and `.vscode/mcp.json`, and not yet elsewhere.
+  // Code's user folder and in the files `workspaceServersOf` names.
   const vscodeServers = !!asObject(doc.servers);
   const recognized = !mcpOnly || !!map || hooks || vscodeServers || contentKeys(doc).length === 0;
   return { entries: out, state: recognized ? 'read' : 'unrecognized', hooks };

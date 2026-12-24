@@ -26,10 +26,10 @@ import {
   fieldOf,
   isBlank,
   isCredentialFile,
-  isWorkspaceVscodeMcp,
   MCP_CONFIG_NAMES,
   type PluginConfig,
   serverMapOf,
+  workspaceServersOf,
 } from './discover';
 import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
@@ -600,7 +600,7 @@ function mcpItems(file: string, doc: unknown, text: string, scope: ScriptScope, 
   const lineOf = lineOfSnippet(text);
   const obj = doc && typeof doc === 'object' ? (doc as Record<string, unknown>) : null;
   const maps = obj ? [serverMapOf(file, obj)] : [];
-  if (obj && isWorkspaceVscodeMcp(file)) maps.push(serverMapOf(file, obj, 'vscode'));
+  if (obj) maps.push(workspaceServersOf(file, obj));
   // A name is not narrowed to a string: what the config holds passes through.
   const entries: Array<[string, unknown]> = maps.flatMap((servers) =>
     Array.isArray(servers)
