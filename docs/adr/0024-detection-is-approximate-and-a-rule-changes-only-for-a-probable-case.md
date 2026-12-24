@@ -1,0 +1,22 @@
+# Detection is approximate, and a rule changes only for a probable case
+
+The scanner reads prose and code with deterministic patterns. It does not understand either, so it will never be hermetic: every rule has misses and false positives. Each new rule, and each change to one, lets a reviewer invent dozens more of both. Answering each with a narrower pattern never ends, and it leaves rules nobody can read or safely change.
+
+So a new attack shape or false positive is judged by how probable it is, before any detection code changes:
+
+- **Probable:** it was seen in a real repo, a labelled corpus or a user report, or it is a plain variant of one that was. It may change a rule.
+- **Invented:** someone constructed it, and nothing shows it occurs. It changes no rule. The few worth remembering are held as known-gap `todo`s (ADR 0016, ADR 0017), and the rest are dropped.
+
+Three rules follow:
+
+- **The change is in proportion to the evidence:** a probable case gets the simplest pattern that covers it. Reshaping a rule takes a measured result on a gate or a benchmark, never a list of edge cases.
+- **In doubt, the rule reports:** a false positive costs the user a look, and a miss costs them the attack. A false positive is an accepted cost, and no rule is narrowed to remove an invented one.
+- **An invented case never blocks a change:** in review it is a note or a `todo`, not a finding to fix.
+
+## Rejected
+
+Fixing every case a review turns up. Each fix is small and looks like progress, but the next review finds as many again, because the limit is the pattern approach and not the pattern.
+
+## Consequences
+
+The scanner ships with known false positives and known misses, some of them written down and never fixed. A real attack that uses an invented shape is missed until it is seen once.

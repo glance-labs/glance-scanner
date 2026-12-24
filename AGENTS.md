@@ -26,6 +26,13 @@ reach. A value with no known renderer is escaped for all of them.** Use
 `tools/render-safety.js` in `npm test`. See `docs/agents/rendering.md` for why,
 and for what the escape does not cover.
 
+## Detection changes
+
+Detection is approximate and stays that way. Before changing a rule for a new
+attack shape or false positive, or raising one in review, judge how probable it
+is. An invented case changes no rule. Read
+`docs/adr/0024-detection-is-approximate-and-a-rule-changes-only-for-a-probable-case.md`.
+
 ## Comments
 
 A comment says why, in at most 3 lines; history goes in the pull request.
