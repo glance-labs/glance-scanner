@@ -4,7 +4,7 @@
 # rule reads a named field off the parsed MCP entry. See docs/DETECTORS.md,
 # "Where the spec and the shipped scanner disagree", item 5.
 rule_version: 1
-id: http_mcp_endpoint
+id: unencrypted_transport
 category: unencrypted_transport
 severity: high
 
