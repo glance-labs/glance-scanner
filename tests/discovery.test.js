@@ -251,10 +251,11 @@ check(
   `SOUL.md paths: ${namesPromptPaths.filter((p) => p.endsWith('SOUL.md')).join(', ')}`,
 );
 
-// The README names classes of file and a few examples. The exact names are
+// docs/coverage.md names classes of file and a few examples. The exact names are
 // INSTRUCTION_FILE_NAMES, MCP_CONFIGS and HARNESS_SURFACES; R1 below checks that
-// every example the README gives is read.
+// every example it gives is read. The README holds a copy of its matrix.
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+const coverageDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'coverage.md'), 'utf8');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DIRECTORY DISCOVERY, AND THE OPT-IN HOME AND GLOBAL PATHS
@@ -1640,14 +1641,15 @@ check(
   );
 }
 
-// ── The README coverage table ──────────────────────────────────────────────
-// Each example path in the table is planted and must be read. A `~/` path
-// goes in the fake home and is read through the global locations. Any other
-// path goes in the project.
-const tableStarts = ['| Surface | Read |'].map((h) => readme.indexOf(h));
-const tableLines = [].concat(
-  ...tableStarts.map((at) => readme.slice(at, readme.indexOf('\n\n', at)).split('\n').slice(2)),
-);
+// ── The docs/coverage.md surface table ─────────────────────────────────────
+// Each example path in the table is planted and must be read: a `~/` path in the fake
+// home, read through the global locations, and any other path in the project.
+const tableOf = (text, header) => {
+  const at = text.indexOf(header);
+  return at === -1 ? [] : text.slice(at, text.indexOf('\n\n', at)).split('\n');
+};
+const surfaceTable = tableOf(coverageDoc, '| Surface | Read |');
+const tableLines = surfaceTable.slice(2);
 // Folders a harness loads. Any other folder is named only to say where a file sits.
 const TREE_NAMES = [
   'skills',
@@ -1714,8 +1716,8 @@ const wrongClaims = claims.filter((c) =>
   c.server ? serverNames(claimScan).indexOf(c.server) === -1 : promptPaths(claimScan).indexOf(c.file) === -1,
 );
 check(
-  'R1 README harness claims match what is read',
-  tableStarts.every((at) => at !== -1) && claims.length > tableLines.length && wrongClaims.length === 0,
+  'R1 the docs/coverage.md harness claims match what is read',
+  surfaceTable.length > 0 && claims.length > tableLines.length && wrongClaims.length === 0,
   wrongClaims.map((c) => `unread \`${c.token}\``).join('; ') || `${claims.length} claim(s)`,
 );
 // The other direction, by class: every kind of harness folder the code reads,
@@ -1732,7 +1734,7 @@ const NOT_INSTRUCTIONS = ['hooks.json', 'plugin.yaml'];
 if (!claims.some((c) => INSTRUCTION_FILE_NAMES.indexOf(c.base) !== -1 && NOT_INSTRUCTIONS.indexOf(c.base) === -1))
   unshown.push('an instruction file');
 check(
-  'R1b the README table has an example of every class of surface read',
+  'R1b the docs/coverage.md table has an example of every class of surface read',
   treeKinds.length > 0 && unshown.length === 0,
   unshown.length ? `no example of: ${unshown.join(', ')}` : treeKinds.join(', '),
 );
@@ -1793,8 +1795,8 @@ const MATRIX_NO_TREE = {
   'VS Code/Rules': 'VS Code loads .claude/rules and ~/.claude/rules, Claude rows',
   'VS Code/Hooks': 'VS Code loads hooks in .claude/settings.json and settings.local.json, Claude rows',
 };
-const matrixAt = readme.indexOf('| Agent | Instructions |');
-const matrixLines = matrixAt === -1 ? [] : readme.slice(matrixAt, readme.indexOf('\n\n', matrixAt)).split('\n');
+const matrixOf = (text) => tableOf(text, '| Agent | Instructions |');
+const matrixLines = matrixOf(readme);
 const cellsOf = (line) =>
   line
     .split('|')
@@ -1825,11 +1827,13 @@ for (const row of matrixRows) {
     if (excused && has) matrixProblems.push(`${row[0]}/${col} has its own row now; drop it from MATRIX_NO_TREE`);
     if (claims !== has && !(claims && excused)) {
       matrixProblems.push(
-        `${row[0]}/${col}${claims ? ' claims what the code does not read' : ' is read by the code: make it 🟢, or 🟡* and trim the README\'s "Not read yet" if part is unread'}`,
+        `${row[0]}/${col}${claims ? ' claims what the code does not read' : ' is read by the code: make it 🟢, or 🟡* and trim "Not read yet" in docs/coverage.md if part is unread'}`,
       );
     }
   });
 }
+if (matrixOf(coverageDoc).join('\n') !== matrixLines.join('\n'))
+  matrixProblems.push('the matrix in docs/coverage.md differs from the README copy: make them the same');
 const matrixIds = new Set(matrixRows.map((r) => MATRIX_AGENTS[r[0]]).filter(Boolean));
 codeHarnesses.forEach((h) => {
   if (!matrixIds.has(h)) matrixProblems.push(`no matrix row for harness ${h}`);
