@@ -16,6 +16,10 @@ or pass `--allow-incomplete`.
 
 ### Added
 
+**`scan --scan-global-common-paths` reads Antigravity's Knowledge Items as memory.**
+Each item under `~/.gemini/antigravity/knowledge`, `~/.gemini/antigravity-cli/knowledge` and
+`~/.gemini/antigravity-ide/knowledge`, its `metadata.json` and `artifacts/`, is scanned and tagged as
+memory, like the other agents' memory folders.
 **`scan` reads Codex custom prompts.**
 Codex loads `~/.codex/prompts/*.md`, or `prompts/` under `CODEX_HOME`, as slash commands. They are
 deprecated in favor of skills but still loaded, so `scan` now reads them.

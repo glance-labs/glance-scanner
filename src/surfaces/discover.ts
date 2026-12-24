@@ -892,6 +892,22 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'antigravity', root: 'home', rel: ['.gemini', 'config', 'AGENTS.md'], kind: 'file' },
   { harness: 'antigravity', root: 'home', rel: ['.gemini', 'config', 'GEMINI.md'], kind: 'file' },
   { harness: 'antigravity', root: 'home', rel: ['.gemini', 'config', 'workflows'], kind: 'tree' },
+  // Knowledge Items, Antigravity's memory: one folder per item, a metadata.json and artifacts/.
+  { harness: 'antigravity', root: 'home', rel: ['.gemini', 'antigravity', 'knowledge'], kind: 'tree', memory: true },
+  {
+    harness: 'antigravity',
+    root: 'home',
+    rel: ['.gemini', 'antigravity-cli', 'knowledge'],
+    kind: 'tree',
+    memory: true,
+  },
+  {
+    harness: 'antigravity',
+    root: 'home',
+    rel: ['.gemini', 'antigravity-ide', 'knowledge'],
+    kind: 'tree',
+    memory: true,
+  },
 
   // Project trees with no global twin above.
   // Antigravity's older workspace skills directory. Current installs use
