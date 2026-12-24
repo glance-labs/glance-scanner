@@ -43,8 +43,9 @@ files, so their text stays withheld without `--include-memory-evidence`. A sessi
 `memories/<sessionId>/` folder is not read.
 
 **A detector rule can match the same words in more than one order.**
-An `any_of` whose children are each a sentence sequence or a single pattern with no `within` now
-reports the same spans as a separate rule for each child. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
+An `any_of` whose children are each a sentence sequence or a single pattern with no `within` compiles
+to one pattern per child, and the rule reports every match of each. A `none_of` is read only on the
+rule's `match`. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed

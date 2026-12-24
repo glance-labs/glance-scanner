@@ -8,8 +8,8 @@
  * separately: declining is half of what a rule is for. A LIMIT is tested by a
  * rule that violates it and is refused, or an unwired bound would pass.
  *
- * The last section asserts each migrated rule's composed pattern equals its
- * `OVERRIDE_RE` entry in `src/surfaces/instruction-rules.ts`, character for character.
+ * The last section asserts that each `OVERRIDE_RE` entry in `src/surfaces/instruction-rules.ts`
+ * equals the composed pattern of a migrated rule, or of one `any_of` child, character for character.
  */
 
 const fs = require('node:fs');
@@ -212,7 +212,7 @@ P(
       `${id} compiles each any_of child to the pattern of that child alone`,
       merged.single === null &&
         merged.branches !== null &&
-        merged.branches.length === 2 &&
+        merged.branches.length === apart.length &&
         merged.branches.every((b, i) => b.source === apart[i].singleSource && b.flags === 'i'),
     );
 
@@ -259,6 +259,10 @@ N('a compiled any_of declines when no branch matches', fire({ any_of: [SEQ_AB, S
   N(
     'within: clause on a leaf child of an any_of is refused',
     /within: clause/.test(refusal({ any_of: [SEQ_AB, { within: 'clause', regex: 'x' }] }) || ''),
+  );
+  N(
+    'a case: sensitive leaf child does not take i from the any_of',
+    fire({ flags: 'i', any_of: [SEQ_AB, { literal: 'Gamma', case: 'sensitive' }] }, 'GAMMA').length === 0,
   );
   N(
     'a leaf child of a compiled any_of is case-sensitive without flags',

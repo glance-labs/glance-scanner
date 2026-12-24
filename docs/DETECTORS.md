@@ -121,14 +121,16 @@ evidence decide the finding id, and finding ids are what a user's baseline is
 keyed on. Evaluating this rule "properly" would silently rename every finding
 it produces.
 
-An `any_of` whose children are each such a sequence or a pattern leaf with no
-`within` is compiled too, into one regex per child. That is how one rule holds
-the same words in two orders, each with its own gaps. Each regex runs over the
-text on its own, and the rule reports every match of every child. One
+The engine also compiles an `any_of` whose children are each such a sequence or
+a pattern leaf with no `within`, into one regex per child. That is how one rule
+holds the same words in two orders, each with its own gaps. Each regex runs over
+the text on its own, and the rule reports every match of every child. One
 alternation, `(?:A|B)`, would not: a regex reports matches left to right without
 overlap, so a match of `B` that starts inside a match of `A` would be lost.
-`flags: i` on the `any_of` applies to every child. A compiled sequence reads no
-other flag, and a leaf child also keeps its own.
+`flags: i` on the `any_of` applies to every child but a leaf with
+`case: sensitive`. A compiled sequence reads no other flag, and a leaf child
+also keeps its own. The engine reads a `none_of` only on the rule's `match`,
+never on a child, and that `none_of` filters the matches of every child.
 
 Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
 is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`

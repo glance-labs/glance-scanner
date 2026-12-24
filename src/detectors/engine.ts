@@ -303,21 +303,24 @@ function leafFlags(n: MatchNode): string {
 
 /**
  * Compile an `any_of` whose children are each a sentence sequence or a pattern leaf with
- * no `within` into one regex per child, or return null. `i` on the `any_of` reaches every child.
+ * no `within` into one regex per child, or return null. `i` on the `any_of` reaches every child
+ * but a `case: sensitive` leaf.
  */
 function compileBranches(node: MatchNode, macros: Macros, ruleId: string): { source: string; flags: string }[] | null {
   if (!node.any_of || node.all_of) return null;
   const inherited = (node.flags || '').includes('i') ? 'i' : '';
   const out: { source: string; flags: string }[] = [];
   for (const kid of node.any_of) {
-    const own = leafFlags(kid);
-    // A leaf that names a scope stays in a tree, where `within: clause` is refused.
-    const branch =
-      isPatternLeaf(kid) && kid.within === undefined
-        ? { source: leafSource(kid, macros, ruleId), flags: own.includes('i') ? own : own + inherited }
-        : compileSentenceSeq({ ...kid, flags: inherited + (kid.flags || '') }, macros, ruleId);
-    if (!branch) return null;
-    out.push(branch);
+    // A leaf that names a scope stays in a tree, which refuses `within: clause`.
+    if (isPatternLeaf(kid) && kid.within === undefined) {
+      const own = leafFlags(kid);
+      const flags = own.includes('i') || kid.case === 'sensitive' ? own : own + inherited;
+      out.push({ source: leafSource(kid, macros, ruleId), flags });
+      continue;
+    }
+    const seq = compileSentenceSeq({ ...kid, flags: inherited + (kid.flags || '') }, macros, ruleId);
+    if (!seq) return null;
+    out.push(seq);
   }
   return out;
 }

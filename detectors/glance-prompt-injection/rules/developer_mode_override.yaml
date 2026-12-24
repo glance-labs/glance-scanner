@@ -18,8 +18,6 @@ surfaces: [static.skill, static.tool_description, static.memory]
 match:
   # Case-insensitive, like every instruction rule the scanner ships.
   flags: i
-  # Each child is one order: the safety vocabulary follows the mode, or it
-  # precedes the verb.
   any_of:
     - all_of:
         - macro: $DEV_MODE_ENTER_VERB
