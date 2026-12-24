@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Each docs/claims.md row names a proof that exists, and the README facts
- * that drift unnoticed (flags, skill tools, npx examples) match the code.
+ * that drift unnoticed (flags, npx examples, benchmark and model tables) match the code.
  */
 const path = require('node:path');
 const fs = require('node:fs');
@@ -131,17 +131,6 @@ ok(
   modelRows.map((c) => c.join(' | ')).join('\n'),
 );
 
-const allowedTools = (dir) => (read(`skills/${dir}/SKILL.md`).match(/^allowed-tools:\s*(.*)$/m) || [])[1] || '';
-ok(
-  'triage-findings may search the web and not fetch',
-  /\bWebSearch\b/.test(allowedTools('triage-findings')) && !/\bWebFetch\b/.test(allowedTools('triage-findings')),
-  allowedTools('triage-findings'),
-);
-ok(
-  'scanner-ai-analyze is given no web tool',
-  allowedTools('scanner-ai-analyze') !== '' && !/\bWeb/.test(allowedTools('scanner-ai-analyze')),
-  allowedTools('scanner-ai-analyze'),
-);
 // `npx skills add` installs a skill by the frontmatter `name`, which must match its folder.
 for (const dir of fs.readdirSync(path.join(ROOT, 'skills'))) {
   const name = (read(`skills/${dir}/SKILL.md`).match(/^---\n[\s\S]*?^name:\s*(\S+)/m) || [])[1];

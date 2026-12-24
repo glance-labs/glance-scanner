@@ -31,7 +31,6 @@ It also checks the flag tables against `node dist/cli.js --help`.
 | Rule ids are pinned, and a replaced id is listed in `deprecatedIds` | `tests/sarif.test.js` and `tests/fixtures/sarif/rule-ids.txt` |
 | `--verbose` stays on stderr and does not echo scanned values | `tests/verbose.test.js` |
 | A value from a scanned tree is escaped for the renderer it reaches | `tests/render-safe.test.js`. `npm test` runs `tools/render-safety.js` |
-| `triage-findings` may search the web but is given no tool that fetches a URL, and `scanner-ai-analyze` is given no web tool | `tests/readme-claims.test.js` reads each skill's `allowed-tools` |
 | The flag tables match `--help` | `tests/readme-claims.test.js` |
 | The sample report under Try it in one line is the CLI's output on `tests/fixtures/readme-demo/`, with an empty home directory, and that run exits 1 | `tests/readme-demo.test.js` |
 | No README workflow or hook example runs the scanner with `npx`: in a compromised directory, `npx` would run the copy that directory ships | `tests/readme-claims.test.js` |
