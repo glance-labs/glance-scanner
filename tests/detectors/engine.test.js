@@ -765,7 +765,7 @@ function twoCategories(d, ruleCategory) {
   );
 }
 
-// A sequence that stops compiling is a match tree, where `flags` on the `all_of` is ignored. Lint says so.
+// A sequence that stops compiling is a match tree, where `flags` on a combinator is ignored. Lint says so.
 {
   const { lint } = require(path.join(D, 'lint'));
   const dst = path.join(tmp, 'tree-flags');

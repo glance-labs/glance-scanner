@@ -302,8 +302,8 @@ function leafFlags(n: MatchNode): string {
 }
 
 /**
- * Compile an `any_of` whose children are each a sentence sequence or a pattern leaf
- * into one regex per child, or return null. `i` on the `any_of` reaches every child.
+ * Compile an `any_of` whose children are each a sentence sequence or a pattern leaf with
+ * no `within` into one regex per child, or return null. `i` on the `any_of` reaches every child.
  */
 function compileBranches(node: MatchNode, macros: Macros, ruleId: string): { source: string; flags: string }[] | null {
   if (!node.any_of || node.all_of) return null;
@@ -326,10 +326,10 @@ export interface CompiledRule {
   rule: Rule;
   /** Set when the whole match tree collapsed to one regex. */
   single: RegExp | null;
-  /** The composed source, for the byte-identity assertion in the tests. */
+  /** The composed source of `single`, which `detector lint` and the tests read. */
   singleSource: string | null;
   /**
-   * Set when the match is an `any_of` of sentence sequences and pattern leaves: one regex per child.
+   * Set when `compileBranches` compiled the match: one regex per `any_of` child.
    * Each runs on its own, because one alternation would drop a match that overlaps an earlier one.
    */
   branches: RegExp[] | null;

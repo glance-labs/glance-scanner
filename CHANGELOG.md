@@ -19,7 +19,7 @@ or pass `--allow-incomplete`.
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, and
 `developer_mode_override_reversed` is part of `developer_mode_override`. `detector list` and
-`detector lint` show the new rule ids. No finding changes.
+`detector lint` show the new rule ids. A scan reports the same findings.
 
 ### Added
 
@@ -43,8 +43,8 @@ files, so their text stays withheld without `--include-memory-evidence`. A sessi
 `memories/<sessionId>/` folder is not read.
 
 **A detector rule can match the same words in more than one order.**
-An `any_of` whose children are each a sentence sequence or a single pattern now reports the same spans
-as a separate rule for each child. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
+An `any_of` whose children are each a sentence sequence or a single pattern with no `within` now
+reports the same spans as a separate rule for each child. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed

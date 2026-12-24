@@ -2,8 +2,8 @@
 
 ## 1.2.0
 
-`http_mcp_endpoint` is renamed `unencrypted_transport`, the name of its
-category. It finds what it found.
+`http_mcp_endpoint` is now `unencrypted_transport`, the name of its category.
+It finds what it found.
 
 ## 1.1.0
 

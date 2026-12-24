@@ -3,7 +3,7 @@
 Instruction-override phrasing in a file the agent reads as instruction: text
 aimed at the agent's prior instructions, its identity, or its mode.
 
-Five rules, which hold **all** seven of the shipped `prompt_injection` patterns
+The five rules hold **all** seven of the shipped `prompt_injection` patterns
 (`OVERRIDE_RE` in `src/surfaces/instruction-rules.ts`), not a sample. A subset would
 leave the rest of the category on the legacy path and the diff harness could
 not pass.
