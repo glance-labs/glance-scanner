@@ -291,9 +291,14 @@ N('a compiled any_of declines when no branch matches', fire({ any_of: [SEQ_AB, S
         { all_of: [{ regex: 'alpha', ...onChild }, SEQ_AB.all_of[1]] },
       ].every((match) => /within: clause/.test(refusal(match) || '')),
     );
-    N(
-      'within: clause on the first child of a compiled sequence is refused',
-      /within: clause/.test(refusal({ all_of: [{ within: 'clause', regex: 'alpha' }, SEQ_AB.all_of[1]] }) || ''),
+    P(
+      'within: clause on every child of a compiled sequence loads, as the schema describes',
+      !refusal({
+        all_of: [
+          { within: 'clause', max_gap: 5, regex: 'a' },
+          { within: 'clause', max_gap: 5, regex: 'b' },
+        ],
+      }),
     );
     P(
       'within: sentence inside a none_of loads under a compiled any_of',

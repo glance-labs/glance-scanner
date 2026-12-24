@@ -351,12 +351,12 @@ export function flagsIgnored(compiled: CompiledRule): boolean {
   return compiled.single || compiled.branches ? (match.none_of || []).some(onCombinator) : onCombinator(match);
 }
 
-/** Does `n`, or a node below it, say `within: clause` where no compiled sequence reads it? */
+/** Does `n`, or a node below it, say `within: clause` anywhere but on a child of a compiled sequence? */
 function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolean {
   if (n.within === 'clause' && !read) return true;
   const kidsRead = sequences.includes(n);
   return (
-    (n.all_of || []).some((k, i) => strayClause(k, sequences, kidsRead && i > 0)) ||
+    (n.all_of || []).some((k) => strayClause(k, sequences, kidsRead)) ||
     [...(n.any_of || []), ...(n.none_of || [])].some((k) => strayClause(k, sequences))
   );
 }
@@ -374,7 +374,7 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   // Only a compiled sequence knows a clause. A tree does not, and every `none_of` is one.
   const sequences = seq ? [rule.match] : branchSources ? (rule.match.any_of || []).filter((k) => k.all_of) : [];
   if (strayClause(rule.match, sequences)) {
-    throw new RuleError(id, 'only a child after the first of a compiled sentence sequence may say `within: clause`');
+    throw new RuleError(id, 'only a child of a compiled sentence sequence may say `within: clause`');
   }
   if (seq) {
     singleSource = seq.source;

@@ -50,9 +50,8 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
-**A detector rule that says `within: clause` where the engine does not read it does not load.**
-The engine reads it on a child of a compiled sentence sequence, after the first. Under such a sequence,
-a `none_of` could say it, and the engine did not read it as a clause.
+**A detector rule loads with `within: clause` only on a child of a compiled sentence sequence.**
+A `none_of` under such a sequence could say it, and the engine did not read it as a clause.
 
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
 An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked

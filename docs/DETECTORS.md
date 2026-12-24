@@ -156,7 +156,7 @@ or an `all_of` that is evaluated that way.
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
 | `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
-| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child after the first of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
+| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
 
 ### Regions
