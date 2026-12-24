@@ -190,52 +190,90 @@ for (const [place, rows, files, skillDir, also] of PLACES) {
   ok('a link from one session store to another is named', log.length === 1, log);
 }
 
-// A virtual environment links to its interpreter, which is not named. Any other link in it follows the table.
-for (const at of ['.claude/skills/s/.venv', '.claude/hooks/.venv']) {
-  const dir = path.join(root, `venv${at.length}`);
+// Of an environment's links, only those to its interpreter are skipped. Any other link in it follows the table.
+{
   const py = path.join(out, 'usr/python3.12');
-  writeTree(out, { 'usr/python3.12': 'x\n', 'usr/python3-notes.md': 'x\n' });
+  writeTree(out, {
+    'usr/python3.12': 'x\n',
+    'usr/python3': 'x\n',
+    'usr/python3-notes.md': 'x\n',
+    'lib/python3/a.md': 'x\n',
+  });
   writeTree(home, { '.ssh/python3': 'x\n', '.hermes/sessions/python3': 'x\n' });
-  const files = {
-    'pyvenv.cfg': 'x\n',
-    'lib/p/a.py': 'x\n',
-    'tool/python3': 'x\n',
-    'other/lib/b.py': 'x\n',
-    'v2/pyvenv.cfg': 'x\n',
-  };
-  writeTree(dir, Object.fromEntries(Object.entries(files).map(([k, v]) => [`${at}/${k}`, v])));
-  writeTree(dir, { '.claude/skills/s/SKILL.md': 'x\n', [`${at}2/bin/a.md`]: 'x\n' });
-  const links = {
-    'bin/python3': py,
+  const CFG = { 'pyvenv.cfg': 'x\n' };
+  const venv = {
     'bin/python': 'python3',
-    'bin/python3.12': 'python',
-    lib64: 'lib',
-    'bin/notes': path.join(out, 'usr/python3-notes.md'),
-    'bin/key': path.join(home, '.ssh/python3'),
-    'bin/log': path.join(home, '.hermes/sessions/python3'),
-    'bin/deep/python': py,
-    'bin/in': '../tool/python3',
-    'other/lib64': 'lib',
-    'v2/lib64': '../tool',
+    'bin/python3': py,
+    'bin/python3.12': 'python3',
+    'bin/\u{1d70b}thon': 'python3',
   };
-  for (const [name, target] of Object.entries(links)) link(path.join(dir, at, name), target);
-  link(path.join(dir, `${at}2/bin/python`), py);
-  const r = discover(dir);
-  const names = (list) => list.map((p) => path.relative(path.join(dir, at), p).split(path.sep).join('/')).sort();
-  const want = ['../.venv2/bin/python', 'bin/deep/python', 'bin/key', 'bin/log', 'bin/notes'];
-  ok(
-    `the links of a virtual environment in ${at} are not named`,
-    names(r.named).join() === want.join(),
-    names(r.named),
-  );
-  const read = ['lib/p/a.py', 'bin/in', 'other/lib64/b.py', 'v2/lib64/python3'].every((p) => names(r.read).includes(p));
-  ok('and its packages are read once', read && !names(r.read).includes('lib64/p/a.py'), names(r.read));
-  const opened = r.touched.filter((p) => fs.existsSync(p) && /python3(\.12|-notes\.md)?$/.test(fs.realpathSync(p)));
-  ok(
-    'and no interpreter is opened',
-    opened.every((p) => p.startsWith(path.join(dir, at)) && fs.realpathSync(p).startsWith(fs.realpathSync(dir))),
-    opened,
-  );
+  // Each case: the files and the links of an environment in the skill `s`, and which of its links are named.
+  const cases = [
+    ['made by venv', CFG, venv, []],
+    ['made by uv', CFG, { 'bin/python': py, 'bin/python3': 'python', 'bin/python3.12': 'python' }, []],
+    ['made by virtualenv', CFG, { 'bin/python': py, 'bin/python3': py, 'bin/python3.12': py }, []],
+    ['with a Windows layout', CFG, { 'Scripts/python.exe': py }, []],
+    ['without a pyvenv.cfg', { 'a.md': 'x\n' }, { 'bin/python': py }, ['bin/python']],
+    ['with a link in another folder', CFG, { 'sub/python': py }, ['sub/python']],
+    ['with a link in a folder below bin', CFG, { 'bin/deep/python': py }, ['bin/deep/python']],
+    ['with a link beside pyvenv.cfg', CFG, { python: py }, ['python']],
+    ['with a link of another name', CFG, { 'bin/a.md': py, 'bin/python-x': py }, ['bin/a.md', 'bin/python-x']],
+    ['with an AGENTS.md link', CFG, { 'bin/AGENTS.md': py, 'sub/AGENTS.md': py }, ['bin/AGENTS.md', 'sub/AGENTS.md']],
+    ['with an .mcp.json link', CFG, { 'bin/.mcp.json': py, 'sub/.mcp.json': py }, ['bin/.mcp.json', 'sub/.mcp.json']],
+    ['with a SKILL.md link', CFG, { 'bin/SKILL.md': py }, ['bin/SKILL.md']],
+    ['to a file of another name', CFG, { 'bin/python': path.join(out, 'usr/python3-notes.md') }, ['bin/python']],
+    ['to a credential file', CFG, { 'bin/python': path.join(home, '.ssh/python3') }, ['bin/python']],
+    ['to a session file', CFG, { 'bin/python': path.join(home, '.hermes/sessions/python3') }, ['bin/python']],
+    ['to a folder', CFG, { 'bin/python': path.join(out, 'lib/python3') }, ['bin/python']],
+    ['to elsewhere in its repository', CFG, { 'bin/python': 'REPO/shared/python3' }, ['bin/python']],
+  ];
+  cases.forEach(([label, files, links, want], i) => {
+    const repo = path.join(root, `venv${i}`);
+    const at = path.join(repo, 'pkg/.claude/skills/s/env');
+    writeTree(repo, { '.git/HEAD': 'x\n', 'shared/python3': 'x\n', 'pkg/.claude/skills/s/SKILL.md': 'x\n' });
+    writeTree(at, files);
+    for (const [name, target] of Object.entries(links)) link(path.join(at, name), target.replace('REPO', repo));
+    const r = discover(path.join(repo, 'pkg'));
+    const named = r.named.map((p) => path.relative(at, p).split(path.sep).join('/')).sort();
+    ok(`an environment ${label}: ${want.join(' and ') || 'no link'} is named`, named.join() === want.join(), named);
+    const opened = r.touched.filter((p) => below(at, p) && fs.existsSync(p) && fs.lstatSync(p).isSymbolicLink());
+    ok('and no link is opened', !opened.length, opened);
+  });
+}
+
+// An interpreter in the scan is read, and so is a `lib64` that is not the environment's own `lib`.
+{
+  const dir = path.join(root, 'venv-in');
+  const at = path.join(dir, '.claude/hooks/env');
+  const files = { 'pyvenv.cfg': 'x\n', 'lib/p/a.py': 'x\n', 'tool/python3': 'x\n', 'other/lib/b.py': 'x\n' };
+  writeTree(at, { ...files, 'v2/pyvenv.cfg': 'x\n' });
+  const links = { 'bin/python': '../tool/python3', lib64: 'lib', 'other/lib64': 'lib', 'v2/lib64': '../tool' };
+  for (const [name, target] of Object.entries(links)) link(path.join(at, name), target);
+  const { read, named } = discover(dir);
+  const wanted = ['lib/p/a.py', 'bin/python', 'other/lib64/b.py', 'v2/lib64/python3'];
+  ok('an interpreter in the scan is read', !named.length && wanted.every((p) => read.includes(path.join(at, p))), read);
+  ok('lib64 is not read again', !read.includes(path.join(at, 'lib64/p/a.py')), read);
+}
+
+// A global folder may link out of itself, so what an interpreter's link there leads to is read like any file.
+{
+  const at = path.join(home, '.claude/skills/env');
+  const dir = path.join(root, 'venv-global');
+  writeTree(at, { 'SKILL.md': 'x\n', 'pyvenv.cfg': 'x\n' });
+  writeTree(dir, { 'a.txt': 'x\n' });
+  link(path.join(at, 'bin/python3'), path.join(out, 'usr/python3'));
+  const { read } = discover(dir, true);
+  fs.rmSync(at, { recursive: true });
+  ok('an interpreter linked from a global folder is read', read.includes(path.join(at, 'bin/python3')), read);
+}
+
+// A file a plugin's manifest declares is loaded whatever its name and place are.
+for (const key of ['mcpServers', 'hooks', 'commands']) {
+  const dir = path.join(root, `venv-${key}`);
+  writeTree(dir, { '.claude-plugin/plugin.json': `{"name":"p","${key}":"./bin/python3"}`, 'pyvenv.cfg': 'x\n' });
+  link(path.join(dir, 'bin/python3'), path.join(out, 'usr/python3'));
+  const { named } = discover(dir);
+  ok(`a file declared as ${key} is named`, named.join() === path.join(dir, 'bin/python3'), named);
 }
 
 // A folder with its own `SKILL.md` file is read as a skill, and not as a plugin too.

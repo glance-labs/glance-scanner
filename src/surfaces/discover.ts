@@ -1110,6 +1110,8 @@ type Visit = ((file: string, walked: Walked, config?: PluginConfig['kind']) => v
   link: (full: string, walked: Walked, depth: number, config?: PluginConfig['kind']) => void;
   /** Whether a file must not be opened, for where it really leads. It is named, unless `unsure` and out of the scan. */
   refuses: (file: string, unsure?: boolean) => boolean;
+  /** Whether a link is a virtual environment's own link to an interpreter outside the scan. */
+  isInterpreter: (link: string) => boolean;
   /** Whether a path is a folder the scan may look in, for where it really leads. */
   leadsToFolder: (full: string) => boolean;
 };
@@ -1330,8 +1332,9 @@ function walk(
           ? { ...below, archived }
           : below;
     const nextDepth = row ? 0 : depth + 1;
-    if (e.isSymbolicLink()) visit.link(full, next, nextDepth);
-    else if (e.isDirectory() && !skipsDir(full, walked.root, limits.skip))
+    if (e.isSymbolicLink()) {
+      if (!visit.isInterpreter(full)) visit.link(full, next, nextDepth);
+    } else if (e.isDirectory() && !skipsDir(full, walked.root, limits.skip))
       walk(full, next, treeAt, visit, unlisted, list, nextDepth);
   }
 }
@@ -1340,6 +1343,9 @@ const REFUSED_SESSION =
   'it links to an agent session file, which is never read through a link; remove the link, or pass --allow-incomplete';
 const OUT_OF_SCAN =
   'it links out of the scanned folder and was not opened; scan a folder that holds both, or pass --allow-incomplete';
+
+/** `python`, `python3`, `python3.12`, `python3.13t`, and the name Python 3.14 adds to an environment. */
+const INTERPRETER_RE = /^(python(\d+(\.\d+)*t?)?(\.exe)?|\u{1d70b}thon)$/u;
 
 /** Outside every agent's own folder. A plugin the directory walk found is still a project. */
 const inProject = (walked: Walked): boolean => !walked.row || walked.row === CLONED_PLUGIN;
@@ -1651,12 +1657,18 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     return !!reason;
   };
   const isVenv = (d: string): boolean => fs.existsSync(path.join(d, 'pyvenv.cfg'));
-  // A virtual environment links to the interpreter it was made with, which holds no text for an agent.
-  const isVenvPython = (file: string, real: string): boolean =>
-    /^python[\d.]*t?(\.exe)?$/.test(path.basename(real)) &&
-    isVenv(path.dirname(path.dirname(file))) &&
-    !isCredentialFile(real, [path.parse(real).root]) &&
-    !isSession(file, real);
+  // Skipped without a word, so it must be exactly that: both names an interpreter's, the place it has in an environment,
+  // and a target outside the repository too, which holds no interpreter of its own.
+  const isInterpreter = (link: string): boolean => {
+    const bin = path.dirname(link);
+    if (!INTERPRETER_RE.test(path.basename(link)) || !/^(bin|Scripts)$/.test(path.basename(bin))) return false;
+    if (!isVenv(path.dirname(bin))) return false;
+    const real = realPath(link);
+    if (!INTERPRETER_RE.test(path.basename(real)) || pathIsInside(realRepo, real)) return false;
+    if (isCredentialFile(real, [path.parse(real).root]) || isSession(link, real)) return false;
+    // `lstat`: `real` is the link itself when it could not be resolved.
+    return offLimits(link, real) === OUT_OF_SCAN && !!fs.lstatSync(real, { throwIfNoEntry: false })?.isFile();
+  };
   // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So every path
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
@@ -1676,7 +1688,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
-    if (refuses(file, dialect ? 'mcp' : 'instruction', isVenvPython(file, real))) return;
+    if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
     if (root && !configPaths.has(file)) {
@@ -1733,6 +1745,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   };
   const visit: Visit = Object.assign((f: string, w: Walked, c?: PluginConfig['kind']) => classify(f, w, c), {
     refuses: (file: string, unsure?: boolean) => refuses(file, 'instruction', unsure),
+    isInterpreter,
     leadsToFolder,
     link: (full: string, walked: Walked, depth: number, config?: PluginConfig['kind']) => {
       const item = { full, walked, depth, config, up };
