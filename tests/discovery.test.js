@@ -1127,6 +1127,24 @@ check(
   pinnedFilePaths.indexOf(outsideFile) === -1 && pinnedFilePaths.indexOf(insideFile) !== -1,
   pinnedFilePaths.join(', '),
 );
+const linkedHooks = tmp('planted-grok-links');
+const linkedOut = tmp('outside-hook-links');
+writeIn(linkedOut, 'x.json', PLANTED);
+writeIn(linkedOut, 'dir/y.sh', PLANTED);
+fs.symlinkSync(path.join(linkedOut, 'x.json'), path.join(linkedHooks, 'link.json'));
+fs.symlinkSync(path.join(linkedOut, 'dir'), path.join(linkedHooks, 'linkdir'));
+writeIn(
+  linkedHooks,
+  'grok-home/hooks-paths',
+  `${[path.join(linkedHooks, 'link.json'), path.join(linkedHooks, 'linkdir')].join('\n')}\n`,
+);
+const linkedHooksScan = scan(linkedHooks, tmp('empty'), { GROK_HOME: path.join(linkedHooks, 'grok-home') });
+const linkedHookPaths = promptPaths(linkedHooksScan);
+check(
+  'HP5 a hooks-paths file inside the scanned tree does not read a listed file or folder link that points outside it',
+  !linkedHookPaths.some((p) => p.endsWith('link.json') || p.includes(`${path.sep}linkdir${path.sep}`)),
+  linkedHookPaths.join(', '),
+);
 
 // The table is the list. A probe goes at each location it expands to, so a
 // row that is listed and then not classified fails.

@@ -1406,6 +1406,7 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): Array<{ path:
     return [];
   }
   const pinned = pathIsInside(scannedDir, registry);
+  const realScanned = realPath(scannedDir);
   const out: Array<{ path: string; kind: 'file' | 'tree' }> = [];
   const seen = new Set<string>();
   for (const line of content.split(/\r?\n/)) {
@@ -1414,7 +1415,8 @@ function extraGrokHookRoots(grokHome: string, scannedDir: string): Array<{ path:
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) continue;
     if (!path.isAbsolute(trimmed)) continue;
     const resolved = path.resolve(trimmed);
-    if (pinned && !pathIsInside(scannedDir, resolved)) continue;
+    // By real path, so a link inside the scanned folder cannot reach out of it.
+    if (pinned && !pathIsInside(realScanned, realPath(resolved))) continue;
     if (seen.has(resolved)) continue;
     let stat: fs.Stats;
     try {
