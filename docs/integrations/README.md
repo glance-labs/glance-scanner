@@ -23,7 +23,7 @@ The same three facts hold in every guide:
   report from an exit 2 run as partial. See
   [Exit codes](../../README.md#exit-codes).
 
-The commands need Node 22.5 or later. They run `glance-scanner@latest`, so
+The commands need Node 22.12 or later. They run `glance-scanner@latest`, so
 they work as written and pick up each release. A new detection can fail a
 pipeline that passed the day before, and a major release can change the
 command line. To review each release first, replace `latest` with an exact
