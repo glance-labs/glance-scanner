@@ -1228,13 +1228,9 @@ function listLinked(link: string, list: TreeListing, linked: LinkedFolders): Tre
 }
 
 /**
- * Bounded walk: calls `visit` with every file and the walk it was found in. Both
- * kinds of walk have a depth. In a harness tree a symlink is followed only to
- * what the agent loads (`linkedKind`), and no link inside a folder followed that
- * way is, except `SKILL.md`. That one and a project's own links go to
- * `visit.link`. A harness tree is walked by its own rules (`treeAt`); inside one, a folder holding `SKILL.md` is read whole, at any
- * depth. A directory that will not list goes to `unlisted`, not away, and
- * a permissions change mid-walk never fails the scan.
+ * Calls `visit` with each file under `dir`, and `unlisted` with each folder it cannot list.
+ * In a harness tree it follows a link only to what the agent loads (`linkedKind`), and no links below that.
+ * `visit.link` gets the links a project or cloned plugin skips, and any `SKILL.md` link below a followed one.
  */
 function walk(
   dir: string,
