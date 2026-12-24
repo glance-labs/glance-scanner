@@ -39,15 +39,16 @@ jobs:
             # Work outside the project, whose .npmrc, node_modules and symlinks can change what
             # npx runs and where the report goes. A failed install exits 2, because 1 means findings.
             dir=/tmp/glance-scan
-            mkdir "$dir" || exit 2
+            rm -rf "$dir" && mkdir "$dir" || exit 2
             npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest || exit 2
             code=0
             "$dir/node_modules/.bin/glance-scanner" scan . --sarif > "$dir/glance-scanner.sarif" || code=$?
+            # An empty report is a crash, such as on an old Node, even when the exit code is 1.
+            [ -s "$dir/glance-scanner.sarif" ] || exit 2
             exit "$code"
       - store_artifacts:
           path: /tmp/glance-scan/glance-scanner.sarif
           destination: glance-scanner.sarif
-          when: always
 
 workflows:
   scan:
@@ -56,15 +57,14 @@ workflows:
 ```
 
 The report stays outside the project, so the stored file is never one that the
-project committed. `mkdir` fails if the directory exists, which it does not in
-a fresh container. On an executor that keeps `/tmp` between jobs, delete the
-directory in a last step with `when: always`.
+project committed. The script deletes the directory first, so on an executor
+that keeps `/tmp` between jobs, an earlier job's report is not stored as this
+one's. The config uses a fresh container. If jobs share one `/tmp` at the same
+time or as different users, give each its own path.
 
-After a step fails, no further steps run unless they set `when: always` or
-`when: on_fail`; the default is `on_success`. So `when: always` on `store_artifacts` keeps the report when the
-scan step fails, and the job still ends with the scan's result. Step keys are
-from the
-[configuration reference](https://circleci.com/docs/reference/configuration-reference/).
+`store_artifacts` always runs, even after a failed step, so the report is kept
+when the scan step fails, and the job still ends with the scan's result
+([configuration reference](https://circleci.com/docs/reference/configuration-reference/)).
 
 ## Exit codes
 
@@ -80,8 +80,8 @@ scan or a failed install, replace the last line of the `command`,
 `exit "$code"`:
 
 ```yaml
-            # 1 = findings: pass. An empty report is a crash, even when the exit code is 1.
-            [ "$code" -le 1 ] && [ -s "$dir/glance-scanner.sarif" ] || exit 2
+            # 1 = findings: pass. 2 = incomplete scan: fail.
+            [ "$code" -le 1 ] || exit "$code"
 ```
 
 ## Known limits

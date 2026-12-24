@@ -38,9 +38,9 @@ not describe Xray reading evidence that came from another tool.
 
 ```bash
 # Install outside the project, whose .npmrc and node_modules can change what npx runs.
-# A failed install exits 2, because 1 means findings.
+# A failed install exits 2, because 1 means findings. "|| :" keeps a failed rm from exiting 1.
 dir=$(mktemp -d) || exit 2
-trap 'rm -rf "$dir"' EXIT
+trap 'rm -rf "$dir" || :' EXIT
 npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest || exit 2
 code=0
 "$dir/node_modules/.bin/glance-scanner" scan . --json > "$dir/glance-scanner.json" || code=$?

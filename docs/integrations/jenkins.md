@@ -30,9 +30,10 @@ pipeline {
           def code = sh(returnStatus: true, script: '''
             # Install outside the project, whose .npmrc and node_modules can change what npx runs.
             # A failed install exits 2, because 1 means findings, and leaves no old report to archive.
-            dir=$(mktemp -d) && trap 'rm -rf "$dir"' EXIT &&
+            # "|| :" keeps a failed rm from ending the script with 1.
+            dir=$(mktemp -d) && trap 'rm -rf "$dir" || :' EXIT &&
               npm install --prefix "$dir" --cache "$dir/cache" --ignore-scripts glance-scanner@latest ||
-              { rm -rf glance-scanner.sarif; exit 2; }
+              { rm -rf glance-scanner.sarif || :; exit 2; }
             code=0
             "$dir/node_modules/.bin/glance-scanner" scan . --sarif > "$dir/report.sarif" || code=$?
             # Only after the scan: removing or writing a file of that name first could hide a finding.
