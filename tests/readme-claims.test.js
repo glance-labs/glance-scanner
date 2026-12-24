@@ -185,6 +185,25 @@ const flagTables = readmeSection('## Every flag')
   .join('\n');
 ok('the flag tables do not list the hidden --root', !/--root/.test(flagTables));
 
+// Inside the scanned project, `npx` runs the copy in its node_modules.
+const gates = readme.match(/^```(?:ya?ml|sh)\n[\s\S]*?^```/gm) || [];
+const npxGates = gates.filter((block) => /\bnpx\b.*\bglance-scanner\b/.test(block));
+ok(
+  'no README workflow or hook example runs the scanner with npx',
+  gates.length > 0 && npxGates.length === 0,
+  npxGates.join('\n'),
+);
+const npxInPlace = (readme.match(/^```\w+\n[\s\S]*?^```/gm) || []).filter(
+  (block) =>
+    /^npx\b.*\bglance-scanner\S* scan \.\/?(?:\s.*)?$/m.test(block) &&
+    !/^# .*\bnpx only from a folder you trust\b/m.test(block),
+);
+ok(
+  'a README block that runs `npx glance-scanner scan .` says to do so only in a trusted folder',
+  npxInPlace.length === 0,
+  npxInPlace.join('\n'),
+);
+
 // `npx skills add` installs a skill by the frontmatter `name`, which must match its folder.
 for (const dir of fs.readdirSync(path.join(ROOT, 'skills'))) {
   const text = fs.readFileSync(path.join(ROOT, 'skills', dir, 'SKILL.md'), 'utf8');
