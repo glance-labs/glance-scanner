@@ -126,7 +126,7 @@ const modelRows = tableRows(models).filter(([provider]) => provider !== 'Provide
 ok(
   'the model table is a recommendation only, and each model reads "or newer"',
   /recommendation only, not a\s+requirement/.test(models) &&
-    modelRows.length > 0 &&
+    modelRows.length >= 4 &&
     modelRows.every((cells) => cells[1].endsWith(' or newer')),
   modelRows.map((c) => c.join(' | ')).join('\n'),
 );
