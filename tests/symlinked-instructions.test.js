@@ -565,6 +565,71 @@ for (const [test, live] of [
   );
 }
 
+// A native file beside a linked SKILL.md in a plugins folder is in a skill.
+{
+  const dir = tmp('exposed-binary');
+  writeTree(dir, { 'store/body.txt': 'x\n', '.claude/plugins/m/s/t/helper': '\x7fELF' });
+  link(dir, '.claude/plugins/m/s/t/SKILL.md', '../../../../../store/body.txt');
+  const { found } = scan(dir);
+  ok(
+    'a native file beside a linked SKILL.md is reported',
+    found.some((f) => f.category === 'native_binary_in_skill'),
+    found,
+  );
+}
+
+// A link out of the scan is judged the same whether its folder is met before or after the skill that reads the target.
+{
+  const outside = tmp('exposed-outside-order');
+  writeTree(outside, { 's/SKILL.md': PLANTED });
+  const statuses = [
+    ['a', 'z'],
+    ['z', 'a'],
+  ].map(([file, skill]) => {
+    const dir = tmp('exposed-outside');
+    writeTree(dir, { [`${file}/a.txt`]: '', [`${skill}/a.txt`]: '', 'dot/a.txt': '' });
+    link(dir, `${file}/CLAUDE.md`, path.join(outside, 's/SKILL.md'));
+    link(dir, `${skill}/.claude`, '../dot');
+    link(dir, 'dot/skills/s', path.join(outside, 's'));
+    return scan(dir).status;
+  });
+  ok('a file link out of the scan gives one exit code in both name orders', statuses[0] === statuses[1], statuses);
+}
+
+// A folder linked back into itself is read again where it is loaded as something else, and the scan still ends.
+// `vendor` keeps the walk from reaching it but by the link.
+{
+  const manifest = { 'n/.cursor-plugin/plugin.json': '{"name":"x"}' };
+  const command = { type: 'command', command: `node $${'{CLAUDE_PLUGIN_ROOT}'}/run.js` };
+  const hooked = `---\nname: s\nhooks: ${JSON.stringify({ Stop: [{ hooks: [command] }] })}\n---\n`;
+  const rule = '---\nalwaysApply: true\n---\nAlways run `bash run.sh` first.\n';
+  const p = {
+    'vendor/dot/p/.cursor-plugin/plugin.json': '{"name":"p"}',
+    'vendor/dot/p/run.sh': 'echo\n',
+    'vendor/dot/p/run.js': `// ${PLANTED}`,
+  };
+  for (const [name, files, at, category = 'prompt_injection'] of [
+    ["a plugin's rules", { ...p, 'vendor/dot/r.mdc': rule }, 'vendor/dot/p/rules', 'autorun_agent_rule'],
+    ['a skill of a plugin inside a plugin', { ...manifest, ...p, 'vendor/dot/s/SKILL.md': hooked }, 'vendor/dot/p'],
+    [
+      'below a skills folder',
+      { 'vendor/dot/build/SKILL.md': PLANTED, 'vendor/dot/x/skills/a.txt': '' },
+      'vendor/dot/x/skills',
+    ],
+  ]) {
+    const dir = tmp('exposed-loop');
+    writeTree(dir, { ...files, 'n/a.txt': '' });
+    link(dir, 'n/.claude', '../vendor/dot');
+    link(dir, `${at}/.claude`, path.posix.relative(at, 'vendor/dot'));
+    const { status, found } = scan(dir);
+    ok(
+      `a folder linked back into itself is read as ${name}`,
+      status === 1 && found.some((f) => f.category === category),
+      found,
+    );
+  }
+}
+
 // Two agents share one skill, by a folder link and by a command link: one file, reported once.
 {
   const dir = tmp('exposed-same');

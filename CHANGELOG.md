@@ -73,7 +73,7 @@ An `AGENTS.md` linked to a file with another name was skipped, and the scan exit
 `.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
 name, and a file also read by its own path is reported again only for what the link adds.
 
-**A finding is rated by, and reported at, the most exposed path that reaches its text.**
+**A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text.**
 A live link the scan follows, to an archived skill or a skill's test script, now keeps the finding's
 severity, as a copy does, whatever the folders are named. So does such a script run by a command the
 auto-run check reads. Identical files of different types are each read as their own type. A scan may report

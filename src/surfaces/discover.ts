@@ -1610,6 +1610,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
   const readServers = new Set<string>();
+  const unrecognizedReals = new Set<string>();
+  // The files read before any linked file is: what a link may lead to does not depend on which link came first.
+  let readBeforeLinks: ReadonlySet<string> = new Set();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
   // Keyed on the real path, so a linked skill and its target are one root.
@@ -1630,7 +1633,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const again = seen.has(real);
     if (readPaths.has(file)) return;
     // What another path already read may be outside the folder, but a credential file is refused by every path.
-    const refused = from && offLimits(real, again || from === 'global');
+    const refused = from && offLimits(real, readBeforeLinks.has(real) || from === 'global');
     if (refused) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
@@ -1654,7 +1657,10 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       for (const e of fresh) readServers.add(serverKey(real, e));
       mcp_servers.push(...fresh);
       if (parsed.state === 'unparsed') unparsed.push(file);
-      if (parsed.state === 'unrecognized' && !again) unrecognized.push(file);
+      if (parsed.state === 'unrecognized' && !unrecognizedReals.has(real)) {
+        unrecognizedReals.add(real);
+        unrecognized.push(file);
+      }
       // A settings file with no servers still parsed. The settings checks
       // read it from here, because it is on neither list below.
       if (parsed.state === 'read') config_files.push(file);
@@ -1668,10 +1674,12 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     instruction_files.push(entry);
   };
 
-  const links: Array<{ full: string; walked: Walked; depth: number }> = [];
+  // `up` holds the linked folders above the link, so a loop ends.
+  const links: Array<{ full: string; walked: Walked; depth: number; up: string[] }> = [];
+  let up: string[] = [];
   const visit: Visit = Object.assign((f: string, w: Walked, c?: PluginConfig['kind']) => classify(f, w, c), {
     link: (full: string, walked: Walked, depth: number) => {
-      links.push({ full, walked, depth });
+      links.push({ full, walked, depth, up });
     },
     bundle: (d: string) => {
       const real = realPath(d);
@@ -1709,13 +1717,15 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     global_common_paths = { checked: true, locations: checked };
   }
 
-  // Last, so a file keeps the path it is read by without a link. Following a folder can add links;
-  // `followed` holds the depth each folder and agent path was walked from, so a loop ends.
-  const followed = new Map<string, number>();
+  // Last, so a file keeps the path it is read by without a link. Following a folder can add links. Every link is
+  // followed, whichever came first, except back into a folder it is already inside.
   const behindLinks = budgeted(list);
+  const met: LinkedFolders = { met: new Set(), again: budgeted(list) };
+  const linkedFiles: typeof links = [];
   const readGlobally = opts.scanGlobalCommonPaths ? locations.filter((l) => l.row.kind === 'tree') : [];
   const realGlobals = readGlobally.map((l) => realPath(l.path));
-  for (const { full, walked, depth } of links) {
+  for (const item of links) {
+    const { full, walked, depth } = item;
     let stat: fs.Stats | undefined;
     try {
       stat = fs.statSync(full);
@@ -1723,8 +1733,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       // Dangling, or a loop: an agent loads nothing from it. Any other error fails the read, which names it.
       if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes((e as NodeJS.ErrnoException).code || '')) continue;
     }
-    if ((!stat || stat.isFile()) && (!walked.row || path.basename(full) === 'SKILL.md'))
-      classify(full, walked, undefined, readGlobally.some((l) => isInside(l.path, full)) ? 'global' : 'project');
+    if ((!stat || stat.isFile()) && (!walked.row || path.basename(full) === 'SKILL.md')) linkedFiles.push(item);
     const folder = !stat || stat.isDirectory() ? harnessFolderAt(full) : undefined;
     if (!folder || skipsDir(full, walked.root)) continue;
     const real = realPath(full);
@@ -1739,13 +1748,23 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     const row = treeAt(full);
     const from = row ? 0 : depth + 1;
-    // All that the walk below reads from `walked`, but for where it is.
-    const context = { ...walked, root: '', skillRoot: '', plugin: '', row: !!walked.row };
+    // Inside itself, a folder is walked again only as something else, such as another plugin's rules: the key holds
+    // what the walk below reads from `walked`. Under a `skills` folder, `skipsDir` leaves out less.
+    const context = {
+      ...walked,
+      row: !!walked.row,
+      root: /(^|\/)skills?\//i.test(posixRelative(path.dirname(walked.root), full)),
+      plugin: walked.plugin && realPath(walked.plugin),
+      skillRoot: undefined,
+    };
     const key = JSON.stringify([real, folder, context, inSkillTests(path.join(full, '-'), walked)]);
-    if ((followed.get(key) ?? Infinity) <= from) continue;
-    followed.set(key, from);
-    walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, behindLinks, from);
+    if (item.up.includes(key)) continue;
+    up = [...item.up, key];
+    walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, listLinked(full, behindLinks, met), from);
   }
+  readBeforeLinks = new Set(seen);
+  for (const { full, walked } of linkedFiles)
+    classify(full, walked, undefined, readGlobally.some((l) => isInside(l.path, full)) ? 'global' : 'project');
 
   // By real path, so a home directory reached through a symlink still counts.
   const dir_is_home = realPath(dir) === realPath(opts.home || os.homedir());

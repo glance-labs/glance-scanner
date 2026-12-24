@@ -36,7 +36,7 @@ import { scanSkillBinaries } from './skill-binary';
 import { isExtensionManifest, manifestProse } from './desktop-extensions';
 import { fileKey, TEST_PATH_RE } from './paths';
 import { applyBaseline, baselineWarning, type Baseline } from './baseline';
-import type { CheckedLocation, PluginConfig } from './discover';
+import { realPath, type CheckedLocation, type PluginConfig } from './discover';
 import { startFileLog, type VerboseLog } from '../verbose';
 import { severityRank } from '../severity';
 import { renderPath } from '../render-safe';
@@ -284,6 +284,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // Findings per content, scanned once: a copy gets them under its own path. The key holds all the rules
   // read from a path, extension and test folder, so a copy never takes findings read another way.
   const byContent = new Map<string, RawFinding[]>();
+  // Each real file is read once, and each way of reading and rating it is judged once: many links can lead to one.
+  const hashes = new Map<string, string>();
+  const judged = new Set<string>();
 
   // What each content was found to hold, with what lowers or withholds it, to drop a link that adds nothing.
   const readings = new Set<string>();
@@ -294,22 +297,29 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   for (const p of prompts) {
     const scanned = startFileLog(opts.onVerbose, p.path, 'instruction');
     try {
-      const text = fs.readFileSync(p.path, 'utf8');
-      contentKey[p.path] = crypto.createHash('sha256').update(text).digest('hex');
+      const real = realPath(p.path);
+      let text: string | undefined;
+      const read = () => (text ??= fs.readFileSync(p.path, 'utf8'));
+      const hash = hashes.get(real) ?? crypto.createHash('sha256').update(read()).digest('hex');
+      hashes.set(real, hash);
+      contentKey[p.path] = hash;
       const configRun = configRuns.has(fileKey(p.path));
       // An extension manifest is JSON: only its prose fields are instructions.
       const manifest = isExtensionManifest(p.path);
-      const prose = manifest ? manifestProse(text) : text;
       const relinked = relinkedKeys.has(fileKey(p.path));
       // Not `path.extname`, which finds none in `.sh`.
       const ext = /\.[^.]*$/.exec(path.basename(p.path).toLowerCase())?.[0];
       const key = [contentKey[p.path], ext, TEST_PATH_RE.test(p.path), configRun, manifest].join(':');
-      const found = byContent.get(key) || scanInstructionFile(p.path, prose, policy, configRun);
+      const found =
+        byContent.get(key) || scanInstructionFile(p.path, manifest ? manifestProse(read()) : read(), policy, configRun);
       byContent.set(key, found);
       const secrecy = p.memory ? 'memory' : '';
       const lowered = p.archived ? 'archived' : p.test_fixture ? 'test' : '';
       const sign = (f: RawFinding, low: string) => signature(contentKey[p.path], f, `${secrecy}:${low}`);
-      if (relinked && found.every((f) => readings.has(sign(f, '')) || readings.has(sign(f, lowered)))) {
+      const reading = `${key}:${secrecy}:${lowered}`;
+      const repeat = judged.has(reading);
+      judged.add(reading);
+      if (relinked && (repeat || found.every((f) => readings.has(sign(f, '')) || readings.has(sign(f, lowered))))) {
         repeats.add(p.path);
         continue;
       }
