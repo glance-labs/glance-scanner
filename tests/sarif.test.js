@@ -651,6 +651,7 @@ console.log('\nSARIF  7. usage errors');
     [['scan', '--sarif', '--evidence'], /never carries matched text/],
     [['scan', '--sarif', '--include-memory-evidence'], /never carries matched text/],
     [['scan', '--sarif', '--list-categories'], /--list-categories/],
+    [['scan', '--sarif', '--list-rules'], /--list-rules/],
     [['scan', '--sarif-category', 'x/'], /--sarif-category needs --sarif/],
     [['scan', '--sarif', '--sarif-category', 'bad category!'], /--sarif-category must match/],
     [['scan', '--sarif', '--dir', path.join(os.tmpdir(), 'glance-sarif-does-not-exist')], /error/i],

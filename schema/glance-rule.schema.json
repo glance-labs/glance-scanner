@@ -4,7 +4,7 @@
   "title": "Glance pattern rule, schema v1",
   "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. For whether the rule id is in the finding id, see docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6.",
   "type": "object",
-  "required": ["rule_version", "id", "category", "severity", "surfaces", "match", "evidence", "reason", "fixtures"],
+  "required": ["rule_version", "id", "category", "severity", "surfaces", "match", "evidence", "reason", "taxonomy", "fixtures"],
   "additionalProperties": false,
   "patternProperties": { "^x-": {} },
   "properties": {
@@ -144,11 +144,12 @@
 
     "taxonomy": {
       "type": "object",
+      "required": ["owasp_llm_2026", "owasp_agentic_2026", "mitre_atlas", "cwe"],
       "additionalProperties": false,
-      "description": "Rule-level; the manifest aggregates these.",
+      "description": "The rule's ids in each external list; an empty list says no entry describes the rule. The year in a key is the edition its ids are read from.",
       "properties": {
-        "owasp_llm_2025": { "type": "array", "items": { "type": "string" } },
-        "owasp_agentic": { "type": "array", "items": { "type": "string" } },
+        "owasp_llm_2026": { "type": "array", "items": { "type": "string" } },
+        "owasp_agentic_2026": { "type": "array", "items": { "type": "string" } },
         "mitre_atlas": { "type": "array", "items": { "type": "string" } },
         "cwe": { "type": "array", "items": { "type": "string", "pattern": "^CWE-\\d+$" } },
         "haddix_step": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 6 } },

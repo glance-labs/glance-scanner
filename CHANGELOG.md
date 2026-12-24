@@ -33,6 +33,11 @@ A rule id is global. `detector lint` refuses a detector that is not first-party 
 built-in rule, such as `credential_leak`. When two detectors hold one rule id, the first-party one
 loads, and of two others the first. The refusal names both rules.
 
+**A detector rule needs a `taxonomy` block with four lists.**
+The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, and a list may be empty.
+`detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
+`owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
+
 ### Added
 
 **`scan` reports the rule that matched, on every finding.**
@@ -40,6 +45,12 @@ loads, and of two others the first. The refusal names both rules.
 Most rule ids equal their category's id. `prompt_injection`, `hidden_instruction` and
 `exfiltration_instruction` hold several rules, such as `html_comment_directive` and `credential_send`, and
 under `fenced_directive` it is the rule that matched inside the fence. No finding id or category changes.
+
+**`scan --list-rules` prints every rule by category, and `--sarif` names each rule's category and external ids.**
+A SARIF rule has `glance/category` and a `category/` tag. Its other tags name the entries that describe it
+in the OWASP LLM Top 10 of 2026, the OWASP Agentic Top 10 of 2026, MITRE ATLAS and CWE, such as
+`external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`. `--list-categories` prints what it printed, and
+names `--list-rules` on stderr.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;

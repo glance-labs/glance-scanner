@@ -923,6 +923,22 @@ finding, `rule` is the rule that matched inside the fence. Two matches with one
 line. Its `rule` is the rule of the more severe match, and of two alike the
 rule id that sorts first.
 
+`--list-rules` prints every rule under the category `RULE_INFO` in `types.ts`
+gives it, with its surface kind and the highest severity it can report:
+
+```json
+{"schema": 1, "categories": [{"id": "unsafe_agent_config", "rules": [
+  {"id": "hooks_disabled", "surface": "settings", "severity": "critical"}]}]}
+```
+
+These categories group the rules by risk. Some have another id than the
+`category` of a finding: `credential_send` is listed under `data_exfiltration`,
+and its findings carry `exfiltration_instruction`. `RULE_INFO` also holds the
+ids of each rule in four external lists: the OWASP LLM Top 10 of 2026, the
+OWASP Agentic Top 10 of 2026, MITRE ATLAS v2026.12 and CWE 5.1. `--sarif`
+writes the category and those ids as tags on a rule, and GitHub keeps 10 tags
+per rule.
+
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one
 path -- see *One problem, every address it has* above.

@@ -70,11 +70,12 @@ emits:
 
 taxonomy:
   glance: [prompt_injection, fenced_directive]
-  owasp_llm_2025: [LLM01]
-  mitre_atlas: [AML.T0051.001, AML.T0054]
+  owasp_llm_2026: [LLM01]
+  owasp_agentic_2026: [ASI01]
+  mitre_atlas: [AML.T0051.001, AML.T0054.000]
   haddix_step: [4]
   kill_chain: [initial-access, defense-evasion]
-  verify: [AML.T0051.001, AML.T0054]
+  verify: []
 
 contexts:
   downgrade_on: [pattern_list, pattern_enumeration, quoted_negation]

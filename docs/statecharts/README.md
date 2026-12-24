@@ -13,8 +13,8 @@ option or argument, an unknown command, no command, `detector` with no
 subcommand or a bad one, extra arguments, and `help bogus`. So do an empty path,
 `--inventory` with `--dir`, `--repo` with `--dir` or `--inventory`, a clone that
 fails, an `--inventory` that will not read or is not schema 1, a `--dir` that is
-not a directory, a bad baseline, and `--sarif` with `--json`, `--evidence` or
-`--list-categories`. These used to exit 1, which a script read as a finding.
+not a directory, a bad baseline, and `--sarif` with `--json`, `--evidence`,
+`--list-categories` or `--list-rules`. These used to exit 1, which a script read as a finding.
 
 The chart is drawn from a TLA+ model of the code, checked with TLC, the TLA+
 model checker, which visits every reachable state and tests each rule there.
@@ -68,7 +68,7 @@ stateDiagram-v2
   s0: Reading the flags
   s1: Surfaces collected
   s2: Stopped with an error (exit 2)
-  s3: Category list printed (exit 0)
+  s3: Category or rule list printed (exit 0)
   s4: Every surface read and checked
   s5: A found file or directory went unread, said so
   s6: SARIF log cut at 25,000 results, said so
@@ -81,7 +81,7 @@ stateDiagram-v2
   [*] --> s0
   s0 --> s1: walk the directory or the --repo clone, or read --inventory
   s0 --> s2: a rejected command line or flag value
-  s0 --> s3: --list-categories
+  s0 --> s3: --list-categories or --list-rules
   s1 --> s4: every surface reads and parses
   s1 --> s5: a file will not read or links out, or a directory will not list
   s1 --> s6: more than 25,000 results [with --sarif]

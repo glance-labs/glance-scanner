@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_INFO, type Category } from '../surfaces/types';
+import { CATEGORIES, CATEGORY_INFO, CATEGORY_RULES, type Category, RULE_INFO, taxonomyTags } from '../surfaces/types';
 import { AI_ANALYZE_CATEGORIES } from '../ai-analyze-categories';
 import type { Command } from './normalize';
 
@@ -13,6 +13,10 @@ export interface RuleDoc {
   /** Third `properties.tags` entry: the surface kind, or `experimental`. */
   tag: string;
   doc: string;
+  /** The category of the rules behind a surfaces descriptor: `properties["glance/category"]`. */
+  category?: string;
+  /** The tags after the third: the category and the external ids. GitHub keeps 10 tags on a rule. */
+  taxonomy?: string[];
 }
 
 /**
@@ -37,7 +41,15 @@ const own = (o: object, k: string) => Object.hasOwn(o, k);
 export function surfacesRule(category: string): RuleDoc | undefined {
   if (!own(CATEGORY_INFO, category)) return undefined;
   const c = CATEGORY_INFO[category as Category];
-  return { name: c.name, description: c.description, tag: c.kind, doc: SURFACE_DOC[c.kind] };
+  const rules = CATEGORY_RULES[category as Category];
+  return {
+    name: c.name,
+    description: c.description,
+    tag: c.kind,
+    doc: SURFACE_DOC[c.kind],
+    category: RULE_INFO[rules[0]].category,
+    taxonomy: taxonomyTags(rules),
+  };
 }
 
 /** An experimental `scanner-ai-analyze` category; the skill's category file is its doc. */

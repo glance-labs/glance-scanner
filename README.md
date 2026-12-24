@@ -597,7 +597,9 @@ walk follows.
 
 ### Checks worth knowing
 
-`scan --list-categories` prints every category. Rules, examples and limits
+`scan --list-categories` prints every `category` a finding can carry. `scan
+--list-rules` prints every rule, grouped by the risk it detects, with its
+surface kind and the highest severity it can report. Rules, examples and limits
 for each are in [`src/surfaces/README.md`](src/surfaces/README.md).
 
 | Category | Flags | Severity |
@@ -748,6 +750,12 @@ What the report holds:
   `glance/rule` on a result is the id of the rule that matched: under
   `surfaces/prompt_injection` it is one of several, such as
   `override_prior_instructions`.
+- **The category and the external ids of each rule.** `glance/category` on a
+  rule is the category `--list-rules` puts its rules in, and the tag
+  `category/<category>` repeats it. The other tags name the entries that
+  describe those rules in the OWASP LLM Top 10 of 2026, the OWASP Agentic
+  Top 10 of 2026, MITRE ATLAS and CWE, such as
+  `external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`.
 - **One result per location.** A skill copied into three directories is three
   results with one `glanceFindingId/v1` fingerprint, so each copy is annotated
   in its own file.
@@ -895,11 +903,12 @@ them against the built CLI.
 | `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory. The report prints each location it found |
 | `--baseline <path>` | read this baseline file instead of `.glance/baseline.yml` in the scanned directory; it must exist, and a relative path is read from the current directory. See [Baseline configuration](#baseline-configuration) |
 | `--json` | emit the report as JSON |
-| `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence` or `--list-categories`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
+| `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence`, `--list-categories` or `--list-rules`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
 | `--list-categories` | print the categories this engine can emit, as JSON, and exit |
+| `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |
 | `--allow-incomplete` | exit on findings alone when part of the scan did not happen, instead of 2 |

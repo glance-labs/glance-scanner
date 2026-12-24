@@ -36,6 +36,9 @@ reason:
   remedy: 'Use https:// or wss:// for any MCP server that is not on this machine.'
 
 taxonomy:
+  owasp_llm_2026: []
+  owasp_agentic_2026: []
+  mitre_atlas: []
   cwe: [CWE-319]
   haddix_step: [2]
 

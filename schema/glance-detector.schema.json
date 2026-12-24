@@ -202,8 +202,8 @@
       "description": "Feeds the coverage table directly: it is generated from these, not hand-kept.",
       "properties": {
         "glance": { "type": "array", "items": { "$ref": "#/$defs/categoryId" }, "minItems": 1 },
-        "owasp_llm_2025": { "type": "array", "items": { "type": "string" } },
-        "owasp_agentic": { "type": "array", "items": { "type": "string" } },
+        "owasp_llm_2026": { "type": "array", "items": { "type": "string" } },
+        "owasp_agentic_2026": { "type": "array", "items": { "type": "string" } },
         "mitre_atlas": { "type": "array", "items": { "type": "string" } },
         "cwe": { "type": "array", "items": { "type": "string", "pattern": "^CWE-\\d+$" } },
         "haddix_step": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 6 } },

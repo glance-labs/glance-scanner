@@ -205,6 +205,24 @@ is recorded in `severity_trace`:
 
 `mode_cap` is a reserved step name; no rule emits it yet.
 
+### Taxonomy
+
+A rule names the entries that describe it in four external lists. All four
+keys are required, and a list is empty when no entry fits:
+
+```yaml
+taxonomy:
+  owasp_llm_2026: [LLM01]
+  owasp_agentic_2026: [ASI01]
+  mitre_atlas: [AML.T0051.001, AML.T0054.000]
+  cwe: []
+```
+
+The year in a key is the edition its ids are read from: `LLM03` is Supply Chain
+in the OWASP LLM Top 10 of 2025 and Excessive Agency in that of 2026. A MITRE
+ATLAS id is a technique or sub-technique of a named release, since ATLAS removes
+ids between releases.
+
 ### Limits
 
 | Limit | Value |
