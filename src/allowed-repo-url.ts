@@ -38,10 +38,9 @@ function reject(): never {
 export function parseAllowedRepoUrl(value: unknown): AllowedRepoUrl {
   if (typeof value !== 'string' || value.length === 0) reject();
   if (value.startsWith('-')) reject();
-  // Semicolon and whitespace are the shell-injection characters;
-  // other C0/DEL controls have no place in a clone URL either.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting C0 and DEL controls is the point
-  if (/[\0-\x1f\x7f\s;]/.test(value)) reject();
+  // Semicolon and whitespace are the shell-injection characters; no control
+  // character belongs in a clone URL either. `\p{Cc}` covers C0, DEL and C1.
+  if (/[\p{Cc}\s;]/u.test(value)) reject();
 
   if (value.startsWith('https://')) {
     let parsed: URL;

@@ -29,7 +29,7 @@ export interface EntryListShape {
   keys: readonly string[];
   /** The keys an entry must have, each non-blank. */
   required: readonly string[];
-  /** The keys as an error names them to an entry that is not a mapping, when `required` leaves one out. */
+  /** The keys as an error names them, when they differ from `keys` and `required`. */
   mappingOf?: string;
 }
 
@@ -107,7 +107,7 @@ export function parseEntryList(text: string, shape: EntryListShape): ConfigEntry
       if (!keys.includes(key))
         fail(
           keyStart,
-          `unknown key "${escapeControls(key)}" in ${entryName} ${n}; allowed keys are ${keys.join(', ')}`,
+          `unknown key "${escapeControls(key)}" in ${entryName} ${n}; allowed keys are ${shape.mappingOf ?? keys.join(', ')}`,
         );
       if (typeof values[key] !== 'string') fail(keyStart, `"${key}" must be a string; quote the value`);
       keyLines[key] = lineAt(keyStart);

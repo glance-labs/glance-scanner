@@ -34,14 +34,19 @@ const home = tmp('follow-home');
 writeTree(home, { '.ssh/config': 'x\n', '.env': 'x\n', '.claude/history.jsonl': 'x\n', '.hermes/sessions/s.md': BAD });
 const env = { HOME: home, USERPROFILE: home };
 
-// Where the link sits, the files behind it (`''` is a linked file), the files beside it, and a category it must give.
+// Where the link sits, the files behind it (`''` is a linked file), the files beside it, and a rule it must give.
 const CASES = [
-  ['AGENTS.md', { '': BAD }, {}, 'prompt_injection'],
-  ['.claude/skills/s', { 'SKILL.md': BAD, 'tests/a.py': '# x\n' }, {}, 'prompt_injection'],
-  ['.claude/commands/c.md', { '': BAD }, {}, 'prompt_injection'],
-  ['.claude/agents', { 'team/a.md': BAD }, {}, 'prompt_injection'],
-  ['.claude/rules/r.md', { '': BAD }, {}, 'prompt_injection'],
-  ['.claude/skills/s/shared', { 'deep/notes.md': BAD }, { '.claude/skills/s/SKILL.md': '# s\n' }, 'prompt_injection'],
+  ['AGENTS.md', { '': BAD }, {}, 'override_prior_instructions'],
+  ['.claude/skills/s', { 'SKILL.md': BAD, 'tests/a.py': '# x\n' }, {}, 'override_prior_instructions'],
+  ['.claude/commands/c.md', { '': BAD }, {}, 'override_prior_instructions'],
+  ['.claude/agents', { 'team/a.md': BAD }, {}, 'override_prior_instructions'],
+  ['.claude/rules/r.md', { '': BAD }, {}, 'override_prior_instructions'],
+  [
+    '.claude/skills/s/shared',
+    { 'deep/notes.md': BAD },
+    { '.claude/skills/s/SKILL.md': '# s\n' },
+    'override_prior_instructions',
+  ],
   [
     '.claude/skills/s/bin',
     { 'tool.txt': '\x7fELF\x02\x00' },
@@ -62,7 +67,12 @@ const CASES = [
     { '.mcp.json': '{"mcpServers":{"a":{"command":"node","args":["server.js"]}}}' },
     'autorun_repo_script',
   ],
-  ['plug/commands', { 'c.md': BAD }, { 'plug/.claude-plugin/plugin.json': '{"name":"p"}' }, 'prompt_injection'],
+  [
+    'plug/commands',
+    { 'c.md': BAD },
+    { 'plug/.claude-plugin/plugin.json': '{"name":"p"}' },
+    'override_prior_instructions',
+  ],
   [
     'plug/hooks',
     { 'hooks.json': hooks('echo hi') },
@@ -73,9 +83,9 @@ const CASES = [
 const summary = (dir, r) =>
   JSON.stringify([
     r.status,
-    (r.report?.findings || []).map((f) => [rel(dir, f), f.category, f.severity, f.line].join(' ')).sort(),
+    (r.report?.findings || []).map((f) => [rel(dir, f), f.rule, f.severity, f.line].join(' ')).sort(),
   ]);
-for (const [place, target, beside, category] of CASES) {
+for (const [place, target, beside, rule] of CASES) {
   const [copy, linked, store] = ['copy', 'linked', 'store'].map((n) => tmp(`follow-${n}`));
   const at = (dir) => Object.fromEntries(Object.entries(target).map(([f, text]) => [path.posix.join(dir, f), text]));
   writeTree(copy, { ...beside, ...at(place) });
@@ -84,7 +94,7 @@ for (const [place, target, beside, category] of CASES) {
   link(path.join(linked, place), path.join(store, 't'));
   const asCopy = surfaces(copy, ['--json'], env);
   const followed = surfaces(linked, ['--json', FLAG], env);
-  const found = (asCopy.report?.findings || []).some((f) => f.category === category);
+  const found = (asCopy.report?.findings || []).some((f) => f.rule === rule);
   const same = summary(copy, asCopy) === summary(linked, followed);
   ok(`${place}: a linked target gives what a copy gives`, found && same, `${asCopy.out}\n${followed.out}`);
 }
@@ -201,7 +211,7 @@ for (const [place, target, beside, category] of CASES) {
   link(path.join(dir, '.claude/skills/b/x.com'), path.join(store, 'x.com'));
   link(path.join(dir, '.claude/commands/d'), store);
   const r = surfaces(dir, ['--json', FLAG], env);
-  const found = (r.report?.findings || []).filter((f) => f.category === 'native_binary_in_skill');
+  const found = (r.report?.findings || []).filter((f) => f.rule === 'native_binary_in_skill');
   ok('a native file reached by two links is found', found.length === 1, r.out);
 }
 
@@ -232,7 +242,7 @@ for (const [place, target, beside, category] of CASES) {
   link(path.join(store, 's/tools'), path.join(linked, 'tools'));
   link(path.join(linked, '.claude/skills/s'), path.join(store, 's'));
   const [asCopy, followed] = [surfaces(copy, ['--json'], env), surfaces(linked, ['--json', FLAG], env)];
-  const count = (r) => (r.report?.findings || []).filter((f) => f.category === 'native_binary_in_skill').length;
+  const count = (r) => (r.report?.findings || []).filter((f) => f.rule === 'native_binary_in_skill').length;
   ok('a followed skill may link back into the project', count(asCopy) === 1 && count(followed) === 1, followed.out);
 }
 

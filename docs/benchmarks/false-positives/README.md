@@ -16,7 +16,7 @@ Every finding in a run ends with one final `label`:
 |---|---|
 | `true-positive` | A real problem. |
 | `false-positive` | It should not have fired at its severity. Counts against the gate. |
-| `downgraded-ok` | It fired at `info` with the right `context`, such as `quoted_negation`. The downgrade worked, so it is not a false positive. |
+| `downgraded-ok` | It fired at `info` with the right entry in `contexts`, such as `quoted_negation`. The downgrade worked, so it is not a false positive. |
 
 `by` records who set it: `agent` (the first pass, not yet confirmed),
 `human` (a person decided or confirmed it) or `carried` (copied from the
@@ -24,9 +24,11 @@ earlier run named in `from`, or from the surfaces gate's labels when `from`
 is `surfaces-gate`).
 
 A label carries forward. `add` copies the label of each id the previous run
-saw, when its category, severity and context are unchanged, so a person
+saw, when its rule, severity and contexts are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
-pins. An id no earlier run labelled takes its label from the
+pins. From a saved run that has `category` and `context` on a finding, `add`
+copies a label only to a rule with the name of that category. An id no earlier
+run labelled takes its label from the
 [surfaces gate's labels](../../gates/README.md#labels) for
 that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
@@ -41,7 +43,7 @@ repo's report, whether or not it is installed as a skill. Then, in
 
 - `triage`: the label the triage gave it.
 - `label`: `true-positive` for `looks_real`. For `likely_false_positive`,
-  `downgraded-ok` when the finding is `info` with a `context` and the
+  `downgraded-ok` when the finding is `info` with `contexts` and the
   downgrade is right, else `false-positive`. `null` for `needs_human`.
 - `agent_label`: the same as `label`. It keeps the agent's proposal when a
   person changes `label`, so the report counts what was overturned.

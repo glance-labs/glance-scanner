@@ -1,10 +1,10 @@
-import { CATEGORIES, CATEGORY_INFO, CATEGORY_RULES, type Category, RULE_INFO, sarifTags } from '../surfaces/types';
+import { RULE_INFO, RULES, type RuleId, type SurfaceKind, sarifTags } from '../surfaces/types';
 import { AI_ANALYZE_CATEGORIES } from '../ai-analyze-categories';
 import type { Command } from './normalize';
 
 /**
  * What a SARIF `reportingDescriptor` is built from. The name and description
- * are the category's own (`CATEGORY_INFO`, `AI_ANALYZE_CATEGORIES`); this file
+ * are the rule's own (`RULE_INFO`, `AI_ANALYZE_CATEGORIES`); this file
  * adds the tags, the `glance/category` value and the doc link, which the emitter pins to the released tag.
  */
 export interface RuleDoc {
@@ -13,21 +13,21 @@ export interface RuleDoc {
   /** Third `properties.tags` entry: the surface kind, or `experimental`. */
   tag: string;
   doc: string;
-  /** The category of the rules behind a surfaces descriptor: `properties["glance/category"]`. */
+  /** The category of a surfaces rule: `properties["glance/category"]`. */
   category?: string;
   /** The tags after `tag`: the category, then the external ids. GitHub keeps 10 tags on a rule. */
   moreTags?: string[];
 }
 
 /**
- * The SARIF rule id: `<report>/<category>`. Public contract: GitHub keys every
+ * The SARIF rule id: `surfaces/<rule>`, or `ai_analyze/<category>`. Public contract: GitHub keys every
  * alert on it, so it never carries severity or anything else that can change.
  */
-export function ruleId(command: Command, category: string): string {
-  return `${command}/${category}`;
+export function ruleId(command: Command, name: string): string {
+  return `${command}/${name}`;
 }
 
-const SURFACE_DOC: Record<(typeof CATEGORY_INFO)[Category]['kind'], string> = {
+const SURFACE_DOC: Record<SurfaceKind, string> = {
   mcp: 'src/surfaces/README.md#rules-mcp-server-entries',
   instruction: 'src/surfaces/README.md#rules-instruction-files',
   autorun: 'src/surfaces/README.md#rules-auto-run-surfaces',
@@ -38,19 +38,16 @@ const SURFACE_DOC: Record<(typeof CATEGORY_INFO)[Category]['kind'], string> = {
 };
 const own = (o: object, k: string) => Object.hasOwn(o, k);
 
-export function surfacesRule(category: string): RuleDoc | undefined {
-  if (!own(CATEGORY_INFO, category)) return undefined;
-  const c = CATEGORY_INFO[category as Category];
-  // shortcut: a SARIF rule is still a category, so it takes its first rule's category and all its rules' ids
-  // together; glance-labs/glance-scanner#236 makes each rule a SARIF rule.
-  const rules = CATEGORY_RULES[category as Category];
+export function surfacesRule(rule: string): RuleDoc | undefined {
+  if (!own(RULE_INFO, rule)) return undefined;
+  const r = RULE_INFO[rule as RuleId];
   return {
-    name: c.name,
-    description: c.description,
-    tag: c.kind,
-    doc: SURFACE_DOC[c.kind],
-    category: RULE_INFO[rules[0]].category,
-    moreTags: sarifTags(rules),
+    name: r.name,
+    description: r.description,
+    tag: r.kind,
+    doc: SURFACE_DOC[r.kind],
+    category: r.category,
+    moreTags: sarifTags(rule as RuleId),
   };
 }
 
@@ -66,29 +63,58 @@ export function aiAnalyzeRule(category: string): RuleDoc | undefined {
   };
 }
 
-/** A category this release has no entry for. `category` is already rendered safe. */
-export function unmappedRule(category: string): RuleDoc {
+/** A surfaces rule or `ai_analyze` category this release has no entry for. `name` is already rendered safe. */
+export function unmappedRule(name: string, what: 'Rule' | 'Category'): RuleDoc {
   return {
-    name: category,
+    name,
     tag: 'unmapped',
     doc: 'README.md#what-it-looks-for',
-    description: `Category \`${category}\`, which this release of glance-scanner does not describe.`,
+    description: `${what} \`${name}\`, which this release of glance-scanner does not describe.`,
   };
 }
 
 /** Every rule id a release can emit, sorted. Pinned by `tests/fixtures/sarif/rule-ids.txt`. */
 export const RULE_IDS: string[] = [
-  ...CATEGORIES.map((c) => ruleId('surfaces', c)),
+  ...RULES.map((r) => ruleId('surfaces', r)),
   ...AI_ANALYZE_CATEGORIES.map((c) => ruleId('ai_analyze', c.id)),
 ].sort();
 
+const PROMPT_INJECTION_IDS = [
+  'surfaces/override_prior_instructions',
+  'surfaces/developer_mode_override',
+  'surfaces/bypass_safety_controls',
+  'surfaces/jailbreak_mode_entry',
+  'surfaces/end_of_prompt_boundary',
+];
+
 /**
- * Rule ids no longer emitted, each mapped to the id that replaced it, or to
- * `null` when nothing did. Never remove an entry and never reuse a key: a
- * retired id keeps meaning what it meant. Every key must be named in
- * CHANGELOG.md (ADR 0013).
+ * Rule ids no longer emitted, each mapped to the id that replaced it, the ids it was split into, or `null`.
+ * Never remove an entry and never reuse a key: a retired id keeps meaning what it meant.
+ * Every key must be named in CHANGELOG.md (ADR 0013).
  */
-export const RETIRED_RULE_IDS: Readonly<Record<string, string | null>> = {
+export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[] | null>> = {
+  // A category id that named one rule, mapped to that rule (ADR 0022).
+  'surfaces/command_injection_risk': 'surfaces/shell_injection_risk',
+  'surfaces/unpinned_remote_exec': 'surfaces/unpinned_remote_execution',
+  // A category id that grouped several rules, mapped to them.
+  'surfaces/prompt_injection': PROMPT_INJECTION_IDS,
+  'surfaces/hidden_instruction': [
+    'surfaces/obfuscated_directive',
+    'surfaces/html_comment_directive',
+    'surfaces/css_hidden_directive',
+  ],
+  'surfaces/exfiltration_instruction': [
+    'surfaces/credential_exfiltration_instruction',
+    'surfaces/data_exfiltration_instruction',
+  ],
+  // The id of a directive in code, mapped to each rule that reported under it.
+  'surfaces/fenced_directive': [
+    ...PROMPT_INJECTION_IDS,
+    'surfaces/html_comment_directive',
+    'surfaces/css_hidden_directive',
+    'surfaces/credential_exfiltration_instruction',
+    'surfaces/credential_harvest_instruction',
+  ],
   // Semantic analysis is removed and nothing replaced it.
   'analyze/semantic-analysis': null,
   // The `analyze` command is removed in 4.0 and nothing replaced its rules.
@@ -137,6 +163,9 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | null>> = {
 /** The retired ids a live rule replaced, for its SARIF `deprecatedIds`. */
 export function deprecatedIdsFor(id: string): string[] {
   return Object.keys(RETIRED_RULE_IDS)
-    .filter((old) => RETIRED_RULE_IDS[old] === id)
+    .filter((old) => {
+      const now = RETIRED_RULE_IDS[old];
+      return now === id || (Array.isArray(now) && now.includes(id));
+    })
     .sort();
 }

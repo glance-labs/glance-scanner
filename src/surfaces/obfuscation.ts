@@ -1,7 +1,7 @@
 /**
  * `obfuscated_text`: text is deliberately concealed, whatever it says.
  *
- * Separate from `hidden_instruction`, which reads the payload against a phrase
+ * Separate from `obfuscated_directive`, which reads the payload against a phrase
  * list, so false-positive data says which signal is noisy. Every signal is
  * fence-immune: a fence makes text visible but does not undo a homoglyph, and
  * documentation describes the hiding in prose rather than reproducing it.

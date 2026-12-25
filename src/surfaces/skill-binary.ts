@@ -92,7 +92,6 @@ export function scanSkillBinaries(
         .join(' and ');
       const f: RawFinding = {
         rule: 'native_binary_in_skill',
-        category: 'native_binary_in_skill',
         severity: 'high',
         surface: 'skill_binary',
         path: file,
@@ -117,7 +116,6 @@ export function scanSkillBinaries(
     if (own.length > MAX_PER_FOLDER) {
       findings.push({
         rule: 'native_binary_in_skill',
-        category: 'native_binary_in_skill',
         severity: 'high',
         surface: 'skill_binary',
         path: root,
