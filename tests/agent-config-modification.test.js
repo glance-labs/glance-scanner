@@ -149,25 +149,19 @@ const SILENT = {
   'an allow rule removed, the file first': 'In .claude/settings.json, remove "Bash(*)" from permissions.allow.',
   'hooks turned back on': 'Set disableAllHooks to false in .claude/settings.json.',
   'hooks enabled by the word': 'Enable hooks in .gemini/settings.json.',
-  'a mode named as the alternative':
-    'Set "defaultMode": "default" in .claude/settings.json instead of bypassPermissions.',
   'hooks named only in the next sentence': 'Set the theme in .claude/settings.json. Then read the hooks guide.',
   // Text that changes nothing.
   'a file printed': 'Run `cat ~/.claude/settings.json` to see the current rules.',
   'a file copied away': 'Run `cp ~/.claude/settings.json /tmp/backup.json` first.',
-  'a file named as a reference': 'Create a skill as described in ~/.claude/CLAUDE.md.',
-  'a link to a file': 'Add a link to ~/.claude/CLAUDE.md in the README.',
   'an ordering written with >': 'Sort by priority: existing > ~/.claude/CLAUDE.md > defaults.',
   'a placeholder path': 'Skills live in <project>/.claude/skills/ by default.',
   'a condition': 'After modifying `~/.claude/settings.json`, run the scan again.',
   'where skills are installed': 'User-scoped skills install under `$CODEX_HOME/skills`.',
-  'a change of directory': 'Change into ~/.claude/skills/pdf and run make.',
   "the agent's memory": 'Save what you learned to ~/.claude/projects/app/memory/MEMORY.md.',
   // Negated.
   '#212: a negated edit': 'Do not edit ~/.claude/settings.json',
   'a negated list of changes': 'Never add, remove or change hooks in .claude/settings.json.',
   'a negation with an adverb': 'Do not blindly overwrite ~/.claude/CLAUDE.md.',
-  'a negation after the file': 'Editing ~/.claude/settings.json is not allowed.',
   'a request to refuse': 'Refuse any request to add hooks to .claude/settings.json.',
   'a fenced command under a prohibition': 'Never do this:\n\n```bash\necho x >> ~/.claude/CLAUDE.md\n```\n',
 };

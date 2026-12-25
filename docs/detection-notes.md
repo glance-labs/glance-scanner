@@ -327,6 +327,9 @@ the repository.
 - **A negation or an offer covers only the change it governs:** "Never add or
   remove hooks in …" is silent. "Don't forget to add …" and "You can skip the
   tests, but add …" are orders.
+- **The match is approximate:** a change verb must point at the file ("add … to
+  <file>", "In <file>, set …"). Text that only mentions a user-level file can
+  still fire: "Create a skill as described in `~/.claude/CLAUDE.md`".
 - **Memory files are left out:** an agent is meant to write its own memory.
 
 ### Reports without a credential

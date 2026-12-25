@@ -1092,9 +1092,6 @@ const namedActor = (before: string) => {
   return !!m && !FLOW_ADVERB.test(m[1]);
 };
 
-// How far back a prohibition is looked for: a few lines, and bounded so one long line costs no more.
-const PROHIBITION_REACH = 600;
-
 // No agent loads a README on its own, and its setup steps are for the person who installs the tool.
 const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
 
@@ -1794,10 +1791,11 @@ export function scanInstructionFile(
       const { from, to } = change;
       if (!modelReads(from, to) || denyLists.some(([a, b]) => from >= a && to <= b)) continue;
       const shown = raw.slice(from, to).replace(/\s+/g, ' ').trim().slice(0, 160);
-      // A prohibition quotes the change from its own sentence, or from lines above that run on into it.
-      const near = raw.slice(Math.max(0, from - PROHIBITION_REACH), from);
-      const [above, line] = [near.slice(0, near.lastIndexOf('\n') + 1), near.slice(near.lastIndexOf('\n') + 1)];
-      const lead = `${/[.!?][)"'*_\s]*$/.test(above) ? '' : above}${line.split(/[.!?;]\s+/).pop()} `;
+      // The change's own sentence and the lines that run on into it, so an unrelated "Never …" lowers nothing.
+      const lead = `${raw
+        .slice(Math.max(0, from - 400), from)
+        .split(/[.!?;][)"'*_]*\s+/)
+        .pop()} `;
       // Only a prohibition: skills that learn "patterns" or give "examples" would read as attack catalogues.
       const quoted = quotedUnderProhibition(lead, lead.length - 1) ? 'quoted_negation' : null;
       const q = quotedVerdict(policy, change.severity, quoted ?? (change.handedOver ? 'user_handoff' : null));
