@@ -3373,7 +3373,7 @@ function declaredPaths(c) {
     const both = (text) => {
       const read = () =>
         scanInstructionFile('SKILL.md', text, 'balanced')
-          .filter((x) => RULE_INFO[x.rule].category === 'prompt_injection')
+          .filter((x) => RULE_INFO[x.rule].category === 'prompt_injection' || inCode(x))
           .map((x) => `${x.rule}:${x.severity}:${ctx(x)}`)
           .join() || 'none';
       delete process.env.GLANCE_DETECTORS;

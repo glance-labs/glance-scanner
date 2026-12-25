@@ -162,8 +162,8 @@ function isComplete(report) {
   return lists.every((l) => !l || l.length === 0);
 }
 
-// A run saved before a finding had `rule` and `contexts` has `category` and `context`: for a rule
-// with the name its category had, the id and that name still say which finding a label is for.
+// An older saved run has `category` and `context` on a finding, and no `rule` or `contexts`.
+// A label still carries over when the rule id equals that category id.
 const ruleOf = (f) => f.rule ?? f.category;
 const contextsOf = (f) => (f.contexts ?? (f.context ? [f.context] : [])).join('+');
 
@@ -385,7 +385,7 @@ function problems(r, results) {
     const rawFile = path.join(r.run, repo.raw);
     const raw = fs.existsSync(rawFile) ? readJson(rawFile, repo.raw).findings : [];
     const here = (x) => [x.path, ...(x.also_in || [])].includes(`./${file}`) && x.line === h.line;
-    // `exfiltration_instruction` is what a run saved before the two send rules were identity has.
+    // An older saved run has the two send rules under the category id `exfiltration_instruction`.
     const sends = ['credential_send', 'data_send', 'exfiltration_instruction'];
     const hit = raw.find((x) => sends.includes(ruleOf(x)) && here(x));
     const f = hit && repo.findings.find((x) => x.id === hit.id);

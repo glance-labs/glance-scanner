@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'dist', 'cli.js');
 const { toSarif, serializeSarif } = require(path.join(ROOT, 'dist', 'sarif'));
 const { RULE_IDS, RETIRED_RULE_IDS } = require(path.join(ROOT, 'dist', 'sarif', 'rules'));
-const { RULES, RULE_INFO, fingerprint } = require(path.join(ROOT, 'dist', 'surfaces'));
+const { RULES, RULE_INFO } = require(path.join(ROOT, 'dist', 'surfaces'));
 const SAMPLES = process.env.SARIF_SAMPLES_DIR;
 const VERSION = require(path.join(ROOT, 'package.json')).version;
 
@@ -1141,6 +1141,8 @@ console.log('\nSARIF  16. a no-line surfaces finding keys on its entry, not the 
     base.mcp.id && base.mcp.hash && base.ci.id && base.ci.hash,
     JSON.stringify(base),
   );
+  // One sample, pinned: a rule id that was a category id gives the id that hashing the category gave.
+  ok('a scan gives the pinned id for unreferenced_ci_script', base.ci.id === '148cd461', base.ci.id);
   const unrelated = run({
     '.mcp.json': mcp({ bad: BAD, fine: { ...OK, args: ['other.js'] }, extra: OK }),
     '.github/scripts/stray.sh': 'echo one\n',
@@ -1346,12 +1348,6 @@ console.log('\nSARIF  13. rule ids are a public contract (ADR 0013)');
     'the highest severity of each surfaces rule matches the README table',
     mismatched.length === 0,
     JSON.stringify(mismatched.map((c) => [c, RULE_INFO[c].highest, tabled[c]])),
-  );
-  // The id of a rule that kept its name is the id it had when the category was hashed: one sample, pinned.
-  ok(
-    'the finding id of a rule that kept its name is unchanged',
-    fingerprint('secret_in_config', '.mcp.json', undefined, 'OPENAI_API_KEY') === 'c95481a9',
-    fingerprint('secret_in_config', '.mcp.json', undefined, 'OPENAI_API_KEY'),
   );
 }
 

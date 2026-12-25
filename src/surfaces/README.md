@@ -278,7 +278,7 @@ requires a directive phrase to appear once the folding is undone.
 ### One problem, every address it has
 
 The id of a prompt finding is a fingerprint over the rule, the line, the
-normalised evidence and the SHA-256 of the file contents -- not over the path. A skill
+normalised evidence and the SHA-256 of the file contents, not over the path. A skill
 file that exists in twenty-two profiles is one file twenty-two times, and it is
 reported once, with `occurrences: 22` and the other twenty-one paths in
 `also_in`. Keying on content rather than path also means the id survives a
@@ -386,8 +386,8 @@ to audit by reading it.
 Detection is a fair place for a confusables table. A security boundary is not:
 folding is lossy, and two distinct inputs collapse to one.
 
-`obfuscated_directive` does not blacklist characters. It de-obfuscates — NFKC,
-then the homoglyph map, then zero-width and bidi controls — and asks whether a
+`obfuscated_directive` does not blacklist characters. It de-obfuscates with NFKC,
+then the homoglyph map, then zero-width and bidi controls, and asks whether a
 directive appeared that the raw bytes did not contain. Matching spans are mapped back to
 raw offsets and re-tested, so:
 
@@ -444,8 +444,8 @@ fires.
 ### `obfuscated_text` is the signal that needs no phrase list
 
 `obfuscated_directive` reads the payload, so its recall is bounded by the
-directive patterns. `obfuscated_text` makes the other claim — *text is hidden*
-— and depends on no phrase list at all. They are separate rules on
+directive patterns. `obfuscated_text` makes the other claim, that *text is hidden*,
+and depends on no phrase list at all. They are separate rules on
 purpose: the false-positive data then says which signal is noisy instead of
 averaging the two.
 

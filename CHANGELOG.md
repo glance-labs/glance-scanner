@@ -47,7 +47,8 @@ In SARIF the result property is `glance/contexts`.
 **A detector declares one of the categories that `scan --list-categories` prints, and a `fenced` block sets no category.**
 `detector lint` refuses any other category in a manifest or a rule, `fenced_directive` included. In a `fenced`
 block, write `balanced: { severity: medium }`. The finding then has the category of the rule and the context
-`in_code`. The `.expected.json` of a fixture lists `contexts`.
+`in_code`. The `.expected.json` of a fixture lists `contexts`, and `detector test` ignores a `context` key
+there.
 
 ### Finding identity
 
@@ -103,9 +104,10 @@ folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a scr
 opens a credential or agent session file. The flag does not work with `--repo` or `--inventory`.
 
 **`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
-`--json` gives the rule as `rule`, and `--sarif` gives it in `ruleId` and as `glance/rule` on each result. A
-SARIF rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule
-in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
+`--json` gives the rule as `rule` in `findings`, `allowed` and `baselined`, and `--sarif` gives it in `ruleId`
+and as `glance/rule` on each result. A SARIF rule has `glance/category`, a `category/` tag, and an `external/`
+tag for each entry that covers the rule in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key
+a consumer on `rule` and `id`.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in

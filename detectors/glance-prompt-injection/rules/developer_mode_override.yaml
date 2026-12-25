@@ -40,9 +40,8 @@ match:
 
 regions: [prose]
 
-# The second pass, over the code view. `balanced` reports a match there at medium with the context
-# `in_code`: a directive in code is unproven, not benign. `strict` reports it as written, because an
-# agent that reads raw markdown sees no fence.
+# The second pass, over the code view: `balanced` reports a match there at medium with `in_code`.
+# For the reason, see "Fenced directives are medium under `balanced`" in docs/detection-notes.md.
 fenced:
   regions: [code]
   evidence_prefix: 'in fenced block: '

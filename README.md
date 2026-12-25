@@ -604,7 +604,8 @@ walk follows.
 - **`contexts` says why a severity is lower:** `--json` lists each reason the
   scanner lowered the severity of a finding, such as `in_code` or
   `pattern_list`. The field is absent when there is no reason. The text report
-  prints a reason only with `--evidence`.
+  prints a reason only with `--evidence`, and none for `in_code`, because that
+  evidence starts with `in fenced block:`.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
