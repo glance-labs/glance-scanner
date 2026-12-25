@@ -53,15 +53,17 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
-**Three rules report an instruction that tells the agent to change its own config.**
-A default scan now fails on the `high` ones, including a step that installs a skill in `~/.claude/skills/`.
+**Six rules report an instruction that tells the agent to change its own config.**
+A default scan now fails on the `high` ones.
 - `safeguard_removal_instruction`, `high`: loosen the agent's permissions, or remove or turn off its hooks.
 - `hook_install_instruction`, adding a hook to the agent config. `high` in the user-level config, `medium` on the project level.
-- `global_config_change_instruction`, `high`: change any other user-level agent config or instruction file, such as
-  `~/.claude/CLAUDE.md`.
+- `remote_config_download_instruction`, `high`: download a file into the agent's folders or instruction files.
+- `api_redirect_instruction`, `high`: set the agent's API address or key helper.
+- `persistent_instruction_change`, `medium`: change text loaded into every session, such as `~/.claude/CLAUDE.md`.
+- `global_config_change_instruction`, `info`: change any other user-level agent config, such as a skill or an MCP server.
 
-A change left to the user ("you can add …") is one level lower, with `user_handoff`. Adding or removing an
-MCP server is not reported, and neither is text in a README. `--list-rules` shows the rules under `agent_config_modification`.
+A change left to the user ("you can add …") is one level lower, with `user_handoff`. Text in a README is
+not reported. `--list-rules` shows the rules under `agent_config_modification`.
 
 **`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
 By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the

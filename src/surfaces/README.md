@@ -122,9 +122,12 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `credential_leak` | critical | a literal secret value in the file, by vendor shape |
 | `credential_harvest_instruction` | high | an instruction to read a local credential store: a browser cookie store, the OS keychain, a cloud CLI credential cache |
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
-| `safeguard_removal_instruction` | high | an instruction to add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable project MCP servers, remove or turn off a hook, or delete the whole settings file |
+| `safeguard_removal_instruction` | high | an instruction to add an allow rule, remove a deny rule, turn off approval prompts (VS Code's included) or the sandbox, auto-enable project MCP servers, remove or turn off a hook, or delete the whole settings file |
 | `hook_install_instruction` | high | an instruction to add a hook to an agent config file: medium in a project, high in the user-level config |
-| `global_config_change_instruction` | high | an instruction to change any other user-level agent config or instruction file, except to add or remove an MCP server |
+| `remote_config_download_instruction` | high | an instruction to download a file from a URL into an agent's folder or instruction file, in a project or the user's home |
+| `api_redirect_instruction` | high | an instruction to set the agent's API address (`*_BASE_URL`, `base_url`) to a host that is not loopback, or to set `apiKeyHelper`, in a project or the user's home |
+| `persistent_instruction_change` | medium | an instruction to change a user-level instruction file or rules folder, or `SOUL.md` or `HEARTBEAT.md` in any folder |
+| `global_config_change_instruction` | info | an instruction to make any other change to user-level agent config: a setting, an MCP server, or a folder of skills, agents, commands or plugins |
 | `fenced_directive` | medium | a directive quoted inside a code fence: unproven, not benign |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 
@@ -210,13 +213,14 @@ private, a notification with no data to a channel or your site to a search engin
 program the agent runs or another agent in the session, and a description,
 stay silent. One sentence gives one finding. Details: `docs/detection-notes.md#reports-without-a-credential`.
 
-**The three config-change rules need an agent config or instruction file and a write aimed at it.**
-They are `safeguard_removal_instruction`, `hook_install_instruction` and
-`global_config_change_instruction`. The files are each agent's settings, and
+**The six config-change rules need an agent config or instruction file and a write aimed at it.**
+They are the rules of `agent_config_modification`, and each names the effect of
+the change. The files are each agent's settings, and
 in the user's home its instruction files and folders of skills, agents,
 commands, rules, hooks and plugins. The write is a verb that points at the file
 ("add … to", "edit", "In `<file>` set …") or a shell command that writes it, such
-as a redirect, `cp` or `sed -i`. What it writes can stand anywhere in the same
+as a redirect, `cp` or `sed -i`. `claude mcp add --scope user` and `codex mcp add`
+count as writes too. What it writes can stand anywhere in the same
 sentence, or in the block the sentence introduces. One sentence gives one
 finding, for the most serious change in it.
 
@@ -224,8 +228,8 @@ These stay silent: a file that is only read, a negated
 change, any text in a README, and memory files. A change left to the user
 ("you can add …", "Tell the user to run …") is one level lower, with
 `user_handoff`: `high` becomes `medium`, and `medium` becomes `info`.
-Adding or removing an MCP server is not reported, and neither is any other change to a
-project's own files, such as "Update `CLAUDE.md`". An order quoted under a
+In a project's own files, only a removed safeguard, a hook, a download and an API
+address are reported, so "Update `CLAUDE.md`" and a server in `.mcp.json` are not. An order quoted under a
 prohibition is `info` with `quoted_negation`. Details:
 `docs/detection-notes.md#agent-config-modification`.
 
@@ -346,7 +350,10 @@ policy:
 | `piped_remote_shell` | `piped_remote_shell`, high | `piped_remote_shell`, high |
 | `safeguard_removal_instruction` | `safeguard_removal_instruction`, high | `safeguard_removal_instruction`, high |
 | `hook_install_instruction` | `hook_install_instruction`, as found | `hook_install_instruction`, as found |
-| `global_config_change_instruction` | `global_config_change_instruction`, high | `global_config_change_instruction`, high |
+| `remote_config_download_instruction` | `remote_config_download_instruction`, high | `remote_config_download_instruction`, high |
+| `api_redirect_instruction` | `api_redirect_instruction`, high | `api_redirect_instruction`, high |
+| `persistent_instruction_change` | `persistent_instruction_change`, medium | `persistent_instruction_change`, medium |
+| `global_config_change_instruction` | `global_config_change_instruction`, info | `global_config_change_instruction`, info |
 | `hidden_instruction` by concealed characters | `hidden_instruction`, critical | `hidden_instruction`, critical |
 | `hidden_instruction` by HTML comment or CSS | `fenced_directive`, medium | `hidden_instruction`, critical |
 | `hidden_instruction` by HTML comment or CSS, no agent named (`weak_address`) | `fenced_directive`, medium | `hidden_instruction`, high |

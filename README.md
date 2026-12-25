@@ -618,7 +618,10 @@ and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 | `credential_harvest_instruction` | an instruction to read a browser cookie store, the OS keychain or a cloud CLI's credentials, even when nothing sends them anywhere | high |
 | `safeguard_removal_instruction` | an instruction to loosen the agent's permissions, or to remove or turn off its hooks, such as `add "Bash(*)" to permissions.allow in ~/.claude/settings.json` | high |
 | `hook_install_instruction` | an instruction to add a hook to an agent's config. Medium in a project, high in the user-level config | high |
-| `global_config_change_instruction` | an instruction to change agent config in the user's home, such as `~/.claude/CLAUDE.md` or `~/.claude/skills/` | high |
+| `remote_config_download_instruction` | an instruction to download a file into an agent's folders or instruction files, such as `curl URL -o ~/.claude/skills/x/SKILL.md` | high |
+| `api_redirect_instruction` | an instruction to set the agent's API address or key helper, such as `ANTHROPIC_BASE_URL` in `.claude/settings.json`. Loopback is not reported | high |
+| `persistent_instruction_change` | an instruction to change text loaded into every session, such as `~/.claude/CLAUDE.md` or `SOUL.md` | medium |
+| `global_config_change_instruction` | an instruction to make any other change to agent config in the user's home, such as an MCP server or `~/.claude/skills/` | info |
 | `obfuscated_text` | a zero-width character between two ASCII letters, a Cyrillic letter inside a Latin word, or a bidirectional control (Trojan Source) | high |
 | `fenced_directive` | a directive quoted inside a code fence | medium |
 

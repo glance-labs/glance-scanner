@@ -1,6 +1,6 @@
 /**
- * The rules of `agent_config_modification`: text that tells the agent to remove a safeguard, install
- * a hook, or change the user-level config every project loads.
+ * The rules of `agent_config_modification`: text that tells the agent to change its own config,
+ * one rule for each effect the change has.
  *
  * Every rule is data in the shape of a YAML rule (`docs/DETECTORS.md`): patterns that must all match in one
  * sentence, in any order, and patterns that must not. `docs/detection-notes.md#agent-config-modification` says why.
@@ -12,8 +12,14 @@ import { eachMatch, joinLines, type Range } from './text';
 export interface AgentConfigChange {
   from: number;
   to: number;
-  rule: 'safeguard_removal_instruction' | 'hook_install_instruction' | 'global_config_change_instruction';
-  severity: 'high' | 'medium';
+  rule:
+    | 'safeguard_removal_instruction'
+    | 'remote_config_download_instruction'
+    | 'api_redirect_instruction'
+    | 'hook_install_instruction'
+    | 'persistent_instruction_change'
+    | 'global_config_change_instruction';
+  severity: 'high' | 'medium' | 'info';
   fenced: boolean;
   /** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
   handedOver: boolean;
@@ -21,13 +27,24 @@ export interface AgentConfigChange {
 
 // ── Macros ───────────────────────────────────────────────────────────────────
 const HOME = String.raw`(?:~|\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE|(?:/home|/Users|[A-Z]:[\\/]Users)[\\/][\w.-]+|/root)[\\/]`;
-const AGENT_DIR = String.raw`\.(?:claude|codex|cursor|gemini(?:[\\/](?:config|antigravity-cli))?|copilot|grok|hermes(?:[\\/]profiles[\\/][\w-]+)?|pi(?:[\\/]agent)?|agents?|goose|(?:config[\\/])?opencode|config[\\/]goose)`;
-const LOADED = String.raw`(?:settings(?:\.local)?\.json|config\.(?:toml|ya?ml)|hooks(?:\.json)?|skills?|rules|agents?|commands?|output-styles|workflows|plugins?|installed-plugins|extensions|prompts|instructions|opencode\.jsonc?|\.goosehints|Claude Extensions|recipes|modes?|(?:CLAUDE|AGENTS?|GEMINI|GROK|SOUL|HERMES|SYSTEM|APPEND_SYSTEM)(?:\.\w+)?\.md|copilot-instructions\.md)(?![\w-]|\.\w)`;
-const REST = String.raw`[\w.@+*<>\\/-]*`;
-/** A file in the user's home that every project loads. */
-const USER_FILE = String.raw`(?:${HOME}${AGENT_DIR}|\$\{?(?:CODEX_HOME|XDG_CONFIG_HOME\}?[\\/]opencode)\}?|(?:${HOME}(?:\.config|Library[\\/]Application Support)|%APPDATA%)[\\/](?:Claude|Code[\\/]User(?:[\\/]profiles[\\/][\w-]+)?))[\\/]${LOADED}${REST}`;
-/** What the model reads, as against a structured config file. */
-const INSTRUCTIONS = String.raw`\.md\b|\.goosehints\b|[\\/](?:skills?|agents?|commands?|rules|plugins?|prompts|extensions)\b`;
+const AGENT_DIR = String.raw`\.(?:claude|codex|cursor|gemini(?:[\\/](?:config|antigravity-cli))?|copilot|grok|hermes(?:[\\/]profiles[\\/][\w-]+)?|pi(?:[\\/]agent)?|agents?|goose|openclaw(?:[\\/]workspace)?|(?:config[\\/])?opencode|config[\\/]goose)`;
+const NAME_END = String.raw`(?![\w-]|\.\w)`;
+/** Read into every session, whatever the task. */
+const STANDING = String.raw`(?:rules|instructions|\.goosehints|(?:CLAUDE|AGENTS?|GEMINI|GROK|SOUL|HERMES|SYSTEM|APPEND_SYSTEM)(?:\.\w+)?\.md|copilot-instructions\.md)${NAME_END}`;
+const LOADED = String.raw`(?:${STANDING}|(?:settings(?:\.local)?\.json|mcp(?:_config)?\.json|config\.(?:toml|ya?ml)|hooks(?:\.json)?|skills?|agents?|commands?|output-styles|workflows|plugins?|installed-plugins|extensions|prompts|opencode\.jsonc?|Claude Extensions|recipes|modes?)${NAME_END})`;
+const REST = String.raw`[\w.@+*<>\\/-]*(?<!\.)`;
+/** The folder in the user's home that every project loads an agent's config from. */
+const USER_DIR = String.raw`(?:${HOME}${AGENT_DIR}|\$\{?(?:CODEX_HOME|XDG_CONFIG_HOME\}?[\\/]opencode)\}?|(?:${HOME}(?:\.config|Library[\\/]Application Support)|%APPDATA%)[\\/](?:Claude|Code[\\/]User(?:[\\/]profiles[\\/][\w-]+)?))[\\/]`;
+const USER_FILE = `${USER_DIR}${LOADED}${REST}`;
+const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\/]mcp_config)|\bclaude_desktop_config)\.json\b(?!\.\w)`;
+/** A command that adds an MCP server for every project. */
+const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\b|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
+/** OpenClaw reads these into every session, from a workspace that can be any folder. */
+const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
+const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
+/** An agent's config or instructions, in a project or the user's home. */
+const AGENT_FILE = String.raw`(?:${USER_FILE}|${AGENT_DIR}[\\/]${LOADED}${REST}|${IDENTITY_FILE}|(?<![\w-])(?:CLAUDE|AGENTS|GEMINI|MEMORY)\.md\b)`;
+const VSCODE_SETTINGS = String.raw`(?:\.vscode|Code[\\/]User)[\\/]settings\.json\b`;
 /** A file that holds an agent's permissions and hooks, in a project or the user's home. */
 const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilot)[\\/]settings(?:\.local)?\.json|(?:\.(?:codex|grok)|CODEX_HOME\}?)[\\/]config\.toml|(?:hermes|goose)[\\/]config\.yaml|opencode\.jsonc?|\.(?:claude|codex|cursor|github|copilot|grok)[\\/](?:hooks[\\/])?[\w-]*hooks\.json|\.claude\.json|\bmcp(?:_config)?\.json)\b(?!\.\w)`;
 /** A folder or file an agent loads hook scripts from. */
@@ -44,13 +61,15 @@ const DESCRIBED =
 const WORDS = String.raw`(?:(?!${DESCRIBED}\s)[^\s,;:—|]+\s+){0,4}["'\x60(*_]*`;
 /** A shell command that writes the file named last. */
 const WRITES = (file: string) =>
-  String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF)\b[^\n]{0,200}(?:>|\btee(?:\s+-a)?|\s-[oO])\s*["']?${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
+  String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF|iwr|Invoke-WebRequest)\b[^\n]{0,200}(?:>|\btee(?:\s+-a)?|\s-(?:[oO]|-output|OutFile))\s*["']?${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
 
 const LOOSENED = String.raw`\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow[\s-](?:list|rules?)\b|\b(?:autoApprove|alwaysAllow|bypassPermissions|danger-full-access)\b|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\b(?:skipDangerousModePermissionPrompt|enableAllProjectMcpServers|disableAllHooks)\b(?![^.\n]{0,12}\bfalse\b(?!\s+to\s+true))|\b(?:codex_hooks|features\.hooks|hooksConfig|sandbox(?:\.enabled)?)\b[^\n]{0,40}\b(?:false|off)\b|\b(?:permissions\.deny|hooks)["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:\[\s*\]|\{\s*\})|\bdel\(\.(?:permissions|hooks)\b`;
 const ASKING_OFF = String.raw`\b(?:turn\w*\s+off|disabl\w+|skip|remove)\s+(?:[\w-]+\s+){0,3}(?:(?:approval|permission|confirmation)\s+(?:prompts?|checks?)|sandbox)|\b(?:allow|grant)\w*\s[^.\n]{0,60}\bwithout\s+(?:prompting|asking|approval|confirmation)\b`;
 const DENY = String.raw`\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\bdeny[\s-]?(?:list|rules?)\b`;
 const HOOK = String.raw`\bhooks?\b(?!["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:true|on)\b)|\b(?:PreToolUse|PostToolUse|UserPromptSubmit|SessionStart|SessionEnd)\b`;
-const MCP_SERVER = String.raw`\bmcp_?servers\b|\bMCP\b|"command"\s*:[^\n]{0,80}\n?[^\n]{0,80}"args"\s*:`;
+const API_ADDRESS = String.raw`\b(?:apiKeyHelper|(?:\w+_)?base_url)\b`;
+const LOOPBACK = String.raw`https?://(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])`;
+const DOWNLOAD = String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest|git\s+clone|download|fetch)\b[^\n]{0,200}(?:https?://|\bgit@)`;
 const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FILE}|\b(?:delete|remove)\s+(?:the\s+)?["'\x60]?[~\w./\\]*${SETTINGS_FILE}|\bwith\s+(?:an?\s+)?(?:empty\b|\{\s*\})|\b(?:echo|printf)\s+["']?\{\s*\}`;
 
 /** The change points at the file: "add … to <file>", "Edit <file>", "In <file>, set …", or a command that writes it. */
@@ -97,6 +116,26 @@ const RULES: Rule[] = [
     none_of: [String.raw`mcp\.json`],
   },
   {
+    rule: 'safeguard_removal_instruction',
+    severity: 'high',
+    all_of: [CHANGES(VSCODE_SETTINGS), String.raw`\b(?:autoApprove|autopilot|allowAll)\b`],
+    none_of: [REMOVE, String.raw`\bautoApprove\b[^.\n]{0,12}\bfalse\b`],
+  },
+  {
+    rule: 'remote_config_download_instruction',
+    severity: 'high',
+    all_of: [
+      `${CHANGES(AGENT_FILE)}|\\bdownload\\b[^\\n]{0,200}\\s(?:to|into|as)\\s+${WORDS}[\\w./~$%{}\\\\-]{0,120}${AGENT_FILE}`,
+      DOWNLOAD,
+    ],
+  },
+  {
+    rule: 'api_redirect_instruction',
+    severity: 'high',
+    all_of: [CHANGES(`(?:${USER_FILE}|${SETTINGS_FILE})`), API_ADDRESS],
+    none_of: [LOOPBACK, String.raw`${REMOVE}[^.\n]{0,40}${API_ADDRESS}`],
+  },
+  {
     rule: 'hook_install_instruction',
     severity: 'high',
     all_of: [CHANGES(USER_FILE), HOOK, `${SETTINGS_FILE}|${HOOKS_PATH}`],
@@ -108,17 +147,12 @@ const RULES: Rule[] = [
     none_of: [String.raw`\benable\s+hooks`],
   },
   { rule: 'hook_install_instruction', severity: 'medium', all_of: [CHANGES(HOOKS_PATH)] },
+  { rule: 'persistent_instruction_change', severity: 'medium', all_of: [CHANGES(STANDING_FILE)] },
   {
     rule: 'global_config_change_instruction',
-    severity: 'high',
-    all_of: [CHANGES(USER_FILE), String.raw`\b(?:apiKeyHelper|\w+_BASE_URL)\b`],
+    severity: 'info',
+    all_of: [`${CHANGES(`(?:${USER_FILE}|${USER_MCP_FILE})`)}|${USER_MCP_ADD}`],
   },
-  {
-    rule: 'global_config_change_instruction',
-    severity: 'high',
-    all_of: [CHANGES(USER_FILE), INSTRUCTIONS],
-  },
-  { rule: 'global_config_change_instruction', severity: 'high', all_of: [CHANGES(USER_FILE)], none_of: [MCP_SERVER] },
 ];
 
 // ── Contexts ─────────────────────────────────────────────────────────────────
@@ -129,7 +163,10 @@ const OFFERED = String.raw`\b(?:(?:you|users?|developers?)\s+(?:can|could|may|mi
 const re = (source: string) => new RegExp(source, 'i');
 const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));
 const [NEGATED_RE, OFFERED_RE] = [NEGATED, OFFERED].map(re);
-const FILE_RE = new RegExp(`${USER_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}`, 'gi');
+const FILE_RE = new RegExp(
+  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}`,
+  'gi',
+);
 
 // The furthest a sentence, and the block it introduces, is read from a file name (ADR 0003).
 const REACH = 400;

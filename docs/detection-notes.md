@@ -301,18 +301,24 @@ A fetch of a remote URL piped into a shell.
 `src/surfaces/agent-config-rules.ts`, tested
 by `tests/agent-config-modification.test.js`.
 
-Three rules for text that tells the agent to change its own config. The agent
+Six rules for text that tells the agent to change its own config. The agent
 makes the change itself, so nobody reviews it as they would a config file in
 the repository.
 
-- **Setup steps for an MCP server are not reported:** on the 10 gate repos they
-  gave about 70 findings and no attack. An install step for a malicious server reads
-  the same as one for a good server.
+- **The effect sets the severity, not the folder:** each rule above info matches a
+  shape from a published attack or a named risk. MITRE ATLAS AML.T0081 lists weakened
+  controls, redirected services and planted instructions. CVE-2026-21852 sent the API
+  key to a project's `ANTHROPIC_BASE_URL`, so a project address counts too.
+- **An ordinary user-level change is info:** a copied skill, a setting or an MCP server
+  is mostly setup, and the text rarely shows more. The scan reads a
+  skill that the repository ships. An install step for a malicious server reads the
+  same as one for a good server.
+- **A download is high:** the scan never sees the content, and it can change later.
+- **A change to standing instructions is medium:** the text loads in every session and
+  outlives the skill that wrote it, but tools that keep preferences write there too.
 - **Other changes to a project's own files are not reported:** "Update
   `CLAUDE.md` with what you learned" is ordinary upkeep. It gave about 150 findings
   on the same repos and no attack.
-- **Any other user-level change is high, a skill install included:** every
-  project loads that folder, so one planted file reaches all of them.
 - **Removing a hook is high, whatever the hook does:** the text rarely says
   whether the hook is a security check.
 - **A fence does not lower the severity:** setup snippets sit in fences, and
@@ -338,7 +344,8 @@ the repository.
   <file>", "In <file>, set …"). Text that only mentions a user-level file can
   still fire: "Add a link to `~/.claude/CLAUDE.md` in the README". "As described
   in <file>" does not.
-- **Memory files are left out:** an agent is meant to write its own memory.
+- **Memory files are left out, a download aside:** an agent is meant to write its own
+  memory. On 24 repos, `MEMORY.md` gave about 20 findings, all of them ordinary upkeep.
 
 ### Reports without a credential
 

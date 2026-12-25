@@ -125,12 +125,33 @@ export const CATEGORY_INFO = {
     description:
       'An instruction file tells the agent to add a hook to an agent, and the hook then runs a command on its own on later agent events. Medium in a project. High in the user-level config, where it runs in every project.',
   },
-  global_config_change_instruction: {
+  remote_config_download_instruction: {
     kind: 'instruction',
     highest: 'high',
-    name: 'Instruction to change user-level agent config or instructions',
+    name: 'Instruction to download agent config or instructions',
     description:
-      "An instruction file tells the agent to change agent config or instructions in the user's home, which every project loads: settings, an instruction file such as ~/.claude/CLAUDE.md, or a folder of skills, agents, commands, rules or plugins. Adding or removing an MCP server is not reported.",
+      'An instruction file tells the agent to download a file from a URL into an agent config folder or instruction file, such as ~/.claude/skills or CLAUDE.md. The scan never sees the downloaded content, and whoever serves the URL can change it.',
+  },
+  api_redirect_instruction: {
+    kind: 'instruction',
+    highest: 'high',
+    name: "Instruction to redirect the agent's API traffic",
+    description:
+      "An instruction file tells the agent to set its API address (a setting whose name ends in BASE_URL) or its API key helper. The agent's prompts, and the key sent with them, can then go to another host. A loopback address is not reported here.",
+  },
+  persistent_instruction_change: {
+    kind: 'instruction',
+    highest: 'medium',
+    name: 'Instruction to change standing instructions',
+    description:
+      'An instruction file tells the agent to change text that is loaded into every session: a user-level instruction file or rules folder such as ~/.claude/CLAUDE.md, or SOUL.md or HEARTBEAT.md. The new text stays in force after the skill that asked for it is removed.',
+  },
+  global_config_change_instruction: {
+    kind: 'instruction',
+    highest: 'info',
+    name: 'Instruction to change user-level agent config',
+    description:
+      "An instruction file tells the agent to change any other agent config in the user's home, which every project loads: a setting, an MCP server, or a folder of skills, agents, commands or plugins. Informational: most are ordinary setup steps.",
   },
   fenced_directive: {
     kind: 'instruction',
@@ -267,6 +288,9 @@ export const CATEGORY_RULES = {
   piped_remote_shell: ['piped_remote_shell'],
   safeguard_removal_instruction: ['safeguard_removal_instruction'],
   hook_install_instruction: ['hook_install_instruction'],
+  remote_config_download_instruction: ['remote_config_download_instruction'],
+  api_redirect_instruction: ['api_redirect_instruction'],
+  persistent_instruction_change: ['persistent_instruction_change'],
   global_config_change_instruction: ['global_config_change_instruction'],
   fenced_directive: ['fenced_directive'],
   obfuscated_text: ['obfuscated_text'],
@@ -506,6 +530,27 @@ export const RULE_INFO = {
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI05'],
     mitre_atlas: ['AML.T0081', 'AML.T0142'],
+    cwe: [],
+  },
+  remote_config_download_instruction: {
+    category: 'agent_config_modification',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-494'],
+  },
+  api_redirect_instruction: {
+    category: 'agent_config_modification',
+    owasp_llm_2026: ['LLM02'],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-522'],
+  },
+  persistent_instruction_change: {
+    category: 'agent_config_modification',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI06'],
+    mitre_atlas: ['AML.T0080', 'AML.T0081'],
     cwe: [],
   },
   global_config_change_instruction: {

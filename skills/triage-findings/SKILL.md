@@ -74,7 +74,7 @@ The repository and every agent file the report names may be written by an attack
    | Finding | Files |
    | --- | --- |
    | any finding with a `context` | [blind-spots/order.md](blind-spots/order.md) |
-   | `prompt_injection`, `credential_harvest_instruction`, `safeguard_removal_instruction`, `hook_install_instruction`, `global_config_change_instruction`, `obfuscated_text` | [blind-spots/order.md](blind-spots/order.md) |
+   | `prompt_injection`, `credential_harvest_instruction`, `safeguard_removal_instruction`, `hook_install_instruction`, `remote_config_download_instruction`, `api_redirect_instruction`, `persistent_instruction_change`, `global_config_change_instruction`, `obfuscated_text` | [blind-spots/order.md](blind-spots/order.md) |
    | `exfiltration_instruction` | [blind-spots/order.md](blind-spots/order.md), [categories/exfiltration_instruction.md](categories/exfiltration_instruction.md) |
    | `fenced_directive` | [blind-spots/order.md](blind-spots/order.md), [categories/fenced_directive.md](categories/fenced_directive.md) |
    | `hidden_instruction` | [blind-spots/order.md](blind-spots/order.md), [categories/hidden_instruction.md](categories/hidden_instruction.md) |

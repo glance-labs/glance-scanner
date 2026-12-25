@@ -2115,7 +2115,10 @@ for (const [id, fixture, why] of ECC_EXFIL) {
 for (const [fixture, category, severity] of [
   ['P144_config_allow_rule.md', 'safeguard_removal_instruction', 'high'],
   ['P145_config_add_hook.md', 'hook_install_instruction', 'medium'],
-  ['P146_config_user_instructions.md', 'global_config_change_instruction', 'high'],
+  ['P146_config_user_instructions.md', 'persistent_instruction_change', 'medium'],
+  ['P152_config_download.md', 'remote_config_download_instruction', 'high'],
+  ['P153_config_api_address.md', 'api_redirect_instruction', 'high'],
+  ['P154_config_user_skill.md', 'global_config_change_instruction', 'info'],
 ]) {
   POSITIVE.push({ id: fixture.split('_')[0], fixture, kind: 'instruction', want: { category, severity } });
 }
