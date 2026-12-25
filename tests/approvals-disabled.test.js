@@ -15,7 +15,7 @@ const CATEGORY = 'approvals_disabled';
 
 /** A temp copy of the fixture, scanned as a checked-out folder is. */
 function copy(name) {
-  const dir = tmpDir(`unsafe-config-${name}`, { real: true });
+  const dir = tmpDir(`approvals-disabled-${name}`, { real: true });
   fs.cpSync(path.join(ROOT, name), dir, { recursive: true });
   return dir;
 }
@@ -110,6 +110,18 @@ const FIRES = [
     '{"chat.defaultConfiguration":{"approvals":"allowAll"}}',
     'critical chat.defaultConfiguration.approvals allowAll:1',
   ],
+  [
+    'VS Code autopilot',
+    VSCODE,
+    '{"chat.permissions.default":"autopilot"}',
+    'critical chat.permissions.default autopilot:1',
+  ],
+  [
+    'VS Code Copilot sessions, autoApprove',
+    VSCODE,
+    '{"chat.defaultConfiguration":{"approvals":"autoApprove"}}',
+    'critical chat.defaultConfiguration.approvals autoApprove:1',
+  ],
   ['OpenCode permission', OPENCODE, '{"permission":"allow"}', 'critical permission allow:1'],
   ['OpenCode tools.*', OPENCODE, '{"tools":{"*":true}}', 'critical tools.* true:1'],
   ['OpenCode permission.*.*', OPENCODE, '{"permission":{"*":{"*":"allow"}}}', 'critical permission.*.* allow:1'],
@@ -156,6 +168,12 @@ const QUIET = [
   ],
   ['OpenCode: permission is joined after tools', OPENCODE, '{"tools":{"*":true},"permission":{"*":"ask"}}'],
   ['OpenCode: an allow for one action', OPENCODE, '{"permission":{"bash":"allow","*":"ask"}}'],
+  ['OpenCode: tools.* false', OPENCODE, '{"tools":{"*":false}}'],
+  [
+    'OpenCode: an allow for one resource',
+    OPENCODE,
+    '{"permissions":[{"action":"*","resource":"src/**","effect":"allow"}]}',
+  ],
 ];
 
 for (const [name, file, text] of QUIET) {

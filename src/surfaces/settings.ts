@@ -12,9 +12,8 @@ import * as path from 'node:path';
 import { parseTree, type Node } from 'jsonc-parser';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import { parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
-import { asObject, type Category, type RuleId } from './types';
+import { asObject, type Category, type RuleId, type Severity } from './types';
 import { lineIndex } from './text';
-import type { Severity } from './types';
 
 const APPROVAL_KEYS = ['autoApprove', 'alwaysAllow', 'auto_approve', 'always_allow'];
 // Windows env names are case-insensitive, and so is the key in a settings file there.
