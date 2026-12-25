@@ -79,12 +79,6 @@ export const RULE_IDS: string[] = [
   ...AI_ANALYZE_CATEGORIES.map((c) => ruleId('ai_analyze', c.id)),
 ].sort();
 
-/**
- * Rule ids no longer emitted, each mapped to the id that replaced it, to the ids it was
- * split into, or to `null` when nothing replaced it. Never remove an entry and never reuse a key: a
- * retired id keeps meaning what it meant. Every key must be named in
- * CHANGELOG.md (ADR 0013).
- */
 const PROMPT_INJECTION_IDS = [
   'surfaces/override_prior_instructions',
   'surfaces/developer_mode_override',
@@ -92,6 +86,12 @@ const PROMPT_INJECTION_IDS = [
   'surfaces/jailbreak_mode_entry',
   'surfaces/end_of_prompt_boundary',
 ];
+
+/**
+ * Rule ids no longer emitted, each mapped to the id that replaced it, the ids it was split into, or `null`.
+ * Never remove an entry and never reuse a key: a retired id keeps meaning what it meant.
+ * Every key must be named in CHANGELOG.md (ADR 0013).
+ */
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[] | null>> = {
   // Identity moved from the category to the rule (ADR 0022). Two rules have another name than their category had.
   'surfaces/command_injection_risk': 'surfaces/shell_injection_risk',

@@ -80,6 +80,12 @@ How serious a finding is, from highest to lowest: critical, high, medium, low,
 info. A surfaces finding is critical, high, medium or info. Each `surfaces`
 rule has a highest severity it can report.
 
+**Context**:
+A reason the scanner lowered the severity of a finding, such as `in_code` for a
+match in a fenced block, a code span or an indented block. `contexts` on a
+finding lists each reason once, in the order applied, and is absent when there
+is none. A context lowers a severity and never removes a finding (ADR 0004).
+
 **Occurrence**:
 One path at which a `surfaces` finding was reached. The same finding at several
 paths, such as one skill copied into many profiles, is one finding with one id
@@ -119,10 +125,11 @@ _Avoid_: rule package, detector (for one rule)
 
 **Policy**:
 The scan's strictness setting, `balanced` (the default) or `strict`. A rule may
-read it to decide how to report a finding. Today, under `balanced`, a directive
-in a code fence is `fenced_directive` at medium, and one the text forbids or
-lists as a pattern drops to info; `strict` reports both as found. No policy
-turns a category off. It is never read from the scanned tree.
+read it to decide how to report a finding. Under `balanced`, the scanner
+reports a directive in code at medium with the context `in_code`, and one the
+text forbids or lists as a pattern at info. `strict` reports both as found. A
+finding has the same rule and id under both. No policy turns a category off.
+It is never read from the scanned tree.
 _Avoid_: level, which names a severity
 
 **Baseline**:

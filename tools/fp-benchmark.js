@@ -176,13 +176,7 @@ function carry(r, entry) {
     const byId = new Map(old.findings.map((f) => [f.id, f]));
     for (const f of entry.findings) {
       const o = byId.get(f.id);
-      if (
-        !o?.label ||
-        o.severity !== f.severity ||
-        ruleOf(o) !== f.rule ||
-        contextsOf(o) !== contextsOf(f)
-      )
-        continue;
+      if (!o?.label || o.severity !== f.severity || ruleOf(o) !== f.rule || contextsOf(o) !== contextsOf(f)) continue;
       Object.assign(f, {
         triage: o.triage,
         agent_label: o.agent_label,

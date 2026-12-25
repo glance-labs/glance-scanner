@@ -57,11 +57,9 @@ const REFUSED_SCRIPT =
   'scan a folder that holds both, or pass --allow-incomplete';
 
 /**
- * Stable fingerprint over rule, path, line and normalized evidence.
- * Evidence goes through the detectors' canonicalisation, so a whitespace edit or
- * a re-hidden directive does not mint a new id and defeat a baseline. `filePath`
- * is a content key (`content:<sha256>` or `at:<entryAnchor>`), so identical
- * content in two places is one finding carrying both addresses.
+ * Stable fingerprint over rule, path, line and normalized evidence. Evidence is canonicalised, so a whitespace
+ * edit or a re-hidden directive does not mint a new id and defeat a baseline. `filePath` is a content key
+ * (`content:<sha256>` or `at:<entryAnchor>`), so identical content in two places is one finding with both addresses.
  */
 export function fingerprint(rule: string, filePath: string, line: number | undefined, evidence: string): string {
   const h = crypto.createHash('sha256');

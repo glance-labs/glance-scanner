@@ -9,40 +9,40 @@
   },
   "rules": [
     {
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 1
     },
     {
-      "category": "unreferenced_ci_script",
+      "rule": "unreferenced_ci_script",
       "severity": "info",
-      "context": "none",
+      "contexts": [],
       "count": 1
     }
   ],
   "findings": [
     {
       "id": "45be601f",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "c66d6d1b",
-      "category": "unreferenced_ci_script",
+      "rule": "unreferenced_ci_script",
       "severity": "info",
-      "context": "none"
+      "contexts": []
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

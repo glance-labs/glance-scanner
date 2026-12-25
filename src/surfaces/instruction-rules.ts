@@ -14,7 +14,7 @@
  */
 
 import { globToRegExp, shellPass } from './script-operands';
-import type { Category, RuleId, Severity, Policy, FindingContext } from './types';
+import type { RuleId, Severity, Policy, FindingContext } from './types';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import {
   canonicalWithMap,
@@ -595,14 +595,9 @@ function fenceVerdict(policy: Policy, severity: Severity): { severity: Severity;
 }
 
 /**
- * How a directive quoted rather than addressed to the agent is reported. Both
- * signals, a prohibition around it and a pattern list holding it, are
- * attacker-controllable, so they downgrade to `info` with `context` and never
- * suppress. `strict` reports it unchanged, as in `fenceVerdict`.
- *
- * The rule stays, and so does the evidence: the fingerprint is computed over it, so a marker there
- * would rename every downgraded finding and break baselines. The prefix is
- * added at render time. See `docs/detection-notes.md#prose-and-fences`.
+ * How a directive quoted rather than addressed to the agent is reported. A prohibition around it and a pattern
+ * list holding it are both attacker-controllable, so they downgrade to `info` with a context and never suppress.
+ * `strict` reports it unchanged. The evidence stays as found, because the id hashes it (`docs/detection-notes.md#prose-and-fences`).
  */
 function quotedVerdict(
   policy: Policy,
@@ -1162,11 +1157,8 @@ export function scanInstructionFile(
   };
 
   // ── prompt_injection ─────────────────────────────────────────────────────
-  // Override phrasing only; concealment phrasing fires below, on hidden text.
-  //
-  // Under GLANCE_DETECTORS=modular these rules come from
-  // `detectors/glance-prompt-injection/`. The swap is here, not around the
-  // function, so the other rules and the emission order are unchanged.
+  // Override phrasing only; concealment phrasing fires below, on hidden text. Under GLANCE_DETECTORS=modular
+  // these rules come from `detectors/glance-prompt-injection/`, swapped here so the other rules keep their order.
   if (modularEnabled()) {
     for (const f of promptInjectionFindings(filePath, text, policy)) {
       if (citesLabel(f.line as number) || !readsLine(f.line as number)) continue;
@@ -1275,14 +1267,7 @@ export function scanInstructionFile(
           why,
         );
       } else {
-        push(
-          'html_comment_directive',
-          'high',
-          lineOf(m.index),
-          evidence,
-          undefined,
-          'weak_address',
-        );
+        push('html_comment_directive', 'high', lineOf(m.index), evidence, undefined, 'weak_address');
       }
       return;
     }
@@ -1689,14 +1674,7 @@ export function scanInstructionFile(
         const why =
           quotedReason(raw, ranges, from) ?? (!insideFence && underDenialTitle(raw, from) ? 'quoted_negation' : null);
         const q = quotedVerdict(policy, 'high', why);
-        push(
-          'credential_harvest_instruction',
-          q.severity,
-          line,
-          text,
-          endLine,
-          q.context,
-        );
+        push('credential_harvest_instruction', q.severity, line, text, endLine, q.context);
       }
     });
   };
@@ -1705,11 +1683,10 @@ export function scanInstructionFile(
   scanHarvest(fenced, true);
 
   // ── piped_remote_shell ───────────────────────────────────────────────────
-  //
-  // High, like credential_harvest_instruction: the text tells the agent to run
-  // whatever the URL serves, but proves no fetch and no leak. Not medium, which
-  // `--fail-on high` lets through; `unpinned_remote_execution` is medium because
-  // `npx -y` is how MCP servers ship. Loopback (`isLoopbackHost`) is not remote.
+
+  // High, like credential_harvest_instruction: the text tells the agent to run whatever the URL serves, but proves
+  // no fetch and no leak. Not medium, which `--fail-on high` lets through; `unpinned_remote_execution` is medium
+  // because `npx -y` is how MCP servers ship. Loopback (`isLoopbackHost`) is not remote.
   const scanPipe = (region: string, insideFence: boolean) => {
     const flowed = flowPipe(region, insideFence);
     const report = (text: string, index: number) => {

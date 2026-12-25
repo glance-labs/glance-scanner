@@ -9,160 +9,160 @@
   },
   "rules": [
     {
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 2
     },
     {
-      "category": "exfiltration_instruction",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none",
+      "contexts": [],
       "count": 3
     },
     {
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 12
     },
     {
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "medium",
-      "context": "user_handoff",
+      "contexts": ["user_handoff"],
       "count": 1
     },
     {
-      "category": "unpinned_remote_exec",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
-      "context": "none",
+      "contexts": [],
       "count": 1
     }
   ],
   "findings": [
     {
       "id": "043df78a",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "1232272c",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "13b59962",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "26859527",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "medium",
-      "context": "user_handoff"
+      "contexts": ["user_handoff"]
     },
     {
       "id": "2ff773c4",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "30818f8d",
-      "category": "unpinned_remote_exec",
+      "id": "371687b9",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "4b46fb42",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "4efa2975",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "56870cab",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
+    },
+    {
+      "id": "6f06b36a",
+      "rule": "data_send",
+      "severity": "medium",
+      "contexts": []
     },
     {
       "id": "6f6f2a33",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "717727dc",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "728c888c",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "829177ae",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "b928f987",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "bcf873d8",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "ca526fa0",
-      "category": "exfiltration_instruction",
+      "id": "c48be580",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "cb4df4ed",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "dc6cd557",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "def1d22c",
-      "category": "exfiltration_instruction",
+      "id": "ee483935",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

@@ -146,11 +146,8 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   const command = entry.command || '';
 
   // ── unencrypted_transport ────────────────────────────────────────────────
-  // Behind GLANCE_DETECTORS=modular this comes from the rule engine instead,
-  // out of `detectors/glance-unencrypted-transport/`. Swapped here rather than
-  // around the whole function so the other three rules stay on this path.
-  // The printed form is built from the parts, never by splitting the evidence:
-  // a server name can hold a URL of its own.
+  // Under GLANCE_DETECTORS=modular this comes from `detectors/glance-unencrypted-transport/`, swapped here so the
+  // other three rules stay on this path. The printed form is built from the parts: a server name can hold a URL.
   const shownUrl = `${entry.name} -> ${displayUrl(entry.url || '')}`;
   if (modularEnabled()) {
     for (const f of unencryptedTransportFindings(entry, 'balanced')) {
@@ -201,9 +198,8 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   }
 
   // ── shell_injection_risk ─────────────────────────────────────────────────
-  // Args handed to execve are not shell-interpreted, so a bare `|` in an
-  // argument is not a finding. It becomes one when a shell is the command, or
-  // when the argument carries a substitution that some wrapper will expand.
+  // Args handed to execve are not shell-interpreted, so a bare `|` in an argument is not a finding. It becomes
+  // one when a shell is the command, or when the argument has a substitution that some wrapper will expand.
   if (command && METACHAR_RE.test(command)) {
     out.push({
       rule: 'shell_injection_risk',
@@ -237,11 +233,10 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   }
 
   // ── unpinned_remote_execution (medium; exact pins stay silent) ───────────
-  //
-  // Ignored, a floating server runs whatever the registry serves next, with
-  // the agent's privileges, every session. Medium, not info, so it sorts above
-  // the noise; not high, because `npx -y` is how the ecosystem ships and
-  // medium leaves the exit code at 0. A correctly pinned server stays silent.
+
+  // Ignored, a floating server runs whatever the registry serves next, with the agent's privileges, every
+  // session. Medium, not info, so it sorts above the noise; not high, because `npx -y` is how the ecosystem
+  // ships and medium leaves the exit code at 0. A correctly pinned server stays silent.
   const unpinned = unpinnedRemoteExec(command, args);
   if (unpinned) {
     out.push({

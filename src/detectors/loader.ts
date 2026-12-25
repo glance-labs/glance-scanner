@@ -381,11 +381,7 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
     }
 
     // Evidence redaction is forced, not requested.
-    if (
-      rule.category === 'exposed_secret' &&
-      rule.evidence &&
-      rule.evidence.redact === false
-    ) {
+    if (rule.category === 'exposed_secret' && rule.evidence && rule.evidence.redact === false) {
       problems.push({
         package: pkgId,
         file: rel,

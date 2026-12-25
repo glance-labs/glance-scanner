@@ -805,7 +805,10 @@ export function runTextRule(
       line: lineOf(tok, m.index),
       evidence: prefix + evidenceFor(rule, tok.raw, m),
       // A fence policy that sets the severity is the `in_code` downgrade.
-      contexts: [...(overrideSeverity !== undefined ? ['in_code' as const] : []), ...(resolved.applied as ContextName[])],
+      contexts: [
+        ...(overrideSeverity !== undefined ? ['in_code' as const] : []),
+        ...(resolved.applied as ContextName[]),
+      ],
       severity_trace: resolved.trace,
     };
     // `end_line` only where the rule asks: a window that cannot cross a newline

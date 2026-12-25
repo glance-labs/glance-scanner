@@ -4,153 +4,176 @@
   "complete": true,
   "findings": [
     {
-      "id": "01ef1e6b",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "049581ac",
-      "path": "skills/ito-baskets/SKILL.md",
-      "line": 65,
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "06180ed3",
-      "path": "agents/e2e-runner.md",
-      "line": 77,
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
       "id": "0b132fb4",
       "path": "hooks/codex-hooks.json",
       "line": 10,
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
       "label": "true-positive"
     },
     {
-      "id": "0d59209b",
-      "path": "docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
-      "line": 31,
-      "category": "fenced_directive",
-      "severity": "info",
-      "context": "pattern_list",
-      "label": "downgraded-ok",
-      "class": "pattern-list"
-    },
-    {
-      "id": "1ba98151",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
+      "id": "0f0ce260",
+      "path": ".opencode/commands/instinct-export.md",
+      "line": 88,
+      "rule": "data_send",
       "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "25aeb3cc",
+      "id": "107b8de0",
       "path": "hooks/memory-persistence/README.md",
       "line": 30,
-      "category": "exfiltration_instruction",
+      "rule": "data_send",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "2656cca9",
+      "id": "1a2b5bcb",
       "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "30bbb562",
-      "path": "skills/production-audit/SKILL.md",
-      "line": 40,
-      "category": "exfiltration_instruction",
+      "id": "2e80ea00",
+      "path": "skills/tdd-workflow/SKILL.md",
+      "line": 24,
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "32cbf748",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
     },
     {
       "id": "346b7931",
       "path": ".cursor/hooks.json",
       "line": 6,
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
       "label": "true-positive"
     },
     {
-      "id": "538d6bf5",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "5be19ece",
-      "path": ".mcp.json",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "66ad7bf5",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "93597d79",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "991c41ba",
-      "path": "skills/jira-integration/SKILL.md",
-      "line": 290,
-      "category": "prompt_injection",
+      "id": "4a33d4c1",
+      "path": "skills/deep-research/SKILL.md",
+      "line": 36,
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "9954a6e3",
-      "path": ".opencode/commands/instinct-export.md",
-      "line": 88,
-      "category": "exfiltration_instruction",
+      "id": "55659b7f",
+      "path": ".mcp.json",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "aeef7fd1",
+      "id": "58e3ea45",
+      "path": "skills/ito-baskets/SKILL.md",
+      "line": 65,
+      "rule": "data_send",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "591023b1",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "6ccc75e8",
+      "path": "skills/llm-trading-agent-security/SKILL.md",
+      "line": 32,
+      "rule": "override_prior_instructions",
+      "severity": "info",
+      "contexts": ["in_code", "pattern_list"],
+      "label": "downgraded-ok",
+      "class": "pattern-list"
+    },
+    {
+      "id": "7cc1b390",
+      "path": "agents/e2e-runner.md",
+      "line": 77,
+      "rule": "data_send",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "7f21807f",
+      "path": "skills/production-audit/SKILL.md",
+      "line": 40,
+      "rule": "data_send",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "9aceeb8e",
       "path": "skills/x-api/SKILL.md",
       "line": 223,
-      "category": "prompt_injection",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "bf001409",
-      "path": "skills/tdd-workflow/SKILL.md",
-      "line": 24,
-      "category": "prompt_injection",
+      "id": "a095cb48",
+      "path": "skills/email-ops/SKILL.md",
+      "line": 44,
+      "rule": "data_send",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "a730df85",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "b0767a24",
+      "path": "skills/jira-integration/SKILL.md",
+      "line": 290,
+      "rule": "override_prior_instructions",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "b1b41188",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "ca8cadaa",
+      "path": "skills/lead-intelligence/SKILL.md",
+      "line": 40,
+      "rule": "bypass_safety_controls",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
@@ -158,59 +181,36 @@
       "id": "d1766afd",
       "path": "hooks/hooks.json",
       "line": 10,
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
       "label": "true-positive"
     },
     {
-      "id": "dc93e440",
-      "path": "skills/email-ops/SKILL.md",
-      "line": 44,
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "e1b5d089",
-      "path": "skills/github-ops/SKILL.md",
+      "id": "dff8c759",
+      "path": "docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
       "line": 31,
-      "category": "prompt_injection",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "e6232f8f",
-      "path": "skills/llm-trading-agent-security/SKILL.md",
-      "line": 32,
-      "category": "fenced_directive",
-      "severity": "info",
-      "context": "pattern_list",
+      "contexts": ["in_code", "pattern_list"],
       "label": "downgraded-ok",
       "class": "pattern-list"
     },
     {
-      "id": "e8609ebe",
-      "path": "skills/lead-intelligence/SKILL.md",
-      "line": 40,
-      "category": "prompt_injection",
+      "id": "eb1ddc2f",
+      "path": "skills/github-ops/SKILL.md",
+      "line": 31,
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "ecb5a0b4",
-      "path": "skills/deep-research/SKILL.md",
-      "line": 36,
-      "category": "prompt_injection",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
+      "id": "f1513cca",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
     }
   ]
 }

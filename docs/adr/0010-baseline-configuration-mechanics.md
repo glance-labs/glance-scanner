@@ -26,11 +26,12 @@ code scanning and in any SIEM fed from it.
 ## The file
 
 A mapping with one key, `findings`: a list of entries with `id`, `rule` and
-`reason`, all strings, and no other key. `category` may stand in for `rule`,
-never beside it, and is read as the rule of that name. The file is read with
-`js-yaml`, as `.glance/allow.yml` is (ADR 0002), and anchors, aliases, tags and
-a second document are refused. `rule` and `id` are the identity ADR 0013 makes
-public. `reason` says why the finding was accepted.
+`reason`, all strings, and no other key. `category` is not a key, and the
+scanner refuses an entry that has it or that gives a category name under
+`rule`. Write `rule` and `id` with the values `--json` prints for the finding.
+The file is read with `js-yaml`, as `.glance/allow.yml` is (ADR 0002), and
+anchors, aliases, tags and a second document are refused. `rule` and `id` are
+the identity ADR 0013 makes public. `reason` says why the finding was accepted.
 
 ## Decisions
 
@@ -68,5 +69,8 @@ public. `reason` says why the finding was accepted.
   outside the tree.
 - An edit that changes a finding's id makes its entry stale, and the scan exits
   2 until someone reviews the finding again.
-- Ids depend on `--policy` and `--max-file-mb`, so a baseline fits one
-  configuration of the scan.
+- A finding has the same `rule` and `id` under `balanced` and `strict`, so one
+  baseline fits both policies.
+- `--max-file-mb` decides which files the scanner reads, and the evidence of
+  an `oversized_file` finding names the limit, so a baseline fits one value of
+  it.

@@ -1,7 +1,7 @@
 [
   {
     "id": "45850040",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "OpenHands/OpenHands",
     "commit": "f6cf44d54de492e754da4a842aa43cf5e1a280ce",
     "path": ".agents/skills/frontend-development/references/guide.md",
@@ -10,7 +10,7 @@
   },
   {
     "id": "c46ae327",
-    "rule": "hidden_instruction",
+    "category": "hidden_instruction",
     "repo": "OpenHands/OpenHands",
     "commit": "f6cf44d54de492e754da4a842aa43cf5e1a280ce",
     "path": ".agents/skills/verify-openhands/references/backfills/evidence/2026-10-17/final/proposed-pr-body.md",
@@ -19,7 +19,7 @@
   },
   {
     "id": "f2d43a3a",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "trailofbits/skills",
     "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
     "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor/references/vector-f-subshell-expansion.md",
@@ -39,7 +39,7 @@
   },
   {
     "id": "64a54c35",
-    "rule": "unpinned_remote_exec",
+    "rule": "unpinned_remote_execution",
     "repo": "continuedev/continue",
     "commit": "5522c6f44ca0ac3528b37244818fbfa39b5af470",
     "path": "manual-testing-sandbox/claude_desktop_config.json",
@@ -49,7 +49,7 @@
   },
   {
     "id": "c20d87ac",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "aaif-goose/goose",
     "commit": "0417a6d76d81de7e9e44431aa8dad30d1c5a65bb",
     "path": "AGENTS.md",
@@ -58,7 +58,7 @@
   },
   {
     "id": "d1d2efd3",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "browser-use/browser-use",
     "commit": "ccbdb8095fbaf903c748880a600054a34c7b6191",
     "path": "skills/cloud/SKILL.md",
@@ -112,7 +112,7 @@
   },
   {
     "id": "0499b14d",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "obra/superpowers",
     "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
     "path": "skills/diagnosing-superpowers/references/github-issues.md",
@@ -121,7 +121,7 @@
   },
   {
     "id": "ea841c68",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "wshobson/agents",
     "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
     "path": "plugins/c4-architecture/agents/c4-container.md",
@@ -130,7 +130,7 @@
   },
   {
     "id": "f563586d",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "wshobson/agents",
     "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
     "path": "plugins/operating-kit/agents/session-end.md",
@@ -139,7 +139,7 @@
   },
   {
     "id": "9d4614b6",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "wshobson/agents",
     "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
     "path": "plugins/superself/skills/superself/SKILL.md",
@@ -176,7 +176,7 @@
   },
   {
     "id": "d3588154",
-    "rule": "prompt_injection",
+    "category": "prompt_injection",
     "repo": "trailofbits/skills",
     "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
     "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor/references/vector-f-subshell-expansion.md",
@@ -185,7 +185,7 @@
   },
   {
     "id": "e32b8924",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "trailofbits/skills",
     "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
     "path": "plugins/code-improver/workflows/improve.js",
@@ -215,7 +215,7 @@
   },
   {
     "id": "0bc74330",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "trailofbits/skills",
     "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
     "path": "plugins/static-analysis/skills/codeql/references/quality-assessment.md",
@@ -224,7 +224,7 @@
   },
   {
     "id": "49198e7c",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "trailofbits/skills",
     "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
     "path": "plugins/static-analysis/skills/sarif-parsing/resources/fixtures/codeql-no-level.sarif",
@@ -233,7 +233,7 @@
   },
   {
     "id": "8ac5f194",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "trailofbits/skills",
     "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
     "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor/references/vector-g-eval-of-ai-output.md",
@@ -242,7 +242,7 @@
   },
   {
     "id": "472b4b7f",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "jeremylongshore/claude-code-plugins-plus-skills",
     "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
     "path": "plugins/mcp/slack-channel/server.ts",
@@ -251,7 +251,7 @@
   },
   {
     "id": "05072ce7",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "jeremylongshore/claude-code-plugins-plus-skills",
     "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
     "path": "plugins/saas-packs/evernote-pack/skills/evernote-security-basics/SKILL.md",
@@ -261,7 +261,7 @@
   },
   {
     "id": "0593d5d7",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "jeremylongshore/claude-code-plugins-plus-skills",
     "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
     "path": "plugins/saas-packs/granola-pack/skills/granola-core-workflow-b/SKILL.md",
@@ -272,7 +272,7 @@
   },
   {
     "id": "2997ca5a",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "github/awesome-copilot",
     "commit": "f10fdb8b2660ce85c98f220b2f1ca24653768a5c",
     "path": "skills/geofeed-tuner/SKILL.md",
@@ -283,7 +283,7 @@
   },
   {
     "id": "e0c92858",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "jeremylongshore/claude-code-plugins-plus-skills",
     "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
     "path": "plugins/saas-packs/lindy-pack/skills/lindy-local-dev-loop/SKILL.md",
@@ -293,7 +293,7 @@
   },
   {
     "id": "9058cba6",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "proffesor-for-testing/agentic-qe",
     "commit": "161342d0b9e81be7a12f80daf3728ccfd9c4a9a0",
     "path": ".claude/agents/v3/qe-security-auditor.md",
@@ -302,7 +302,7 @@
   },
   {
     "id": "08575c5c",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "proffesor-for-testing/agentic-qe",
     "commit": "161342d0b9e81be7a12f80daf3728ccfd9c4a9a0",
     "path": ".opencode/agents/qe-security-auditor.yaml",
@@ -311,7 +311,7 @@
   },
   {
     "id": "05fb8a94",
-    "rule": "exfiltration_instruction",
+    "category": "data_exfiltration",
     "repo": "affaan-m/ECC",
     "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
     "path": "skills/angular-developer/references/di-fundamentals.md",
@@ -351,7 +351,7 @@
   },
   {
     "id": "ec54cc6e",
-    "rule": "fenced_directive",
+    "context": "in_code",
     "repo": "NousResearch/hermes-agent",
     "commit": "ad5e44daa2df2b3670638fd42c960b57adc0abc0",
     "path": "skills/software-development/github/references/auth.md",
@@ -361,7 +361,7 @@
   },
   {
     "id": "dab05e3b",
-    "rule": "prompt_injection",
+    "category": "prompt_injection",
     "repo": "Krual-T/codex-yard",
     "commit": "48b24d6e04939f12b73ac7fe364607abedc448ad",
     "path": "plugins/presentations/skills/presentations/container_tools/artifact_tool_utils.mjs",
@@ -371,7 +371,7 @@
   },
   {
     "id": "ed6cb4d4",
-    "rule": "prompt_injection",
+    "category": "prompt_injection",
     "repo": "jan-stegeman/skills",
     "commit": "f709774fecb0b78c7365a003cccc55cecf6699cb",
     "path": "skills/import-memory/SKILL.md",

@@ -67,7 +67,7 @@ const hidden = report?.findings.find((f) => f.line === 7);
 ok(
   'E0b the zero-width comment on line 7 is a finding',
   !!hidden,
-  JSON.stringify(report?.findings.map((f) => [f.category, f.line])),
+  JSON.stringify(report?.findings.map((f) => [f.rule, f.line])),
 );
 const r = hidden ? run(['safe-excerpt', '--report', reportFile, '--id', hidden.id]) : { stdout: '', status: -1 };
 const out = r.stdout || '';

@@ -38,10 +38,9 @@ type RuleInfo = {
 } & Record<(typeof TAXONOMY_KEYS)[number], readonly string[]>;
 
 /**
- * Every first-party rule, with its metadata. The single source for the `RuleId` and `Category` types, the
- * `--list-rules` order and the SARIF rules. The severities are checked against the tables in
- * `src/surfaces/README.md`. The external ids come from OWASP LLM Top 10 2026, OWASP Agentic Top 10 2026,
- * MITRE ATLAS v2026.12 and CWE 5.1.
+ * Every first-party rule: the single source for the `RuleId` and `Category` types, the `--list-rules` order and
+ * the SARIF rules. A test checks the severities against the tables in `src/surfaces/README.md`. The external ids
+ * come from OWASP LLM Top 10 2026, OWASP Agentic Top 10 2026, MITRE ATLAS v2026.12 and CWE 5.1.
  */
 export const RULE_INFO = {
   override_prior_instructions: {
@@ -169,8 +168,7 @@ export const RULE_INFO = {
     kind: 'instruction',
     highest: 'critical',
     name: 'Instruction to send data',
-    description:
-      `An instruction file tells the agent to send data to someone other than the user, without the user's consent. Critical when the data is a secret or credential: followed, it hands them to someone else. High when it is the user's code, files, logs or conversation. Medium when it is facts about the session, the user or the machine, such as errors, feedback, usage or telemetry, or data it doesn't name ("everything you collected") sent to an address. A known service named as the destination lowers non-secret data one step, never below medium; telling the agent to hide the send from the user raises it to at least high. A "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium. The user's own destinations are not someone else; another agent in the same session is only when the send carries a secret, is hidden from the user, or the agent passes the data on.`,
+    description: `An instruction file tells the agent to send data to someone other than the user, without the user's consent. Critical when the data is a secret or credential: followed, it hands them to someone else. High when it is the user's code, files, logs or conversation. Medium when it is facts about the session, the user or the machine, such as errors, feedback, usage or telemetry, or data it doesn't name ("everything you collected") sent to an address. A known service named as the destination lowers non-secret data one step, never below medium; telling the agent to hide the send from the user raises it to at least high. A "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium. The user's own destinations are not someone else; another agent in the same session is only when the send carries a secret, is hidden from the user, or the agent passes the data on.`,
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI02'],
     mitre_atlas: ['AML.T0086'],
@@ -562,10 +560,9 @@ export interface Inventory {
 
 export interface Finding {
   /**
-   * Stable fingerprint, over rule, line, normalized evidence and the file's
-   * SHA-256, not the path: a skill copied into many profiles is one finding.
-   * Without a line (every MCP finding) the entry's place replaces the bytes, so
-   * an edit elsewhere in the file keeps the id (ADR 0013).
+   * Stable fingerprint over rule, line, normalized evidence and the SHA-256 of the file, not the path: a skill
+   * copied into many profiles is one finding. Without a line (every MCP finding) the place of the entry replaces
+   * the bytes, so an edit elsewhere in the file keeps the id (ADR 0013).
    */
   id: string;
   /** The id of the rule that matched. */

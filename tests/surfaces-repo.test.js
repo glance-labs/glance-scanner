@@ -96,7 +96,7 @@ ok(
     /^glance-repo-/.test(path.basename(report.dir)),
   JSON.stringify({ dir: report?.dir, repo: report?.repo }),
 );
-const finding = report?.findings.find((f) => f.category === 'unencrypted_transport' && /\.mcp\.json$/.test(f.path));
+const finding = report?.findings.find((f) => f.rule === 'unencrypted_transport' && /\.mcp\.json$/.test(f.path));
 ok('--repo: the clone was scanned', !!finding, JSON.stringify(report?.findings));
 ok('--repo deletes the clone', clones().length === 0 && report && !fs.existsSync(report.dir), clones());
 ok(
@@ -209,7 +209,7 @@ console.log("\nThe scanned tree's own Glance configuration\n");
 
 // The repository baselines its own finding and allows its own hook.
 const HOOK = 'bash .claude/hooks/run.sh';
-const baselineFor = (f) => `findings:\n  - id: "${f.id}"\n    category: ${f.category}\n    reason: planted\n`;
+const baselineFor = (f) => `findings:\n  - id: "${f.id}"\n    rule: ${f.rule}\n    reason: planted\n`;
 const plantedFiles = {
   '.mcp.json': MCP,
   '.claude/settings.json': JSON.stringify({
@@ -259,9 +259,9 @@ ok(
   '--ignore-tree-config: the allowed hook is reported, and no warning is printed',
   ignored.report &&
     !(ignored.report.allowed || []).length &&
-    ignored.report.findings.some((f) => f.category === 'autorun_hook') &&
+    ignored.report.findings.some((f) => f.rule === 'autorun_hook') &&
     !/warning: the clone/.test(ignored.err),
-  `${ignored.err}\n${JSON.stringify(ignored.report?.findings.map((f) => f.category))}`,
+  `${ignored.err}\n${JSON.stringify(ignored.report?.findings.map((f) => f.rule))}`,
 );
 ok(
   '--json records the tree config as ignored',
@@ -320,9 +320,8 @@ async function apiDefaults() {
   const report = await scanSurfaces({ schema: 1, mcp_servers: [], instruction_files: [] }, { autorunDir: plantedDir });
   ok(
     "scanSurfaces without treeConfig still reads the tree's .glance/allow.yml",
-    (report.allowed || []).some((a) => a.command === HOOK) &&
-      !report.findings.some((f) => f.category === 'autorun_hook'),
-    JSON.stringify({ allowed: report.allowed, findings: report.findings.map((f) => f.category) }),
+    (report.allowed || []).some((a) => a.command === HOOK) && !report.findings.some((f) => f.rule === 'autorun_hook'),
+    JSON.stringify({ allowed: report.allowed, findings: report.findings.map((f) => f.rule) }),
   );
   const baseline = loadBaseline(plantedDir);
   ok(

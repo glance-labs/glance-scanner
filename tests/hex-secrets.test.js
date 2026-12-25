@@ -103,7 +103,7 @@ fs.writeFileSync(
 (async () => {
   const { inventory } = discoverSurfaces({ dir, home: tmpDir('hex-secrets-home') });
   const report = await scanSurfaces(inventory, { now: '2026-11-19T00:00:00Z', engineVersion: 'test', evidence: true });
-  const ev = report.findings.filter((f) => f.category === 'secret_in_config').map((f) => f.evidence);
+  const ev = report.findings.filter((f) => f.rule === 'secret_in_config').map((f) => f.evidence);
   const want = [
     'env env SERVICE_API_KEY = <high_entropy>',
     'flag args[2] = <high_entropy>',

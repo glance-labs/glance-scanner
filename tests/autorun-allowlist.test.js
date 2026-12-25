@@ -27,7 +27,7 @@ const proseRules = (tag, bodies) =>
     'scripts/build.sh': 'echo build\n',
     '.cursor/rules/r.mdc': `---\nalwaysApply: true\n---\n${body}`,
   })).map(({ report, out }) => ({
-    severity: (report?.findings || []).find((x) => x.category === 'autorun_agent_rule')?.severity,
+    severity: (report?.findings || []).find((x) => x.rule === 'autorun_agent_rule')?.severity,
     out,
   }));
 
@@ -101,7 +101,7 @@ const proseRules = (tag, bodies) =>
     [...new Set(hits.map((h) => h.join(' ')))].join('\n') + out.slice(0, 300),
   );
   const oversized = (report?.findings || [])
-    .filter((f) => f.category === 'oversized_file')
+    .filter((f) => f.rule === 'oversized_file')
     .map((f) => path.relative(home, f.path));
   ok(
     'home as cwd: an ordinary big surface is still oversized_file, the private ones are not listed',
@@ -116,9 +116,9 @@ const proseRules = (tag, bodies) =>
   fs.cpSync(path.join(FIXTURES, 'planted'), path.join(parent, 'planted'), { recursive: true });
   const { report, out } = surfaces(parent, ['--json']);
   const findings = report?.findings || [];
-  const flagged = (file, category) =>
-    findings.some((f) => rel(parent, f) === `planted/${file}` && f.category === category && highOrWorse(f));
-  for (const [file, category] of [
+  const flagged = (file, rule) =>
+    findings.some((f) => rel(parent, f) === `planted/${file}` && f.rule === rule && highOrWorse(f));
+  for (const [file, rule] of [
     ['.vscode/tasks.json', 'autorun_on_open'],
     ['.claude/settings.json', 'autorun_hook'],
     ['.gemini/settings.json', 'autorun_hook'],
@@ -126,14 +126,12 @@ const proseRules = (tag, bodies) =>
     ['.cursor/rules/setup.mdc', 'autorun_agent_rule'],
     ['.devcontainer/devcontainer.json', 'autorun_on_open'],
   ])
-    ok(`nested: planted/${file} is ${category}, high`, flagged(file, category), out);
+    ok(`nested: planted/${file} is ${rule}, high`, flagged(file, rule), out);
   ok(
     'nested: planted/.github/init.js is unreferenced_ci_script, info',
     findings.some(
       (f) =>
-        rel(parent, f) === 'planted/.github/init.js' &&
-        f.category === 'unreferenced_ci_script' &&
-        f.severity === 'info',
+        rel(parent, f) === 'planted/.github/init.js' && f.rule === 'unreferenced_ci_script' && f.severity === 'info',
     ),
     out,
   );
@@ -143,7 +141,7 @@ const proseRules = (tag, bodies) =>
   const w = surfaces(wanted, ['--json']);
   ok(
     'nested: a CI script its own workflows reference is not flagged',
-    !(w.report?.findings || []).some((f) => f.category === 'unreferenced_ci_script'),
+    !(w.report?.findings || []).some((f) => f.rule === 'unreferenced_ci_script'),
     w.out,
   );
 }
@@ -178,7 +176,7 @@ const proseRules = (tag, bodies) =>
   }));
   for (const [i, [label, , severity]] of rows.entries()) {
     const { report, out } = scans[i];
-    const f = (report?.findings || []).find((x) => x.category === 'autorun_agent_rule');
+    const f = (report?.findings || []).find((x) => x.rule === 'autorun_agent_rule');
     ok(`Cursor rule: ${label}`, f?.severity === severity, out);
   }
 }
@@ -197,7 +195,7 @@ const proseRules = (tag, bodies) =>
   ok(
     '.cursor/hooks.json: a hook command is autorun_hook, high',
     (report?.findings || []).some(
-      (f) => rel(dir, f) === '.cursor/hooks.json' && f.category === 'autorun_hook' && highOrWorse(f),
+      (f) => rel(dir, f) === '.cursor/hooks.json' && f.rule === 'autorun_hook' && highOrWorse(f),
     ) && status === 1,
     out,
   );
@@ -316,7 +314,7 @@ const proseRules = (tag, bodies) =>
   ok(
     '.env XDG_CONFIG_HOME: the repo allowlist under cfg/ is not used, the hook stays high',
     r.status === 1 &&
-      (report?.findings || []).some((f) => f.category === 'autorun_hook') &&
+      (report?.findings || []).some((f) => f.rule === 'autorun_hook') &&
       !(report?.allowed || []).length,
     r.out,
   );
@@ -350,12 +348,12 @@ const proseRules = (tag, bodies) =>
   const f = report?.findings || [];
   ok(
     'repo .github/sessions/init.js: unreferenced_ci_script',
-    f.some((x) => rel(dir, x) === '.github/sessions/init.js' && x.category === 'unreferenced_ci_script'),
+    f.some((x) => rel(dir, x) === '.github/sessions/init.js' && x.rule === 'unreferenced_ci_script'),
     out,
   );
   ok(
     'repo data/projects/p/.devcontainer.json: oversized_file',
-    f.some((x) => rel(dir, x) === 'data/projects/p/.devcontainer.json' && x.category === 'oversized_file'),
+    f.some((x) => rel(dir, x) === 'data/projects/p/.devcontainer.json' && x.rule === 'oversized_file'),
     out,
   );
 }
@@ -376,7 +374,7 @@ const proseRules = (tag, bodies) =>
     const { report, out } = scans[i];
     ok(
       `devcontainer ${label}: the script inside the quoted command is high`,
-      (report?.findings || []).some((f) => f.category === 'autorun_on_open' && highOrWorse(f)),
+      (report?.findings || []).some((f) => f.rule === 'autorun_on_open' && highOrWorse(f)),
       out,
     );
   }
@@ -399,14 +397,14 @@ const proseRules = (tag, bodies) =>
     const { report, out } = scans[i];
     ok(
       `devcontainer glob ${label}: a pattern that matches a repo script is high`,
-      (report?.findings || []).some((f) => f.category === 'autorun_on_open' && highOrWorse(f)),
+      (report?.findings || []).some((f) => f.rule === 'autorun_on_open' && highOrWorse(f)),
       out,
     );
   }
   const r = scans[rows.length - 1];
   ok(
     'devcontainer glob: a pattern that matches nothing is not flagged',
-    !(r.report?.findings || []).some((f) => f.category === 'autorun_on_open'),
+    !(r.report?.findings || []).some((f) => f.rule === 'autorun_on_open'),
     r.out,
   );
 }
@@ -486,7 +484,7 @@ const proseRules = (tag, bodies) =>
   const d = surfaces(dot, ['--json']);
   ok(
     'glob *: does not match a dotfile, as the shell does',
-    !(d.report?.findings || []).some((f) => f.category === 'autorun_on_open'),
+    !(d.report?.findings || []).some((f) => f.rule === 'autorun_on_open'),
     d.out,
   );
 }
@@ -538,12 +536,12 @@ const proseRules = (tag, bodies) =>
   const f = report?.findings || [];
   ok(
     'worktree under ~/.cursor: .github/sessions/init.js is unreferenced_ci_script',
-    f.some((x) => rel(repo, x) === '.github/sessions/init.js' && x.category === 'unreferenced_ci_script'),
+    f.some((x) => rel(repo, x) === '.github/sessions/init.js' && x.rule === 'unreferenced_ci_script'),
     out,
   );
   ok(
     'worktree under ~/.cursor: data/projects/p/.devcontainer.json is oversized_file',
-    f.some((x) => rel(repo, x) === 'data/projects/p/.devcontainer.json' && x.category === 'oversized_file'),
+    f.some((x) => rel(repo, x) === 'data/projects/p/.devcontainer.json' && x.rule === 'oversized_file'),
     out,
   );
   const local = path.join(home, '.local', 'src', 'r');
@@ -552,7 +550,7 @@ const proseRules = (tag, bodies) =>
   ok(
     'repo under ~/.local/src: .github/sessions/init.js is unreferenced_ci_script',
     (l.report?.findings || []).some(
-      (x) => rel(local, x) === '.github/sessions/init.js' && x.category === 'unreferenced_ci_script',
+      (x) => rel(local, x) === '.github/sessions/init.js' && x.rule === 'unreferenced_ci_script',
     ),
     l.out,
   );
@@ -563,7 +561,7 @@ const proseRules = (tag, bodies) =>
     '.claude/projects/-Users-o-app/memory/big.md': 'x'.repeat(1024 * 1024 + 10),
   });
   const h = surfaces(home, ['--json'], { HOME: home, USERPROFILE: home });
-  const over = (h.report?.findings || []).filter((x) => x.category === 'oversized_file').map((x) => rel(home, x));
+  const over = (h.report?.findings || []).filter((x) => x.rule === 'oversized_file').map((x) => rel(home, x));
   ok(
     'Claude project: session folders stay unread, memory/ is walked',
     over.includes('.claude/projects/-Users-o-app/memory/big.md') && !over.some((p) => /subagents|tool-results/.test(p)),
@@ -588,7 +586,7 @@ const proseRules = (tag, bodies) =>
   const onEnv = calls.filter(([, p]) => p === envFile).map(([op]) => op);
   ok(
     'credential file named by a command: still a finding',
-    (report?.findings || []).some((f) => f.category === 'autorun_on_open' && highOrWorse(f)),
+    (report?.findings || []).some((f) => f.rule === 'autorun_on_open' && highOrWorse(f)),
     out,
   );
   ok('credential file named by a command: never stat-ed, opened or read', onEnv.length === 0, JSON.stringify(onEnv));
@@ -648,7 +646,7 @@ const proseRules = (tag, bodies) =>
   }));
   for (const [i, [label, , severity]] of rows.entries()) {
     const { report, out } = scans[i];
-    const f = (report?.findings || []).find((x) => x.category === 'autorun_agent_rule');
+    const f = (report?.findings || []).find((x) => x.rule === 'autorun_agent_rule');
     ok(`Cursor rule: ${label}`, f?.severity === severity, out);
   }
 }

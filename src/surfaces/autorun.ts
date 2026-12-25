@@ -1135,9 +1135,7 @@ function cursorRule(
     })?.command || null;
   if (alwaysApply && runs && script) {
     return {
-      items: [
-        { rule: 'autorun_agent_rule', file, event: 'alwaysApply', command: runs, script, line: lineOf(runs) },
-      ],
+      items: [{ rule: 'autorun_agent_rule', file, event: 'alwaysApply', command: runs, script, line: lineOf(runs) }],
       info: [],
     };
   }

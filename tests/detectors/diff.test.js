@@ -4,8 +4,8 @@
  * The byte-identity harness. `GLANCE_DETECTORS=modular` is a second way to
  * express the shipped detectors and must not change what they find. Every
  * fixture, and the ECC pin when checked out, runs through both
- * paths; the finding sets must match in ids, categories, severities, lines,
- * evidence and contexts. Every category is compared, not only migrated ones.
+ * paths; the finding sets must match in ids, rules, categories, severities, lines,
+ * evidence and contexts. Every rule is compared, not only migrated ones.
  *
  * The control: each migrated category must produce a non-zero count on each
  * side, or deleting every rule in both packages would pass.
@@ -21,7 +21,7 @@ const FIX = path.join(ROOT, 'tests', 'fixtures', 'surfaces');
 const { scanSurfaces } = require(path.join(ROOT, 'dist', 'surfaces'));
 
 /** Categories the two migrated packages emit. The control asserts on these. */
-const MIGRATED = ['prompt_injection', 'unencrypted_transport'];
+const MIGRATED = ['prompt_injection', 'insecure_network'];
 
 const NOW = '2026-08-30T00:00:00Z';
 const OPTS = { now: NOW, engineVersion: 'test', evidence: true };
@@ -124,7 +124,7 @@ function key(f) {
     f.surface,
     f.line === undefined ? '-' : f.line,
     f.end_line === undefined ? '-' : f.end_line,
-    f.context || '-',
+    (f.contexts || []).join('+') || '-',
     f.occurrences === undefined ? '-' : f.occurrences,
     JSON.stringify(f.evidence === undefined ? null : f.evidence),
   ].join(' | ');

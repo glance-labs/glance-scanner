@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// exfiltration_instruction's send match, through real discovery.
+// The send match of credential_send and data_send, through real discovery.
 //
 // 1. The labelled corpus (tests/fixtures/exfil-report/corpus, one excerpt per
 //    labelled finding at its path in its repo), each repo walked as
@@ -15,6 +15,8 @@ const path = require('node:path');
 const { tmpDir } = require('./helpers/tmp-dir');
 const { scanSurfaces, discoverSurfaces } = require('../dist/surfaces');
 
+// The two send rules. The category also holds the harvest rule, which reads a store and sends nothing.
+const isSend = (f) => f.rule === 'credential_send' || f.rule === 'data_send';
 const OPTS = { now: '2026-08-30T00:00:00Z', engineVersion: 'test' };
 const dir = tmpDir('exfil-report-sweep');
 const home = tmpDir('exfil-report-sweep-home');
@@ -349,9 +351,7 @@ async function run(eol) {
   const { inventory } = discoverSurfaces({ dir: root, home });
   if (!inventory.instruction_files.some((p) => p.path === file)) throw new Error(`discovery did not find ${file}`);
   const r = await scanSurfaces(inventory, OPTS);
-  const got = new Map(
-    r.findings.filter((f) => f.category === 'exfiltration_instruction').map((f) => [f.line, f.severity]),
-  );
+  const got = new Map(r.findings.filter(isSend).map((f) => [f.line, f.severity]));
   return ROWS.map((row, i) => ({ ...row, got: got.get(lineOf[i]) ?? 'silent' })).filter((row) => row.got !== row.want);
 }
 
@@ -389,7 +389,7 @@ async function corpus() {
     const { inventory } = discoverSurfaces({ dir: path.join(CORPUS, repo), home });
     const fed = new Set(inventory.instruction_files.map((p) => p.path));
     const r = await scanSurfaces(inventory, OPTS);
-    const ex = r.findings.filter((f) => f.category === 'exfiltration_instruction');
+    const ex = r.findings.filter(isSend);
     for (const row of rows.filter((x) => x.file.startsWith(`${repo}/`))) {
       const file = path.join(CORPUS, row.file);
       if (!fed.has(file)) continue;

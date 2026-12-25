@@ -1,4 +1,4 @@
-# Labelled `exfiltration_instruction` findings
+# Labelled `credential_send` and `data_send` findings
 
 `labels.jsonl` holds one row per finding @omesser labelled by hand
 (`source: human`, 48 rows, 10 true positives), plus findings the

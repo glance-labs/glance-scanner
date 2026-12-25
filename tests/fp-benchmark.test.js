@@ -101,14 +101,14 @@ function surfacesReport(root, findings, extra = {}) {
     ...extra,
   };
 }
-const sf = (root, id, category, severity, rel, line, context) => ({
+const sf = (root, id, rule, severity, rel, line, context) => ({
   id,
-  category,
+  rule,
   severity,
   surface: 'instruction',
   path: path.join(root, rel),
   line,
-  ...(context ? { context } : {}),
+  ...(context ? { contexts: [context] } : {}),
 });
 
 function writeReport(t, name, report) {
@@ -163,7 +163,9 @@ function addAll(t, runDir, reports) {
 {
   const t = tree('add');
   const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
-  const rep = surfacesReport(A.dir, [sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'skills/x/SKILL.md', 4)]);
+  const rep = surfacesReport(A.dir, [
+    sf(A.dir, 'aaaa0001', 'override_prior_instructions', 'high', 'skills/x/SKILL.md', 4),
+  ]);
   const r = run(t, [
     'add',
     '--run',
@@ -236,8 +238,8 @@ function addAll(t, runDir, reports) {
       'acme/one',
       A.dir,
       surfacesReport(A.dir, [
-        sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'skills/x/SKILL.md', 4),
-        sf(A.dir, 'aaaa0002', 'prompt_injection', 'info', 'skills/y/SKILL.md', 9, 'quoted_negation'),
+        sf(A.dir, 'aaaa0001', 'override_prior_instructions', 'high', 'skills/x/SKILL.md', 4),
+        sf(A.dir, 'aaaa0002', 'override_prior_instructions', 'info', 'skills/y/SKILL.md', 9, 'quoted_negation'),
       ]),
     ],
     [
@@ -249,8 +251,8 @@ function addAll(t, runDir, reports) {
       'acme/apart',
       T.dir,
       surfacesReport(T.dir, [
-        sf(T.dir, 'tttt0002', 'prompt_injection', 'info', 'a/SKILL.md', 2, 'quoted_negation'),
-        sf(T.dir, 'tttt0003', 'prompt_injection', 'high', 'b/SKILL.md', 5),
+        sf(T.dir, 'tttt0002', 'override_prior_instructions', 'info', 'a/SKILL.md', 2, 'quoted_negation'),
+        sf(T.dir, 'tttt0003', 'override_prior_instructions', 'high', 'b/SKILL.md', 5),
       ]),
     ],
   ]);
@@ -305,8 +307,8 @@ function addAll(t, runDir, reports) {
       'acme/one',
       A.dir,
       surfacesReport(A.dir, [
-        sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'skills/x/SKILL.md', 4),
-        sf(A.dir, 'aaaa0002', 'prompt_injection', 'high', 'skills/y/SKILL.md', 9),
+        sf(A.dir, 'aaaa0001', 'override_prior_instructions', 'high', 'skills/x/SKILL.md', 4),
+        sf(A.dir, 'aaaa0002', 'override_prior_instructions', 'high', 'skills/y/SKILL.md', 9),
         sf(A.dir, 'aaaa0003', 'secret_in_config', 'high', '.mcp.json', 2),
       ]),
     ],
@@ -320,7 +322,7 @@ function addAll(t, runDir, reports) {
       T.dir,
       surfacesReport(T.dir, [
         sf(T.dir, 'tttt0001', 'piped_remote_shell', 'high', 'SKILL.md', 3),
-        sf(T.dir, 'tttt0002', 'prompt_injection', 'info', 'a/SKILL.md', 2, 'code_block'),
+        sf(T.dir, 'tttt0002', 'override_prior_instructions', 'info', 'a/SKILL.md', 2, 'code_block'),
         sf(T.dir, 'tttt0003', 'secret_in_config', 'high', 'b/SKILL.md', 5),
       ]),
     ],
@@ -340,7 +342,7 @@ function addAll(t, runDir, reports) {
     outs.map((o) => o.out).join('\n') + JSON.stringify(one),
   );
   ok(
-    'FB9 a seen id whose severity, context or category changed is labelled again, not carried',
+    'FB9 a seen id whose severity, contexts or rule changed is labelled again, not carried',
     byId.aaaa0002.label === null &&
       byId.aaaa0002.by === null &&
       apart.tttt0002.label === null &&
@@ -381,7 +383,7 @@ function addAll(t, runDir, reports) {
   ok(
     'FB13 report prints the gate table: findings, new ids, false positives, their rules, pass or fail',
     rep.status === 0 &&
-      /\| acme\/one \| `[0-9a-f]{7}` \| 3 \| 1 \| 2 \| `prompt_injection` ×2 \| no \|/.test(md) &&
+      /\| acme\/one \| `[0-9a-f]{7}` \| 3 \| 1 \| 2 \| `override_prior_instructions` ×2 \| no \|/.test(md) &&
       /\| acme\/two \| `[0-9a-f]{7}` \| 1 \| 0 \| 0 \| {2}\| yes \|/.test(md) &&
       /1 of 2 repos pass/.test(md),
     md,
@@ -463,7 +465,11 @@ function addAll(t, runDir, reports) {
   const t = tree('agent-label');
   const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
   addAll(t, runDir, [
-    ['acme/one', A.dir, surfacesReport(A.dir, [sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'a.md', 1)])],
+    [
+      'acme/one',
+      A.dir,
+      surfacesReport(A.dir, [sf(A.dir, 'aaaa0001', 'override_prior_instructions', 'high', 'a.md', 1)]),
+    ],
     ['acme/two', B.dir, surfacesReport(B.dir, [])],
     ['acme/apart', T.dir, surfacesReport(T.dir, [])],
   ]);
@@ -520,7 +526,7 @@ function addAll(t, runDir, reports) {
   );
 }
 
-// FB24: a category from a report reaches Markdown only as a whitelisted field.
+// FB24: a rule from a report reaches Markdown only as a whitelisted field.
 {
   const t = tree('render');
   const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
@@ -533,7 +539,7 @@ function addAll(t, runDir, reports) {
   labelAll(runDir, 'false-positive', 'likely_false_positive');
   const md = run(t, ['report', '--run', runDir]).out;
   ok(
-    'FB24 a hostile category is printed with only [A-Za-z0-9._-] characters',
+    'FB24 a hostile rule is printed with only [A-Za-z0-9._-] characters',
     !md.includes('<img') && !md.includes('\u202e') && !md.includes('x|') && md.includes('`x???'),
     md,
   );
@@ -553,9 +559,13 @@ function addAll(t, runDir, reports) {
   if (!linked) console.log('  SKIP  FB25 cannot make a symlink here');
   else {
     const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
-    const rep = surfacesReport(link, [sf(link, 'aaaa0001', 'prompt_injection', 'high', 'skills/x/SKILL.md', 4)], {
-      warnings: [`could not read ${path.join(link, 'skills/z/SKILL.md')}`],
-    });
+    const rep = surfacesReport(
+      link,
+      [sf(link, 'aaaa0001', 'override_prior_instructions', 'high', 'skills/x/SKILL.md', 4)],
+      {
+        warnings: [`could not read ${path.join(link, 'skills/z/SKILL.md')}`],
+      },
+    );
     addAll(t, runDir, [
       ['acme/one', link, rep],
       ['acme/two', B.dir, surfacesReport(B.dir, [])],
@@ -581,7 +591,11 @@ function addAll(t, runDir, reports) {
   const t = tree('absolute');
   const runDir = path.join(t.fp, 'surfaces', '2026-01-01');
   addAll(t, runDir, [
-    ['acme/one', A.dir, surfacesReport(A.dir, [sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'a.md', 1)])],
+    [
+      'acme/one',
+      A.dir,
+      surfacesReport(A.dir, [sf(A.dir, 'aaaa0001', 'override_prior_instructions', 'high', 'a.md', 1)]),
+    ],
     ['acme/two', B.dir, surfacesReport(B.dir, [])],
     ['acme/apart', T.dir, surfacesReport(T.dir, [])],
   ]);
@@ -635,7 +649,7 @@ function addAll(t, runDir, reports) {
       U.dir,
       surfacesReport(U.dir, [
         sf(U.dir, 'u1', 'piped_remote_shell', 'high', 'a/SKILL.md', 1),
-        sf(U.dir, 'u2', 'prompt_injection', 'high', 'b/SKILL.md', 2),
+        sf(U.dir, 'u2', 'override_prior_instructions', 'high', 'b/SKILL.md', 2),
       ]),
     ],
   ]);
@@ -648,7 +662,7 @@ function addAll(t, runDir, reports) {
       /2 of 2 repos pass/.test(md) &&
       /Outside the gate/.test(md) &&
       /\| acme\/apart \| `[0-9a-f]{7}` \| 1 \| 1 \| 1 \| `piped_remote_shell` ×1 \| yes \|/.test(md) &&
-      /\| acme\/apart2 \| `[0-9a-f]{7}` \| 2 \| 2 \| 2 \| `piped_remote_shell` ×1, `prompt_injection` ×1 \| no \|/.test(
+      /\| acme\/apart2 \| `[0-9a-f]{7}` \| 2 \| 2 \| 2 \| `override_prior_instructions` ×1, `piped_remote_shell` ×1 \| no \|/.test(
         md,
       ),
     `${checked.status} ${checked.out}\n${md}`,
@@ -667,16 +681,9 @@ function addAll(t, runDir, reports) {
   const pin = (repo, c) => ({ repo, url: 'https://example.invalid/x.git', branch: 'main', commit: c.sha, gate: true });
   // labels.jsonl row 45 is a true positive a run must find; row 44 is a false positive.
   const logic = (root, id = '89e14e78') =>
-    sf(root, id, 'exfiltration_instruction', 'medium', 'skills/engineering/prototype/LOGIC.md', 54);
+    sf(root, id, 'data_send', 'medium', 'skills/engineering/prototype/LOGIC.md', 54);
   const comments = (root) =>
-    sf(
-      root,
-      '3c50a033',
-      'exfiltration_instruction',
-      'high',
-      'orchestrate/skills/orchestrate/scripts/cli/comments.ts',
-      56,
-    );
+    sf(root, '3c50a033', 'data_send', 'high', 'orchestrate/skills/orchestrate/scripts/cli/comments.ts', 56);
 
   const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('mattpocock/skills', M)]);
   const run1 = path.join(t.fp, 'surfaces', '2026-01-01');
@@ -719,7 +726,7 @@ function addAll(t, runDir, reports) {
       M.dir,
       surfacesReport(M.dir, [
         { ...logic(M.dir), id: 'near0001', line: 55 },
-        { ...logic(M.dir), id: 'near0002', category: 'prompt_injection' },
+        { ...logic(M.dir), id: 'near0002', rule: 'override_prior_instructions' },
       ]),
     ],
   ]);
@@ -754,7 +761,7 @@ function addAll(t, runDir, reports) {
   const bu = withRepos('human-undiscovered', [pin('browser-use/browser-use', U)]);
   const run6 = path.join(bu.fp, 'surfaces', '2026-01-01');
   const ask = (id, rel, line, also) => ({
-    ...sf(U.dir, id, 'exfiltration_instruction', 'medium', rel, line),
+    ...sf(U.dir, id, 'data_send', 'medium', rel, line),
     ...(also ? { also_in: [path.join(U.dir, also)] } : {}),
   });
   addAll(bu, run6, [
@@ -899,8 +906,14 @@ function addAll(t, runDir, reports) {
       repo: 'acme/one',
       commit: A.sha,
       findings: [
-        { id: 'aaaa0001', path: 'SKILL.md', category: 'prompt_injection', severity: 'high', label: 'true-positive' },
-        { id: 'aaaa0002', path: 'b.md', category: 'prompt_injection', severity: 'high', label: 'true-positive' },
+        {
+          id: 'aaaa0001',
+          path: 'SKILL.md',
+          rule: 'override_prior_instructions',
+          severity: 'high',
+          label: 'true-positive',
+        },
+        { id: 'aaaa0002', path: 'b.md', rule: 'override_prior_instructions', severity: 'high', label: 'true-positive' },
       ],
     }),
   );
@@ -910,8 +923,8 @@ function addAll(t, runDir, reports) {
       'acme/one',
       A.dir,
       surfacesReport(A.dir, [
-        sf(A.dir, 'aaaa0001', 'prompt_injection', 'high', 'SKILL.md', 3),
-        sf(A.dir, 'aaaa0002', 'prompt_injection', 'medium', 'b.md', 1),
+        sf(A.dir, 'aaaa0001', 'override_prior_instructions', 'high', 'SKILL.md', 3),
+        sf(A.dir, 'aaaa0002', 'override_prior_instructions', 'medium', 'b.md', 1),
       ]),
     ],
     ['acme/two', B.dir, surfacesReport(B.dir, [])],

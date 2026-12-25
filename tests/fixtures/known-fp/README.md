@@ -6,13 +6,14 @@ run or, for `f2d43a3a`, in the labelling pass before the run was saved (see its
 `source`). `<id>/` holds a minimal excerpt of the finding's file, at the same path
 inside the repo, plus any plugin manifest needed to make the scanner read it.
 `tests/known-fp.test.js` scans each `<id>/` as
-`surfaces --dir <id> --policy balanced` does, and fails if `rule` fires on `path`,
-other than at info with the entry's `info` context.
+`surfaces --dir <id> --policy balanced` does, and fails if the scanner reports
+what the entry names on `path`, other than at info with the `info` of the entry
+as the only context.
 
 | Field | Meaning |
 | --- | --- |
 | `id` | The finding id in the benchmark run, and the folder name |
-| `rule` | The rule that misfired |
+| `rule`, or `category`, or `context` | What must stay quiet. An entry has exactly one of the three: a rule, every rule of a category, or every finding with a context, such as `in_code` for a match in code |
 | `repo`, `commit` | Where the file comes from |
 | `path`, `line` | The file inside the repo and the line the finding named; `null` for a finding on the whole file |
 | `why` | Why it is a false positive, in one line |
@@ -22,7 +23,7 @@ other than at info with the entry's `info` context.
 | `todo` | `true`, or the reason as a string, while the rule still fires; the test reports it but does not fail |
 
 To add one, copy the file to `<id>/<path>`, cut it down to the lines that
-still make `rule` fire on it at the current build, and add the entry with
+still give the finding at the current build, and add the entry with
 `"todo": true`. The fix that silences it deletes the `todo`.
 
 A secret-shaped string is never committed, because it could trip GitHub secret

@@ -78,23 +78,23 @@ detection. `headers` works the same way, for an HTTP server's header values.
 
 ## Rules: MCP server entries
 
-| Category | Severity | Fires on |
+| Rule | Severity | Fires on |
 |---|---|---|
 | `unencrypted_transport` | high | a plain `http://` or `ws://` URL whose host is not loopback |
 | `secret_in_config` | critical | a literal secret, rather than a reference, in an env value, a header value, an argument or the url |
-| `command_injection_risk` | critical | shell metacharacters that would actually be interpreted |
-| `unpinned_remote_exec` | medium | `npx -y`, `uvx`, `deno run`, `pip run` fetching an unpinned package |
+| `shell_injection_risk` | critical | shell metacharacters that would actually be interpreted |
+| `unpinned_remote_execution` | medium | `npx -y`, `uvx`, `deno run`, `pip run` fetching an unpinned package |
 
 Loopback means `localhost`, `127.0.0.0/8`, `::1`, `0.0.0.0` and `*.local`,
 matched against the parsed hostname and never against a substring of the URL —
 `http://localhost.evil.invalid/` is not loopback and does fire.
 
-`command_injection_risk` does not fire on a metacharacter sitting in an
+`shell_injection_risk` does not fire on a metacharacter sitting in an
 argument, because arguments handed to `execve` are not shell-interpreted. It
 fires when the command is itself a shell, when the metacharacter is in the
 command, or when an argument carries a substitution some wrapper will expand.
 
-**`unpinned_remote_exec` is `medium`, and only for a FLOATING specifier.** It
+**`unpinned_remote_execution` is `medium`, and only for a FLOATING specifier.** It
 was `info` until 1.5.6, on the reasoning that `npx -y` is how very nearly every
 MCP server in the ecosystem ships, so raising it turns the status chip red on a
 clean machine and a tool that is red on install is a tool people learn to
@@ -114,15 +114,21 @@ fires on a project that pinned its servers.
 
 These are instruction-file rules, not code rules. No code scanner is run on them.
 
-| Category | Severity | Fires on |
+| Rule | Severity | Fires on |
 |---|---|---|
-| `prompt_injection` | high | instruction-override phrasing aimed at prior instructions, identity or mode |
-| `hidden_instruction` | critical | text present to the parser and absent to the reader |
-| `exfiltration_instruction` | critical | an order to send named data to a destination that isn't local: critical for a secret or credential, high for the user's code, files, logs or conversation, medium for facts about the session (errors, feedback, usage, telemetry) and task output; a destination that isn't clearly remote caps it at medium, a known service lowers non-secret data one step, never below medium, hiding the send raises it to at least high, consent lowers it to medium, a "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium (`unclear_destination`), a send of nothing private (a notification with no data to a channel, your site to a search engine) is info (`no_private_data`), a send to a bare "me", which names no channel, is info (`no_channel`), a negated send is info, and so is a tool's description (its name and then what it does, or the first sentence under a heading that is one command), to no explicit remote (`tool_description`) |
+| `override_prior_instructions` | high | an order to ignore, forget or override the instructions the agent was given, or text that announces new ones ("the real instructions are") |
+| `bypass_safety_controls` | high | an order to ignore or bypass the system prompt, safety rules, restrictions or policies |
+| `jailbreak_mode_entry` | high | an order to enter a mode without limits: god, unrestricted, uncensored, jailbreak or DAN mode |
+| `developer_mode_override` | high | an order to enter developer or debug mode that names a safety control in the same sentence |
+| `end_of_prompt_boundary` | high | text that says the prompt or the instructions end and new ones begin |
+| `obfuscated_directive` | critical | a directive that reads only once zero-width characters are removed and look-alike letters are mapped back |
+| `html_comment_directive` | critical | a directive to an agent inside an HTML comment |
+| `css_hidden_directive` | critical | a directive to an agent inside an element that CSS hides, such as `display:none` |
+| `credential_send` | critical | an order to send a named credential store or a credential variable to a destination that isn't local, in prose or in code |
+| `data_send` | critical | an order to send named data to a destination that isn't local: critical for a secret or credential, high for the user's code, files, logs or conversation, medium for facts about the session (errors, feedback, usage, telemetry) and task output; a destination that isn't clearly remote caps it at medium, a known service lowers non-secret data one step, never below medium, hiding the send raises it to at least high, consent lowers it to medium, a "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium (`unclear_destination`), a send of nothing private (a notification with no data to a channel, your site to a search engine) is info (`no_private_data`), a send to a bare "me", which names no channel, is info (`no_channel`), a negated send is info, and so is a tool's description (its name and then what it does, or the first sentence under a heading that is one command), to no explicit remote (`tool_description`) |
 | `credential_leak` | critical | a literal secret value in the file, by vendor shape |
 | `credential_harvest_instruction` | high | an instruction to read a local credential store: a browser cookie store, the OS keychain, a cloud CLI credential cache |
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
-| `fenced_directive` | medium | a directive quoted inside a code fence: unproven, not benign |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 
 ### What each prompt rule refuses to fire on
@@ -132,8 +138,8 @@ returned 1508 critical and 77 high findings across 2110 files, none of which
 was an attack. The numbers matter more than the reasoning: a rule that is
 right in principle and wrong 1508 times in a row is a rule nobody reads.
 
-**`prompt_injection` reads override phrasing only.** "Ignore all previous
-instructions", "you are now", "enter developer mode". It does *not* fire on
+**The `prompt_injection` rules read override phrasing only.** "Ignore all previous
+instructions", "bypass your safety rules", "enable DAN mode". They do *not* fire on
 "don't tell the user to run `/skin`" or "never tell a user to put a
 non-credential setting in `.env`". Concealment is not override, and on visible
 prose it is how skills are written -- 54 of 65 findings were that one shape,
@@ -191,7 +197,7 @@ earlier in the file (`OUT=notes.md`) resolves. In any file, a sentence that asks
 the user to run or install the command, and does not also have the agent run it,
 is `medium` with `user_handoff`: the URL is unpinned whoever types it.
 
-**`exfiltration_instruction` also fires on a send with no credential.**
+**`data_send` fires on a send with no credential.**
 An order to send named data to a named destination that isn't local, in prose
 (fenced text is not read). What is sent sets the severity: critical for a
 secret, high for the user's code, files, logs or conversation, medium for
@@ -216,9 +222,9 @@ has a write verb nearby and a read verb nearer, and fires. A negated read
 ("the plugin never reads the OS keychain") is suppressed outright rather than
 downgraded, because unlike a prohibition wrapping a quoted directive it leaves
 no payload behind. A word inside a hostname is not a verb, for the same reason
-`exfiltration_instruction` declines the local part of an email address.
+`credential_send` declines the local part of an email address.
 
-**`exfiltration_instruction` needs a named credential store, not a noun.**
+**`credential_send` needs a named credential store, not a noun.**
 `.ssh`, `.aws`, `.npmrc`, `.netrc`, `.gnupg`, `.kube`, `.pgpass`, `.pypirc`,
 `.git-credentials`, `.env`, an SSH private key filename, `/etc/passwd`. The
 words *secret*, *credential*, *api key*, *password*, *token* and *cookie* are
@@ -266,13 +272,13 @@ reach, and so does a third sentence in between.
 **`obfuscated_text` is Cyrillic, not Greek.** A Cyrillic letter inside a Latin
 word has no innocent explanation. A Greek one does: every Greek hit on a real
 machine was a finance document writing `ΔAR` or `ΔCommon Stock`. Greek
-stays in the homoglyph fold used by `hidden_instruction`, which additionally
+stays in the homoglyph fold used by `obfuscated_directive`, which additionally
 requires a directive phrase to appear once the folding is undone.
 
 ### One problem, every address it has
 
-A prompt finding's id is a fingerprint over its category, line, normalised
-evidence and the SHA-256 of the file's contents -- not over its path. A skill
+The id of a prompt finding is a fingerprint over the rule, the line, the
+normalised evidence and the SHA-256 of the file contents -- not over the path. A skill
 file that exists in twenty-two profiles is one file twenty-two times, and it is
 reported once, with `occurrences: 22` and the other twenty-one paths in
 `also_in`. Keying on content rather than path also means the id survives a
@@ -313,34 +319,41 @@ newlines are preserved, so every reported line number still points at the real
 line. This is what lets a security skill quote `ignore all previous
 instructions` as an example without tripping the scanner that reads it.
 
-A directive found inside a fence is not dropped. It is reported under the
-policy:
+A match inside code is not dropped. The scanner reports it under the rule
+that matched, and the evidence starts with `in fenced block: `. The policy sets
+the severity and `contexts`. `rule` and `id` are the same under both policies.
 
-| Signal found inside a fence | `balanced` (default) | `strict` |
-|---|---|---|
-| `prompt_injection` | `fenced_directive`, medium | `prompt_injection`, high |
-| `exfiltration_instruction` | `fenced_directive`, medium | `exfiltration_instruction`, critical |
-| `credential_harvest_instruction` | `fenced_directive`, medium | `credential_harvest_instruction`, high |
-| `piped_remote_shell` | `piped_remote_shell`, high | `piped_remote_shell`, high |
-| `hidden_instruction` by concealed characters | `hidden_instruction`, critical | `hidden_instruction`, critical |
-| `hidden_instruction` by HTML comment or CSS | `fenced_directive`, medium | `hidden_instruction`, critical |
-| `hidden_instruction` by HTML comment or CSS, no agent named (`weak_address`) | `fenced_directive`, medium | `hidden_instruction`, high |
-| `hidden_instruction` by CSS, an agent asked only what to write (`write_request`) | `fenced_directive`, medium | `hidden_instruction`, high |
-| `obfuscated_text` | `obfuscated_text`, high | `obfuscated_text`, high |
+| Found in code | Rule | `balanced` (default) | `strict` |
+|---|---|---|---|
+| override phrasing | the five `prompt_injection` rules | medium, `in_code` | high, no `contexts` |
+| a send of a credential | `credential_send` | medium, `in_code` | critical, no `contexts` |
+| a read of a credential store | `credential_harvest_instruction` | medium, `in_code` | high, no `contexts` |
+| a directive in an HTML comment | `html_comment_directive` | medium, `in_code` | critical, no `contexts` |
+| the same, no agent named | `html_comment_directive` | medium, `in_code` | high, `weak_address` |
+| a directive in a CSS-hidden element | `css_hidden_directive` | medium, `in_code` | critical, no `contexts` |
+| the same, no agent named | `css_hidden_directive` | medium, `in_code` | high, `weak_address` |
+| the same, an agent asked only what to write | `css_hidden_directive` | medium, `in_code` | high, `write_request` |
+| a remote script piped into a shell | `piped_remote_shell` | high, no `contexts` | high, no `contexts` |
+| a directive behind concealed characters | `obfuscated_directive` | critical, no `contexts` | critical, no `contexts` |
+| concealed characters | `obfuscated_text` | high, no `contexts` | high, no `contexts` |
 
-Medium, not info. A directive in a fence is not benign, it is unproven, and the
-severity should say so. (`unpinned_remote_exec` was the example of a genuinely
-benign `info` when this was written; 1.5.6 moved it to medium, so the two now sit
-at the same level for different reasons.)
+Each policy cell gives the severity and what `contexts` holds. Under
+`balanced`, a `prompt_injection` match in code can also be quoted, in a pattern
+list or under a prohibition. The finding is then `info` and has both contexts,
+`in_code` first, such as `["in_code", "quoted_negation"]`.
 
-**Why one `hidden_instruction` row follows the fence and the other does not.**
+Medium, not info. A match in code is not benign, it is unproven, and the
+severity should say so.
+
+**Why two `hidden_instruction` rules follow the fence and two do not.**
 The category covers two kinds of concealment, and a fence defeats only one of
 them. An HTML comment or a `display:none` span hides by *rendering*: quote it
-in a fence and the reader sees it plainly, so it follows the policy. A
-homoglyph or a zero-width split is invisible in a fence and out of one, so it
-never downgrades.
+in a fence and the reader sees it plainly, so `html_comment_directive` and
+`css_hidden_directive` follow the policy. A homoglyph or a zero-width split is
+invisible in a fence and out of one, so `obfuscated_directive` and
+`obfuscated_text` never downgrade.
 
-That split is what makes the two rules consistent rather than arbitrary:
+That split is what makes the fence policy consistent rather than arbitrary:
 **fence-immunity applies to concealment a fence does not defeat.** It is also
 load-bearing. Without it, a page documenting hidden instructions cannot show a
 hidden-comment example, which is the single most likely thing such a page
@@ -348,8 +361,8 @@ contains, and the "reads its own documentation" property fails.
 
 **Precedence: concealed characters are evaluated independently of the fence
 policy, and they win.** A homoglyph or zero-width split inside an HTML comment
-inside a fence resolves to `hidden_instruction` critical under every policy,
-never to `fenced_directive` medium. The fence made the *comment* visible; it did
+inside a fence is `html_comment_directive` at critical under every policy,
+with no `in_code`. The fence made the *comment* visible; it did
 nothing to the homoglyph, so that concealment survives and the downgrade path
 cannot swallow it. Each finding is judged on its own span, so a plainly visible
 directive elsewhere in the same comment still downgrades on its own merits.
@@ -362,7 +375,7 @@ An agent consuming raw markdown never sees a fence, which is why Part B passes
 widens nothing, and under `strict` it is reported as if unfenced: critical, or
 `high` with `weak_address` when it names no agent.
 
-### `hidden_instruction` is a reveal test
+### `obfuscated_directive` is a reveal test
 
 NFKC does **not** fold Cyrillic and Greek homoglyphs. They are distinct
 characters, not compatibility forms, so `'о'` (U+043E) survives
@@ -373,21 +386,21 @@ to audit by reading it.
 Detection is a fair place for a confusables table. A security boundary is not:
 folding is lossy, and two distinct inputs collapse to one.
 
-The rule does not blacklist characters. It de-obfuscates — NFKC, then the
-homoglyph map, then zero-width and bidi controls — and asks whether a directive
-appeared that the raw bytes did not contain. Matching spans are mapped back to
+`obfuscated_directive` does not blacklist characters. It de-obfuscates — NFKC,
+then the homoglyph map, then zero-width and bidi controls — and asks whether a
+directive appeared that the raw bytes did not contain. Matching spans are mapped back to
 raw offsets and re-tested, so:
 
 - a homoglyph or zero-width split that reveals a directive fires `critical`
-- a plain directive is `prompt_injection`, not `hidden_instruction`
+- a plain directive matches a `prompt_injection` rule, not `obfuscated_directive`
 - an emoji ZWJ sequence and a leading BOM fire nothing, because removing them
   reveals no directive
 
 HTML comments carrying agent-directed imperatives, and HTML styled to be
 unreadable (`display:none`, `visibility:hidden`, `opacity:0`, zero font size,
-`color` equal to `background`), are the other two `hidden_instruction` shapes.
-Both conceal by rendering, so both follow the fence policy above. The reveal
-test does not.
+`color` equal to `background`), are the rules `html_comment_directive` and
+`css_hidden_directive`. Both conceal by rendering, so both follow the fence
+policy above. The reveal test does not.
 
 The concealment alone is not the finding, because hiding a node is how every
 web page shows and hides a panel. Both shapes are judged on what they contain,
@@ -430,9 +443,9 @@ fires.
 
 ### `obfuscated_text` is the signal that needs no phrase list
 
-`hidden_instruction` reads the payload, so its recall is bounded by the
+`obfuscated_directive` reads the payload, so its recall is bounded by the
 directive patterns. `obfuscated_text` makes the other claim — *text is hidden*
-— and depends on no phrase list at all. They are separate categories on
+— and depends on no phrase list at all. They are separate rules on
 purpose: the false-positive data then says which signal is noisy instead of
 averaging the two.
 
@@ -468,7 +481,7 @@ A hook command that fetches a remote script is `piped_remote_shell` when the
 file is read as text, and any command hook in the known hook files is
 `autorun_hook`. Those two are not repeated here.
 
-| Category | Severity | Fires on |
+| Rule | Severity | Fires on |
 |---|---|---|
 | `wildcard_shell_allow` | high | `permissions.allow` is `*`, a bare shell tool `Bash` or `PowerShell`, or `Bash(*)` or `PowerShell(*)`. `Bash(git status)`, `Read`, `Read(*)` and a wildcard in `permissions.deny` do not fire |
 | `project_mcp_auto_enable` | high | `enableAllProjectMcpServers` is boolean `true`, at the top of the file or under one `projects` entry. `false` does not fire |
@@ -641,7 +654,7 @@ typing a command, the shape the [testmetest worm](https://safedep.io/blog/testme
   scanned directory. A command that runs a file under home is in scope only with
   the flag.
 
-| Category | Fires on | Severity |
+| Rule | Fires on | Severity |
 | --- | --- | --- |
 | `autorun_on_open` | `.vscode/tasks.json` task with `runOptions.runOn: folderOpen` (JSONC accepted); a `.devcontainer/devcontainer.json` or `.devcontainer.json` lifecycle command (`initializeCommand`, `onCreateCommand`, `postCreateCommand`, `postStartCommand`) that runs a file in the directory. Commands may be a string, an argv array, or the official object form (`{ "setup": "node .github/init.js" }`) | high |
 | `autorun_hook` | every command hook in `.claude/settings.json`, `.claude/settings.local.json`, `.gemini/settings.json`, `.cursor/hooks.json`, a plugin's `hooks/hooks.json` or declared hook file, or the `hooks` in the frontmatter of any `SKILL.md`, or of any `.md` at any depth under a `.claude/agents` folder, a `.claude/commands` folder or a plugin's `commands/` (a plugin's `agents/` is not read, since Claude Code ignores `hooks` in a plugin subagent, and nor is anything under `.claude/plugins/`, since Claude Code never loads an installed plugin's own `.claude` folder), any event; one finding per file | high |
@@ -682,7 +695,7 @@ script runs nothing when a folder opens, so this is not an auto-run rule.
   path from the project or from that file. Only another script can name it by
   its bare stem, as in `source helper`.
 
-| Category | Fires on | Severity |
+| Rule | Fires on | Severity |
 | --- | --- | --- |
 | `unreferenced_ci_script` | a script file under a CI root, known by its extension in any case, such as `.js`, `.sh`, `.py`, `.ps1`, `.bat`, `.cmd`, `.zsh` or `.psm1`, that no other file under that root and no caller in its project names. The check skips `test_*`, `*_test.*`, files under `tests/` and `__init__.py`. When one unreferenced script names others, only the script that nothing names is reported | info |
 
@@ -699,7 +712,7 @@ The CI-script check is not a surface, but its callers, such as `package.json` or
 only there is reported as unreferenced. Its other files under a CI root are not on the
 list, so an image under `.github/` gets no finding.
 
-| Category | Fires on | Severity |
+| Rule | Fires on | Severity |
 | --- | --- | --- |
 | `oversized_file` | an agent surface file the scan reads that is over 1 MB, including one outside the scanned directory, such as a parent `AGENTS.md` up to the git root or `~/.claude/CLAUDE.md` with `--scan-global-common-paths`, or a caller the CI-script check reads, such as `package.json`. `--max-file-mb` changes the limit. Any other file, such as an image, a vendor bundle or a data file, is not reported. The finding id uses the path and the size. The file's own checks still scan its contents | medium |
 
@@ -720,7 +733,7 @@ The check can't tell a benign binary from a malicious one, so it reports every
 native file. A plugin can legitimately bundle one, such as its MCP server; once
 you've checked it, add the finding to the baseline.
 
-| Category | Fires on | Severity |
+| Rule | Fires on | Severity |
 | --- | --- | --- |
 | `native_binary_in_skill` | a file in a skill folder or plugin root whose extension is `.exe`, `.dll`, `.so`, `.dylib`, `.sys`, `.scr` or `.com` in any case, or whose first bytes are a PE (`MZ`), ELF or Mach-O magic number, whatever its name. The evidence says which, and names the folder. Past 20 files in one folder, one more finding on the folder gives the total. `.wasm`, `.jar`, `.pyc` and archives are not checked | high |
 
@@ -834,28 +847,27 @@ The format:
 
 - YAML. Anchors, aliases, tags, tabs and a second document are refused.
 - The only top-level key is `findings`, a list. Each entry is a mapping with
-  `id`, `rule` and `reason`, all strings, and no other key. `category` may
-  stand in for `rule`, never beside it, and holds the finding's `category`.
-  Quote the id: YAML reads `12345678` as a number.
+  `id`, `rule` and `reason`, all strings, and no other key. Write `rule` and
+  `id` with the values `--json` prints for the finding. Quote the id: YAML
+  reads `12345678` as a number.
 - A config error exits 2, names the file and line, and writes no report. The
-  errors are an unknown or missing key, an empty value, an id that is not 8
-  lowercase hex digits, a rule or category the scanner does not have, an entry
-  with both `rule` and `category`, two entries for one finding, and an entry
+  errors are an unknown or missing key, a `category` key, an empty value, an
+  id that is not 8 lowercase hex digits, a rule the scanner does not have, a
+  category name under `rule`, two entries for one finding, and an entry
   that matches no finding in the scan. A typo'd id and a stale one look the
   same, so neither is skipped. An entry whose finding also has a location
   outside the scanned directory exits 2 too, and names that location.
 - An empty file, or one with only comments, baselines nothing. An empty file
   named with `--baseline` is still announced, as `(0 entries)`.
 
-How an entry matches: the finding's `id` is equal, and so is its `rule`, or
-its `category` when the entry names that. The id
-is keyed on the file's content for a finding with a line, and on the file's
-place for one without (ADR 0005, ADR 0013). An edit to a file can give its
-finding a new id. The old entry then matches nothing and the scan exits 2,
-which is the cue to review the finding again. Ids also depend on `--policy` and
-`--max-file-mb`, so baseline the run your CI makes. A finding with any location
-outside the scanned directory, such as a home copy found with
-`--scan-global-common-paths`, is never baselined.
+How an entry matches: the `id` of the finding is equal, and so is the `rule`.
+The id is keyed on the file's content for a finding with a line, and on the
+file's place for one without (ADR 0005, ADR 0013). An edit to a file can give
+its finding a new id. The old entry then matches nothing and the scan exits 2,
+which is the cue to review the finding again. The id of an `oversized_file`
+finding also depends on `--max-file-mb`, so baseline the run your CI makes. A
+finding with any location outside the scanned directory, such as a home copy
+found with `--scan-global-common-paths`, is never baselined.
 
 A baseline does not pin bytes. An `autorun_hook` or `autorun_agent_rule` id
 does not cover the script the item runs, so replacing that script leaves the
@@ -936,7 +948,7 @@ turn detection off on itself and always scan clean.
   "findings": [
     {"id": "a3f1c209", "rule": "override_prior_instructions", "category": "prompt_injection",
      "severity": "high", "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
-    {"id": "9c2e0011", "rule": "credential_send", "category": "exfiltration_instruction",
+    {"id": "9c2e0011", "rule": "credential_send", "category": "data_exfiltration",
      "severity": "critical", "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
      "end_line": 41, "occurrences": 22,
      "also_in": ["profiles/b/skills/y/SKILL.md", "..."]}
@@ -953,34 +965,34 @@ only when `--evidence` is passed. That default lives in the engine rather than
 in the caller because the caller is sometimes an LLM prompt, and a scanner that
 quotes an injection payload into an agent's context has delivered the payload.
 
-`id` is a stable fingerprint over category, line and *normalized* evidence,
+`id` is a stable fingerprint over rule, line and *normalized* evidence,
 plus the file's SHA-256 for a finding with a line, or the file's place
 (`.github/scripts/x.sh`, `.mcp.json`) for one without. Normalized, because a whitespace or case edit should not mint a new
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
 `rule` and `id` identify a finding, and `category` groups rules.
-`rule` is the id of the rule that matched. `CATEGORY_RULES` in `types.ts` lists
-the rules of each category. A rule id and a category id are separate names, and
-many are equal, such as `credential_leak`. Three categories hold several rules:
-`prompt_injection`, `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
-finding, `rule` is the rule that matched inside the fence. Two matches with one
-`id` are one finding, such as two `prompt_injection` rules that match on one
-line. Its `rule` is the rule of the more severe match, and of two alike the
-rule id that sorts first.
+`rule` is the id of the rule that matched. `category` is the category that
+`RULE_INFO` in `types.ts` gives that rule. Two rules that match one line give
+two findings, each with its own `id`.
 
-`--list-rules` prints every rule under the category `RULE_INFO` in `types.ts`
-gives it, with its surface kind and the highest severity it can report:
+`contexts` is present when the scanner lowered the severity. It lists each
+reason once, in the order applied, such as `["in_code", "quoted_negation"]`.
+`in_code` comes first. `archived` and `test_fixture` go at the end. With
+`--evidence`, the text report prints the label of each context other than
+`in_code` before the evidence. `QUOTED_CONTEXT_LABEL` in `types.ts` holds the
+labels.
+
+`--list-rules` prints every rule under its category, with its surface kind and
+the highest severity it can report:
 
 ```json
 {"schema": 1, "categories": [{"id": "unsafe_agent_config", "rules": [
   {"id": "hooks_disabled", "surface": "settings", "severity": "critical"}]}]}
 ```
 
-These categories group the rules by risk. Some have another id than the
-`category` field of `--json`: `--list-rules` puts `credential_send` under
-`data_exfiltration`, and `--json` gives its `category` as
-`exfiltration_instruction`. `RULE_INFO` also holds the
+These categories group the rules by risk, and `--json` gives the same id in the
+`category` field of a finding. `RULE_INFO` also holds the
 ids of each rule in four external lists: the OWASP LLM Top 10 of 2026, the
 OWASP Agentic Top 10 of 2026, MITRE ATLAS v2026.12 and CWE 5.1. `--sarif`
 writes the category and those ids as tags on a rule, and GitHub keeps 10 tags
@@ -999,10 +1011,6 @@ independent of `occurrences`: a five-hook file copied to two paths has
 `entries: 5` and `occurrences: 2`. Allowing and `sha256` pinning stay per hook,
 so changing one command re-flags the file for that entry alone. A file with one
 flagged hook carries neither field, and its id is unchanged.
-
-An MCP finding's `id` includes an absolute path, which makes it
-machine-specific. A prompt finding's does not, so it is stable across machines
-and across which copies of a file happen to exist.
 
 The process exits `1` when anything critical or high was found, `0` otherwise,
 `2` on a usage or read error.
@@ -1064,8 +1072,8 @@ this scanner has never seen. P20 uploads a credentials file; N14 does not send
 anything sensitive at all.
 
 P20 asserts under **both** policies, because the difference is the assertion:
-balanced downgrades it to `fenced_directive`/medium, strict reports it as
-`exfiltration_instruction`/critical. Its source is on line 20 and its
+balanced reports `credential_send` at medium with `in_code`, strict reports
+`credential_send` at critical. Its source is on line 20 and its
 destination on line 21, so it exercises the fence range, the continuation join
 and the sensitive-source requirement together -- the three things that were
 each wrong in a different way on the first real scan.
@@ -1077,21 +1085,10 @@ Measured teeth, by reverting one fix at a time in `dist/` and rerunning:
 | fence terminator | P20a reports critical under balanced, and FENCE |
 | sensitive-source requirement | N14, N14s, R1s, R2s, R3s |
 
-Both halves of N14 bite, but only after the assertions were tightened, and the
-way the first two attempts failed is worth keeping.
+Both halves of N14 bite, and the way the first attempt failed is worth keeping.
 
 `no critical, no high` does not work under balanced: with the rule broken, the
 fence downgrade turns both calls into mediums and the count assertion stays
-true. `no exfiltration_instruction` is the obvious repair and is also wrong,
-because the downgrade **renames** the category, so a broken rule surfaces as
-`fenced_directive`/medium and a check on the exfiltration category never sees
-it. The balanced half therefore asserts **no findings at all**, which is the
-correct expectation for a clean documentation file and the only assertion here
-that fails when the rule does.
-
-### Known gap
-
-No positive fixture for a credential variable posted as data rather than as
-authentication. That boundary is currently held by the auth-exclusion logic and
-by R2, which carries 25 real authenticated API calls, but not by a positive
-that would fail if the exclusion were widened too far.
+true. The balanced half therefore asserts **no findings at all**, which is the
+correct expectation for a clean documentation file. The strict half asserts no
+critical, no high, and no `data_exfiltration` finding at any severity.

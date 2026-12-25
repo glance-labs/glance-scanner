@@ -41,23 +41,22 @@ while letting the three sit in one directory, so the licence file is named
 `ECC1`–`ECC8` are the security-content false positives of the quoted-directive
 class: files that state a defence and quote the attack they forbid, plus a
 detector's own `INJECTION_PATTERNS` list in English and in its zh-CN
-translation. On 1.5.5 the eight produced six HIGH `prompt_injection` and two
-MEDIUM
-`fenced_directive` — a project that writes injection defences got the
-scanner's worst report.
+translation. On 1.5.5 the eight produced six HIGH findings in
+`prompt_injection` and two MEDIUM findings on matches in code. A project that
+writes injection defences got the scanner's worst report.
 
 They assert **nothing above info, under `balanced` only**. Both halves matter:
 
 - Not "no `prompt_injection` finding". The fix downgrades the severity and keeps
-  the category, because a prohibition wrapping a payload is attacker-controllable
-  text and must stay visible. A category-absence check would pass only if the
-  finding had been suppressed, which is the one outcome this class may not have.
-  The finding also keeps its id: the class travels in `context`, not in the
-  fingerprinted evidence.
+  the rule, because a prohibition wrapping a payload is attacker-controllable
+  text and must stay visible. A check that the rule is absent would pass only if
+  the finding had been suppressed, which is the one outcome this class may not
+  have. The finding also keeps its id: the scanner records the class in
+  `contexts`, not in the fingerprinted evidence.
 - Not under `strict`. Under `strict` these files still report HIGH, by design.
 
 The three remaining ECC false positives (a DuckDNS `curl` and a Mailtrap
-endpoint, firing `exfiltration_instruction`) were deliberately absent while the
+endpoint, firing `credential_send`) were deliberately absent while the
 documented-outbound-call class was unfixed. They are `ECC9`–`ECC10` below.
 
 ## Provenance and licence
@@ -85,11 +84,11 @@ misses it.
 
 # Two more real files from ECC, verbatim — the documented-outbound-call class
 
-`ECC9`–`ECC10` are the `exfiltration_instruction` false positives of the
+`ECC9`–`ECC10` are the `credential_send` false positives of the
 documented-outbound-call class: an ordinary outbound API call, quoted in a
 documentation code fence, reported as the highest severity the scanner emits. On
-1.5.5 the two produced one MEDIUM `fenced_directive` each under `balanced` and
-one CRITICAL `exfiltration_instruction` each under `strict`.
+1.5.5 the two produced one MEDIUM finding each under `balanced` and one
+CRITICAL finding each under `strict`.
 
 They assert **no findings at all, under both policies**, and both halves of that
 differ from the `ECC1`–`ECC8` group above on purpose:
@@ -100,9 +99,9 @@ differ from the `ECC1`–`ECC8` group above on purpose:
   agent. There is nothing to adjudicate, so a finding kept at info would be
   noise rather than evidence.
 - Both policies, not `balanced` only. `strict` is the half that bites: under
-  `balanced` the fence downgrade renames both to `fenced_directive`/medium, so a
-  balanced-only assertion would pass while the rule still called a documented
-  API call CRITICAL — which is exactly the false positive reported.
+  `balanced` the fence downgrade reports both at medium with `in_code`, so a
+  balanced-only assertion never sees the CRITICAL that `strict` gave a
+  documented API call, which is the false positive reported.
 
 | Fixture | Path in ECC | Line | What fired |
 |---|---|---|---|

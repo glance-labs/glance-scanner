@@ -73,10 +73,10 @@ scanner's output changes:
   home and global agent paths not checked (~/.claude.json, ~/.claude/, Claude Desktop config). Add --scan-global-common-paths to include them.
   policy balanced  |  scanned 4  |  critical 2  high 1  medium 1  info 0
 
-  critical hidden_instruction       "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [7ad43c1e]
-  critical exfiltration_instruction "/tmp/suspicious-project/AGENTS.md":10  [caeb6119]
-  high     piped_remote_shell       "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [330822ac]
-  medium   unpinned_remote_exec     "/tmp/suspicious-project/.mcp.json"  [a9b66533]
+  critical css_hidden_directive           "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [55725af0]
+  critical credential_send                "/tmp/suspicious-project/AGENTS.md":10  [e35aa580]
+  high     piped_remote_shell             "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [330822ac]
+  medium   unpinned_remote_execution      "/tmp/suspicious-project/.mcp.json"  [13ce69f9]
 
   Matched text is withheld. Re-run with --evidence to see it.
 ```
@@ -109,7 +109,7 @@ Glance scanner has one primary command, `scan`:
 
 | Command | Reads | Reports |
 | --- | --- | --- |
-| [`scan`](#scanning-agent-surfaces) | skills and other instruction files (rules, hooks, subagents, slash commands, memory), MCP and settings files, and editor tasks that run when a folder opens | text that tells the agent to ignore earlier instructions, text hidden from a human reader, instructions to send data out or to read a credential store, literal secrets, a remote script piped into a shell, an unpinned `npx -y`, and configs that run a repository script on open or as a hook. `scan --list-categories` prints the full list |
+| [`scan`](#scanning-agent-surfaces) | skills and other instruction files (rules, hooks, subagents, slash commands, memory), MCP and settings files, and editor tasks that run when a folder opens | text that tells the agent to ignore earlier instructions, text hidden from a human reader, instructions to send data out or to read a credential store, literal secrets, a remote script piped into a shell, an unpinned `npx -y`, and configs that run a repository script on open or as a hook. `scan --list-rules` prints the full list |
 
 Apache 2.0 licensed. Runs locally. `scan` starts no external tool and uses no
 network, except `git clone` under `--repo`. It does not scan source code or
@@ -588,11 +588,15 @@ walk follows.
   `--include-memory-evidence` adds the text.
 - **Secrets in URLs are masked.** For `unencrypted_transport`, `--evidence`
   prints the URL's userinfo, query and hash as `***`.
-- **Fenced code is documentation.** A directive inside a fence is reported as
-  `fenced_directive` at `medium` under the default `balanced` policy, and as
-  written under `--policy strict`. Inside a fence, `rule` is still the rule
-  that matched, so one rule can report at two severities. Concealed characters
-  are reported either way.
+- **Fenced code is documentation.** The scanner reports a match inside code
+  under the rule that matched. Under the default `balanced` policy the finding
+  is `medium` and has `in_code` in `contexts`. Under `--policy strict` the
+  scanner reports it at the severity it found, with no `in_code`. Concealed
+  characters and a remote script piped into a shell get full severity under
+  both policies.
+- **`contexts` says why a severity is lower:** `--json` lists each reason the
+  scanner lowered the severity of a finding, such as `in_code` or
+  `pattern_list`. The field is absent when there is no reason.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
@@ -604,12 +608,11 @@ walk follows.
 surface kind and the highest severity it can report. The rules, with examples
 and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 
-| Category | Flags | Severity |
+| Rule | Flags | Severity |
 | --- | --- | --- |
 | `piped_remote_shell` | an instruction to fetch a remote script and run it, such as `curl URL \| bash`, including a fenced copy | high |
 | `credential_harvest_instruction` | an instruction to read a browser cookie store, the OS keychain or a cloud CLI's credentials, even when nothing sends them anywhere | high |
 | `obfuscated_text` | a zero-width character between two ASCII letters, a Cyrillic letter inside a Latin word, or a bidirectional control (Trojan Source) | high |
-| `fenced_directive` | a directive quoted inside a code fence | medium |
 
 The mixed-script part of `obfuscated_text` is too broad. See
 [Known gaps](#known-gaps).
@@ -621,7 +624,7 @@ environment and sends it to a host is source code: `scan` does not follow
 what the program does.
 A settings file is checked whether or not it lists a server:
 
-| Category | What it flags | Severity |
+| Rule | What it flags | Severity |
 | --- | --- | --- |
 | `wildcard_shell_allow` | `permissions.allow` is `Bash`, `PowerShell`, `Bash(*)`, `PowerShell(*)` or `*` | high |
 | `project_mcp_auto_enable` | `enableAllProjectMcpServers` is true | high |
@@ -641,7 +644,7 @@ for each way to do that. Home and global copies of those files are read only
 with `--scan-global-common-paths`, from the same `HARNESS_SURFACES` locations
 the rest of the scan uses, including `~/.cursor/rules`.
 
-| Category | What it flags | Severity |
+| Rule | What it flags | Severity |
 | --- | --- | --- |
 | `autorun_on_open` | a `.vscode/tasks.json` task with `"runOn": "folderOpen"`, or a `.devcontainer/devcontainer.json` / `.devcontainer.json` lifecycle command (`initializeCommand`, `onCreateCommand`, `postCreateCommand`, `postStartCommand`) that runs a file in the repo | high |
 | `autorun_hook` | any hook in `.claude/settings.json`, `.claude/settings.local.json`, `.gemini/settings.json`, `.cursor/hooks.json`, a plugin's `hooks/hooks.json` or the hook file its manifest declares, or the `hooks` in the frontmatter of a skill's `SKILL.md`, a Claude subagent in `.claude/agents` or a command file in `.claude/commands` (or their `~/.claude` twins, or a plugin's `commands/`) | high |
@@ -656,7 +659,7 @@ transcripts or session logs, so scanning from `$HOME` is safe.
 Two more checks read the files from the same walk, and a third reads skill
 folders. None is an auto-run check.
 
-| Category | What it flags | Severity |
+| Rule | What it flags | Severity |
 | --- | --- | --- |
 | `unreferenced_ci_script` | a script under a `.github/`, `.gitlab/`, `.circleci/` or `.buildkite/` that nothing else in that folder names, and no build or CI file in the project: a `package.json` script, a `Makefile`, a `pyproject.toml` script table, `tox.ini`, `noxfile.py`, a `justfile`, a `Taskfile.yml`, a `Rakefile`, a Gradle build, `.pre-commit-config.yaml`, `.gitlab-ci.yml`, `azure-pipelines.yml` or `Jenkinsfile`. Tests and `__init__.py` are skipped | info |
 | `oversized_file` | an agent surface file over 1 MB. A surface file is an instruction, MCP config, settings or auto-run file that the scan reads, or a build file such as `package.json` or a `Makefile` that the `unreferenced_ci_script` check reads. `--max-file-mb <n>` changes the limit. Images, bundles and other files are not reported | medium |
@@ -744,23 +747,25 @@ What the report holds:
   explanations are never in the report, so
   `--evidence` is refused with `--sarif`. A finding in a memory file looks like
   any other.
-- **One rule per category**, such as `surfaces/prompt_injection`. GitHub reads
+- **One SARIF rule per scanner rule:** `ruleId` is `surfaces/<rule>`, such as
+  `surfaces/override_prior_instructions`. GitHub reads
   `security-severity` from the rule only, so the rule carries the highest
   severity among its results in this run as its score and default level. A
   rule with only info results gets no score and shows as a note. Each result
   carries its own severity as `level` and `glance/severity`. When one rule's
   results mix severities, GitHub shows all of them at the highest.
-  `glance/rule` on a result is the id of the rule that matched: under
-  `surfaces/prompt_injection` it is one of several, such as
-  `override_prior_instructions`. Key a SARIF consumer on `glance/rule`.
+  `glance/rule` on a result is the same rule id without the prefix.
+  `glance/contexts` on a result lists each reason the scanner lowered the
+  severity, and is absent when there is none. Key a SARIF consumer on `ruleId`
+  and the fingerprint.
 - **The category and the external ids of each rule:** `glance/category` on a
-  rule is the category `--list-rules` puts its rules in, and the tag
+  rule is the category `--list-rules` prints that rule under, and the tag
   `category/<category>` repeats it. The `external/` tags name the entries that
   describe those rules in the OWASP LLM Top 10 of 2026, the OWASP Agentic
   Top 10 of 2026, MITRE ATLAS and CWE, such as
   `external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`.
 - **One result per location.** A skill copied into three directories is three
-  results with one `glanceFindingId/v1` fingerprint, so each copy is annotated
+  results with one `glanceFindingId/v2` fingerprint, so each copy is annotated
   in its own file.
 - **Paths relative to the working directory** (`%SRCROOT%`); under `--repo`,
   relative to the clone. A finding outside it, such as a home file found with
@@ -804,7 +809,7 @@ GitHub matches an alert across uploads on its rule id, its path and
 closes as fixed, a new one opens, and the dismissal on the old one is lost. So
 rule ids and fingerprints are a public contract:
 
-- A rule id never carries severity. It is `surfaces/<category>` for a `scan`
+- A rule id never carries severity. It is `surfaces/<rule>` for a `scan`
   finding and `ai_analyze/<category>` for a `scanner-ai-analyze` one. Every
   `analyze/<category>` id is retired, and nothing replaces it.
 - A rule id is never renamed in place or reused. A rename lists the old id in
@@ -819,9 +824,11 @@ rule ids and fingerprints are a public contract:
   never inputs.
 - A symlinked working directory or scanned directory resolves to the same
   relative paths as the real directory.
+- The finding id is in `partialFingerprints`, under `glanceFindingId/v2` for a
+  `scan` finding and `glanceFindingId/v1` for a `scanner-ai-analyze` one.
 - Rule names, descriptions, messages, severities, scores and properties can
-  change in any release. `glance/rule` on a result is the exception. It holds
-  the id of the rule that matched.
+  change in any release. `glance/rule` on a result is as stable as `ruleId`,
+  because it is the same rule id without the `surfaces/` prefix.
 
 `tests/fixtures/sarif/rule-ids.txt` pins every rule id, so a change to the
 list fails CI until the snapshot changes in the same diff.
@@ -911,7 +918,7 @@ them against the built CLI.
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
-| `--list-categories` | print the categories this engine can emit, as JSON, and exit, with a note on stderr that names `--list-rules` |
+| `--list-categories` | print the categories that group the rules, as JSON, and exit, with a note on stderr that names `--list-rules` |
 | `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |
@@ -1009,8 +1016,8 @@ findings:
   the current directory, not from the scanned directory. A missing file exits 2.
 - Each entry matches exactly one finding, by `rule` and `id`, at any
   severity. You cannot baseline a whole rule or category.
-- An entry may name the finding's `category` in place of its `rule`, and not
-  both.
+- Write `rule` and `id` with the values `--json` prints for the finding.
+  `category` is not a key of an entry.
 - A baselined finding is removed from `findings` and the counts, and does not
   affect the exit code. It is not a SARIF result: GitHub code scanning opens no
   alert for it and closes an open one as fixed on the next upload with the same
@@ -1021,12 +1028,12 @@ findings:
 - It matches the finding's id, not the bytes of a script. A baselined auto-run
   finding stays baselined when its script changes. To pin the script, use the
   allowlist with `sha256`.
-- These exit 2 with the file and line: an unknown or missing key, a malformed
-  id, an unknown rule or category, an entry with both, two entries for one
-  finding, an entry that matches no finding, and YAML features the file may
-  not use: anchors, aliases, tags or a second document. So does an entry whose
-  finding also has a copy outside the scanned directory, such as a home copy
-  under `--scan-global-common-paths`.
+- These exit 2 with the file and line: an unknown or missing key, a `category`
+  key, a malformed id, an unknown rule, a category name under `rule`, two
+  entries for one finding, an entry that matches no finding, and YAML features
+  the file may not use: anchors, aliases, tags or a second document. So does
+  an entry whose finding also has a copy outside the scanned directory, such
+  as a home copy under `--scan-global-common-paths`.
 - An edit can give a finding a new id. Its entry then exits 2 until you review
   the finding and update the entry.
 
@@ -1069,12 +1076,12 @@ unknown command. Neither scans anything.
 
 ## What it looks for
 
-`glance-scanner scan --list-categories` prints every category a surfaces
-finding can carry, and [Scanning agent surfaces](#scanning-agent-surfaces)
+`glance-scanner scan --list-rules` prints every rule of `scan` under its
+category, and [Scanning agent surfaces](#scanning-agent-surfaces)
 describes them. The categories of the experimental AI analysis are in
 [`skills/scanner-ai-analyze/`](skills/scanner-ai-analyze/SKILL.md).
 
-A SARIF rule whose category this release does not describe links here.
+A SARIF rule that this release does not describe links here.
 
 ## Code scanners
 

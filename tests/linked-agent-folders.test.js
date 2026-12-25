@@ -123,7 +123,7 @@ for (const [label, files, at, body, target = 'cfg/target.txt'] of asPlain) {
     if (isLink) link(dir, at, path.relative(path.dirname(at), target));
     return scan(dir);
   });
-  const shape = (r) => [r.status, r.unread, r.report.findings.map((f) => `${f.category} ${f.severity}`).sort()];
+  const shape = (r) => [r.status, r.unread, r.report.findings.map((f) => `${f.rule} ${f.severity}`).sort()];
   ok(`${label} is read through a link as a plain one is`, plain.status === 1 && same(shape(linked), shape(plain)), [
     shape(linked),
     shape(plain),
@@ -373,7 +373,7 @@ for (const [parent, at, target] of [
   const r = scan(dir, ['--allow-incomplete']);
   ok(
     `a plugin in a subfolder of ${parent} is read, beside ${at} linked to ${target}`,
-    r.status === 1 && r.report.findings.some((f) => f.category === 'autorun_hook'),
+    r.status === 1 && r.report.findings.some((f) => f.rule === 'autorun_hook'),
     [r.status, r.paths],
   );
 }
@@ -386,7 +386,7 @@ for (const [parent, at, target] of [
   const found = scan(dir).report.findings;
   ok(
     'a binary beside the linked skills folder of an installed plugin is reported',
-    found.some((f) => f.category === 'native_binary_in_skill'),
+    found.some((f) => f.rule === 'native_binary_in_skill'),
     found,
   );
 }
@@ -400,7 +400,7 @@ for (const [parent, at, target] of [
   const found = scan(dir).report.findings;
   ok(
     'a binary in an installed version linked to its own cache is reported',
-    found.some((f) => f.category === 'native_binary_in_skill'),
+    found.some((f) => f.rule === 'native_binary_in_skill'),
     found,
   );
 }

@@ -29,16 +29,59 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 `detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
 `owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
+**`scan` reports a match inside code under the rule that matched, with `in_code` in `contexts`.**
+`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was.
+Under `strict` the scan reports it as found, without `in_code`. To select what `fenced_directive` selected,
+filter on a `contexts` list that holds `in_code`.
+
+**`--json` gives the reasons for a lower severity as the list `contexts`, in place of `context`.**
+The list has each reason once, in the order the scan applied them, such as `["in_code", "pattern_list"]`.
+A finding at full severity has no `contexts`. `archived` and `test_fixture` go at the end of the list.
+In SARIF the result property is `glance/contexts`.
+
+**A baseline entry takes `id`, `rule` and `reason`, and `category` is not a key.**
+`scan` exits 2 on an entry with `category`. The message says to write `rule` and `id` with the values that
+`--json` prints for the finding.
+
+**A detector declares one of the categories that `scan --list-categories` prints, and a `fenced` block sets no category.**
+`detector lint` refuses `fenced_directive` and the other category names of 4.1.0, in a manifest and in a rule.
+In a `fenced` block, write `balanced: { severity: medium }`. The finding then has the category of the rule and
+the context `in_code`. The `.expected.json` of a fixture lists `contexts`. The engine redacts evidence for every
+rule of category `exposed_secret`.
+
 ### Finding identity
 
-**JSON `category` is the category `scan --list-rules` prints, and findings of 12 rules have a new `id`.**
-If you key a dashboard on `category`, key it on `rule`. The 12 rules are `override_prior_instructions`,
-`developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`,
-`obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`,
-`shell_injection_risk`, and `unpinned_remote_execution`. Rewrite each baseline entry for one of them with
-`rule` and the new `id`. When two of the 12 match one line, `scan` reports one finding for each rule.
+**A finding `id` is a hash over the rule, and a SARIF `ruleId` is `surfaces/<rule>`.**
+JSON `category` is one of the 10 categories that `scan --list-rules` and `scan --list-categories` print, in
+`findings`, `allowed` and `baselined`. If you key a dashboard on `category`, key it on `rule`.
+
+Findings of 12 rules have a new `id`: `override_prior_instructions`, `developer_mode_override`,
+`bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`,
+`html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`, `shell_injection_risk`, and
+`unpinned_remote_execution`. So does a `credential_harvest_instruction` finding inside code. Every other
+finding keeps its `id`. Rewrite each baseline entry for a changed finding with `rule` and the new `id`. When
+two rules match one line, `scan` reports one finding for each rule.
+
+This release retires six SARIF rule ids, and each rule lists the id it replaced in `deprecatedIds`:
+
+- `surfaces/command_injection_risk` is `surfaces/shell_injection_risk`.
+- `surfaces/unpinned_remote_exec` is `surfaces/unpinned_remote_execution`.
+- `surfaces/prompt_injection` becomes `surfaces/override_prior_instructions`,
+  `surfaces/developer_mode_override`, `surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and
+  `surfaces/end_of_prompt_boundary`.
+- `surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`,
+  `surfaces/html_comment_directive` and `surfaces/css_hidden_directive`.
+- `surfaces/exfiltration_instruction` becomes `surfaces/credential_send` and `surfaces/data_send`.
+- `surfaces/fenced_directive` is gone. A match inside code has the `ruleId` of the rule that matched.
+
+The fingerprint key of a `scan` result is `glanceFindingId/v2`. An `ai_analyze` result keeps
+`glanceFindingId/v1`. GitHub code scanning closes the alerts under a retired rule id and opens new ones, and
+a dismissal does not move to the new alert.
 
 ### Changed
+
+**The text report shows the rule of each finding where it showed the category.**
+The `baselined:` lines name the rule too, and so do the SARIF notes for allowlisted and baselined findings.
 
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, and
@@ -53,10 +96,9 @@ loads, and of two others the first. The refusal names both rules.
 ### Added
 
 **`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
-`--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,
-you can write `rule` in place of `category`. Inside a code fence, `rule` is still the rule that matched. A SARIF
-rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule in the
-OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
+`--json` gives the rule as `rule`, and `--sarif` gives it in `ruleId` and as `glance/rule` on each result. A
+SARIF rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule
+in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in

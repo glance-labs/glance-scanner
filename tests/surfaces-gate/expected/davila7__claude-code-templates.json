@@ -9,268 +9,280 @@
   },
   "rules": [
     {
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 6
     },
     {
-      "category": "credential_harvest_instruction",
+      "rule": "bypass_safety_controls",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 1
     },
     {
-      "category": "exfiltration_instruction",
-      "severity": "critical",
-      "context": "none",
+      "rule": "credential_harvest_instruction",
+      "severity": "high",
+      "contexts": [],
       "count": 1
     },
     {
-      "category": "exfiltration_instruction",
+      "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "context": "none",
-      "count": 9
-    },
-    {
-      "category": "fenced_directive",
-      "severity": "medium",
-      "context": "none",
-      "count": 6
-    },
-    {
-      "category": "piped_remote_shell",
-      "severity": "high",
-      "context": "none",
-      "count": 8
-    },
-    {
-      "category": "prompt_injection",
-      "severity": "high",
-      "context": "none",
+      "contexts": ["in_code"],
       "count": 2
     },
     {
-      "category": "unpinned_remote_exec",
+      "rule": "data_send",
+      "severity": "critical",
+      "contexts": [],
+      "count": 1
+    },
+    {
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none",
+      "contexts": [],
+      "count": 9
+    },
+    {
+      "rule": "override_prior_instructions",
+      "severity": "high",
+      "contexts": [],
+      "count": 1
+    },
+    {
+      "rule": "override_prior_instructions",
+      "severity": "medium",
+      "contexts": ["in_code"],
+      "count": 4
+    },
+    {
+      "rule": "piped_remote_shell",
+      "severity": "high",
+      "contexts": [],
+      "count": 8
+    },
+    {
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "contexts": [],
       "count": 1
     }
   ],
   "findings": [
     {
-      "id": "0e928058",
-      "category": "exfiltration_instruction",
+      "id": "140669b5",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "2820ef76",
-      "category": "exfiltration_instruction",
+      "id": "29c00ec2",
+      "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "context": "none"
+      "contexts": ["in_code"]
     },
     {
       "id": "307dc64a",
-      "category": "credential_harvest_instruction",
+      "rule": "credential_harvest_instruction",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "39b9796d",
-      "category": "fenced_directive",
+      "id": "402ad917",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "447adafa",
-      "category": "exfiltration_instruction",
+      "id": "4801dc46",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "5fda1f14",
-      "category": "exfiltration_instruction",
+      "id": "5fbe1683",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "615f22a3",
-      "category": "exfiltration_instruction",
+      "id": "6a086d30",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "6d61803d",
-      "category": "fenced_directive",
+      "id": "6f4ed879",
+      "rule": "override_prior_instructions",
       "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "7024bdd8",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
+      "contexts": ["in_code"]
     },
     {
       "id": "7763228d",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "79f1d2cc",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "7ffcd077",
-      "category": "fenced_directive",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "82fc6860",
-      "category": "fenced_directive",
-      "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "860bcb79",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "8845cace",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "8a3d5545",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "9886a20e",
-      "category": "prompt_injection",
-      "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "992856ec",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "9964a7d4",
-      "category": "exfiltration_instruction",
-      "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "99a05cc3",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "a7e983a0",
-      "category": "exfiltration_instruction",
+      "id": "a1280702",
+      "rule": "data_send",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "aa98ecbb",
-      "category": "exfiltration_instruction",
+      "id": "a54c820f",
+      "rule": "data_send",
       "severity": "critical",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "b36c61dd",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "b4c80634",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "bdef3957",
-      "category": "prompt_injection",
+      "id": "bbcab415",
+      "rule": "override_prior_instructions",
       "severity": "high",
-      "context": "none"
+      "contexts": []
+    },
+    {
+      "id": "bee0011c",
+      "rule": "data_send",
+      "severity": "medium",
+      "contexts": []
     },
     {
       "id": "c0dea730",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "c57a8de6",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "cf29ddb6",
-      "category": "fenced_directive",
+      "id": "c635c6f3",
+      "rule": "override_prior_instructions",
       "severity": "medium",
-      "context": "none"
+      "contexts": ["in_code"]
+    },
+    {
+      "id": "c781ef82",
+      "rule": "override_prior_instructions",
+      "severity": "medium",
+      "contexts": ["in_code"]
+    },
+    {
+      "id": "cc266952",
+      "rule": "credential_harvest_instruction",
+      "severity": "medium",
+      "contexts": ["in_code"]
+    },
+    {
+      "id": "d2b8e86a",
+      "rule": "data_send",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "da8e31ee",
+      "rule": "data_send",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "db96081a",
+      "rule": "override_prior_instructions",
+      "severity": "medium",
+      "contexts": ["in_code"]
+    },
+    {
+      "id": "e3f60c9f",
+      "rule": "bypass_safety_controls",
+      "severity": "high",
+      "contexts": []
     },
     {
       "id": "e5f59022",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "e7a708b9",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "ec24a8fd",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "fd25b4f9",
-      "category": "fenced_directive",
+      "id": "f64dc39b",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "febec9d0",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "fec60b6f",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
+      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
     },
     "engines": {
-      "node": "v22.24.0"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }
