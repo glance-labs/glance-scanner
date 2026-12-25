@@ -2378,6 +2378,37 @@ function declaredPaths(c) {
       failures.push('P22');
       console.log(`  FAIL  P22  expected [${p22want.join(' | ')}]\n              got [${p22got.join(' | ')}]`);
     }
+
+    // P144: a git remote pins at a commit and nowhere else. Seven fire; t and u
+    // (full SHAs) are silent.
+    const p144want = [
+      'm: npx git+https://github.com/o/r.git',
+      'n: npx git+https://github.com/o/r.git#main',
+      'o: npx git+ssh://git@github.com/o/r.git#v1.2.3',
+      'p: npx git+ssh://git@1.2.3.4/o/r.git#main',
+      'q: npx git://github.com/o/r.git#main',
+      'r: npx github:o/r#main',
+      's: npx o/r#main',
+    ].sort();
+    const p144got = await evidenceOf('P144_unpinned_git_committish.json');
+    if (setEq(p144got, p144want)) {
+      pass++;
+      console.log('  ok    P144 git branch, movable tag and bare clone URL fire; a full SHA is silent');
+    } else {
+      fail++;
+      failures.push('P144');
+      console.log(
+        '  FAIL  P144 expected ' +
+          p144want.length +
+          ' [' +
+          p144want.join(' | ') +
+          ']\n              got ' +
+          p144got.length +
+          ' [' +
+          p144got.join(' | ') +
+          ']',
+      );
+    }
   }
 
   console.log('');
