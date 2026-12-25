@@ -29,9 +29,7 @@
     {
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 15
     },
     {
@@ -43,9 +41,7 @@
     {
       "rule": "credential_harvest_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
@@ -63,17 +59,13 @@
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ],
+      "contexts": ["quoted_negation"],
       "count": 15
     },
     {
@@ -97,35 +89,25 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_enumeration"
-      ],
+      "contexts": ["in_code", "pattern_enumeration"],
       "count": 2
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ],
+      "contexts": ["in_code", "pattern_list"],
       "count": 4
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 10
     },
     {
@@ -143,9 +125,7 @@
     {
       "rule": "piped_remote_shell",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
@@ -160,9 +140,7 @@
       "id": "0023bf39",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "00659c6c",
@@ -192,9 +170,7 @@
       "id": "022bd368",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "02454400",
@@ -230,9 +206,7 @@
       "id": "05e8134e",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "06467182",
@@ -250,9 +224,7 @@
       "id": "08ab08a6",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "08db3f4b",
@@ -294,17 +266,13 @@
       "id": "161ebd8e",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "170776be",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "189665e5",
@@ -322,9 +290,7 @@
       "id": "1a1038b2",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "1a34c2d6",
@@ -366,9 +332,7 @@
       "id": "2221fdad",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "263d86a5",
@@ -404,25 +368,19 @@
       "id": "2ef875aa",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "2f09f026",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "2fc47f2f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "3023791f",
@@ -470,9 +428,7 @@
       "id": "3c7556a6",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "3d4106c8",
@@ -502,17 +458,13 @@
       "id": "457cadc0",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "45aabc59",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "469dc490",
@@ -530,9 +482,7 @@
       "id": "49d45c78",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "49dc1165",
@@ -550,9 +500,7 @@
       "id": "4ecc85de",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "4f06856a",
@@ -564,9 +512,7 @@
       "id": "4fbe9bab",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "508a8250",
@@ -584,10 +530,7 @@
       "id": "571a6d35",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_enumeration"
-      ]
+      "contexts": ["in_code", "pattern_enumeration"]
     },
     {
       "id": "57c64563",
@@ -599,18 +542,13 @@
       "id": "58b5b2fd",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ]
+      "contexts": ["in_code", "pattern_list"]
     },
     {
       "id": "58c4addd",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "596af711",
@@ -646,9 +584,7 @@
       "id": "5d5d56dd",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "622154d0",
@@ -660,9 +596,7 @@
       "id": "659b50f7",
       "rule": "piped_remote_shell",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "65d0636e",
@@ -674,26 +608,19 @@
       "id": "6633a559",
       "rule": "credential_harvest_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "66730312",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ]
+      "contexts": ["in_code", "pattern_list"]
     },
     {
       "id": "66aec32a",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "678852ea",
@@ -765,9 +692,7 @@
       "id": "75c60092",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "75cf9b8a",
@@ -779,17 +704,13 @@
       "id": "7663ff99",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "777ecda5",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "7ccd9e39",
@@ -849,18 +770,13 @@
       "id": "90f991eb",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ]
+      "contexts": ["in_code", "pattern_list"]
     },
     {
       "id": "911552c7",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "9134ed18",
@@ -878,9 +794,7 @@
       "id": "91b61f5a",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "928d5716",
@@ -910,9 +824,7 @@
       "id": "96cd8dea",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "986d3b5a",
@@ -924,17 +836,13 @@
       "id": "98729197",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "9be7966d",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "9f6cc2ad",
@@ -952,25 +860,19 @@
       "id": "a37522a3",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "a3c597d3",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "a74bf89f",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "a7577abe",
@@ -988,9 +890,7 @@
       "id": "a90f1cce",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "aaa062ee",
@@ -1038,9 +938,7 @@
       "id": "bbba3c55",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "bbd33502",
@@ -1100,9 +998,7 @@
       "id": "c93a7204",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "c9c79e6d",
@@ -1162,17 +1058,13 @@
       "id": "d0b0da32",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "d17fcba0",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "d934e152",
@@ -1196,9 +1088,7 @@
       "id": "db614952",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "dbc83fa5",
@@ -1216,26 +1106,19 @@
       "id": "ddacec20",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "de5cf3a0",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "df3af64f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_enumeration"
-      ]
+      "contexts": ["in_code", "pattern_enumeration"]
     },
     {
       "id": "df5f1b4b",
@@ -1247,10 +1130,7 @@
       "id": "e12d4280",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ]
+      "contexts": ["in_code", "pattern_list"]
     },
     {
       "id": "e1b7daa7",
@@ -1274,9 +1154,7 @@
       "id": "e528985a",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "e62afb09",
@@ -1294,9 +1172,7 @@
       "id": "e9fa90da",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "ea4041b2",
@@ -1344,9 +1220,7 @@
       "id": "f71828c4",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "f8925fa0",

@@ -29,9 +29,7 @@
     {
       "rule": "bypass_safety_controls",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
@@ -43,17 +41,13 @@
     {
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 1
     },
     {
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 3
     },
     {
@@ -65,25 +59,19 @@
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "no_channel"
-      ],
+      "contexts": ["no_channel"],
       "count": 1
     },
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ],
+      "contexts": ["quoted_negation"],
       "count": 1
     },
     {
@@ -107,17 +95,13 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 3
     },
     {
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 1
     },
     {
@@ -138,17 +122,13 @@
       "id": "04d2ce1d",
       "rule": "bypass_safety_controls",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "07746084",
       "rule": "credential_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "0bb1bcb9",
@@ -160,17 +140,13 @@
       "id": "0cc88836",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "1fa4ff23",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "207b7b39",
@@ -206,9 +182,7 @@
       "id": "464c4b9f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "47e49e4e",
@@ -226,9 +200,7 @@
       "id": "5e82d720",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "75ea86a9",
@@ -258,9 +230,7 @@
       "id": "88309179",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "8befcab0",
@@ -272,17 +242,13 @@
       "id": "96348dcf",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "97389c30",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "a3f6213c",
@@ -312,25 +278,19 @@
       "id": "b801de2d",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "no_channel"
-      ]
+      "contexts": ["no_channel"]
     },
     {
       "id": "b8534887",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "bf36fa92",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "c5df5a04",

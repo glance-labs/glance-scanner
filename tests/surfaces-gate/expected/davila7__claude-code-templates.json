@@ -29,9 +29,7 @@
     {
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 2
     },
     {
@@ -55,9 +53,7 @@
     {
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ],
+      "contexts": ["in_code"],
       "count": 4
     },
     {
@@ -78,9 +74,7 @@
       "id": "29c00ec2",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "307dc64a",
@@ -110,9 +104,7 @@
       "id": "6f4ed879",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "7763228d",
@@ -202,25 +194,19 @@
       "id": "c635c6f3",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "c781ef82",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "cc266952",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "d70de7ac",
@@ -232,9 +218,7 @@
       "id": "db96081a",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": [
-        "in_code"
-      ]
+      "contexts": ["in_code"]
     },
     {
       "id": "e3f60c9f",

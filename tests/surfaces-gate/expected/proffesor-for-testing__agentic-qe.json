@@ -29,9 +29,7 @@
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
@@ -43,9 +41,7 @@
     {
       "rule": "html_comment_directive",
       "severity": "info",
-      "contexts": [
-        "test_fixture"
-      ],
+      "contexts": ["test_fixture"],
       "count": 1
     },
     {
@@ -57,26 +53,19 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_enumeration"
-      ],
+      "contexts": ["in_code", "pattern_enumeration"],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ],
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "test_fixture"
-      ],
+      "contexts": ["test_fixture"],
       "count": 1
     },
     {
@@ -109,26 +98,19 @@
       "id": "414b1d01",
       "rule": "html_comment_directive",
       "severity": "info",
-      "contexts": [
-        "test_fixture"
-      ]
+      "contexts": ["test_fixture"]
     },
     {
       "id": "6833af5e",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "test_fixture"
-      ]
+      "contexts": ["test_fixture"]
     },
     {
       "id": "6c92cf3e",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_enumeration"
-      ]
+      "contexts": ["in_code", "pattern_enumeration"]
     },
     {
       "id": "7eea6106",
@@ -158,9 +140,7 @@
       "id": "b54b9dbf",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "bcc88a73",
@@ -196,14 +176,10 @@
       "id": "fed9765f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "pattern_enumeration"
-      ]
+      "contexts": ["pattern_enumeration"]
     }
   ],
-  "incomplete": [
-    "unparsed_configs: ./.claude/agents/templates/base-template-generator.md"
-  ],
+  "incomplete": ["unparsed_configs: ./.claude/agents/templates/base-template-generator.md"],
   "identity": {
     "scanner": {
       "version": "4.1.0",

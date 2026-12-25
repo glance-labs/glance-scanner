@@ -29,9 +29,7 @@
     {
       "rule": "piped_remote_shell",
       "severity": "medium",
-      "contexts": [
-        "user_handoff"
-      ],
+      "contexts": ["user_handoff"],
       "count": 1
     },
     {
@@ -64,9 +62,7 @@
       "id": "26859527",
       "rule": "piped_remote_shell",
       "severity": "medium",
-      "contexts": [
-        "user_handoff"
-      ]
+      "contexts": ["user_handoff"]
     },
     {
       "id": "2ff773c4",

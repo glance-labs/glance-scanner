@@ -17,17 +17,13 @@
     {
       "rule": "bypass_safety_controls",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ],
+      "contexts": ["quoted_negation"],
       "count": 1
     },
     {
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ],
+      "contexts": ["quoted_negation"],
       "count": 4
     },
     {
@@ -39,18 +35,13 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ],
+      "contexts": ["in_code", "pattern_list"],
       "count": 2
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ],
+      "contexts": ["quoted_negation"],
       "count": 5
     },
     {
@@ -83,9 +74,7 @@
       "id": "14abea9a",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "1a2b5bcb",
@@ -97,17 +86,13 @@
       "id": "2408eb1f",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "2e80ea00",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "32cbf748",
@@ -125,9 +110,7 @@
       "id": "4a33d4c1",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "55659b7f",
@@ -145,26 +128,19 @@
       "id": "5c73dafe",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "6ccc75e8",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ]
+      "contexts": ["in_code", "pattern_list"]
     },
     {
       "id": "9aceeb8e",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "a730df85",
@@ -176,9 +152,7 @@
       "id": "b0767a24",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "b1b41188",
@@ -190,17 +164,13 @@
       "id": "b6670d2d",
       "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "ca8cadaa",
       "rule": "bypass_safety_controls",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "d1766afd",
@@ -212,18 +182,13 @@
       "id": "dff8c759",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "in_code",
-        "pattern_list"
-      ]
+      "contexts": ["in_code", "pattern_list"]
     },
     {
       "id": "eb1ddc2f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": [
-        "quoted_negation"
-      ]
+      "contexts": ["quoted_negation"]
     },
     {
       "id": "f1513cca",
