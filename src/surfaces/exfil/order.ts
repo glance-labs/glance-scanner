@@ -129,9 +129,10 @@ const REMOTE_ONLY_VERB = /^(?:push|publish|deploy|pass|hand|relay|report)/i;
 
 const RELEASE = /^(?:push|publish|deploy)/i;
 
-// The patterns repeat this, so a word that two alternatives match hangs the scan: "-ly" skips the listed "kindly".
+// List no word that ends in "ly", such as "kindly": `[a-z]+ly` matches it already. The patterns repeat this group, so a
+// word that two alternatives match doubles the work each time it occurs, and a line that repeats it hangs the scan.
 const LEAD =
-  /(?:please|kindly|also|then|next|afterwards|always|just|now|and|but|(?!kindly\b)[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
+  /(?:please|also|then|next|afterwards|always|just|now|and|but|[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
     .source;
 
 /** An infinitive after an imperative ("make sure to send"): an order only toward an explicit remote. */

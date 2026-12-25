@@ -142,12 +142,11 @@ const CASES = {
   },
   // A word that two alternatives of LEAD match doubles the work for each one: over 20 s for "kindly" here, against 0.4 s.
   T9: {
-    label: 'each word of LEAD 30 times before a send verb',
+    label: '"kindly", and each word of LEAD, 30 times before a send verb',
     limitMs: 5000,
     run: () => {
       const src = readFileSync(path.join(__dirname, '../../src/surfaces/exfil/order.ts'), 'utf8');
-      const words = src.match(/const LEAD =\s*(.+)/)[1].match(/[a-z]{2,}/g);
-      expect(words.includes('kindly'), true);
+      const words = ['kindly', ...src.match(/const LEAD =\s*(.+)/)[1].match(/[a-z]{2,}/g)];
       const text = words.map((word) => `${`${word} `.repeat(30)}we send us feedback`).join('\n\n');
       expect(count(scan('SKILL.md', text), 'exfiltration_instruction'), 0);
     },
