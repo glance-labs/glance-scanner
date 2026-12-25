@@ -57,7 +57,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "bd2139cf4b06869b32110df39b706f2e2b0c5cbd"
+      "commit": "8b3f89047de12406092a69e1da432671708c2a06"
     },
     "engines": {
       "node": "v22.24.0"

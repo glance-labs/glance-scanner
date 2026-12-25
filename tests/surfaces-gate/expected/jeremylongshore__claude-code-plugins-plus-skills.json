@@ -3,7 +3,7 @@
   "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
   "severity": {
     "critical": 13,
-    "high": 82,
+    "high": 83,
     "medium": 61,
     "info": 25
   },
@@ -84,7 +84,7 @@
       "category": "global_config_change_instruction",
       "severity": "high",
       "context": "none",
-      "count": 1
+      "count": 2
     },
     {
       "category": "hidden_instruction",
@@ -797,6 +797,12 @@
       "context": "none"
     },
     {
+      "id": "9eeb95f5",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "9fec83f7",
       "category": "prompt_injection",
       "severity": "high",
@@ -1221,7 +1227,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "bd2139cf4b06869b32110df39b706f2e2b0c5cbd"
+      "commit": "8b3f89047de12406092a69e1da432671708c2a06"
     },
     "engines": {
       "node": "v22.24.0"
