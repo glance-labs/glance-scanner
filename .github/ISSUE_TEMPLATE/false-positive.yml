@@ -7,7 +7,7 @@ body:
     id: finding
     attributes:
       label: The finding
-      description: The command you ran, and the category, severity, file, and line it reported.
+      description: The command you ran, and the rule, severity, file, and line it reported.
     validations:
       required: true
   - type: textarea

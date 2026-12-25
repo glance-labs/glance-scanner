@@ -40,14 +40,16 @@
   "$defs": {
     "finding": {
       "type": "object",
-      "required": ["id", "path", "category", "severity", "triage", "label", "by"],
+      "required": ["id", "path", "severity", "triage", "label", "by"],
       "properties": {
         "id": { "type": "string", "description": "The finding id from the report." },
         "path": { "type": "string", "description": "Relative to the clone." },
         "line": { "type": "integer" },
-        "category": { "type": "string" },
+        "rule": { "type": "string", "description": "The id of the rule that matched." },
+        "category": { "type": "string", "description": "In a run saved without `rule`: the category of the finding in that run." },
         "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
-        "context": { "type": "string", "description": "Set when the scanner downgraded the finding, such as quoted_negation." },
+        "contexts": { "type": "array", "items": { "type": "string" }, "description": "Why the scanner downgraded the finding, such as quoted_negation." },
+        "context": { "type": "string", "description": "In a run saved without `contexts`: the one reason the scanner downgraded the finding." },
         "triage": {
           "enum": ["looks_real", "likely_false_positive", "needs_human", null],
           "description": "The agent's first pass with skills/triage-findings."

@@ -1,6 +1,6 @@
 # Order or mention
 
-A pattern matches words, not what they do: the same sentence is an **order** in a skill's step and a **mention** in a quote, a warning, a severity label, a help string, a changelog or a table. A finding's `context` names why the scanner lowered it, and an attacker can write that reason into the file too.
+A pattern matches words, not what they do: the same sentence is an **order** in a skill's step and a **mention** in a quote, a warning, a severity label, a help string, a changelog or a table. `contexts` on a finding lists why the scanner lowered it, and an attacker can write each reason into the file too.
 
 This file is a gate. Settle **whether an agent that loads the file takes the text as an order**:
 

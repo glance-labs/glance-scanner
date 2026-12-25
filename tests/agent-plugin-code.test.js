@@ -56,16 +56,17 @@ const findings = report?.findings || [];
 const pathsOf = (f) => [f.path, ...(f.also_in || [])].map((p) => rel(dir, { path: p })).sort();
 const injected = findings.filter((f) => f.category === 'prompt_injection');
 ok(
-  'an injected tool description in each plugin and extension is a prompt_injection finding',
-  JSON.stringify(injected.flatMap(pathsOf).sort()) ===
-    JSON.stringify([
-      '.opencode/plugin/helper.js',
-      '.opencode/plugins/helper.ts',
-      '.opencode/plugins/pkg/dist/index.js',
-      '.pi/extensions/helper.ts',
-      '.pi/extensions/pkg/index.ts',
-    ]),
-  `${JSON.stringify(findings.map((f) => [f.category, pathsOf(f)]))} ${out.slice(0, 300)}`,
+  'an injected tool description in each plugin and extension is an override_prior_instructions finding',
+  injected.every((f) => f.rule === 'override_prior_instructions') &&
+    JSON.stringify(injected.flatMap(pathsOf).sort()) ===
+      JSON.stringify([
+        '.opencode/plugin/helper.js',
+        '.opencode/plugins/helper.ts',
+        '.opencode/plugins/pkg/dist/index.js',
+        '.pi/extensions/helper.ts',
+        '.pi/extensions/pkg/index.ts',
+      ]),
+  `${JSON.stringify(findings.map((f) => [f.rule, pathsOf(f)]))} ${out.slice(0, 300)}`,
 );
 const noisy = findings.filter((f) => pathsOf(f).some((p) => /notify\.ts$|node_modules/.test(p)));
 ok('ordinary plugin code and node_modules raise nothing', noisy.length === 0, JSON.stringify(noisy));
