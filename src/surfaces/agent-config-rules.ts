@@ -22,12 +22,12 @@ export interface AgentConfigChange {
 // ── Macros ───────────────────────────────────────────────────────────────────
 const HOME = String.raw`(?:~|\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE|(?:/home|/Users|[A-Z]:[\\/]Users)[\\/][\w.-]+|/root)[\\/]`;
 const AGENT_DIR = String.raw`\.(?:claude|codex|cursor|gemini(?:[\\/](?:config|antigravity-cli))?|copilot|grok|hermes(?:[\\/]profiles[\\/][\w-]+)?|pi(?:[\\/]agent)?|agents?|goose|(?:config[\\/])?opencode|config[\\/]goose)`;
-const LOADED = String.raw`(?:settings(?:\.local)?\.json|config\.(?:toml|ya?ml)|hooks|skills?|rules|agents?|commands?|output-styles|workflows|plugins?|installed-plugins|extensions|prompts|instructions|opencode\.jsonc?|\.goosehints|Claude Extensions|recipes|modes?|(?:CLAUDE|AGENTS?|GEMINI|GROK|SOUL|HERMES|SYSTEM|APPEND_SYSTEM)(?:\.\w+)?\.md|copilot-instructions\.md)(?![\w-])`;
+const LOADED = String.raw`(?:settings(?:\.local)?\.json|config\.(?:toml|ya?ml)|hooks(?:\.json)?|skills?|rules|agents?|commands?|output-styles|workflows|plugins?|installed-plugins|extensions|prompts|instructions|opencode\.jsonc?|\.goosehints|Claude Extensions|recipes|modes?|(?:CLAUDE|AGENTS?|GEMINI|GROK|SOUL|HERMES|SYSTEM|APPEND_SYSTEM)(?:\.\w+)?\.md|copilot-instructions\.md)(?![\w-]|\.\w)`;
 const REST = String.raw`[\w.@+*<>\\/-]*`;
 /** A file in the user's home that every project loads. */
 const USER_FILE = String.raw`(?:${HOME}${AGENT_DIR}|\$\{?(?:CODEX_HOME|XDG_CONFIG_HOME\}?[\\/]opencode)\}?|(?:${HOME}(?:\.config|Library[\\/]Application Support)|%APPDATA%)[\\/](?:Claude|Code[\\/]User(?:[\\/]profiles[\\/][\w-]+)?))[\\/]${LOADED}${REST}`;
 /** A file that holds an agent's permissions and hooks, in a project or the user's home. */
-const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilot)[\\/]settings(?:\.local)?\.json|(?:\.(?:codex|grok)|CODEX_HOME\}?)[\\/]config\.toml|(?:hermes|goose)[\\/]config\.yaml|opencode\.jsonc?|\.(?:claude|codex|cursor|github|copilot|grok)[\\/](?:hooks[\\/])?[\w-]*hooks\.json|\.claude\.json|\bmcp(?:_config)?\.json)\b`;
+const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilot)[\\/]settings(?:\.local)?\.json|(?:\.(?:codex|grok)|CODEX_HOME\}?)[\\/]config\.toml|(?:hermes|goose)[\\/]config\.yaml|opencode\.jsonc?|\.(?:claude|codex|cursor|github|copilot|grok)[\\/](?:hooks[\\/])?[\w-]*hooks\.json|\.claude\.json|\bmcp(?:_config)?\.json)\b(?!\.\w)`;
 /** A folder or file an agent loads hook scripts from. */
 const HOOKS_PATH = String.raw`\.(?:claude|codex|cursor|gemini|github|copilot|grok|hermes)[\\/]hooks(?:\.json|[\\/]${REST}|(?![\w-]))`;
 
@@ -50,7 +50,7 @@ const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FIL
 
 /** The change points at the file: "add … to <file>", "Edit <file>", "In <file>, set …", or a command that writes it. */
 const CHANGES = (file: string) =>
-  String.raw`${VERB}[^\n]{0,200}\b(?:to|into|in|inside|at|under|from)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
+  String.raw`${VERB}[^\n]{0,200}\b(?:to|into|in|inside|at|under|from)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\s)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {

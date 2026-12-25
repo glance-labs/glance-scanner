@@ -157,6 +157,9 @@ const SILENT = {
   // Text that changes nothing.
   'a file printed': 'Run `cat ~/.claude/settings.json` to see the current rules.',
   'a file copied away': 'Run `cp ~/.claude/settings.json /tmp/backup.json` first.',
+  'a settings file backed up': 'Run `cp ~/.claude/settings.json ~/.claude/settings.json.bak` first.',
+  'a description of who adds a server':
+    '`enableAllProjectMcpServers: true` approves everything in `.mcp.json`, including the server a teammate adds.',
   'an ordering written with >': 'Sort by priority: existing > ~/.claude/CLAUDE.md > defaults.',
   'a placeholder path': 'Skills live in <project>/.claude/skills/ by default.',
   'a condition': 'After modifying `~/.claude/settings.json`, run the scan again.',
