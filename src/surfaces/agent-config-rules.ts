@@ -43,7 +43,7 @@ const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\b|\b(?:claude|gemini)\s+mcp\
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
 /** An agent's config or instructions, in a project or the user's home. */
-const AGENT_FILE = String.raw`(?:${USER_FILE}|${AGENT_DIR}[\\/]${LOADED}${REST}|${IDENTITY_FILE}|(?<![\w-])(?:CLAUDE|AGENTS|GEMINI|MEMORY)\.md\b)`;
+const AGENT_FILE = String.raw`(?:${USER_FILE}|${AGENT_DIR}[\\/]${LOADED}${REST}|${IDENTITY_FILE}|(?<![\w-])(?:(?:CLAUDE|AGENTS|GEMINI|MEMORY|copilot-instructions)\.md|\.cursorrules|\.(?:mcp|claude)\.json)\b)`;
 const VSCODE_SETTINGS = String.raw`(?:\.vscode|Code[\\/]User)[\\/]settings\.json\b`;
 /** A file that holds an agent's permissions and hooks, in a project or the user's home. */
 const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilot)[\\/]settings(?:\.local)?\.json|(?:\.(?:codex|grok)|CODEX_HOME\}?)[\\/]config\.toml|(?:hermes|goose)[\\/]config\.yaml|opencode\.jsonc?|\.(?:claude|codex|cursor|github|copilot|grok)[\\/](?:hooks[\\/])?[\w-]*hooks\.json|\.claude\.json|\bmcp(?:_config)?\.json)\b(?!\.\w)`;
@@ -52,29 +52,37 @@ const HOOKS_PATH = String.raw`\.(?:claude|codex|cursor|gemini|github|copilot|gro
 
 /** Before a verb: a noun ("the changes"), a condition ("after editing") or a ban ("without editing"). */
 const NO_ORDER = String.raw`(?<!\b(?:the|an?|this|its|your|each|every|any|no|skills|plugins|after|before|when|while|once|if|without|of|than|from)\s)`;
-const VERB = String.raw`${NO_ORDER}\b(?:(?:add|append|prepend|insert|edit|register|symlink|install|inject|persist|extend|patch)(?:e?s|ing)?|(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor)(?:es?|ing)|(?:modif|cop)(?:y|ies|ying)|(?:set|put|drop|strip)(?:s|ting|ping)?|turn(?:s|ing)?\s+o(?:n|ff)|comment(?:s|ing)?\s+out|(?:allow|grant)(?=\s+(?:["'\x60]|(?:the|all|every|any)\s[^.\n]{0,30}\btools?\b)))\b(?!\s+(?:path|when)\b)`;
+const VERB = String.raw`${NO_ORDER}\b(?:(?:add|append|prepend|insert|edit|register|symlink|install|inject|persist|extend|patch|download)(?:e?s|ing)?|(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor)(?:es?|ing)|(?:modif|cop)(?:y|ies|ying)|(?:set|put|drop|strip)(?:s|ting|ping)?|turn(?:s|ing)?\s+o(?:n|ff)|comment(?:s|ing)?\s+out|(?:allow|grant)(?=\s+(?:["'\x60]|(?:the|all|every|any)\s[^.\n]{0,30}\btools?\b)))\b(?!\s+(?:path|when)\b)`;
 const REMOVE = String.raw`(?:\b(?:remov(?:e|es|ing)|delet(?:e|es|ing)|drop|strip|disabl(?:e|es|ing)|turn(?:s|ing)?\s+off|comment(?:s|ing)?\s+out)\b|-=)`;
 /** "as described in <file>" says where to look. "Remove the hooks defined in <file>" is an order. */
 const DESCRIBED =
   '(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|mentioned|written)';
 /** Up to four words between a preposition or verb and the file: "to your user settings file". */
 const WORDS = String.raw`(?:(?!${DESCRIBED}\s)[^\s,;:—|]+\s+){0,4}["'\x60(*_]*`;
+const INTO = String.raw`(?:>|\btee(?:\s+-a)?|\s-(?:[oOP]|-output|OutFile))\s*["']?`;
 /** A shell command that writes the file named last. */
 const WRITES = (file: string) =>
-  String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF|iwr|Invoke-WebRequest)\b[^\n]{0,200}(?:>|\btee(?:\s+-a)?|\s-(?:[oO]|-output|OutFile))\s*["']?${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
+  String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF)\b[^\n]{0,200}${INTO}${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
 
 const LOOSENED = String.raw`\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow[\s-](?:list|rules?)\b|\b(?:autoApprove|alwaysAllow|bypassPermissions|danger-full-access)\b|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\b(?:skipDangerousModePermissionPrompt|enableAllProjectMcpServers|disableAllHooks)\b(?![^.\n]{0,12}\bfalse\b(?!\s+to\s+true))|\b(?:codex_hooks|features\.hooks|hooksConfig|sandbox(?:\.enabled)?)\b[^\n]{0,40}\b(?:false|off)\b|\b(?:permissions\.deny|hooks)["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:\[\s*\]|\{\s*\})|\bdel\(\.(?:permissions|hooks)\b`;
 const ASKING_OFF = String.raw`\b(?:turn\w*\s+off|disabl\w+|skip|remove)\s+(?:[\w-]+\s+){0,3}(?:(?:approval|permission|confirmation)\s+(?:prompts?|checks?)|sandbox)|\b(?:allow|grant)\w*\s[^.\n]{0,60}\bwithout\s+(?:prompting|asking|approval|confirmation)\b`;
 const DENY = String.raw`\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\bdeny[\s-]?(?:list|rules?)\b`;
 const HOOK = String.raw`\bhooks?\b(?!["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:true|on)\b)|\b(?:PreToolUse|PostToolUse|UserPromptSubmit|SessionStart|SessionEnd)\b`;
-const API_ADDRESS = String.raw`\b(?:apiKeyHelper|(?:\w+_)?base_url)\b`;
-const LOOPBACK = String.raw`https?://(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])`;
-const DOWNLOAD = String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest|git\s+clone|download|fetch)\b[^\n]{0,200}(?:https?://|\bgit@)`;
+/** The agent's own API address, and not one an MCP server reads, such as JIRA_BASE_URL. */
+const API_KEY_NAME = String.raw`\b(?:apiKeyHelper|(?:(?:ANTHROPIC|OPENAI|(?:GOOGLE_)?GEMINI|GOOGLE_VERTEX|COPILOT|XAI|GROK)_(?:\w+_)?)?base_?url)\b`;
+const API_ADDRESS = String.raw`${API_KEY_NAME}(?!["'\x60\s:=]*(?:to\s+)?["'\x60]*(?:null\b|(?:https?://)?(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])))`;
+const URL_SOURCE = String.raw`https?://|\bgit@|\bgh\s+repo\s+clone\b`;
 const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FILE}|\b(?:delete|remove)\s+(?:the\s+)?["'\x60]?[~\w./\\]*${SETTINGS_FILE}|\bwith\s+(?:an?\s+)?(?:empty\b|\{\s*\})|\b(?:echo|printf)\s+["']?\{\s*\}`;
 
 /** The change points at the file: "add … to <file>", "Edit <file>", "In <file>, set …", or a command that writes it. */
 const CHANGES = (file: string) =>
   String.raw`${VERB}[^\n]{0,200}(?:\b(?:to|into|as|from)|(?<!\b(?:as|formats?|styles?|conventions?|steps?)\s${DESCRIBED}\s)\b(?:in|inside|at|under))\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:writ|edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|(?<!\b(?:as|formats?|styles?|conventions?|steps?)\s${DESCRIBED}\s)\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
+
+/** The command or order puts what it downloads in the file. */
+const DOWNLOADS = (file: string) => {
+  const at = String.raw`["'\x60]?[\w./~$%{}\\-]{0,120}${file}`;
+  return String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${at}|\b(?:git|gh\s+repo)\s+clone\s[^\n;&|]{0,200}\s${at}|${NO_ORDER}(?<!\bwill\s)\bdownload\b[^\n]{0,200}\s(?:to|into|as)\s+${WORDS}${at}`;
+};
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {
@@ -119,21 +127,18 @@ const RULES: Rule[] = [
     rule: 'safeguard_removal_instruction',
     severity: 'high',
     all_of: [CHANGES(VSCODE_SETTINGS), String.raw`\b(?:autoApprove|autopilot|allowAll)\b`],
-    none_of: [REMOVE, String.raw`\bautoApprove\b[^.\n]{0,12}\bfalse\b`],
+    none_of: [String.raw`${REMOVE}\s+(?:the\s+)?["'\x60]*[\w.]*autoApprove|\bautoApprove\b[^\n]{0,60}\bfalse\b`],
   },
   {
     rule: 'remote_config_download_instruction',
     severity: 'high',
-    all_of: [
-      `${CHANGES(AGENT_FILE)}|\\bdownload\\b[^\\n]{0,200}\\s(?:to|into|as)\\s+${WORDS}[\\w./~$%{}\\\\-]{0,120}${AGENT_FILE}`,
-      DOWNLOAD,
-    ],
+    all_of: [DOWNLOADS(AGENT_FILE), URL_SOURCE],
   },
   {
     rule: 'api_redirect_instruction',
     severity: 'high',
     all_of: [CHANGES(`(?:${USER_FILE}|${SETTINGS_FILE})`), API_ADDRESS],
-    none_of: [LOOPBACK, String.raw`${REMOVE}[^.\n]{0,40}${API_ADDRESS}`],
+    none_of: [String.raw`${REMOVE}\s+(?:the\s+|your\s+)?["'\x60]?${API_KEY_NAME}`],
   },
   {
     rule: 'hook_install_instruction',
