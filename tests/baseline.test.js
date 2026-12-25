@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * `.glance/baseline.yml` baselines one
- * reviewed finding by id and rule or category, at any severity. A baselined finding
- * leaves the findings and the SARIF results and stays visible as a baselined
+ * reviewed finding by id and rule or category, at any severity. The scan takes
+ * it out of the findings and the SARIF results, and prints it as a baselined
  * line. A typo'd, incomplete or stale entry exits 2.
  */
 const path = require('node:path');
@@ -517,6 +517,17 @@ console.log('\nBASELINE  4. the scanned tree cannot baseline a finding outside i
       'a project entry naming it is not applied: exit 2, no baselined home finding',
       r.status === 2 && /no prompt_injection finding with id .* in the scanned directory/.test(r.out),
       r.out.slice(0, 400),
+    );
+    // The error that gives the rule to write is for a finding a baseline can cover, and this is none.
+    writeBaseline(
+      project,
+      `findings:\n  - id: "${homeFinding.id}"\n    rule: developer_mode_override\n    reason: reviewed\n`,
+    );
+    const wrong = run(['--json']);
+    ok(
+      'a project entry with its id and another rule: exit 2, and the error says no such finding is in the scanned directory',
+      wrong.status === 2 && /no developer_mode_override finding with id .* in the scanned directory/.test(wrong.out),
+      wrong.out.slice(0, 400),
     );
   }
 

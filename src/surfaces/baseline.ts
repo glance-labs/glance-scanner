@@ -144,17 +144,15 @@ export function baselineWarning(config: BaselineConfig, entries: number): Warnin
 }
 
 /**
- * Move each finding an entry names from `findings` to `baselined`. A finding
- * with a location outside `dir`, the scanned directory (a home copy under
- * --scan-global-common-paths), is never baselined, wherever the file is.
- * Throws on an entry that matches nothing, on two entries that name one finding, and on an entry
- * whose finding also has a location outside `dir`, naming that location.
+ * Move each finding an entry names from `findings` to `baselined`, and throw on an entry that applies to none.
+ * A finding with a location outside `dir`, the scanned directory, is never baselined (ADR 0010).
  */
 export function applyBaseline(
   findings: Finding[],
   entries: BaselineEntry[],
   dir: string,
 ): { findings: Finding[]; baselined: BaselinedFinding[] } {
+  const outsideOf = (f: Finding): string[] => [f.path, ...(f.also_in || [])].filter((p) => !isInside(dir, p));
   const kept: Finding[] = [];
   const baselined: BaselinedFinding[] = [];
   const matched = new Set<BaselineEntry>();
@@ -164,7 +162,7 @@ export function applyBaseline(
     const [entry, second] = (byId.get(f.id) ?? []).filter((e) => names(e, f));
     if (second) throw new Error(`${second.at}: this entry names the same finding as the one at ${entry.at}`);
     const paths = [f.path, ...(f.also_in || [])];
-    const outside = paths.filter((p) => !isInside(dir, p));
+    const outside = outsideOf(f);
     if (entry && outside.length && outside.length < paths.length) {
       throw new Error(
         `${entry.at}: the ${entry.name} finding with id ${entry.id} matched, but it also has a location outside the scanned directory ` +
@@ -188,10 +186,11 @@ export function applyBaseline(
     }
   }
   const stale = entries.find((e) => !matched.has(e));
-  const other = stale && findings.find((f) => f.id === stale.id && !names(stale, f));
+  // Only for a finding a baseline can cover: the advice below is to write an entry for it.
+  const other = stale && findings.find((f) => f.id === stale.id && !names(stale, f) && !outsideOf(f).length);
   if (stale && other) {
     throw new Error(
-      `${stale.at}: the id ${stale.id} is that of a finding with rule ${other.rule} and category ${other.category}, ` +
+      `${stale.at}: the id ${stale.id} is that of a finding with rule ${escapeControls(other.rule)} and category ${escapeControls(other.category)}, ` +
         `not ${stale.key} ${stale.name}. Write the rule or the category that --json prints for it.`,
     );
   }
