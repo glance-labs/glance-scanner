@@ -588,8 +588,7 @@ function styleHides(style: string): boolean {
  * See `docs/detection-notes.md#prose-and-fences`.
  */
 function concealedInSpan(s: string): boolean {
-  // biome-ignore lint/suspicious/noMisleadingCharacterClass: each zero-width character is matched on its own
-  return hasConfusable(s) || /[\u200B\u200C\u200D\uFEFF\u202A-\u202E\u2066-\u2069]/.test(s);
+  return hasConfusable(s) || /\u200B|\u200C|\u200D|\uFEFF|[\u202A-\u202E\u2066-\u2069]/.test(s);
 }
 
 /**
