@@ -102,6 +102,12 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
+**`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
+An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds
+only `@notes/setup.md` hid what was in `notes/setup.md`. The imported file is now scanned, as a linked
+file is: an import out of the scanned folder is not opened and the scan exits 2, unless you pass
+`--follow-outside-symlinks`, and a credential file is never opened.
+
 **`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
 By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the
 folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a script a hook runs. It never
@@ -169,6 +175,9 @@ filters nothing. `detector lint` shows how many patterns a rule compiled to. It 
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
+
+**`--repo` refuses a URL holding a C1 control character, U+0080 to U+009F.**
+It already refused C0 controls and DEL. A URL with one of these is no longer handed to `git clone`.
 
 **A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
 Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any

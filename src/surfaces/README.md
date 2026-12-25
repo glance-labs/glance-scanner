@@ -54,6 +54,12 @@ files is `info` with the `archived` context; one also in another file keeps its
 severity, and so does an auto-run finding. A finding that keeps its severity
 names the live path: a copy, or a link the walk follows.
 
+Discovery also follows `@path` imports, as a link: from `SKILL.md`, `CLAUDE.md`,
+`AGENTS.md`, `GEMINI.md` and the other names read in each folder above the scanned one,
+then from each imported file, 5 deep. The path is relative to the importing file, or to
+home with `@~/`. Code is masked first, a path that names no file is dropped, and one
+that leaves the scanned folder from a file inside it is refused as such a link is.
+
 An entry with `"test_fixture": true` is a script or code file, such as `.js`,
 `.py` or `.tsx`, in a skill's test folder or named like test code, measured
 from the skill's folder. Markdown and files the harness loads by name or
