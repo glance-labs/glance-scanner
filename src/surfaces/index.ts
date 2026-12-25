@@ -28,7 +28,7 @@ import { scanSettingsText } from './settings';
 import { scanInstructionFile } from './instruction-rules';
 import { canonical } from './text';
 import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
-import { scanAutorun } from './autorun';
+import { holdsAutorun, scanAutorun } from './autorun';
 import { scanCiScripts } from './ci-scripts';
 import { type Unlisted, walkScanTree } from './tree-walk';
 import { createTreeListing, type TreeListing } from './listing';
@@ -52,9 +52,12 @@ export { findObfuscation } from './obfuscation';
 export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
 export { DEFAULT_MAX_FILE_BYTES } from './oversized';
 
-const REFUSED_SCRIPT =
-  'a config runs it, and it links out of the scanned folder or to a credential file, so it was not opened; ' +
-  'scan a folder that holds both, or pass --allow-incomplete';
+const REFUSED_SECRET_SCRIPT =
+  'a config runs it, and it links to a credential or agent session file, so it was not opened; ' +
+  'remove the link, or pass --allow-incomplete';
+const refusedScript = (cloned: boolean) =>
+  'a config runs it, and it links out of the scanned folder, so it was not opened; scan a folder that holds both, ' +
+  (cloned ? 'or pass --allow-incomplete' : 'or pass --follow-outside-symlinks to read it, or --allow-incomplete');
 
 /**
  * Stable fingerprint over rule, path, line and normalized evidence. Evidence is canonicalised, so a whitespace
@@ -157,6 +160,14 @@ export interface ScanOptions {
   bundleRoots?: string[];
   /** Commands that run a file under the home directory are in scope. */
   scanGlobalCommonPaths?: boolean;
+  /** Follow a link out of the scanned directory where an agent loads it. */
+  followOutsideSymlinks?: boolean;
+  /** The outside paths discovery read, with `followOutsideSymlinks`. */
+  followedOutside?: string[];
+  /** The folders discovery named as not listed. */
+  unscannedDirs?: string[];
+  /** The scanned directory is a clone. */
+  cloned?: boolean;
   /** Surface files over this many bytes are reported. */
   maxFileBytes?: number;
   /** The baseline configuration to apply, already read. */
@@ -198,14 +209,24 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     listing,
   );
   const warnings: Warning[] = (opts.warnings || []).concat(plantedConfigWarnings(planted));
+  const followed = new Set(opts.followedOutside || []);
+  const followOutside = opts.followOutsideSymlinks
+    ? (link: string) => followed.has(link) || holdsAutorun(link)
+    : undefined;
   // One walk feeds both checks, on its own terms, through the listing discovery walked.
   const tree = opts.autorunDir
-    ? walkScanTree(opts.autorunDir, { globalLocations: opts.autorunGlobalLocations, listing, unlisted: opts.unlisted })
+    ? walkScanTree(opts.autorunDir, {
+        globalLocations: opts.autorunGlobalLocations,
+        listing,
+        unlisted: opts.unlisted,
+        followOutside,
+      })
     : null;
   const autorun =
     opts.autorunDir && tree
       ? scanAutorun(opts.autorunDir, tree, {
           scanGlobalCommonPaths: opts.scanGlobalCommonPaths,
+          followOutsideSymlinks: opts.followOutsideSymlinks,
           onVerbose: opts.onVerbose,
           plugins: opts.autorunPlugins,
           treeConfig: opts.treeConfig,
@@ -241,7 +262,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     ]).filter((file) => !relinkedKeys.has(fileKey(file))),
     maxFileBytes,
   );
-  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir);
+  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir, {
+    home: tree?.home,
+    followed,
+    unscannedDirs: new Set(opts.unscannedDirs || []),
+  });
   raws.push(...(autorun?.findings || []), ...ciScripts, ...oversized, ...binaries);
   if (autorun) {
     warnings.push(...autorun.warnings);
@@ -257,11 +282,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
   // A script a config runs through a link that is not followed. Discovery read or named the ones it lists.
-  for (const file of autorun?.refused || []) {
+  for (const { script: file, outside } of autorun?.refused || []) {
     if (listedKeys.has(fileKey(file)) || unscanned.includes(file)) continue;
     unscanned.push(file);
     // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
-    console.error(`scan incomplete: ${couldNotScan('autorun', file, REFUSED_SCRIPT)}`);
+    console.error(
+      `scan incomplete: ${couldNotScan('autorun', file, outside ? refusedScript(!!opts.cloned) : REFUSED_SECRET_SCRIPT)}`,
+    );
   }
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
