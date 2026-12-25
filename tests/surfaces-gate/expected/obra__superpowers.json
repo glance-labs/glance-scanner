@@ -4,7 +4,7 @@
   "severity": {
     "critical": 0,
     "high": 3,
-    "medium": 0,
+    "medium": 1,
     "info": 0
   },
   "rules": [
@@ -19,6 +19,12 @@
       "severity": "high",
       "context": "none",
       "count": 1
+    },
+    {
+      "category": "global_config_change_instruction",
+      "severity": "medium",
+      "context": "user_handoff",
+      "count": 1
     }
   ],
   "findings": [
@@ -27,6 +33,12 @@
       "category": "autorun_hook",
       "severity": "high",
       "context": "none"
+    },
+    {
+      "id": "5b51aea1",
+      "category": "global_config_change_instruction",
+      "severity": "medium",
+      "context": "user_handoff"
     },
     {
       "id": "7052efdd",
@@ -45,7 +57,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "f9a6b4757fe7e96d32b4d0c50c89f36b19286e6a"
+      "commit": "bd2139cf4b06869b32110df39b706f2e2b0c5cbd"
     },
     "engines": {
       "node": "v22.24.0"
