@@ -11,6 +11,7 @@
  *   npm run test:timings
  *   node tests/opt-in/timings.js T1    # one case, in this process
  */
+const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -139,14 +140,15 @@ const CASES = {
         0,
       ),
   },
-  // A lead that two forms match doubles the work for each one: over 20 s for "kindly" here, against 0.4 s for all.
+  // A word that two alternatives of LEAD match doubles the work for each one: over 20 s for "kindly" here, against 0.4 s.
   T9: {
-    label: 'each lead word 30 times before a send verb',
+    label: 'each word of LEAD 30 times before a send verb',
     limitMs: 5000,
     run: () => {
-      const { LEAD_WORDS } = require(path.join(DIST, 'surfaces', 'exfil', 'order.js'));
-      const leads = [...LEAD_WORDS, 'quickly', 'after every run', 'you must'];
-      const text = leads.map((lead) => `${`${lead} `.repeat(30)}we send us feedback`).join('\n\n');
+      const src = readFileSync(path.join(__dirname, '../../src/surfaces/exfil/order.ts'), 'utf8');
+      const words = src.match(/const LEAD =\s*(.+)/)[1].match(/[a-z]{2,}/g);
+      expect(words.includes('kindly'), true);
+      const text = words.map((word) => `${`${word} `.repeat(30)}we send us feedback`).join('\n\n');
       expect(count(scan('SKILL.md', text), 'exfiltration_instruction'), 0);
     },
   },
