@@ -12,7 +12,8 @@
     { "name": "u", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "github:o/r#0123456789ABCDEF0123456789abcdef01234567"], "env": {} },
     { "name": "v", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "o/r#pkg@1.2.3"], "env": {} },
     { "name": "w", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git@1.2.3.4:o/r.git#main"], "env": {} },
-    { "name": "x", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "ssh://git@1.2.3.4/o/r.git#main"], "env": {} }
+    { "name": "x", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "ssh://git@1.2.3.4/o/r.git#main"], "env": {} },
+    { "name": "y", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "o/r#main#0123456789abcdef0123456789abcdef01234567"], "env": {} }
   ],
   "prompt_files": [],
   "code_files": []

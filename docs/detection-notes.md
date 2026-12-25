@@ -417,11 +417,11 @@ unclear destination (`tests/exfil-report.test.js`).
   nearly every server ships, and CI should not go red for it. Under strict, the
   true positive sorted below three false criticals (`P19`, `P24`;
   `N1` has no high under strict).
-- **Pins:** only an exact version, or a git source whose commit-ish is a full
-  40-hex SHA. Dist-tags, ranges, bare names, and a git source on a branch, a
+- **Pins:** only an exact version or, for npm, a git source whose commit-ish
+  is a full 40-hex SHA. `uvx` on a git source is always reported. Dist-tags, ranges, bare names, and a git source on a branch, a
   movable tag or its default branch all fetch something different tomorrow
   (`P21`, `P22`, `P151`).
-- **A git source is decided by its commit-ish alone:** only a registry name,
+- **An npm git source is decided by its commit-ish alone:** only a registry name,
   `name@1.2.3` or `@scope/name@1.2.3`, with or without `npm:` before it, is
   read for a version. Neither the address in `git@1.2.3.4:o/r.git#main` nor
   the tag in `o/r#pkg@1.2.3` passes as one (`P151`). The SHA must end the

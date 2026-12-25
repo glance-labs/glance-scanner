@@ -88,7 +88,8 @@ export function isExactVersionSpec(spec: string, ecosystem: 'npm' | 'uv'): boole
 
   if (ecosystem === 'npm') {
     // A branch and a tag both move, and a bare clone URL follows the default branch.
-    if (/#[0-9a-f]{40}$/i.test(s)) return true;
+    // One `#` only: a branch can be named `main#<sha>`.
+    if (/^[^#]*#[0-9a-f]{40}$/i.test(s)) return true;
     // Registry names only: no `/`, `:` or `#` past the scope, so the `@1` in
     // `git@1.2.3.4:o/r` or `o/r#pkg@1.2.3` is never read as a version.
     return /^(?:npm:)?(?:@[^/]+\/)?[^@/:#]+@\d[^/:#]*$/i.test(s);

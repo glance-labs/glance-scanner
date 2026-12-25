@@ -2396,6 +2396,7 @@ function declaredPaths(c) {
       'v: npx o/r#pkg@1.2.3',
       'w: npx git@1.2.3.4:o/r.git#main',
       'x: npx ssh://git@1.2.3.4/o/r.git#main',
+      'y: npx o/r#main#0123456789abcdef0123456789abcdef01234567',
     ].sort();
     const p151got = await evidenceOf('P151_unpinned_git_committish.json');
     if (setEq(p151got, p151want)) {
