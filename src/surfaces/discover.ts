@@ -1605,12 +1605,13 @@ export function sessionStoreAt(real: string, realHome: string): string | undefin
   return undefined;
 }
 
-/** The scanned folder and the home folder, as given and by real path. */
+/** The scanned folder and the home folder, as given and by real path. `forms` keeps what `formsOf` found. */
 export interface ScanPlace {
   dir: string;
   home: string;
   realDir: string;
   realHome: string;
+  forms: Map<string, string[]>;
 }
 
 export const scanPlace = (dir: string, home: string): ScanPlace => ({
@@ -1618,7 +1619,32 @@ export const scanPlace = (dir: string, home: string): ScanPlace => ({
   home,
   realDir: realPath(dir),
   realHome: realPath(home),
+  forms: new Map(),
 });
+
+/**
+ * `p` as written, then as each link on the way to its target spells it. It stops at a session store, so a link
+ * into a store shows even when a folder in the store is a link out of it, and nothing in a store is looked up.
+ */
+function formsOf(p: string, place: ScanPlace): string[] {
+  const known = place.forms.get(p);
+  if (known) return known;
+  // For a link that leads back to itself.
+  place.forms.set(p, [p]);
+  const above = path.dirname(p);
+  const forms = above === p ? [p] : formsOf(above, place).map((f) => path.join(f, path.basename(p)));
+  if (!forms.some((f) => sessionStoreAt(f, place.realHome))) {
+    const last = forms[forms.length - 1];
+    try {
+      forms.push(...formsOf(path.resolve(path.dirname(last), fs.readlinkSync(last)), place));
+    } catch {
+      // Not a link.
+    }
+  }
+  const found = [...new Set(forms)];
+  place.forms.set(p, found);
+  return found;
+}
 
 /**
  * Whether `link` leads to an agent session file. Any one outside the scanned folder counts. One inside it counts
@@ -1626,18 +1652,18 @@ export const scanPlace = (dir: string, home: string): ScanPlace => ({
  */
 export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
   const { dir, home, realDir, realHome } = place;
-  const storeOf = (p: string) => sessionStoreAt(p, realHome);
-  const store = storeOf(real);
-  if (!store) return false;
   const inDir = pathIsInside(dir, link);
-  if (inDir && !pathIsInside(realDir, real)) return true;
   const inHome = !!home && pathIsInside(home, link);
   const written = inDir
     ? path.join(realDir, path.relative(dir, link))
     : inHome
       ? path.join(realHome, path.relative(home, link))
       : link;
-  return store !== storeOf(written);
+  const own = sessionStoreAt(written, realHome);
+  return [real, ...formsOf(written, place)].some((p) => {
+    const store = sessionStoreAt(p, realHome);
+    return !!store && ((inDir && !pathIsInside(realDir, p)) || store !== own);
+  });
 }
 
 /** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above the scan does not count. */
@@ -1925,7 +1951,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // A session file below a followed folder is left out.
     const listed: TreeListing = (d) => {
       const at = realPath(d);
-      return below(d).filter((e) => !isSession(full, path.join(at, e.name)));
+      return below(d).filter((e) => !isSession(path.join(d, e.name), path.join(at, e.name)));
     };
     walk(full, walked, treeAt, visit, unlisted, listed, depth);
     up = above;

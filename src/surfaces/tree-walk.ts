@@ -11,6 +11,8 @@ import {
   isCredentialFile,
   pathIsInside,
   realPath,
+  linksToSession,
+  scanPlace,
   sessionStoreAt,
   type CheckedLocation,
 } from './discover';
@@ -29,7 +31,7 @@ interface Follow {
   bounds: readonly string[];
   visited: Set<string>;
   outside?: FollowOutside;
-  secret: (real: string) => boolean;
+  secret: (full: string, real: string) => boolean;
 }
 
 /**
@@ -68,7 +70,7 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
         continue;
       }
       const real = follow ? realPath(full) : full;
-      if (follow?.secret(real)) continue;
+      if (follow?.secret(full, real)) continue;
       const outside = follow && !follow.bounds.some((b) => pathIsInside(b, real));
       if (outside && !(e.isSymbolicLink() ? follow.outside?.(full) : behindOutside)) continue;
       // Every file in a `.ssh` folder is a credential, so it is not listed either.
@@ -108,9 +110,8 @@ function walkProject(
   const realHome = realPath(home);
   const realRoot = realPath(root);
   const isSession = (p: string) =>
-    pathIsInside(root, p)
-      ? !!sessionStoreOf(posixRelative(realHome, path.join(realRoot, path.relative(root, p))).split('/'))
-      : !!sessionStoreAt(p, realHome);
+    !!sessionStoreOf(posixRelative(realHome, path.join(realRoot, path.relative(root, p))).split('/'));
+  const place = scanPlace(root, home);
   // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
@@ -145,7 +146,8 @@ function walkProject(
     // Where the link really leads, spelled from `root` when inside it.
     const target = outside ? real : asRoot(real);
     const credentialRoot = outside ? path.parse(real).root : root;
-    if (isSession(target) || isCredentialFile(target, [credentialRoot])) continue;
+    if (outside ? linksToSession(full, real, place) : isSession(target)) continue;
+    if (isCredentialFile(target, [credentialRoot])) continue;
     let kind: fs.Stats;
     try {
       kind = fs.statSync(full);
@@ -160,7 +162,9 @@ function walkProject(
     const below = walk(full, behindLink, unlisted, {
       maxDepth: WALK_DEPTH - depth - 1,
       skip: (p, isDir, d) =>
-        isSession(p) || isSession(inReal(p)) || (isDir && skipDir(p, path.basename(p), d + depth + 1)),
+        isSession(p) ||
+        (outside ? linksToSession(p, inReal(p), place) : isSession(inReal(p))) ||
+        (isDir && skipDir(p, path.basename(p), d + depth + 1)),
       onLink: (p, d) => found(up, full, real)(p, d + depth + 1),
     });
     files.push(...below);

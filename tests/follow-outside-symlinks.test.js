@@ -189,6 +189,36 @@ for (const dotfiles of [false, true]) {
   );
 }
 
+// A folder in a session store can be a link too, at any level.
+{
+  const at = tmp('follow-store-links');
+  const disk = tmp('follow-store-disk');
+  writeTree(disk, { 'w/sessions/s.md': BAD, 'p/s.md': BAD, 'd/s.md': BAD });
+  link(path.join(at, '.hermes/profiles/work'), path.join(disk, 'w'));
+  link(path.join(at, '.claude/projects/-p'), path.join(disk, 'p'));
+  link(path.join(at, '.codex/sessions/2026'), path.join(disk, 'd'));
+  const dir = tmp('follow-store-project');
+  const names = {
+    'a.md': '.hermes/profiles/work/sessions/s.md',
+    'b.md': '.claude/projects/-p/s.md',
+    'c.md': '.codex/sessions/2026/s.md',
+  };
+  for (const [name, target] of Object.entries(names))
+    link(path.join(dir, '.claude/commands', name), path.join(at, target));
+  link(path.join(dir, '.claude/commands/chain.md'), path.join(dir, '.claude/commands/a.md'));
+  writeTree(dir, { '.claude/skills/s/SKILL.md': '# s\n' });
+  link(path.join(dir, '.claude/skills/s/home'), at);
+  const r = spiedSurfaces(['--dir', dir, '--json', FLAG], { env: { HOME: at, USERPROFILE: at } });
+  const named = (r.report?.unscanned_files || []).map((p) => path.basename(p)).sort();
+  const opened = r.calls.filter((c) => /^(open|read)/.test(c[0]) && /s\.md$/.test(c[1] || ''));
+  ok(
+    'a link through a linked session folder is named',
+    named.join() === 'a.md,b.md,c.md,chain.md' && r.status === 2,
+    r.out,
+  );
+  ok('and nothing behind it is opened', !opened.length, JSON.stringify(opened));
+}
+
 // A file that another link reads as text first is still checked as a native file.
 {
   const [dir, store] = [tmp('follow-twice'), tmp('follow-twice-store')];

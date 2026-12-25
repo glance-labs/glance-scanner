@@ -79,7 +79,7 @@ export function scanSkillBinaries(
         bounds,
         visited: new Set([real]),
         outside: (link) => !!opts.followed?.has(link),
-        secret: (p) => linksToSession(root, p, place),
+        secret: (full, real) => linksToSession(full, real, place),
       },
     });
     for (const file of files) {
