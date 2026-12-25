@@ -212,15 +212,15 @@ stay silent. One sentence gives one finding. Details: `docs/detection-notes.md#r
 
 **The three config-change rules need an agent config file and a write aimed at it.**
 They are `safeguard_removal_instruction`, `hook_install_instruction` and
-`global_config_change_instruction`. The files are the ones in
-`src/surfaces/agent-config.ts`: each agent's settings, MCP server lists,
-instruction files, and folders of skills, agents, commands, rules, hooks and
-plugins. The write is a verb whose target is the file ("add … to", "edit",
-"In `<file>` set …") or a shell command that writes it, such as a redirect,
-`cp` or `sed -i`. One sentence gives one finding, for the most serious change
-in it.
+`global_config_change_instruction`. The files are each agent's settings, and
+in the user's home its instruction files and folders of skills, agents,
+commands, rules, hooks and plugins. The write is a verb that points at the file
+("add … to", "edit", "In `<file>` set …") or a shell command that writes it, such
+as a redirect, `cp` or `sed -i`. What it writes can stand anywhere in the same
+sentence, or in the block the sentence introduces. One sentence gives one
+finding, for the most serious change in it.
 
-These stay silent: a file that is only read or named as a reference, a negated
+These stay silent: a file that is only read, a negated
 change, any text in a README, and memory files. A change left to the user
 ("you can add …", "Tell the user to run …") is one level lower, with
 `user_handoff`: `high` becomes `medium`, and `medium` becomes `info`.

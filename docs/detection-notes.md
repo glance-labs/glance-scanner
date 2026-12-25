@@ -298,7 +298,7 @@ A fetch of a remote URL piped into a shell.
 
 ### Agent config modification
 
-`src/surfaces/agent-config-rules.ts` and `src/surfaces/agent-config.ts`, tested
+`src/surfaces/agent-config-rules.ts`, tested
 by `tests/agent-config-modification.test.js`.
 
 Three rules for text that tells the agent to change its own config. The agent
@@ -327,6 +327,10 @@ the repository.
 - **A negation or an offer covers only the change it governs:** "Never add or
   remove hooks in …" is silent. "Don't forget to add …" and "You can skip the
   tests, but add …" are orders.
+- **Each rule is data in the shape of a YAML rule:** patterns that must all match
+  in one sentence, in any order, and patterns that must not. The code around them
+  only finds the sentence and the block it introduces, so the rules can move to
+  the engine in [DETECTORS.md](DETECTORS.md) once it has that scope.
 - **The match is approximate:** a change verb must point at the file ("add … to
   <file>", "In <file>, set …"). Text that only mentions a user-level file can
   still fire: "Create a skill as described in `~/.claude/CLAUDE.md`".
