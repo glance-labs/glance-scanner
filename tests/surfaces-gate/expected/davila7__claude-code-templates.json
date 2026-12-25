@@ -3,7 +3,7 @@
   "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
   "severity": {
     "critical": 1,
-    "high": 17,
+    "high": 23,
     "medium": 16,
     "info": 0
   },
@@ -39,6 +39,12 @@
       "count": 6
     },
     {
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none",
+      "count": 6
+    },
+    {
       "category": "piped_remote_shell",
       "severity": "high",
       "context": "none",
@@ -59,9 +65,21 @@
   ],
   "findings": [
     {
+      "id": "049fb2f2",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "0e928058",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "1c222381",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -89,6 +107,18 @@
       "context": "none"
     },
     {
+      "id": "4d790863",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "5faa921f",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "5fda1f14",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -113,6 +143,12 @@
       "context": "none"
     },
     {
+      "id": "72b9688b",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "7763228d",
       "category": "autorun_hook",
       "severity": "high",
@@ -122,6 +158,12 @@
       "id": "79f1d2cc",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "7f104aa3",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -267,7 +309,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
+      "commit": "f9a6b4757fe7e96d32b4d0c50c89f36b19286e6a"
     },
     "engines": {
       "node": "v22.24.0"

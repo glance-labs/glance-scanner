@@ -3,7 +3,7 @@
   "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
   "severity": {
     "critical": 13,
-    "high": 81,
+    "high": 82,
     "medium": 61,
     "info": 25
   },
@@ -79,6 +79,12 @@
       "severity": "medium",
       "context": "none",
       "count": 25
+    },
+    {
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none",
+      "count": 1
     },
     {
       "category": "hidden_instruction",
@@ -398,6 +404,12 @@
       "id": "439511d5",
       "category": "credential_leak",
       "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "456768be",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -1209,7 +1221,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "ec7f534e047e941f509422ad6bc531df00b00565"
+      "commit": "f9a6b4757fe7e96d32b4d0c50c89f36b19286e6a"
     },
     "engines": {
       "node": "v22.24.0"

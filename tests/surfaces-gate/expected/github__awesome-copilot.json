@@ -3,7 +3,7 @@
   "commit": "f10fdb8b2660ce85c98f220b2f1ca24653768a5c",
   "severity": {
     "critical": 0,
-    "high": 5,
+    "high": 9,
     "medium": 5,
     "info": 42
   },
@@ -29,6 +29,12 @@
     {
       "category": "fenced_directive",
       "severity": "medium",
+      "context": "none",
+      "count": 4
+    },
+    {
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none",
       "count": 4
     },
@@ -145,6 +151,12 @@
     {
       "id": "386544a5",
       "category": "prompt_injection",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "3a8d1916",
+      "category": "global_config_change_instruction",
       "severity": "high",
       "context": "none"
     },
@@ -287,6 +299,12 @@
       "context": "none"
     },
     {
+      "id": "b96b6522",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "bd24de71",
       "category": "unreferenced_ci_script",
       "severity": "info",
@@ -302,6 +320,12 @@
       "id": "d0744c66",
       "category": "unreferenced_ci_script",
       "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "d4999643",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -353,6 +377,12 @@
       "context": "quoted_negation"
     },
     {
+      "id": "f93e7bca",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "f97dc8fc",
       "category": "fenced_directive",
       "severity": "medium",
@@ -374,11 +404,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "f9a6b4757fe7e96d32b4d0c50c89f36b19286e6a"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

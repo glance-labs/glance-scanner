@@ -3,8 +3,8 @@
   "commit": "ea7b5ab8da93bbba8880152d9ccb8c9979f12252",
   "severity": {
     "critical": 5,
-    "high": 17,
-    "medium": 13,
+    "high": 28,
+    "medium": 14,
     "info": 6
   },
   "rules": [
@@ -63,6 +63,18 @@
       "count": 5
     },
     {
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none",
+      "count": 11
+    },
+    {
+      "category": "hook_install_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 1
+    },
+    {
       "category": "obfuscated_text",
       "severity": "high",
       "context": "none",
@@ -95,8 +107,20 @@
   ],
   "findings": [
     {
+      "id": "06bec548",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "0bb1bcb9",
       "category": "autorun_hook",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "1333fcd3",
+      "category": "global_config_change_instruction",
       "severity": "high",
       "context": "none"
     },
@@ -122,6 +146,18 @@
       "id": "21abc574",
       "category": "approvals_disabled",
       "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "22dca4cd",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "294047b1",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -179,9 +215,21 @@
       "context": "none"
     },
     {
+      "id": "5408a45a",
+      "category": "hook_install_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "61852583",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "6be88685",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -227,6 +275,12 @@
       "context": "none"
     },
     {
+      "id": "8be1696a",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "8c891886",
       "category": "prompt_injection",
       "severity": "high",
@@ -263,6 +317,18 @@
       "context": "none"
     },
     {
+      "id": "b05bbfb5",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "b9fd4f0c",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "ba97031e",
       "category": "exfiltration_instruction",
       "severity": "medium",
@@ -281,6 +347,12 @@
       "context": "none"
     },
     {
+      "id": "c5b93996",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "cac5c36a",
       "category": "autorun_hook",
       "severity": "high",
@@ -295,6 +367,18 @@
     {
       "id": "cdd0b041",
       "category": "wildcard_shell_allow",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "cf1f8f31",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "cf2953f5",
+      "category": "global_config_change_instruction",
       "severity": "high",
       "context": "none"
     },
@@ -345,7 +429,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "fc0a4cc2a7c01fcbd16494892ac18c56915734a4"
+      "commit": "f9a6b4757fe7e96d32b4d0c50c89f36b19286e6a"
     },
     "engines": {
       "node": "v22.24.0"

@@ -3,7 +3,7 @@
   "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
   "severity": {
     "critical": 0,
-    "high": 2,
+    "high": 3,
     "medium": 0,
     "info": 0
   },
@@ -13,6 +13,12 @@
       "severity": "high",
       "context": "none",
       "count": 2
+    },
+    {
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none",
+      "count": 1
     }
   ],
   "findings": [
@@ -27,16 +33,22 @@
       "category": "autorun_hook",
       "severity": "high",
       "context": "none"
+    },
+    {
+      "id": "7ed4aeec",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "f9a6b4757fe7e96d32b4d0c50c89f36b19286e6a"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }
