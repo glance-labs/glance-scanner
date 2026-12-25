@@ -1671,6 +1671,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
+  const firstRead = new Map<string, { path: string; declared: boolean }>();
   const readServers = new Set<string>();
   const unrecognizedReals = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
@@ -1689,11 +1690,11 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
-    if (root && !configPaths.has(file)) {
+    if (root) {
       const rule = walked.rules && /\.mdc$/i.test(file);
       const kind = config || (rule ? 'rule' : isPluginFrontmatterFile(file, root) ? 'skill' : undefined);
-      if (kind) {
-        configPaths.add(file);
+      if (kind && !configPaths.has(`${kind}:${file}`)) {
+        configPaths.add(`${kind}:${file}`);
         plugin_configs.push({ path: file, kind, root });
       }
     }
@@ -1704,7 +1705,10 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // After the refusal: `isTextFile` opens the file.
     const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
     if (!dialect && !isInstruction) return;
-    if (seen.has(real) && !readPaths.has(`mcp:${file}`)) relinked.add(file);
+    // One path to each file is never marked: one that reads it as text over one a manifest declares it by.
+    const first = firstRead.get(real);
+    if (first && first.path !== file) relinked.add(first.declared && !declared ? first.path : file);
+    if (!first || (first.declared && !declared)) firstRead.set(real, { path: file, declared });
     seen.add(real);
     readPaths.add(readAs);
     let hooks = false;
