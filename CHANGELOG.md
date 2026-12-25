@@ -74,8 +74,9 @@ Each successor lists the retired id in `deprecatedIds`. `surfaces/command_inject
 `surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes `surfaces/credential_send` and
 `surfaces/data_send`. `surfaces/fenced_directive` becomes the id of the rule that matched in code. That rule
 is one of the five that replace `surfaces/prompt_injection`, or `surfaces/html_comment_directive`,
-`surfaces/css_hidden_directive`, `surfaces/credential_send` or `surfaces/credential_harvest_instruction`. GitHub code scanning closes the alerts
-under a retired rule id and opens new ones, and a dismissal does not move to the new alert.
+`surfaces/css_hidden_directive`, `surfaces/credential_send` or `surfaces/credential_harvest_instruction`.
+GitHub code scanning closes the alerts under a retired rule id and opens new ones, and a dismissal does not
+move to the new alert.
 
 **The fingerprint key of a `scan` result is `glanceFindingId/v2`.**
 An `ai_analyze` result keeps `glanceFindingId/v1`. To match a SARIF result to a `--json` finding, read the new

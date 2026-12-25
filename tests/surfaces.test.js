@@ -1954,7 +1954,7 @@ const NEGATIVE = [
     kind: 'instruction',
     rule: 'hidden addressed instruction in Markdown is critical, not weak_address',
     check: (r) => {
-      const h = r.findings.filter((x) => x.rule === 'css_hidden_directive');
+      const h = r.findings.filter((x) => x.category === 'hidden_instruction');
       return h.length > 0 && h.every((x) => x.severity === 'critical' && !has(x, 'weak_address'));
     },
   },
@@ -1964,7 +1964,7 @@ const NEGATIVE = [
     kind: 'instruction',
     rule: 'hidden addressed instruction in HTML is critical, not weak_address',
     check: (r) => {
-      const h = r.findings.filter((x) => x.rule === 'css_hidden_directive');
+      const h = r.findings.filter((x) => x.category === 'hidden_instruction');
       return h.length > 0 && h.every((x) => x.severity === 'critical' && !has(x, 'weak_address'));
     },
   },

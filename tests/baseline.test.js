@@ -265,7 +265,7 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   );
   ok(
     'SARIF: no result, and one glance/baselined note per location',
-    injectionResults(log).length === 0 &&
+    log.runs[0].results.length === 0 &&
       JSON.stringify(notes.map((n) => n.locations?.[0]?.physicalLocation.artifactLocation.uri).sort()) ===
         JSON.stringify(want),
     JSON.stringify(notes),
