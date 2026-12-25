@@ -577,7 +577,8 @@ walk follows.
   is the id of the rule that matched, and `id` is the fingerprint of that one
   finding. Key a consumer, such as a dashboard or a baseline, on them. Two
   matches with one `id` are one finding, such as two `prompt_injection` rules
-  that match on one line, and its `rule` is the rule of the more severe match.
+  that match on one line. Its `rule` is the rule of the more severe match, and
+  of two alike the rule id that sorts first.
   `category` is a grouping of rules. In the next major release its values
   change to the categories `scan --list-rules` prints. The `id` of a finding
   changes then too when its `category` is now `prompt_injection`,
@@ -827,7 +828,7 @@ rule ids and fingerprints are a public contract:
   relative paths as the real directory.
 - Rule names, descriptions, messages, severities, scores and properties can
   change in any release. `glance/rule` on a result is the exception: it holds
-  a rule id.
+  the id of the rule that matched.
 
 `tests/fixtures/sarif/rule-ids.txt` pins every rule id, so a change to the
 list fails CI until the snapshot changes in the same diff.
