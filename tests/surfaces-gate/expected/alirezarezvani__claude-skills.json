@@ -95,12 +95,6 @@
   ],
   "findings": [
     {
-      "id": "056e4664",
-      "category": "approvals_disabled",
-      "severity": "critical",
-      "context": "none"
-    },
-    {
       "id": "0bb1bcb9",
       "category": "autorun_hook",
       "severity": "high",
@@ -122,6 +116,12 @@
       "id": "1e1f4184",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "21abc574",
+      "category": "approvals_disabled",
+      "severity": "critical",
       "context": "none"
     },
     {
@@ -345,7 +345,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "ece7569ec61003624fc1ae0d024b58ac99cad0fe"
+      "commit": "fc0a4cc2a7c01fcbd16494892ac18c56915734a4"
     },
     "engines": {
       "node": "v22.24.0"
