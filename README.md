@@ -576,16 +576,18 @@ walk follows.
 - **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
   is the id of the rule that matched. `id` is the fingerprint of that one
   finding. Key a dashboard or a baseline on these two fields.
-- **One line, several rules:** two rules can match one line and get the same
-  `id`, as two `prompt_injection` rules do. `scan` then reports one finding,
-  with the rule of the more severe match. If the severities are equal, `scan`
-  picks the rule id that sorts first.
+- **One line, several rules:** when two rules match one line, both matches can
+  have the same `id`, as with two `prompt_injection` rules. `scan` then reports
+  one finding, with the rule of the more severe match. If the severities are
+  equal, `scan` picks the rule id that sorts first.
 - **`category` groups rules:** the next major release changes the `category`
-  values to the categories that `scan --list-rules` prints. The same release changes the `id` of every finding in five
-  categories: `prompt_injection`, `hidden_instruction`,
+  values to the categories that `scan --list-rules` prints. The same release
+  changes the `id` of every finding that has one of these five `category`
+  values today: `prompt_injection`, `hidden_instruction`,
   `exfiltration_instruction`, `command_injection_risk`, and
-  `unpinned_remote_exec`. No rule has one of those names. When you upgrade,
-  update the `id` in each baseline entry for such a finding.
+  `unpinned_remote_exec`. The `id` changes because no rule has one of those
+  names. When you upgrade, update the `id` in each baseline entry for such a
+  finding.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.

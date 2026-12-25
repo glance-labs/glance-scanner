@@ -44,10 +44,11 @@ loads, and of two others the first. The refusal names both rules.
 ### Added
 
 **`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
-`--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. A baseline entry can
-name `rule` in place of `category`. For a `fenced_directive` finding, `rule` is the rule that matched inside the
-fence. Each SARIF rule has `glance/category`, a `category/` tag, and `external/` tags for entries in the OWASP
-LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key consumers on `rule` and `id`. No id or category changes.
+`--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,
+you can write `rule` in place of `category`. For a `fenced_directive` finding, `rule` is the rule that matched
+inside the fence. A SARIF rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry
+that covers the rule in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule`
+and `id`. No finding id or category changes.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in

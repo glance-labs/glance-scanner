@@ -961,9 +961,10 @@ re-hiding the same directive a different way.
 
 `rule` and `id` identify a finding. `category` groups rules. The next major
 release changes the `category` values to the categories that `--list-rules`
-prints. The same release changes the `id` of every finding in five categories:
-`prompt_injection`, `hidden_instruction`, `exfiltration_instruction`,
-`command_injection_risk`, and `unpinned_remote_exec`. No rule has one of those
+prints. The same release changes the `id` of every finding that has one of
+these five `category` values today: `prompt_injection`, `hidden_instruction`,
+`exfiltration_instruction`, `command_injection_risk`, and
+`unpinned_remote_exec`. The `id` changes because no rule has one of those
 names. `rule` is the id of the rule that matched.
 `CATEGORY_RULES` in `types.ts` lists the rules of each category. A rule id and a category id are separate names, and
 many are equal, such as `credential_leak`. Three categories hold several rules:
