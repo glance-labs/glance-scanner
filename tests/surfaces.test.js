@@ -2379,7 +2379,7 @@ function declaredPaths(c) {
       console.log(`  FAIL  P22  expected [${p22want.join(' | ')}]\n              got [${p22got.join(' | ')}]`);
     }
 
-    // P144: a git remote pins at a commit and nowhere else. Seven fire; t and u
+    // P151: a git remote pins at a commit and nowhere else. Seven fire; t and u
     // (full SHAs) are silent.
     const p144want = [
       'm: npx git+https://github.com/o/r.git',
@@ -2390,15 +2390,15 @@ function declaredPaths(c) {
       'r: npx github:o/r#main',
       's: npx o/r#main',
     ].sort();
-    const p144got = await evidenceOf('P144_unpinned_git_committish.json');
+    const p144got = await evidenceOf('P151_unpinned_git_committish.json');
     if (setEq(p144got, p144want)) {
       pass++;
-      console.log('  ok    P144 git branch, movable tag and bare clone URL fire; a full SHA is silent');
+      console.log('  ok    P151 git branch, movable tag and bare clone URL fire; a full SHA is silent');
     } else {
       fail++;
-      failures.push('P144');
+      failures.push('P151');
       console.log(
-        '  FAIL  P144 expected ' +
+        '  FAIL  P151 expected ' +
           p144want.length +
           ' [' +
           p144want.join(' | ') +
