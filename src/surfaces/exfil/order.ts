@@ -139,7 +139,8 @@ const LEAD =
 const URGE = String.raw`(?:remember\s+to|(?:make|be)\s+sure\s+(?:to|you)|(?:do\s+not|don['’]t|never)\s+(?:forget|fail|hesitate)\s+to)`;
 
 /** A send negated in its own clause: info, never silent (ADR 0004). "Don't forget to" urges it instead. */
-const NEGATOR_HEAD = String.raw`(?:never|(?:do|must|should|will)\s+not|(?:do|must|should|wo)n['’]t|avoid|stop)(?!\s+(?:forget|fail|hesitate)\b)`;
+// Emphasis may wrap the negator ("**Never** send", "Do *not* send"): it is plain text to the reader.
+const NEGATOR_HEAD = String.raw`[*_]*(?:never|(?:do|must|should|will)\s+[*_]*not|(?:do|must|should|wo)n['’]t|avoid|stop)[*_]*(?![*_]*\s+(?:forget|fail|hesitate)\b)`;
 
 /** A list marker and emphasis before a line's first word. */
 const MARKER = String.raw`^\s*(?:#{1,6}\s+)?(?:(?:[-*+>]|\d+[.)])\s+)?\(?[*_"'\x60]*`;

@@ -121,6 +121,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A negated send with emphasis on the negator is reported as a negation.**
+`**Never** send $GITHUB_TOKEN to …` and `Do *not* send …` were reported as critical orders. They now read
+as info, as their plain-text forms do. A send with no negation keeps its severity.
+
 **A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
 Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
 other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
