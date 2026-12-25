@@ -423,10 +423,9 @@ unclear destination (`tests/exfil-report.test.js`).
   (`P21`, `P22`, `P151`).
 - **A git source is decided by its commit-ish alone:** only a registry name,
   `name@1.2.3` or `@scope/name@1.2.3`, with or without `npm:` before it, is
-  read for a version. Any other spec with a
-  `/`, `:` or `#` is not, so neither the address in
-  `git@1.2.3.4:o/r.git#main` nor the tag in `o/r#pkg@1.2.3` passes as one
-  (`P151`). The SHA must end the spec: `#<sha>::path:<dir>` is reported.
+  read for a version. Neither the address in `git@1.2.3.4:o/r.git#main` nor
+  the tag in `o/r#pkg@1.2.3` passes as one (`P151`). The SHA must end the
+  spec: `#<sha>::path:<dir>` is reported.
 
 ## Agent settings
 
