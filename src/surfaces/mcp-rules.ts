@@ -87,18 +87,11 @@ export function isExactVersionSpec(spec: string, ecosystem: 'npm' | 'uv'): boole
   if (!s) return false;
 
   if (ecosystem === 'npm') {
-    // A git source pins at a commit and nowhere else: a branch and a tag both
-    // move, and a clone URL alone follows the default branch. The second line
-    // also keeps `git+ssh://git@1.2.3.4/o/r` off the version parser below.
+    // A branch and a tag both move, and a bare clone URL follows the default branch.
     if (/#[0-9a-f]{40}$/i.test(s)) return true;
-    if (/^(?:git[+:]|github:|gitlab:|bitbucket:|gist:)/i.test(s)) return false;
-    // Strip an optional leading `@scope/`, then read the version after the
-    // FIRST remaining `@`. No `@` means no version, which is not a pin.
-    const body = s.replace(/^@[^/]+\//, '');
-    const at = body.indexOf('@');
-    if (at === -1) return false;
-    const version = body.slice(at + 1);
-    return /^\d/.test(version);
+    // Registry names only: no `/`, `:` or `#` past the scope, so the `@1` in
+    // `git@1.2.3.4:o/r` or `o/r#pkg@1.2.3` is never read as a version.
+    return /^(?:npm:)?(?:@[^/]+\/)?[^@/:#]+@\d[^/:#]*$/i.test(s);
   }
 
   return /(?:^|[^=<>!~])===?\d/.test(s) || /^===?\d/.test(s);

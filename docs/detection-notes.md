@@ -421,11 +421,12 @@ unclear destination (`tests/exfil-report.test.js`).
   40-hex SHA. Dist-tags, ranges, bare names, and a git source on a branch, a
   movable tag or its default branch all fetch something different tomorrow
   (`P21`, `P22`, `P151`).
-- **A git source is decided by its commit-ish alone:** `git+`, `git:`, the
-  `github:`, `gitlab:`, `bitbucket:` and `gist:` shorthands and the bare
-  `o/r#ref` form never reach the `@version` parser, so the userinfo in
-  `git+ssh://git@1.2.3.4/o/r.git#main` cannot read as version `1.2.3.4`
-  (`P151`, row `p`).
+- **A git source is decided by its commit-ish alone:** only a registry name,
+  `name@1.2.3` or `@scope/name@1.2.3`, with or without `npm:` before it, is
+  read for a version. Any other spec with a
+  `/`, `:` or `#` is not, so neither the address in
+  `git@1.2.3.4:o/r.git#main` nor the tag in `o/r#pkg@1.2.3` passes as one
+  (`P151`). The SHA must end the spec: `#<sha>::path:<dir>` is reported.
 
 ## Agent settings
 

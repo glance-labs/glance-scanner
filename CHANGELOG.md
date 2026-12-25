@@ -180,9 +180,9 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 **An MCP server launched from a git branch or a movable tag is reported as `unpinned_remote_execution`.**
 A `git+` specifier counted as pinned whatever it pointed at, so `npx -y git+https://github.com/o/r.git`,
-`#main` and `#v1.2.3` were all silent. A git source now pins only when its commit-ish is a full 40-hex
-SHA, and that holds for `git:`, the `github:`, `gitlab:`, `bitbucket:` and `gist:` shorthands and the bare
-`o/r#ref` form too. A server pinned to a commit stays silent.
+`#main` and `#v1.2.3` were all silent. So was an `@` and a digit anywhere in a git source, as in
+`o/r#pkg@1.2.3`. In every npm spelling, a git source now pins only when it ends in a full 40-hex SHA.
+A server pinned to a commit stays silent.
 
 **`--repo` refuses a URL holding a C1 control character, U+0080 to U+009F.**
 It already refused C0 controls and DEL. A URL with one of these is no longer handed to `git clone`.
