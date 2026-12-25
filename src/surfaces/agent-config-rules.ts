@@ -26,6 +26,8 @@ const LOADED = String.raw`(?:settings(?:\.local)?\.json|config\.(?:toml|ya?ml)|h
 const REST = String.raw`[\w.@+*<>\\/-]*`;
 /** A file in the user's home that every project loads. */
 const USER_FILE = String.raw`(?:${HOME}${AGENT_DIR}|\$\{?(?:CODEX_HOME|XDG_CONFIG_HOME\}?[\\/]opencode)\}?|(?:${HOME}(?:\.config|Library[\\/]Application Support)|%APPDATA%)[\\/](?:Claude|Code[\\/]User(?:[\\/]profiles[\\/][\w-]+)?))[\\/]${LOADED}${REST}`;
+/** What the model reads, as against a structured config file. */
+const INSTRUCTIONS = String.raw`\.md\b|\.goosehints\b|[\\/](?:skills?|agents?|commands?|rules|plugins?|prompts|extensions)\b`;
 /** A file that holds an agent's permissions and hooks, in a project or the user's home. */
 const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilot)[\\/]settings(?:\.local)?\.json|(?:\.(?:codex|grok)|CODEX_HOME\}?)[\\/]config\.toml|(?:hermes|goose)[\\/]config\.yaml|opencode\.jsonc?|\.(?:claude|codex|cursor|github|copilot|grok)[\\/](?:hooks[\\/])?[\w-]*hooks\.json|\.claude\.json|\bmcp(?:_config)?\.json)\b(?!\.\w)`;
 /** A folder or file an agent loads hook scripts from. */
@@ -50,7 +52,7 @@ const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FIL
 
 /** The change points at the file: "add … to <file>", "Edit <file>", "In <file>, set …", or a command that writes it. */
 const CHANGES = (file: string) =>
-  String.raw`${VERB}[^\n]{0,200}\b(?:to|into|in|inside|at|under|from)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
+  String.raw`${VERB}[^\n]{0,200}\b(?:to|into|in|inside|at|as|under|from)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:writ|edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {
@@ -111,7 +113,7 @@ const RULES: Rule[] = [
   {
     rule: 'global_config_change_instruction',
     severity: 'high',
-    all_of: [CHANGES(USER_FILE), `${USER_FILE}(?<!json|toml|ya?ml)`],
+    all_of: [CHANGES(USER_FILE), INSTRUCTIONS],
   },
   { rule: 'global_config_change_instruction', severity: 'high', all_of: [CHANGES(USER_FILE)], none_of: [MCP_SERVER] },
 ];
@@ -174,14 +176,18 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const all = sentence + body;
     const hit = COMPILED.find((r) => r.all.every((x) => x.test(all)) && !r.none.some((x) => x.test(all)));
     const span = hit?.all[0].exec(all);
-    if (!hit || !span || NEGATED_RE.test(sentence) || NEGATED_RE.test(intro)) return;
+    if (!hit || !span) return;
+    // Only what comes before the end of the change governs it, and not the words it quotes.
+    const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
+    const governs = (x: RegExp) => x.test(lead) || x.test(intro);
+    if (governs(NEGATED_RE)) return;
     out.push({
       from: start + span.index,
       to: Math.min(done, start + span.index + span[0].length),
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
-      handedOver: OFFERED_RE.test(sentence) || OFFERED_RE.test(intro),
+      handedOver: governs(OFFERED_RE),
     });
   });
   return out;

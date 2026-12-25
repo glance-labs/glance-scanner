@@ -330,8 +330,10 @@ the repository.
   tests, but add …" are orders.
 - **Each rule is data in the shape of a YAML rule:** patterns that must all match
   in one sentence, in any order, and patterns that must not. The code around them
-  only finds the sentence and the block it introduces, so the rules can move to
-  the engine in [DETECTORS.md](DETECTORS.md) once it has that scope.
+  only finds the sentence and the block it introduces. To load these rules, the
+  engine in [DETECTORS.md](DETECTORS.md) needs that scope, first match wins, the
+  negation and hand-off contexts, macros that use macros, and a waiver for
+  pattern length and for a lookbehind over a word list.
 - **The match is approximate:** a change verb must point at the file ("add … to
   <file>", "In <file>, set …"). Text that only mentions a user-level file can
   still fire: "Create a skill as described in `~/.claude/CLAUDE.md`".
