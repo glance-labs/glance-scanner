@@ -153,7 +153,7 @@ if (process.platform !== 'win32') {
     dev,
     JSON.stringify({
       total_scanned: 1,
-      findings: [{ id: 'abcdef01', category: 'x', severity: 'high', path: '/dev/zero', line: 1 }],
+      findings: [{ id: 'abcdef01', rule: 'x', severity: 'high', path: '/dev/zero', line: 1 }],
     }),
   );
   const d = run(['safe-excerpt', '--report', dev, '--id', 'abcdef01'], { timeout: 10000 });

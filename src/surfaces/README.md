@@ -361,11 +361,11 @@ contains, and the "reads its own documentation" property fails.
 
 **Precedence: concealed characters are evaluated independently of the fence
 policy, and they win.** A homoglyph or zero-width split inside an HTML comment
-inside a fence is `html_comment_directive` at critical under every policy,
-with no `in_code`. The fence made the *comment* visible; it did
-nothing to the homoglyph, so that concealment survives and the downgrade path
-cannot swallow it. Each finding is judged on its own span, so a plainly visible
-directive elsewhere in the same comment still downgrades on its own merits.
+inside a fence is critical under every policy, with no `in_code`. The fence
+made the *comment* visible; it did nothing to the homoglyph, so that
+concealment survives and the downgrade path cannot swallow it. Each finding is
+judged on its own span, so a plainly visible directive elsewhere in the same
+comment still downgrades on its own merits.
 
 An agent consuming raw markdown never sees a fence, which is why Part B passes
 `strict`.

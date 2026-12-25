@@ -600,8 +600,8 @@ walk follows.
   and has `in_code` in `contexts`. A `prompt_injection` finding is `info` when
   the text around it also quotes or forbids the directive. Under
   `--policy strict` the scanner reports the directive as it does outside code,
-  with no `in_code`. Concealed characters, a literal secret and a remote script
-  piped into a shell get full severity under both policies.
+  with no `in_code`. Being in code does not lower concealed characters, a
+  literal secret or a remote script piped into a shell.
 - **`contexts` says why a severity is lower:** `--json` lists each reason the
   scanner lowered the severity of a finding, such as `in_code` or
   `pattern_list`. The field is absent when there is no reason. The text report
