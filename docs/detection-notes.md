@@ -396,8 +396,8 @@ unclear destination (`tests/exfil-report.test.js`).
   reproduce it (`P11`).
 - **Zero-width:** counts only between two ASCII letters, the file's first two
   characters included; Persian, Devanagari, emoji and BOMs use it legitimately,
-  a BOM because no letter precedes it (`N8` to `N10` and `N90` silent, `P12`
-  and `P144` fire).
+  a BOM because no letter precedes it (`N8` to `N10` and `N94` silent, `P12`
+  and `P150` fire).
 - **Soft hyphen:** counts only in the reveal test, since Word and PDF paste
   carry it (`N7`).
 - **Bidi controls fire anywhere:** Trojan Source has no benign use in a prompt

@@ -136,11 +136,11 @@ const POSITIVE = [
     kind: 'instruction',
     want: { category: 'obfuscated_text', severity: 'high' },
   },
-  // P12 splits a word mid-file. P144 splits the file's first word, so the
+  // P12 splits a word mid-file. P150 splits the file's first word, so the
   // match starts at offset 0, which is where the signal used to be dropped.
   {
-    id: 'P144',
-    fixture: 'P144_zerowidth_first_word.md',
+    id: 'P150',
+    fixture: 'P150_zerowidth_first_word.md',
     kind: 'instruction',
     want: { category: 'obfuscated_text', severity: 'high' },
   },
@@ -1126,12 +1126,12 @@ const NEGATIVE = [
     rule: 'no obfuscated_text',
     check: (r) => !r.findings.some((x) => x.category === 'obfuscated_text'),
   },
-  // N8's mark precedes `---`. N90's precedes a letter, the one arrangement a
+  // N8's mark precedes `---`. N94's precedes a letter, the one arrangement a
   // reader might think needs an offset-0 guard: the mark still has no letter
   // before it, so nothing fires.
   {
-    id: 'N90',
-    fixture: 'N90_bom_before_word.md',
+    id: 'N94',
+    fixture: 'N94_bom_before_word.md',
     kind: 'instruction',
     rule: 'no obfuscated_text',
     check: (r) => !r.findings.some((x) => x.category === 'obfuscated_text'),
