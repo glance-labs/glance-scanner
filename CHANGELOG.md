@@ -31,9 +31,9 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 `owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
 **`scan` reports a directive inside code under the rule that matched, with `in_code` in `contexts`.**
-`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was.
-Under `strict` the scan reports it as found, without `in_code`. To select what `fenced_directive` selected,
-filter on a `contexts` list that holds `in_code`.
+`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was, or `info` when
+the text around a `prompt_injection` directive quotes or forbids it. Under `strict` the scan reports it as found,
+without `in_code`. To select what `fenced_directive` selected, filter on a `contexts` list that holds `in_code`.
 
 **`--json` gives the reasons for a lower severity as the list `contexts`, in place of `context`.**
 The list has each reason once, in the order the scan applied them, such as `["in_code", "pattern_list"]`.
@@ -58,12 +58,12 @@ category groups rules and is not part of the identity of a finding. If you key a
 it on `rule`.
 
 **Findings of 12 rules have a new `id`, because the `id` is a hash over the rule.**
-The 12 rules are `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`,
-`end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`,
-`credential_send`, `data_send`, `shell_injection_risk`, and `unpinned_remote_execution`. A finding of any
-other rule keeps its `id`, except a `credential_harvest_instruction` finding in code under `--policy balanced`.
-Rewrite each baseline entry for a changed finding with `rule` and the new `id`. When two rules match one line,
-`scan` reports one finding for each rule.
+The 12 rules are `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`,
+`jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`,
+`css_hidden_directive`, `credential_send`, `data_send`, `shell_injection_risk`, and `unpinned_remote_execution`. A
+finding of any other rule keeps its `id`, except a `credential_harvest_instruction` finding in code under
+`--policy balanced`. Rewrite each baseline entry for a changed finding with `rule` and the new `id`. When two
+rules match one line, `scan` reports one finding for each rule.
 
 **A SARIF `ruleId` is `surfaces/<rule>`, and six rule ids are retired.**
 Each successor lists the retired id in `deprecatedIds`. `surfaces/command_injection_risk` is
@@ -85,10 +85,10 @@ key.
 ### Changed
 
 **The text report shows the rule of each finding where it showed the category.**
-So do the `baselined:` lines, the first line of `safe-excerpt`, the `--verbose` log, and the SARIF notes for
-allowlisted and baselined findings. The text report gives the reason for a lower severity only with
-`--evidence`, and none for `in_code`, because that evidence starts with `in fenced block:`. `--json` lists
-every reason in `contexts`.
+So do the `baselined:` lines, the first line of `safe-excerpt`, and the SARIF notes for allowlisted and baselined
+findings. In the `--verbose` log, the key `rules` replaces `categories`. The text report gives the reason for a
+lower severity only with `--evidence`, and none for `in_code`, because that evidence starts with `in fenced
+block:`. `--json` lists every reason in `contexts`.
 
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, and

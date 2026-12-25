@@ -118,7 +118,7 @@ export interface Fixture {
   /** Structured surfaces: the entry to evaluate instead of `text`. */
   entry?: EntryRecord;
   mode?: Mode;
-  expect: { fires: boolean; severity?: Severity; category?: string; contexts?: ContextName[] };
+  expect: { fires: boolean; severity?: Severity; category?: string; contexts?: Array<ContextName | 'in_code'> };
 }
 
 export interface Macros {

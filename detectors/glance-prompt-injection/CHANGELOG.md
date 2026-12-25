@@ -5,6 +5,9 @@
 Five rules hold the seven patterns, and find what the seven rules found.
 `replacement_instruction_header` is part of `override_prior_instructions`, and
 `developer_mode_override_reversed` is part of `developer_mode_override`.
+The detector declares the one category `prompt_injection`. A `fenced` block
+sets a severity and no category, and a directive in code has the context
+`in_code`.
 
 ## 1.0.0
 

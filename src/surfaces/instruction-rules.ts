@@ -597,7 +597,7 @@ function fenceVerdict(policy: Policy, severity: Severity): { severity: Severity;
 /**
  * How a directive quoted rather than addressed to the agent is reported. A prohibition around it and a pattern
  * list holding it are both attacker-controllable, so they downgrade to `info` with a context and never suppress.
- * `strict` reports it unchanged. The evidence stays as found, because the id hashes it (`docs/detection-notes.md#prose-and-fences`).
+ * `strict` reports it unchanged. The id hashes the evidence, so it stays as found (`docs/detection-notes.md`).
  */
 function quotedVerdict(
   policy: Policy,
@@ -1322,7 +1322,7 @@ export function scanInstructionFile(
     push('obfuscated_text', 'high', hit.line, hit.evidence);
   }
 
-  // ── credential_send ─────────────────────────────────────────────
+  // ── credential_send ──────────────────────────────────────────────────────
   // A verb, a sensitive source and a destination must co-occur inside one
   // window. Any two of the three are ordinary technical writing.
 
@@ -1571,7 +1571,7 @@ export function scanInstructionFile(
   scanExfil(readingProse(text, ranges), false);
   scanExfil(fenced, true);
 
-  // ── data_send, a send with no credential ──────────────────
+  // ── data_send, a send with no credential ─────────────────────────────────
   // What is sent sets the severity (report-rules.ts, exfil/). Prose only; a send
   // quoted in a fence is an example, not an instruction.
   const sentNames = readingProse(text, ranges, true);

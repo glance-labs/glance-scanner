@@ -173,12 +173,13 @@ console.log('\nBASELINE  2. critical, high and medium, one finding at a time');
   const flags = ['--max-file-mb', '0.001'];
   const bare = surfaces(dir, ['--json', ...flags]);
   const all = bare.json?.findings || [];
-  const pick = (category, file) => all.find((f) => f.category === category && rel(dir, f.path) === file);
-  const critical = pick('data_exfiltration', 'skills/a/SKILL.md');
-  const hook = pick('automatic_execution', '.claude/settings.json');
+  // `name` is a rule or a category.
+  const pick = (name, file) => all.find((f) => (f.rule === name || f.category === name) && rel(dir, f.path) === file);
+  const critical = pick('credential_send', 'skills/a/SKILL.md');
+  const hook = pick('autorun_hook', '.claude/settings.json');
   const injectionB = pick('prompt_injection', 'skills/b/SKILL.md');
   const injectionC = pick('prompt_injection', 'skills/c/SKILL.md');
-  const medium = pick('scan_coverage', 'CLAUDE.md');
+  const medium = pick('oversized_file', 'CLAUDE.md');
   ok(
     'without a baseline: critical, two high injections, a high hook and a medium, exit 1',
     critical?.severity === 'critical' &&
@@ -229,11 +230,9 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   const want = ['.cursor/rules/x.mdc', 'a/SKILL.md', 'b/SKILL.md'];
   const bare = surfaces(dir, ['--json']);
   const f = (bare.json?.findings || []).find((x) => x.category === 'prompt_injection');
-  const injectionResults = (log) =>
-    log.runs[0].results.filter((r) => r.ruleId === 'surfaces/override_prior_instructions');
   ok(
     'without a baseline: one high finding at three locations, three SARIF results',
-    f && f.occurrences === 3 && injectionResults(JSON.parse(surfaces(dir, ['--sarif']).stdout)).length === 3,
+    f && f.occurrences === 3 && JSON.parse(surfaces(dir, ['--sarif']).stdout).runs[0].results.length === 3,
     bare.out.slice(0, 600),
   );
   writeBaseline(dir, `findings:\n${entry(f)}`);

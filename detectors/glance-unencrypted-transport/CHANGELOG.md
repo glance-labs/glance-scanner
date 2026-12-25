@@ -3,6 +3,7 @@
 ## 1.2.0
 
 `http_mcp_endpoint` is now `unencrypted_transport`. It finds what it found.
+The category of the detector is `insecure_network`.
 
 ## 1.1.0
 

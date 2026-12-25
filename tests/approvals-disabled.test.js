@@ -33,7 +33,7 @@ function found(name) {
   const s = scan(name);
   const got = s.findings.filter((f) => f.rule === RULE);
   for (const f of got) {
-    assert.strictEqual(f.rule, 'approvals_disabled');
+    assert.strictEqual(f.category, 'unsafe_agent_config');
     assert.strictEqual(f.surface, 'settings');
   }
   return { ...s, rows: got.map((f) => [f.file, f.severity, f.evidence, f.line]) };

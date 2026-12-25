@@ -146,7 +146,8 @@ const surf = tree(SURFACE_TREE);
   valid('surfaces findings', log, 'glance-scanner/surfaces/');
   ok('surfaces findings: exit 1, as without --sarif', r.status === 1, `exit ${r.status} ${r.stderr}`);
   const results = run0(log).results;
-  const inj = results.filter((x) => x.ruleId === 'surfaces/override_prior_instructions' && x.level === 'error');
+  const injection = RULES.filter((r) => RULE_INFO[r].category === 'prompt_injection').map((r) => `surfaces/${r}`);
+  const inj = results.filter((x) => injection.includes(x.ruleId) && x.level === 'error');
   ok(
     'one result per location: the copied skill is two results with one glance id',
     inj.length === 2 &&

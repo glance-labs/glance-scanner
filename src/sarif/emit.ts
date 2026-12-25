@@ -8,7 +8,10 @@ import { severityRank } from '../severity';
 /** GitHub rejects a whole upload over this many results in one run. */
 const MAX_RESULTS = 25000;
 
-/** The `partialFingerprints` key of the finding id. Its version rises when the inputs of the JSON `id` change (ADR 0013). */
+/**
+ * The `partialFingerprints` key of the finding id. The version rises when the inputs of the JSON `id`
+ * change (ADR 0013).
+ */
 const FINDING_ID_KEY: Record<Command, string> = { surfaces: 'glanceFindingId/v2', ai_analyze: 'glanceFindingId/v1' };
 
 const LEVEL: Record<Severity, Sarif.Result.level> = {

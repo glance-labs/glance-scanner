@@ -599,8 +599,8 @@ walk follows.
   rule that matched. Under the default `balanced` policy the finding is `medium`
   and has `in_code` in `contexts`. A `prompt_injection` finding is `info` when
   the text around it also quotes or forbids the directive. Under
-  `--policy strict` the scanner reports the directive at the severity it found,
-  with no `in_code`. Concealed characters, a literal secret and a remote script
+  `--policy strict` the scanner reports the directive at full severity, with no
+  `in_code`. Concealed characters, a literal secret and a remote script
   piped into a shell get full severity under both policies.
 - **`contexts` says why a severity is lower:** `--json` lists each reason the
   scanner lowered the severity of a finding, such as `in_code` or
@@ -822,9 +822,9 @@ rule ids and fingerprints are a public contract:
 - A rule id never carries severity. It is `surfaces/<rule>` for a `scan`
   finding and `ai_analyze/<category>` for a `scanner-ai-analyze` one. Every
   `analyze/<category>` id is retired, and nothing replaces it.
-- A rule id is never renamed in place or reused. A rename lists the old id in
-  the new rule's `deprecatedIds` and in `RETIRED_RULE_IDS`, and the CHANGELOG
-  maps old to new. GitHub does not read `deprecatedIds`, so on GitHub the old
+- A rule id is never renamed in place or reused. A rename or a split lists the
+  old id in the `deprecatedIds` of each new rule and in `RETIRED_RULE_IDS`, and
+  the CHANGELOG maps old to new. GitHub does not read `deprecatedIds`, so on GitHub the old
   alerts still close and reopen under the new id.
 - Our `primaryLocationLineHash`, set on results with no line or outside the
   source root, hashes the rule id, the path relative to the source root (or to

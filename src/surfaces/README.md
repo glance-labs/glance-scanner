@@ -983,8 +983,8 @@ reason once, in the order applied, such as `["in_code", "quoted_negation"]`.
 `in_code` before the evidence. `CONTEXT_LABEL` in `types.ts` holds the
 labels.
 
-`--list-rules` prints every rule under its category, with its surface kind and
-the highest severity it can report:
+`--list-rules` prints every rule under a category, with the surface kind and
+the highest severity of the rule:
 
 ```json
 {"schema": 1, "categories": [{"id": "unsafe_agent_config", "rules": [
