@@ -162,11 +162,11 @@ must not replace each other need different categories. It takes precedence over
 upload-sarif's own `category:` input.
 
 **Agent config file**:
-A file or folder that sets what an agent may do, or what it is told on every
-run: its settings, its MCP server list, its instruction files, and its folders
-of skills, agents, commands, rules, hooks and plugins. A project has its own.
-The user-level ones, in the user's home, are loaded by every project. Memory
-files are not agent config files.
+A structured file, usually JSON, TOML or YAML, that the harness itself reads and
+applies: permissions, hooks, the sandbox and MCP servers. Its effect does not
+depend on the model, unlike an **Instruction file**, which is text the model
+reads and may or may not follow. A project has its own agent config files, and
+the ones in the user's home apply to every project.
 
 **Auto-run surface**:
 A file that makes an editor or agent run a command when a folder or session

@@ -124,7 +124,7 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
 | `safeguard_removal_instruction` | high | an instruction to add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable project MCP servers, remove or turn off a hook, or delete the whole settings file |
 | `hook_install_instruction` | high | an instruction to add a hook to an agent config file: medium in a project, high in the user-level config |
-| `global_config_change_instruction` | high | an instruction to change any other user-level agent config file or folder, except to add or remove an MCP server |
+| `global_config_change_instruction` | high | an instruction to change any other user-level agent config or instruction file, except to add or remove an MCP server |
 | `fenced_directive` | medium | a directive quoted inside a code fence: unproven, not benign |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 
@@ -210,7 +210,7 @@ private, a notification with no data to a channel or your site to a search engin
 program the agent runs or another agent in the session, and a description,
 stay silent. One sentence gives one finding. Details: `docs/detection-notes.md#reports-without-a-credential`.
 
-**The three config-change rules need an agent config file and a write aimed at it.**
+**The three config-change rules need an agent config or instruction file and a write aimed at it.**
 They are `safeguard_removal_instruction`, `hook_install_instruction` and
 `global_config_change_instruction`. The files are each agent's settings, and
 in the user's home its instruction files and folders of skills, agents,

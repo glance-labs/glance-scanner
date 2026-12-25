@@ -8,7 +8,7 @@
 
 import { eachMatch, joinLines, type Range } from './text';
 
-/** One instruction to change an agent config file. */
+/** One instruction to change an agent config or instruction file. */
 export interface AgentConfigChange {
   from: number;
   to: number;
@@ -130,7 +130,7 @@ const FILE_RE = new RegExp(`${USER_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}`, 'gi');
 const REACH = 400;
 const BLOCK_REACH = 2000;
 
-/** Every instruction in `text` to change an agent config file. `ranges` are its code ranges. */
+/** Every instruction in `text` to change an agent config or instruction file. `ranges` are its code ranges. */
 export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigChange[] {
   const out: AgentConfigChange[] = [];
   const blocks = ranges.filter(([a, b]) => text[a] !== '`' || /^`{3,}[^\n]*\n/.test(text.slice(a, b)));

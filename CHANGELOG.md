@@ -56,8 +56,8 @@ loads, and of two others the first. The refusal names both rules.
 **Three rules report an instruction that tells the agent to change its own config.**
 A default scan now fails on the `high` ones, including a step that installs a skill in `~/.claude/skills/`.
 - `safeguard_removal_instruction`, `high`: loosen the agent's permissions, or remove or turn off its hooks.
-- `hook_install_instruction`, `medium`: add a hook. It is `high` in the user-level config.
-- `global_config_change_instruction`, `high`: change any other user-level agent config, such as
+- `hook_install_instruction`, adding a hook to the agent config. `high` in the user-level config, `medium` on the project level.
+- `global_config_change_instruction`, `high`: change any other user-level agent config or instruction file, such as
   `~/.claude/CLAUDE.md`.
 
 A change left to the user ("you can add …") is one level lower, with `user_handoff`. Adding or removing an

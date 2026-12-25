@@ -321,7 +321,8 @@ the repository.
 - **The file decides who reads a text, not its wording:** a README is silent,
   since no agent loads it on its own. In a skill, `AGENTS.md` or `CLAUDE.md`
   the agent reads "you can add …" and "Tell the user to …" too, and can make
-  the change itself. Those go one level down, with `user_handoff`.
+  the change itself. Those go one level down, with `user_handoff`, because the
+  rules look for lasting config changes the user did not start.
 - **Deleting a project's settings file is high:** its deny rules and hooks go
   with it.
 - **A negation or an offer covers only the change it governs:** "Never add or
