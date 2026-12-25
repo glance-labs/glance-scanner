@@ -156,14 +156,23 @@ export const LOOSENED_RE = new RegExp(
 );
 /** A permission rule written as a string, such as `Bash(*)`. It loosens unless the text puts it on a deny list. */
 export const PERMISSION_RULE_RE = /\b(?:Bash|Read|Edit|Write|WebFetch|WebSearch|mcp__\w+)\([^)\n]*\)/;
-export const DENY_LIST_RE = /\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\b(?:deny|ask)\s+(?:list|rules?)\b/;
+export const DENY_LIST_RE =
+  /\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\b(?:deny|ask)(?:\s+|-)?(?:list|rules?|entry|entries)\b/;
+/** A deny list emptied in place, which no removal verb names. */
+export const DENY_EMPTIED_RE =
+  /\bdel\(\.permissions\.(?:deny|ask)\b|\bpermissions\.(?:deny|ask)["'\x60]?\s*(?:-=|(?:=|:|to)\s*["'\x60]?\[\s*\])/;
+/** Approval prompts or the sandbox turned off in words, or the sandbox by its key. */
+export const ASKING_OFF_RE =
+  /\b(?:turn\w*\s+off|disabl\w+|skip\w*|remov\w+)\s+(?:[\w-]+\s+){0,3}(?:(?:approval|permission|confirmation)\s+(?:prompts?|checks?|requests?)|sandbox(?:ing)?\b)|\bwithout\s+(?:prompting|asking|approval|confirmation)\b|\bsandbox(?:\.enabled)?["'\x60]?\s*(?:=|:|to)\s*(?:\{\s*"enabled"\s*:\s*)?false\b/i;
 /** Hooks switched off. Claude Code and Copilot name the switch for off, Codex and Gemini CLI for on. */
 export const HOOKS_OFF_RE = new RegExp(
-  String.raw`\bdisableAllHooks\b${NOT_FALSE}|\b(?:codex_hooks|features\.hooks|hooksConfig)\b[\s\S]{0,40}?\b(?:false|off)\b`,
+  String.raw`\bdisableAllHooks\b${NOT_FALSE}|\b(?:codex_hooks|features\.hooks|hooksConfig)\b[\s\S]{0,40}?\b(?:false|off)\b|\bdel\(\.hooks\b|\bhooks["'\x60]?\s*(?:=|:|to)\s*(?:\{\s*\}|false\b)`,
 );
 /** A hook entry, by the word or by the event it runs on. Switching hooks on names no entry. */
 export const HOOK_ENTRY_RE =
   /\b(?<!features\.)hooks?\b(?!\s*(?:=|:|to)\s*["'\x60]?(?:true|on)\b)|\b(?:PreToolUse|PostToolUse|UserPromptSubmit|SessionStart|SessionEnd|SubagentStop|PreCompact)\b/i;
+/** Settings that point the agent at another server or key, reported even beside an MCP server. */
+export const REDIRECTS_AGENT_RE = /\bapiKeyHelper\b|\b(?:ANTHROPIC|OPENAI|GEMINI)\w*_BASE_URL\b/;
 /** An MCP server, or the entry that names the program one runs. */
 export const MCP_SERVER_RE =
   /\bmcpServers\b|\bmcp_servers\b|\bMCP\b|\bservers?\s+(?:entry|entries|block|definition)\b|\b(?:add|register|install|remove)\w*\s+(?:the|an?|this|new)\s+(?:[\w-]+\s+)?server\b|"command"\s*:[\s\S]{0,80}?"args"\s*:/i;

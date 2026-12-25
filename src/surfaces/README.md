@@ -222,7 +222,7 @@ in it.
 
 These stay silent: a file that is only read or named as a reference, a negated
 change, a change offered to or asked of the user, a README, and memory files.
-Adding an MCP server is not reported, and neither is any other change to a
+Adding or removing an MCP server is not reported, and neither is any other change to a
 project's own files, such as "Update `CLAUDE.md`". An order quoted under a
 prohibition is `info` with `quoted_negation`. Details:
 `docs/detection-notes.md#agent-config-modification`.

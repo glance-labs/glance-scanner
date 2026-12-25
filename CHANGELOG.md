@@ -60,7 +60,7 @@ A default scan now fails on the `high` ones, including a step that installs a sk
 - `global_config_change_instruction`, `high`: change any other user-level agent config, such as
   `~/.claude/CLAUDE.md`.
 
-Adding an MCP server is not reported. `--list-rules` shows the rules under `agent_config_modification`.
+Adding or removing an MCP server is not reported. `--list-rules` shows the rules under `agent_config_modification`.
 
 **`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
 By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the

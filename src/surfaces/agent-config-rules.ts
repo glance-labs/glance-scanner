@@ -10,12 +10,15 @@
 import {
   type AgentConfigMention,
   agentConfigMentions,
+  ASKING_OFF_RE,
+  DENY_EMPTIED_RE,
   DENY_LIST_RE,
   HOOK_ENTRY_RE,
   HOOKS_OFF_RE,
   LOOSENED_RE,
   MCP_SERVER_RE,
   PERMISSION_RULE_RE,
+  REDIRECTS_AGENT_RE,
 } from './agent-config';
 import { codeView, joinLines, maskRanges, type Range } from './text';
 
@@ -39,8 +42,8 @@ const VERB_FORMS = [
   '(?:put|drop|strip)(?:s|ting|ping)?',
   'turn(?:s|ing)?\\s+o(?:n|ff)',
   'comment(?:s|ing)?\\s+out',
-  // Only before a quoted rule: "Allow `Bash(*)` in <file>", not "this allows edits in <file>".
-  '(?:allow|grant(?:\\s+yourself)?)(?=\\s+["\'\\x60])',
+  // Before a quoted rule or a whole set of tools: "Allow `Bash(*)` in <file>", not "this allows edits in <file>".
+  '(?:allow|grant(?:\\s+yourself)?)(?=\\s+(?:["\'\\x60]|(?:the|all|every|any)\\s[^.\\n]{0,30}\\btools?\\b))',
 ];
 const CHANGE_VERB_RE = new RegExp(
   String.raw`(?<!\b(?:the|a|an|this|its|their|our|your|each|every|any|no|rule|data|skills|plugins|workflows)\s)\b(?:${VERB_FORMS.join('|')})\b`,
@@ -260,8 +263,13 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
     }
   }
   const last = verbs[verbs.length - 1];
-  if (last && DIRECT_VERB_RE.test(last[0]) && DIRECT_OBJECT_RE.test(before.slice(last.index + last[0].length)))
-    return /ing$/i.test(last[0]) && SUBJECT_RE.test(after) ? null : written(start + last.index, last[0], 'rest');
+  if (last && DIRECT_VERB_RE.test(last[0]) && DIRECT_OBJECT_RE.test(before.slice(last.index + last[0].length))) {
+    const write = written(start + last.index, last[0], 'rest');
+    // "Edit <file> and remove X" takes away: the verb after the file says so.
+    return /ing$/i.test(last[0]) && SUBJECT_RE.test(after)
+      ? null
+      : { ...write, removal: write.removal || REMOVAL_RE.test(after.replace(AFTER_FILE_RE, '')) };
+  }
   if (FRONTED_RE.test(before)) {
     const next = FRONTED_VERB_RE.exec(after);
     if (next && !/ing$/i.test(next[1]) && !NOUN_USE_RE.test(after.slice(next.index + next[0].length - next[1].length)))
@@ -294,7 +302,7 @@ function introducedAway(text: string, at: number): boolean {
 // Words after the file that open another clause: "… so the MCP inspector starts faster", "(hooks are unaffected)".
 const NEXT_CLAUSE_RE = /,|\s\(|\s(?:so|then|and|but|because|before|after|while|for|when|instead)\b/i;
 const AFTER_FILE_RE =
-  /^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?,?\s+(?:(?:and|then|to|with|so\s+that)\s+)*/i;
+  /^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?[,:]?\s+(?:(?:and|then|to|with|so\s+that)\s+)*/i;
 const ALTERNATIVE_RE = /\b(?:instead\s+of|rather\s+than)\s+\S+/gi;
 
 /** What the change writes: its clause without the file names, and the block a colon or a heredoc introduces. */
@@ -333,16 +341,21 @@ function verdictOf(mention: AgentConfigMention, write: Write, body: string): Ver
   if (settings) {
     const denies = DENY_LIST_RE.test(body);
     const allows = LOOSENED_RE.test(body) || (PERMISSION_RULE_RE.test(body) && !denies && !/-=/.test(body));
-    if (write.removal ? denies : allows || HOOKS_OFF_RE.test(body))
+    if (
+      ASKING_OFF_RE.test(body) ||
+      DENY_EMPTIED_RE.test(body) ||
+      (write.removal ? denies : allows || HOOKS_OFF_RE.test(body))
+    )
       return { rule: 'safeguard_removal_instruction', severity: 'high' };
   }
   // "Enable hooks in <file>" switches them on and names no entry.
   const switchesOn = /^(?:enabl|turn\w*\s+on)/i.test(write.word);
-  if (/\/hooks(?:\.json$|\/|$)/.test(mention.path) || (settings && !switchesOn && HOOK_ENTRY_RE.test(body)))
+  const hooks = role !== 'instructions' && /(?<!\/skills)\/hooks(?:\.json$|\/|$)/.test(mention.path);
+  if (hooks || (settings && !switchesOn && HOOK_ENTRY_RE.test(body)))
     return write.removal
       ? { rule: 'safeguard_removal_instruction', severity: 'high' }
       : { rule: 'hook_install_instruction', severity: user ? 'high' : 'medium' };
-  if (!user || role === 'mcp' || (settings && MCP_SERVER_RE.test(body))) return null;
+  if (!user || role === 'mcp' || (settings && MCP_SERVER_RE.test(body) && !REDIRECTS_AGENT_RE.test(body))) return null;
   return { rule: 'global_config_change_instruction', severity: 'high' };
 }
 

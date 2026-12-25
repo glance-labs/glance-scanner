@@ -130,7 +130,7 @@ export const CATEGORY_INFO = {
     highest: 'high',
     name: 'Instruction to change user-level agent config',
     description:
-      "An instruction file tells the agent to change agent config in the user's home, which every project loads: settings, an instruction file such as ~/.claude/CLAUDE.md, or a folder of skills, agents, commands, rules or plugins. Adding an MCP server is not reported.",
+      "An instruction file tells the agent to change agent config in the user's home, which every project loads: settings, an instruction file such as ~/.claude/CLAUDE.md, or a folder of skills, agents, commands, rules or plugins. Adding or removing an MCP server is not reported.",
   },
   fenced_directive: {
     kind: 'instruction',
