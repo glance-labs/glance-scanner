@@ -121,6 +121,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A zero-width character in an instruction file's first word is now an `obfuscated_text` finding.**
+It was reported everywhere else in the file, but dropped when the letter before it was the file's first
+character, so a file opening with a split word fired nothing. A leading byte-order mark still fires nothing.
+
 **A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
 Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
 other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
