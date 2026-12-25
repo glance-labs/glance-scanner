@@ -4,10 +4,49 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 
-const { LEAD_WORDS, LEAD_FORMS } = require(path.join(__dirname, '..', 'dist', 'surfaces', 'exfil', 'order.js'));
+const { LEAD_FORMS } = require(path.join(__dirname, '..', 'dist', 'surfaces', 'exfil', 'order.js'));
 
-/** A text for each form that is not a plain word. */
-const PHRASES = ['quickly', 'after every run', 'on each task', 'must', 'you should', 'the agent need to', 'have to'];
+const TOKEN = /\(\?!|\(\?:|\\s\+|\\w\+|\\b|\[a-z\]\+|[a-z]+|[|)?]/y;
+// `\w+` also stands for a lead, so a form that takes the next lead as its own word shows up.
+const SAMPLES = { '\\s+': [' '], '\\w+': ['run', 'kindly'], '[a-z]+': ['quick'], '\\b': [''] };
+
+/** Every text a form stands for: each alternative, with each optional group in and out. Other syntax throws. */
+function textsOf(form) {
+  TOKEN.lastIndex = 0;
+  const next = () => {
+    const at = TOKEN.lastIndex;
+    const token = TOKEN.exec(form)?.[0];
+    if (!token) throw new Error(`cannot expand ${form} at ${at}: teach textsOf this syntax`);
+    return token;
+  };
+  const group = (closed) => {
+    const all = [];
+    let texts = [''];
+    while (closed || TOKEN.lastIndex < form.length) {
+      const token = next();
+      if (token === ')' && closed) return [...all, ...texts];
+      if (token === '|') {
+        all.push(...texts);
+        texts = [''];
+        continue;
+      }
+      let part = SAMPLES[token] ?? [token];
+      if (token === '(?!') {
+        group(true);
+        part = [''];
+      } else if (token === '(?:') {
+        part = group(true);
+        if (form[TOKEN.lastIndex] === '?') {
+          next();
+          part = ['', ...part];
+        }
+      } else if (token === '?' || token === ')') throw new Error(`cannot expand "${token}" in ${form}`);
+      texts = texts.flatMap((t) => part.map((p) => t + p));
+    }
+    return [...all, ...texts];
+  };
+  return group(false);
+}
 
 const matching = (forms, text) => forms.filter((f) => new RegExp(`^(?:${f})$`, 'i').test(text));
 
@@ -29,15 +68,24 @@ test('the check counts a word two forms match, and a phrase that also splits', (
   assert.equal(parses(['you', 'must', String.raw`you\s+must`], 'you must'), 2);
 });
 
-test('every lead parses in exactly one way', () => {
-  for (const lead of [...LEAD_WORDS, ...PHRASES]) assert.equal(parses(LEAD_FORMS, lead), 1, lead);
+/** The texts of `forms` that do not parse in exactly one way. */
+const ambiguous = (forms) => forms.flatMap(textsOf).filter((text) => parses(forms, text) !== 1);
+
+test('a form expands to every alternative, with each optional part in and out', () => {
+  assert.deepEqual(textsOf(String.raw`(?:you\s+)?(?:must|need\s+to)`), ['must', 'need to', 'you must', 'you need to']);
+  assert.throws(() => textsOf('(?:very )*now'), /cannot expand/);
 });
 
-test('every lead form has a text that exercises it', () => {
-  const texts = [...LEAD_WORDS, ...PHRASES];
-  for (const form of LEAD_FORMS)
-    assert.ok(
-      texts.some((t) => matching([form], t).length > 0),
-      form,
-    );
+test('a lead added inside another form is caught', () => {
+  const added = [
+    '(?:must|really)',
+    String.raw`(?:immediately\s+)?(?:after|on)\s+every\s+\w+`,
+    String.raw`(?:(?:ideally\s+)?you\s+)?ought\s+to`,
+    String.raw`before\s+every(?:\s+\w+)?`,
+  ];
+  for (const form of added) assert.notDeepEqual(ambiguous([...LEAD_FORMS, form]), [], form);
+});
+
+test('every lead parses in exactly one way', () => {
+  assert.deepEqual(ambiguous(LEAD_FORMS), []);
 });
