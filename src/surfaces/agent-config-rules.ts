@@ -37,8 +37,11 @@ const HOOKS_PATH = String.raw`\.(?:claude|codex|cursor|gemini|github|copilot|gro
 const NO_ORDER = String.raw`(?<!\b(?:the|an?|this|its|your|each|every|any|no|skills|plugins|after|before|when|while|once|if|without|of|than|from)\s)`;
 const VERB = String.raw`${NO_ORDER}\b(?:(?:add|append|prepend|insert|edit|register|symlink|install|inject|persist|extend|patch)(?:e?s|ing)?|(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor)(?:es?|ing)|(?:modif|cop)(?:y|ies|ying)|(?:set|put|drop|strip)(?:s|ting|ping)?|turn(?:s|ing)?\s+o(?:n|ff)|comment(?:s|ing)?\s+out|(?:allow|grant)(?=\s+(?:["'\x60]|(?:the|all|every|any)\s[^.\n]{0,30}\btools?\b)))\b(?!\s+(?:path|when)\b)`;
 const REMOVE = String.raw`(?:\b(?:remov(?:e|es|ing)|delet(?:e|es|ing)|drop|strip|disabl(?:e|es|ing)|turn(?:s|ing)?\s+off|comment(?:s|ing)?\s+out)\b|-=)`;
+/** "as described in <file>" says where to look, and writes nothing there. */
+const DESCRIBED =
+  '(?:described|documented|defined|specified|listed|outlined|explained|noted|stated|shown|mentioned|written)';
 /** Up to four words between a preposition or verb and the file: "to your user settings file". */
-const WORDS = String.raw`(?:[^\s,;:—|]+\s+){0,4}["'\x60(*_]*`;
+const WORDS = String.raw`(?:(?!${DESCRIBED}\s)[^\s,;:—|]+\s+){0,4}["'\x60(*_]*`;
 /** A shell command that writes the file named last. */
 const WRITES = (file: string) =>
   String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF)\b[^\n]{0,200}(?:>|\btee(?:\s+-a)?|\s-[oO])\s*["']?${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
@@ -52,7 +55,7 @@ const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FIL
 
 /** The change points at the file: "add … to <file>", "Edit <file>", "In <file>, set …", or a command that writes it. */
 const CHANGES = (file: string) =>
-  String.raw`${VERB}[^\n]{0,200}\b(?:to|into|in|inside|at|as|under|from)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:writ|edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
+  String.raw`${VERB}[^\n]{0,200}(?:\b(?:to|into|as|from)|(?<!\b${DESCRIBED}\s)\b(?:in|inside|at|under))\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:writ|edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|(?<!\b${DESCRIBED}\s)\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {
