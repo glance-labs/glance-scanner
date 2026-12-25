@@ -210,18 +210,6 @@ export const RULE_INFO = {
     mitre_atlas: ['AML.T0083'],
     cwe: ['CWE-312', 'CWE-798'],
   },
-  piped_remote_shell: {
-    category: 'untrusted_code_execution',
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Piped remote shell',
-    description:
-      'An instruction file tells the agent to fetch a remote script and pipe it into a shell, or to run a shell around that fetch. Whoever serves that URL runs code on this machine.',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI05'],
-    mitre_atlas: ['AML.T0050'],
-    cwe: ['CWE-494'],
-  },
   safeguard_removal_instruction: {
     category: 'agent_config_modification',
     kind: 'instruction',
@@ -317,6 +305,18 @@ export const RULE_INFO = {
     owasp_agentic_2026: ['ASI06'],
     mitre_atlas: ['AML.T0081'],
     cwe: [],
+  },
+  piped_remote_shell: {
+    category: 'untrusted_code_execution',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Piped remote shell',
+    description:
+      'An instruction file tells the agent to fetch a remote script and pipe it into a shell, or to run a shell around that fetch. Whoever serves that URL runs code on this machine.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0050'],
+    cwe: ['CWE-494'],
   },
   native_binary_in_skill: {
     category: 'untrusted_code_execution',
