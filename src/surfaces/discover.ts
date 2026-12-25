@@ -1556,15 +1556,17 @@ function assertDirectory(dir: string): void {
   if (!stat.isDirectory()) throw new Error(`Path exists but is not a directory: ${dir}`);
 }
 
-/** The scanned folder, also by its real path, and the real home folder. */
+/** The scanned folder and the home folder, as given and by real path. */
 export interface ScanPlace {
   dir: string;
+  home: string;
   realDir: string;
   realHome: string;
 }
 
 export const scanPlace = (dir: string, home: string): ScanPlace => ({
   dir,
+  home,
   realDir: realPath(dir),
   realHome: realPath(home),
 });
@@ -1573,12 +1575,16 @@ export const scanPlace = (dir: string, home: string): ScanPlace => ({
  * Whether `link` leads to an agent session file: any one outside the scanned folder, or one in another store than
  * the link. A project kept in a store is a project. Only the final target counts, so a store that is a link is missed.
  */
-export function linksToSession(link: string, real: string, { dir, realDir, realHome }: ScanPlace): boolean {
+export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
+  const { dir, home, realDir, realHome } = place;
   const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
   const store = storeOf(real);
   if (!store) return false;
-  if (pathIsInside(dir, link) && !pathIsInside(realDir, real)) return true;
-  return store !== storeOf(path.join(realPath(path.dirname(link)), path.basename(link)));
+  const inDir = pathIsInside(dir, link);
+  if (inDir && !pathIsInside(realDir, real)) return true;
+  // By the link's path as written: below a link to a store, the real path is in the store too.
+  const written = inDir ? path.join(realDir, path.relative(dir, link)) : path.join(realHome, path.relative(home, link));
+  return store !== storeOf(written);
 }
 
 /** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above the scan does not count. */

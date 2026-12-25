@@ -179,6 +179,20 @@ for (const [place, target, beside, category] of CASES) {
   ok('a project kept in a session store reads only its own files', named === 'AGENTS.md' && !opened(r).length, r.out);
 }
 
+// Home itself can be the scanned folder: a link in it to a session store does not open the store.
+{
+  const at = tmp('follow-home-scan');
+  writeTree(at, { '.claude/settings.json': hooks('sh tools/run.sh'), '.codex/sessions/run.sh': FETCH });
+  link(path.join(at, 'tools'), '.codex/sessions');
+  const envs = { env: { HOME: at, USERPROFILE: at } };
+  const named = (r) => r.status === 2 && (r.report?.unscanned_files || []).some((p) => p.endsWith('run.sh'));
+  const opened = (r) => r.calls.some((c) => /^(open|read)/.test(c[0]) && /run\.sh$/.test(c[1] || ''));
+  for (const flags of [[], [FLAG]]) {
+    const r = spiedSurfaces(['--dir', at, '--json', ...flags], envs);
+    ok(`a session script behind a link in home is named and not opened ${flags}`, named(r) && !opened(r), r.out);
+  }
+}
+
 // A file that another link reads as text first is still checked as a native file.
 {
   const [dir, store] = [tmp('follow-twice'), tmp('follow-twice-store')];

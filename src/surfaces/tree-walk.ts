@@ -1,7 +1,8 @@
 // The file list the auto-run and CI-script checks read, walked once for both,
 // through the listing discovery walked (`listing.ts`), so no directory is read twice.
 // Credential files and session stores are never listed. A link is followed to a target
-// inside the walked folder, and a file behind it keeps the name a harness loads it by.
+// inside the walked folder, or outside it where `--follow-outside-symlinks` allows, and a file
+// behind it keeps the name a harness loads it by.
 
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -63,9 +64,9 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
   const { follow } = opts;
   const realRoot = follow ? realPath(root) : root;
   const out = new Map<string, string>();
-  const stack: Array<{ dir: string; depth: number; behindOutside?: boolean }> = [{ dir: root, depth: 0 }];
+  const stack: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
   for (let frame = stack.pop(); frame; frame = stack.pop()) {
-    const { dir, depth, behindOutside } = frame;
+    const { dir, depth } = frame;
     let entries: fs.Dirent[];
     try {
       entries = list(dir);
@@ -84,7 +85,7 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
       const real = follow ? realPath(full) : full;
       if (follow?.secret(full, real)) continue;
       const outside = follow && !follow.bounds.some((b) => pathIsInside(b, real));
-      if (outside && !(e.isSymbolicLink() ? follow.outside?.(full) : behindOutside)) continue;
+      if (outside && e.isSymbolicLink() && !follow.outside?.(full)) continue;
       // Every file in a `.ssh` folder is a credential, so it is not listed either.
       if (follow && isCredentialFile(path.join(real, '-'), [path.parse(real).root])) continue;
       let kind: { isFile(): boolean; isDirectory(): boolean } = e;
@@ -97,7 +98,7 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
       if (kind.isDirectory()) {
         if (follow?.visited.has(real)) continue;
         follow?.visited.add(real);
-        stack.push({ dir: full, depth: depth + 1, behindOutside: outside });
+        stack.push({ dir: full, depth: depth + 1 });
       } else if (kind.isFile() && !isCredentialFile(full, [root])) {
         // A link to a credential file, or into a .ssh folder, is one too: judged by its target.
         if (follow && isCredentialFile(real, [path.parse(real).root])) continue;

@@ -77,7 +77,7 @@ export interface AutorunResult {
   unscanned: string[];
   /** Scripts in `dir` that the commands run, each once. Read like a script in a hooks folder. */
   scripts: string[];
-  /** Links that a command runs as a script, not opened: out of the scan, or to a credential file. */
+  /** Links that a command runs as a script, not opened: out of the scan, or to a credential or session file. */
   refused: RefusedScript[];
 }
 
@@ -463,7 +463,6 @@ function scriptsIn(
   const inScope = (p: string) =>
     within(dir, p) || (scope.scanGlobalCommonPaths && !!scope.home && within(scope.home, p));
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
-  const realRoots = roots.map((r) => (r ? realPath(r) : r));
   const byKey = new Map<string, string>();
   const refused: RefusedScript[] = [];
   for (const item of items) {
@@ -486,9 +485,8 @@ function scriptsIn(
     for (const { script, interpreted } of found) {
       if (!script || isCredentialFile(script, roots)) continue;
       // Checked by where a link leads before any open, so only its name can say it is a script.
-      const real = realPath(script);
       const outside = !inScope(script);
-      const secret = isCredentialFile(real, realRoots) || linksToSecret(script, place);
+      const secret = linksToSecret(script, place);
       if (secret || (outside && !(scope.followOutsideSymlinks && isInside(dir, script)))) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
         if (named) refused.push({ script, outside: !secret });
