@@ -540,10 +540,6 @@ It reports six things about instruction files:
 - an instruction to read a local credential store
 - an instruction to pipe a remote script into a shell
 
-`scan --list-rules` prints every rule under its category. Build a map of your
-own, such as one from rule to owner, from its output and not from a copy in a
-document, and key it on `rule`.
-
 ### Agent coverage matrix
 
 Which kinds of agent file `scan` reads, for each agent, in that agent's
@@ -579,9 +575,9 @@ walk follows.
 
 - **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
   is the id of the rule that matched, and `id` is the fingerprint of that one
-  finding. Key a consumer on them, such as a dashboard, a severity map or a
-  baseline. `category` is a grouping of rules, not identity: in the next major
-  release its values change to the categories `scan --list-rules` prints.
+  finding. Key a consumer, such as a dashboard or a baseline, on them.
+  `category` is a grouping of rules, not identity: in the next major release
+  its values change to the categories `scan --list-rules` prints.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
@@ -593,8 +589,9 @@ walk follows.
   prints the URL's userinfo, query and hash as `***`.
 - **Fenced code is documentation.** A directive inside a fence is reported as
   `fenced_directive` at `medium` under the default `balanced` policy, and as
-  written under `--policy strict`. Concealed characters are reported either
-  way.
+  written under `--policy strict`. Its `rule` is the rule that matched inside
+  the fence, so one rule can report at two severities. Concealed characters are
+  reported either way.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
