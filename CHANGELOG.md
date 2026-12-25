@@ -53,6 +53,12 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
+**`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
+An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds
+only `@notes/setup.md` hid what was in `notes/setup.md`. The imported file is now scanned, as a linked
+file is: an import out of the scanned folder is not opened and the scan exits 2, unless you pass
+`--follow-outside-symlinks`, and a credential file is never opened.
+
 **`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
 By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the
 folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a script a hook runs. It never
