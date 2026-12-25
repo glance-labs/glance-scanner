@@ -113,6 +113,15 @@ for (const entry of ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.claude/skills/s/SK
     run.status === 1 && found.some((p) => p.endsWith(path.join('notes', 'x.md'))),
     { status: run.status, found },
   );
+  const both = tmp('imported-global-and-project');
+  writeTree(both, { 'CLAUDE.md': '@~/notes/x.md\n' });
+  const shared = surfaces(both, ['--json', '--scan-global-common-paths'], { HOME: at, USERPROFILE: at });
+  const sharedFound = (shared.report?.findings || []).map((f) => f.path);
+  ok(
+    'the project refusing a shared import does not stop the global file from reading it',
+    sharedFound.some((p) => p.endsWith(path.join('notes', 'x.md'))),
+    { status: shared.status, sharedFound },
+  );
 }
 
 finish();

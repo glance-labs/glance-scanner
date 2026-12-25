@@ -1967,18 +1967,23 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
 
   // `@path` imports load the target into the importer, so each is read the way a link to it is.
   const home = opts.home || os.homedir();
+  // Files outside the scanned folder first: a global file may read what a project file shares, and the project's
+  // refusal must not be recorded for a file that is read.
   const importers = instruction_files
     .filter((e) => IMPORT_ENTRY_NAMES.has(path.basename(e.path)))
-    .map((e) => ({ file: e.path, depth: 0 }));
+    .map((e) => e.path)
+    .sort((a, b) => Number(pathIsInside(dir, a)) - Number(pathIsInside(dir, b)))
+    .map((file) => ({ file, depth: 0 }));
   const imported = new Set(importers.map((i) => realPath(i.file)));
   for (const { file, depth } of importers) {
     if (depth >= IMPORT_DEPTH) continue;
     for (const target of importsOf(file, home)) {
       const real = realPath(target);
       if (imported.has(real)) continue;
-      imported.add(real);
       classify(target, { root: path.dirname(target), text: true }, undefined, file);
-      if (seen.has(real)) importers.push({ file: target, depth: depth + 1 });
+      if (!seen.has(real)) continue;
+      imported.add(real);
+      importers.push({ file: target, depth: depth + 1 });
     }
   }
 
