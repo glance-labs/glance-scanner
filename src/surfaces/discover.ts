@@ -1568,38 +1568,36 @@ function assertDirectory(dir: string): void {
 /** For a real home, each part of a session store's path that is a link, such as a dotfiles `~/.codex`: its target and names. */
 const linkedStores = new Map<string, Array<{ real: string; names: string[] }>>();
 
+/** Fills `linkedStores` for a scan. Below an agent's folder `list` says what is a link: a session file is not stat-ed. */
+function findLinkedStores(realHome: string, list: TreeListing): Array<{ real: string; names: string[] }> {
+  const parts = new Map<string, string[]>();
+  for (const store of SESSION_STORES) {
+    const fixed = store.findIndex((name) => typeof name !== 'string' || name === '*');
+    const names = (fixed === -1 ? store : store.slice(0, fixed)) as string[];
+    names.forEach((_, i) => parts.set(names.slice(0, i + 1).join('/'), names.slice(0, i + 1)));
+  }
+  const isLink = (names: string[]) => {
+    if (names.length === 1) return true;
+    try {
+      const above = list(path.join(realHome, ...names.slice(0, -1)));
+      return above.some((e) => e.name === names[names.length - 1] && e.isSymbolicLink());
+    } catch {
+      return false;
+    }
+  };
+  const links = [...parts.values()]
+    .filter(isLink)
+    .map((names) => ({ real: realPath(path.join(realHome, ...names)), names }))
+    .filter((l) => l.real !== path.join(realHome, ...l.names));
+  linkedStores.set(realHome, links);
+  return links;
+}
+
 /** The session store or history file a real path is in, also when a folder of the store's own path is a link. */
 export function sessionStoreAt(real: string, realHome: string): string | undefined {
   const found = sessionStoreOf(posixRelative(realHome, real).split('/'));
   if (found) return found;
-  let links = linkedStores.get(realHome);
-  if (!links) {
-    const parts = new Map<string, string[]>();
-    for (const store of SESSION_STORES) {
-      const names: string[] = [];
-      for (const name of store) {
-        if (typeof name !== 'string' || name === '*') break;
-        names.push(name);
-        parts.set(names.join('/'), [...names]);
-      }
-    }
-    // Below an agent's folder, the listing says what is a link: a session file is not even stat-ed.
-    const isLink = (names: string[]) => {
-      if (names.length === 1) return true;
-      try {
-        const above = fs.readdirSync(path.join(realHome, ...names.slice(0, -1)), { withFileTypes: true });
-        return above.some((e) => e.name === names[names.length - 1] && e.isSymbolicLink());
-      } catch {
-        return false;
-      }
-    };
-    links = [...parts.values()]
-      .filter(isLink)
-      .map((names) => ({ real: realPath(path.join(realHome, ...names)), names }))
-      .filter((l) => l.real !== path.join(realHome, ...l.names));
-    linkedStores.set(realHome, links);
-  }
-  for (const link of links) {
+  for (const link of linkedStores.get(realHome) || findLinkedStores(realHome, createTreeListing())) {
     if (!pathIsInside(link.real, real)) continue;
     const store = sessionStoreOf([...link.names, ...posixRelative(link.real, real).split('/').filter(Boolean)]);
     if (store) return store;
@@ -1720,6 +1718,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     pathIsInside(pathIsInside(dir, full) ? realDir : realRepo, real) ||
     realGlobals.some((g) => pathIsInside(g, real));
   const place = scanPlace(dir, opts.home || os.homedir());
+  findLinkedStores(place.realHome, list);
   const isSession = (full: string, real: string): boolean => linksToSession(full, real, place);
   // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
   const globalFolders = new Map<string, boolean>();

@@ -15,8 +15,8 @@ import {
   type CheckedLocation,
 } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
-import { endsWithPath } from './paths';
-import { budgeted, skipsDir, WALK_DEPTH } from './walk-limits';
+import { endsWithPath, posixRelative } from './paths';
+import { budgeted, sessionStoreOf, skipsDir, WALK_DEPTH } from './walk-limits';
 
 /** Called with a directory the walk could not list, and the error. */
 export type Unlisted = (dir: string, error: unknown) => void;
@@ -108,7 +108,9 @@ function walkProject(
   const realHome = realPath(home);
   const realRoot = realPath(root);
   const isSession = (p: string) =>
-    !!sessionStoreAt(pathIsInside(root, p) ? path.join(realRoot, path.relative(root, p)) : p, realHome);
+    pathIsInside(root, p)
+      ? !!sessionStoreOf(posixRelative(realHome, path.join(realRoot, path.relative(root, p))).split('/'))
+      : !!sessionStoreAt(p, realHome);
   // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
