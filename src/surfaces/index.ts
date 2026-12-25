@@ -48,7 +48,7 @@ export { createTreeListing } from './listing';
 export type { Discovery, DiscoveryOptions, GlobalCommonPaths, CheckedLocation } from './discover';
 export * from './config';
 export { findObfuscation } from './obfuscation';
-export { scanAutorun, holdsAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
+export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
 export { DEFAULT_MAX_FILE_BYTES } from './oversized';
 
 const REFUSED_SECRET_SCRIPT =

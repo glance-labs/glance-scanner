@@ -1564,25 +1564,53 @@ function assertDirectory(dir: string): void {
  * directory named as `dir` is walked like any other; `dir_is_home` says so.
  * Throws when `dir` is missing or is not a directory.
  */
+/** The scanned folder and the home folder, as given and by real path. */
+export interface ScanPlace {
+  dir: string;
+  home: string;
+  realDir: string;
+  realHome: string;
+}
+
+export const scanPlace = (dir: string, home: string): ScanPlace => ({
+  dir,
+  home,
+  realDir: realPath(dir),
+  realHome: realPath(home),
+});
+
+/**
+ * Whether `link` leads to an agent session file. Any one outside the scanned folder counts. One inside it counts
+ * when the path as written is not in the same store: a project kept in a store is a project.
+ */
+export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
+  const { dir, home, realDir, realHome } = place;
+  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
+  const store = storeOf(real);
+  if (!store) return false;
+  const inDir = pathIsInside(dir, link);
+  if (inDir && !pathIsInside(realDir, real)) return true;
+  const inHome = !!home && pathIsInside(home, link);
+  const written = inDir
+    ? path.join(realDir, path.relative(dir, link))
+    : inHome
+      ? path.join(realHome, path.relative(home, link))
+      : link;
+  return store !== storeOf(written);
+}
+
+/** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above the scan does not count. */
+export function linksToSecret(link: string, place: ScanPlace): boolean {
+  const real = realPath(link);
+  const root = pathIsInside(place.realDir, real) ? place.realDir : path.parse(real).root;
+  return isCredentialFile(real, [root]) || linksToSession(link, real, place);
+}
+
 /**
  * Records a directory a walk could not list in `dirs`, the set `unscanned_dirs`
  * comes from, and names it on stderr with the reason the way a file that will not
  * read is. A directory already in `dirs` is not named again.
  */
-/** Whether `link` leads to an agent session file from outside that file's store. A project kept in a store is a project. */
-export function linksToSession(link: string, real: string, realHome: string): boolean {
-  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
-  const store = storeOf(real);
-  return !!store && store !== storeOf(path.join(realPath(path.dirname(link)), path.basename(link)));
-}
-
-/** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above `realDir` does not count. */
-export function linksToSecret(link: string, realDir: string, realHome: string): boolean {
-  const real = realPath(link);
-  const root = pathIsInside(realDir, real) ? realDir : path.parse(real).root;
-  return isCredentialFile(real, [root]) || linksToSession(link, real, realHome);
-}
-
 export function unlistedInto(dirs: Set<string>): (dir: string, error: unknown) => void {
   return (dir, error) => {
     if (dirs.has(dir)) return;
@@ -1648,8 +1676,8 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // A parent folder's own file is read up to the repository root.
     pathIsInside(pathIsInside(dir, full) ? realDir : realRepo, real) ||
     realGlobals.some((g) => pathIsInside(g, real));
-  const realHome = realPath(opts.home || os.homedir());
-  const isSession = (full: string, real: string): boolean => linksToSession(full, real, realHome);
+  const place = scanPlace(dir, opts.home || os.homedir());
+  const isSession = (full: string, real: string): boolean => linksToSession(full, real, place);
   // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
   const globalFolders = new Map<string, boolean>();
   const inGlobal = (folder: string): boolean => {
@@ -1719,7 +1747,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
     if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
-    if (opts.followOutsideSymlinks && leavesScan(file, real)) followedOutside.add(file);
+    // Not `leavesScan`, which lets in a file another path read first.
+    if (opts.followOutsideSymlinks && !inGlobal(path.dirname(file)) && !pathIsInside(realDir, real))
+      followedOutside.add(file);
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
     if (root && !configPaths.has(file)) {

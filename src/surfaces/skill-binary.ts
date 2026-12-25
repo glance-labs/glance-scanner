@@ -5,7 +5,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { linksToSession, pathIsInside, realPath } from './discover';
+import { linksToSession, pathIsInside, realPath, scanPlace } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
 import type { RawFinding } from './mcp-rules';
 import { walk } from './tree-walk';
@@ -59,7 +59,7 @@ export function scanSkillBinaries(
   const walked: Array<{ root: string; folder: string; hits: Array<{ f: RawFinding; file: string; depth: number }> }> =
     [];
   const scanned = scanDir ? realPath(scanDir) : undefined;
-  const realHome = realPath(opts.home || os.homedir());
+  const place = scanPlace(scanDir ?? '/', opts.home || os.homedir());
   for (const root of [...roots].sort()) {
     const folder = path.basename(root);
     const hits: Array<{ f: RawFinding; file: string; depth: number }> = [];
@@ -79,7 +79,7 @@ export function scanSkillBinaries(
         bounds,
         visited: new Set([real]),
         outside: (link) => !!opts.followed?.has(link),
-        secret: (p) => linksToSession(root, p, realHome),
+        secret: (p) => linksToSession(root, p, place),
       },
     });
     for (const file of files) {

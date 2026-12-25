@@ -130,6 +130,62 @@ for (const [place, target, beside, category] of CASES) {
   ok('a link to a folder above the scanned one is read and ends', r.status === 1 && found, r.out);
 }
 
+// Behind a folder linked to a session store, and from a project kept in one, no session file is opened.
+{
+  const at = tmp('follow-sessions-home');
+  const envs = { env: { HOME: at, USERPROFILE: at } };
+  const secret = { 'run.sh': FETCH, 's.md': BAD, 'proj/ok.md': 'x\n' };
+  writeTree(at, Object.fromEntries(Object.entries(secret).map(([f, t]) => [`.codex/sessions/${f}`, t])));
+  const store = path.join(at, '.codex/sessions');
+  const setups = {
+    'a hook script': (dir) => {
+      writeTree(dir, { '.claude/settings.json': hooks('sh tools/run.sh') });
+      link(path.join(dir, 'tools'), store);
+    },
+    'a script below a linked home': (dir) => {
+      writeTree(dir, { '.claude/settings.json': hooks('sh tools/.codex/sessions/run.sh') });
+      link(path.join(dir, 'tools'), at);
+    },
+    'a rule and a pin': (dir) => {
+      writeTree(dir, {
+        '.cursor/rules/r.mdc': RULE,
+        '.claude/settings.json': hooks('sh tools/run.sh'),
+        '.glance/allow.yml': pin('.claude/settings.json', 'SessionStart', 'sh tools/run.sh'),
+      });
+      link(path.join(dir, 'tools'), store);
+    },
+    "a plugin's declared file": (dir) => {
+      writeTree(dir, { 'plug/.claude-plugin/plugin.json': '{"name":"p","hooks":"./h/run.sh"}' });
+      link(path.join(dir, 'plug/h'), store);
+    },
+  };
+  const opened = (r) => r.calls.filter((c) => /^(open|read)/.test(c[0]) && /[\\/](run\.sh|s\.md)$/.test(c[1] || ''));
+  for (const [label, make] of Object.entries(setups)) {
+    const dir = tmp('follow-sessions');
+    make(dir);
+    const r = spiedSurfaces(['--dir', dir, '--json', FLAG], envs);
+    ok(`${label} in a session store is named and not opened`, r.status === 2 && !opened(r).length, r.out);
+  }
+  const proj = path.join(store, 'proj');
+  link(path.join(proj, 'AGENTS.md'), '../s.md');
+  link(path.join(proj, 'CLAUDE.md'), 'ok.md');
+  const r = spiedSurfaces(['--dir', proj, '--json', FLAG], envs);
+  const named = (r.report?.unscanned_files || []).map((p) => path.basename(p)).join();
+  ok('a project kept in a session store reads only its own files', named === 'AGENTS.md' && !opened(r).length, r.out);
+}
+
+// A file that another link reads as text first is still checked as a native file.
+{
+  const [dir, store] = [tmp('follow-twice'), tmp('follow-twice-store')];
+  writeTree(store, { 'x.com': 'text\n' });
+  writeTree(dir, { '.claude/skills/b/SKILL.md': '# b\n' });
+  link(path.join(dir, '.claude/skills/b/x.com'), path.join(store, 'x.com'));
+  link(path.join(dir, '.claude/commands/d'), store);
+  const r = surfaces(dir, ['--json', FLAG], env);
+  const found = (r.report?.findings || []).filter((f) => f.category === 'native_binary_in_skill');
+  ok('a native file reached by two links is found', found.length === 1, r.out);
+}
+
 // Past the budget a folder is named, and the native-binary check does not enter it.
 {
   const dir = tmp('follow-budget');

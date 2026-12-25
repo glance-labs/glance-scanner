@@ -28,6 +28,7 @@ import {
   isBlank,
   isCredentialFile,
   linksToSecret,
+  scanPlace,
   MCP_CONFIG_NAMES,
   type PluginConfig,
   serverMapOf,
@@ -425,7 +426,7 @@ function isReadableText(file: string): boolean {
 
 /** A credential file, or a link to one or to a session file. */
 const neverRead = (script: string, scope: ScriptScope): boolean =>
-  isCredentialFile(script, [scope.dir, scope.home]) || linksToSecret(script, realPath(scope.dir), realPath(scope.home));
+  isCredentialFile(script, [scope.dir, scope.home]) || linksToSecret(script, scanPlace(scope.dir, scope.home));
 
 /** A script by its extension, or by a `#!` line, so `cat notes.txt` names no script. */
 function isScriptFile(file: string): boolean {
@@ -458,7 +459,7 @@ function scriptsIn(
   items: CommandItem[],
   scope: ScriptScope,
 ): { scripts: string[]; refused: RefusedScript[] } {
-  const realHome = realPath(scope.home);
+  const place = scanPlace(dir, scope.home);
   const inScope = (p: string) =>
     within(dir, p) || (scope.scanGlobalCommonPaths && !!scope.home && within(scope.home, p));
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
@@ -487,7 +488,7 @@ function scriptsIn(
       // Checked by where a link leads before any open, so only its name can say it is a script.
       const real = realPath(script);
       const outside = !inScope(script);
-      const secret = isCredentialFile(real, realRoots) || linksToSecret(script, realPath(dir), realHome);
+      const secret = isCredentialFile(real, realRoots) || linksToSecret(script, place);
       if (secret || (outside && !(scope.followOutsideSymlinks && isInside(dir, script)))) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
         if (named) refused.push({ script, outside: !secret });
