@@ -27,6 +27,7 @@ import {
   fieldOf,
   isBlank,
   isCredentialFile,
+  linksToSecret,
   MCP_CONFIG_NAMES,
   type PluginConfig,
   serverMapOf,
@@ -36,7 +37,6 @@ import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
 import { readsTreeFile } from '../tree-config';
 import { asPosix, endsWithPath, fileKey, isInside, posixRelative, SCRIPT_EXTENSIONS } from './paths';
-import { sessionStoreOf } from './walk-limits';
 import { lineIndex } from './text';
 import { shellPass } from './script-operands';
 import { startFileLog, type VerboseLog } from '../verbose';
@@ -423,6 +423,10 @@ function isReadableText(file: string): boolean {
   }
 }
 
+/** A credential file, or a link to one or to a session file. */
+const neverRead = (script: string, scope: ScriptScope): boolean =>
+  isCredentialFile(script, [scope.dir, scope.home]) || linksToSecret(script, realPath(scope.home));
+
 /** A script by its extension, or by a `#!` line, so `cat notes.txt` names no script. */
 function isScriptFile(file: string): boolean {
   if (READ_EXTENSIONS.has(path.extname(file).toLowerCase())) return true;
@@ -447,8 +451,8 @@ function within(root: string, p: string): boolean {
 /**
  * Every script the items run, each once: the script in each part of the command. It
  * must sit in `dir`, or under home with the global flag, by its real path too. A
- * credential file is never stat-ed or read. A link to one, or out of the scan, is `refused`.
- * With `followOutsideSymlinks`, a link in `dir` may lead out of it, but not to a session file.
+ * credential file is never stat-ed or read. A link to one, to a session file, or out of the
+ * scan without `followOutsideSymlinks`, is `refused`.
  */
 function scriptsIn(
   dir: string,
@@ -456,7 +460,6 @@ function scriptsIn(
   scope: ScriptScope,
 ): { scripts: string[]; refused: RefusedScript[] } {
   const realHome = realPath(scope.home);
-  const isSession = (real: string) => !!sessionStoreOf(posixRelative(realHome, real).split('/'));
   const inScope = (p: string) =>
     within(dir, p) || (scope.scanGlobalCommonPaths && !!scope.home && within(scope.home, p));
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
@@ -485,9 +488,7 @@ function scriptsIn(
       // Checked by where a link leads before any open, so only its name can say it is a script.
       const real = realPath(script);
       const outside = !inScope(script);
-      const secret =
-        isCredentialFile(real, realRoots) ||
-        (outside && (isCredentialFile(real, [path.parse(real).root]) || isSession(real)));
+      const secret = isCredentialFile(real, realRoots) || linksToSecret(script, realHome);
       if (secret || (outside && !(scope.followOutsideSymlinks && isInside(dir, script)))) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
         if (named) refused.push({ script, outside: !secret });
@@ -933,7 +934,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
     const keys = allowKeys(item.file, dir, home);
     const entry = allowlist.find((e) => keys.includes(e.file) && e.event === item.event && e.command === item.command);
     // A credential file is never read, so a pin on one cannot match.
-    const opaque = item.script !== null && isCredentialFile(item.script, [dir, home]);
+    const opaque = item.script !== null && neverRead(item.script, scope);
     const hashMatches = !entry?.sha256 || (item.script !== null && !opaque && sha256Of(item.script) === entry.sha256);
     if (entry && hashMatches) {
       allowed.push({
@@ -949,7 +950,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       const shown = posixRelative(dir, item.file);
       const label = shown.startsWith('..') ? asPosix(item.file) : shown;
       const why = opaque
-        ? 'the command runs a credential file, which is never read, so a sha256 pin cannot match'
+        ? 'the command runs a credential or session file, which is never read, so a sha256 pin cannot match'
         : "the script's sha256 does not";
       warnings.push({
         code: 'autorun_allowlist',
@@ -1117,16 +1118,14 @@ function ruleCommands(text: string): Array<{ command: string; prose: boolean; fr
 }
 
 /**
- * The repo file a rule's command runs, or null: a script by extension or `#!` line (a credential file by
+ * The repo file a rule's command runs, or null: a script by extension or `#!` line (a credential or session file by
  * extension only, as it is never opened), so a span that only names `plugin.json` runs nothing.
  */
 function ruleRuns(words: string[], file: string, baseDir: string, scope: ScriptScope): string | null {
   for (const word of words) {
     const hit = scriptFor([word], file, baseDir, scope);
     if (!hit) continue;
-    const runnable = isCredentialFile(hit, [scope.dir, scope.home])
-      ? READ_EXTENSIONS.has(path.extname(hit).toLowerCase())
-      : isScriptFile(hit);
+    const runnable = neverRead(hit, scope) ? READ_EXTENSIONS.has(path.extname(hit).toLowerCase()) : isScriptFile(hit);
     if (runnable) return hit;
   }
   return null;

@@ -36,14 +36,22 @@ function belowHome(root: string, home: string): string[] | null {
   return rel.split('/').filter(Boolean);
 }
 
+/** Links are followed into any folder in `bounds`, and where `outside` names the link, but never to a `secret` path. */
+interface Follow {
+  bounds: readonly string[];
+  visited: Set<string>;
+  outside?: FollowOutside;
+  secret: (real: string) => boolean;
+}
+
 /**
- * `skip` is an entry not to list or enter. `follow` follows links whose real path is in `bound`,
- * each real folder once, and any link `outside` names; without it, a link is handed to `onLink`.
+ * `skip` is an entry not to list or enter. `follow` follows links, each real folder once; without it,
+ * a link is handed to `onLink`.
  */
 export interface WalkOptions {
   maxDepth: number;
   skip: (full: string, isDir: boolean, depth: number) => boolean;
-  follow?: { bound: string; visited: Set<string>; outside?: FollowOutside };
+  follow?: Follow;
   onLink?: (full: string, depth: number) => void;
 }
 
@@ -72,7 +80,8 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
         continue;
       }
       const real = follow ? realPath(full) : full;
-      const outside = follow && !pathIsInside(follow.bound, real);
+      if (follow?.secret(real)) continue;
+      const outside = follow && !follow.bounds.some((b) => pathIsInside(b, real));
       if (outside && !(e.isSymbolicLink() ? follow.outside?.(full) : behindOutside)) continue;
       // Every file in a `.ssh` folder is a credential, so it is not listed either.
       if (follow && isCredentialFile(path.join(real, '-'), [path.parse(real).root])) continue;

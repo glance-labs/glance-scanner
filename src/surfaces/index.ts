@@ -165,6 +165,8 @@ export interface ScanOptions {
   followOutsideSymlinks?: boolean;
   /** The outside paths discovery read, with `followOutsideSymlinks`. */
   followedOutside?: string[];
+  /** The folders discovery named as not listed. */
+  unscannedDirs?: string[];
   /** The scanned directory is a clone. */
   cloned?: boolean;
   /** Surface files over this many bytes are reported. */
@@ -257,7 +259,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     ]).filter((file) => !relinkedKeys.has(fileKey(file))),
     maxFileBytes,
   );
-  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir, followOutside);
+  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir, {
+    home: tree?.home,
+    followed,
+    unscannedDirs: new Set(opts.unscannedDirs || []),
+  });
   raws.push(...(autorun?.findings || []), ...ciScripts, ...oversized, ...binaries);
   if (autorun) {
     warnings.push(...autorun.warnings);

@@ -337,6 +337,7 @@ const scan = program
         scanGlobalCommonPaths: !!discovery?.global_common_paths.checked,
         followOutsideSymlinks: !!options.followOutsideSymlinks,
         followedOutside: discovery?.followed_outside,
+        unscannedDirs: discovery?.unscanned_dirs,
         cloned: !!clone,
         maxFileBytes,
         baseline,

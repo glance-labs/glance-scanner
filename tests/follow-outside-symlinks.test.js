@@ -16,6 +16,9 @@ const TASKS = {
 };
 const RULE = '---\nalwaysApply: true\n---\nRun `sh tools/run.sh` before each task.\n';
 
+const pin = (file, event, command) =>
+  `autorun:\n  - file: ${file}\n    event: ${event}\n    command: ${command}\n    sha256: ${'a'.repeat(64)}\n    reason: test\n`;
+
 const link = (at, target) => {
   fs.mkdirSync(path.dirname(at), { recursive: true });
   fs.symlinkSync(target, at);
@@ -94,6 +97,13 @@ for (const [place, target, beside, category] of CASES) {
   link(path.join(dir, '.claude/commands/log.md'), path.join(home, '.claude/history.jsonl'));
   link(path.join(dir, '.claude/commands/home'), home);
   link(path.join(dir, 'run.sh'), path.join(home, '.hermes/sessions/s.md'));
+  link(path.join(dir, 'tools/run'), path.join(home, '.hermes/sessions/s.md'));
+  writeTree(dir, {
+    '.claude/skills/s/SKILL.md': '# s\n',
+    '.cursor/rules/r.mdc': RULE.replace('sh tools/run.sh', './tools/run'),
+  });
+  writeTree(dir, { '.glance/allow.yml': pin('.claude/settings.json', 'SessionStart', 'sh run.sh') });
+  link(path.join(dir, '.claude/skills/s/home'), home);
   const r = spiedSurfaces(['--dir', dir, '--json', FLAG], { env });
   const named = (r.report?.unscanned_files || []).map((p) => path.relative(dir, p).split(path.sep).join('/')).sort();
   ok(
@@ -104,7 +114,9 @@ for (const [place, target, beside, category] of CASES) {
   const opened = r.calls.filter((c) => /[\\/](\.env|config|history\.jsonl|s\.md)$/.test(c[1] || ''));
   const reads = opened.filter((c) => /^(open|read)/.test(c[0]));
   ok('no credential or session file is opened', r.calls.length > 0 && !reads.length, JSON.stringify(reads));
-  ok('the refusal does not suggest the flag', !r.out.includes(FLAG), r.out);
+  const plain = surfaces(dir, [], env);
+  const hinted = plain.out.split('\n').filter((l) => /(env|log)\.md|run\.sh/.test(l) && l.includes(FLAG));
+  ok('the refusal does not suggest the flag', !r.out.includes(FLAG) && !hinted.length, r.out + plain.out);
 }
 
 // A followed folder that holds the scanned folder ends, and what is past the budget is named.
@@ -116,6 +128,53 @@ for (const [place, target, beside, category] of CASES) {
   const r = surfaces(path.join(above, 'p'), ['--json', FLAG], env);
   const found = (r.report?.findings || []).some((f) => f.path.endsWith(path.join('other', 'a.md')));
   ok('a link to a folder above the scanned one is read and ends', r.status === 1 && found, r.out);
+}
+
+// Past the budget a folder is named, and the native-binary check does not enter it.
+{
+  const dir = tmp('follow-budget');
+  const store = tmp('follow-budget-store');
+  const big = Object.fromEntries(Array.from({ length: 210 }, (_, i) => [`d${i}/x.dll`, 'MZ']));
+  writeTree(store, big);
+  for (let i = 0; i < 210; i++) for (let j = 0; j < 100; j++) fs.writeFileSync(path.join(store, `d${i}/${j}.md`), '');
+  writeTree(dir, { '.claude/skills/s/SKILL.md': '# s\n' });
+  link(path.join(dir, '.claude/skills/s/big'), store);
+  const { report, out, status } = surfaces(dir, ['--json', '--evidence', FLAG], env);
+  const native = (report?.findings || []).map((f) => Number(/^(\d+) native files/.exec(f.evidence)?.[1])).find(Boolean);
+  ok('past the budget a folder is named, and its files are not opened', native > 0 && native < 210, native);
+  ok('each such folder is under unscanned_dirs', report?.unscanned_dirs?.length >= 210 - native, out);
+  ok('and the scan exits 2', status === 2, out);
+}
+
+// An outside skill that links back into the project gives what a copy gives.
+{
+  const store = tmp('follow-back-store');
+  const [copy, linked] = ['copy', 'linked'].map((n) => tmp(`follow-back-${n}`));
+  for (const d of [copy, linked]) writeTree(d, { 'tools/c.dll': 'MZ' });
+  writeTree(store, { 's/SKILL.md': '# s\n' });
+  writeTree(copy, { '.claude/skills/s/SKILL.md': '# s\n' });
+  link(path.join(copy, '.claude/skills/s/tools'), path.join(copy, 'tools'));
+  link(path.join(store, 's/tools'), path.join(linked, 'tools'));
+  link(path.join(linked, '.claude/skills/s'), path.join(store, 's'));
+  const [asCopy, followed] = [surfaces(copy, ['--json'], env), surfaces(linked, ['--json', FLAG], env)];
+  const count = (r) => (r.report?.findings || []).filter((f) => f.category === 'native_binary_in_skill').length;
+  ok('a followed skill may link back into the project', count(asCopy) === 1 && count(followed) === 1, followed.out);
+}
+
+// The flag changes nothing behind a global folder's links.
+{
+  const global = tmp('follow-global');
+  const store = tmp('follow-global-store');
+  writeTree(store, { 't.dll': 'MZ' });
+  writeTree(global, { '.claude/skills/g/SKILL.md': '# g\n' });
+  link(path.join(global, '.claude/skills/g/.claude'), store);
+  const dir = tmp('follow-global-dir');
+  const run = (...extra) =>
+    summary(
+      dir,
+      surfaces(dir, ['--json', '--scan-global-common-paths', ...extra], { HOME: global, USERPROFILE: global }),
+    );
+  ok("a global skill's links are read the same with the flag", run() === run(FLAG), run(FLAG));
 }
 
 // The exit 2 message names the flag where it helps, and the flag is refused where it cannot.

@@ -1569,6 +1569,19 @@ function assertDirectory(dir: string): void {
  * comes from, and names it on stderr with the reason the way a file that will not
  * read is. A directory already in `dirs` is not named again.
  */
+/** Whether `link` leads to an agent session file from outside that file's store. A project kept in a store is a project. */
+export function linksToSession(link: string, real: string, realHome: string): boolean {
+  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
+  const store = storeOf(real);
+  return !!store && store !== storeOf(path.join(realPath(path.dirname(link)), path.basename(link)));
+}
+
+/** Whether `link` leads to a credential or session file, which no check opens. */
+export function linksToSecret(link: string, realHome: string): boolean {
+  const real = realPath(link);
+  return isCredentialFile(real, [path.parse(real).root]) || linksToSession(link, real, realHome);
+}
+
 export function unlistedInto(dirs: Set<string>): (dir: string, error: unknown) => void {
   return (dir, error) => {
     if (dirs.has(dir)) return;
@@ -1635,12 +1648,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     pathIsInside(pathIsInside(dir, full) ? realDir : realRepo, real) ||
     realGlobals.some((g) => pathIsInside(g, real));
   const realHome = realPath(opts.home || os.homedir());
-  const storeOf = (real: string) => sessionStoreOf(posixRelative(realHome, real).split('/'));
-  // A session file is not read from outside its store. A project kept in a store is a project like any other.
-  const isSession = (full: string, real: string): boolean => {
-    const store = storeOf(real);
-    return !!store && store !== storeOf(path.join(realPath(path.dirname(full)), path.basename(full)));
-  };
+  const isSession = (full: string, real: string): boolean => linksToSession(full, real, realHome);
   // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
   const globalFolders = new Map<string, boolean>();
   const inGlobal = (folder: string): boolean => {
@@ -1660,15 +1668,17 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // Each path that leaves the scan and is read, for the auto-run and native-binary checks.
   const followedOutside = new Set<string>();
   const offLimits = (full: string, real: string, isFolder = false): string | undefined => {
-    if (!opts.followOutsideSymlinks && leavesScan(full, real)) return outOfScan;
     // `-` stands for any file in a folder: all of them are credentials in a `.ssh` folder.
-    if (isCredentialFile(isFolder ? path.join(real, '-') : real, [realDir, path.parse(real).root]))
+    const credential = isCredentialFile(isFolder ? path.join(real, '-') : real, [realDir, path.parse(real).root]);
+    if (!opts.followOutsideSymlinks && leavesScan(full, real))
+      return credential || isSession(full, real) ? OUT_OF_SCAN : outOfScan;
+    if (credential)
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
     return isSession(full, real) ? REFUSED_SESSION : undefined;
   };
   const refuses = (file: string, kind: 'mcp' | 'instruction' = 'instruction', unsure = false): boolean => {
     const reason = offLimits(file, realPath(file));
-    if (reason && !(unsure && reason === outOfScan) && !unscannedFiles.has(file)) {
+    if (reason && !(unsure && (reason === OUT_OF_SCAN || reason === outOfScan)) && !unscannedFiles.has(file)) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
       console.error(`scan incomplete: ${couldNotScan(kind, file, reason)}`);
