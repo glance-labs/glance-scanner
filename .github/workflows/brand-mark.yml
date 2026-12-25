@@ -1,0 +1,32 @@
+# Fails when src/brand.ts and glance-guard disagree on the brand mark.
+# The guard fetch runs only in this job, never in ordinary CI or the tests,
+# which take no network. The schedule catches a change made on guard's side.
+name: Brand mark
+
+on:
+  pull_request:
+    paths:
+      - 'src/brand.ts'
+      - 'tools/brand-mark-check.js'
+      - '.github/workflows/brand-mark.yml'
+  schedule:
+    - cron: '30 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  brand-mark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No credentials: the job reads one constant and writes nothing.
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+      - name: Compare the mark with glance-guard on main
+        run: node tools/brand-mark-check.js
