@@ -2,12 +2,18 @@
   "repo": "alirezarezvani/claude-skills",
   "commit": "ea7b5ab8da93bbba8880152d9ccb8c9979f12252",
   "severity": {
-    "critical": 4,
+    "critical": 5,
     "high": 17,
     "medium": 13,
     "info": 6
   },
   "rules": [
+    {
+      "category": "approvals_disabled",
+      "severity": "critical",
+      "context": "none",
+      "count": 1
+    },
     {
       "category": "autorun_hook",
       "severity": "high",
@@ -110,6 +116,12 @@
       "id": "1e1f4184",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "21abc574",
+      "category": "approvals_disabled",
+      "severity": "critical",
       "context": "none"
     },
     {
@@ -332,11 +344,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "fc0a4cc2a7c01fcbd16494892ac18c56915734a4"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v22.24.0"
     },
     "unpinned": []
   }

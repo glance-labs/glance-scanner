@@ -475,6 +475,47 @@ file is read as text, and any command hook in the known hook files is
 | `base_url_override` | high | an `env` value whose name ends in `_BASE_URL` names a host that is not loopback. The evidence is the key and the host. Loopback, and a server entry's own env, do not fire |
 | `hooks_disabled` | critical | an agent settings file turns that agent's hooks off with a key its docs name: `disableAllHooks` boolean `true` in `.claude/settings.json`, `.claude/settings.local.json`, `.github/copilot/settings.json` or `.github/copilot/settings.local.json`; `hooksConfig.enabled` boolean `false` in `.gemini/settings.json`, or any entry in `hooksConfig.disabled` there, which Gemini applies to hooks in every scope; or `[features]` `hooks` (or its deprecated alias `codex_hooks`) `false` in `.codex/config.toml`. The agent then runs no hook from the user's or the project's settings, a security hook included. The evidence is the key alone. The enabling value, a string, a key nested elsewhere, a key in another agent's file and an empty `hooksConfig.disabled` do not fire |
 | `wildcard_tool_approval` | high | an MCP server entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or boolean `true`, or a list containing `*` or `Tool(*)`. A list of named tools does not fire: the scanner does not know which tools the server has |
+| `approvals_disabled` | critical | an agent settings file turns off the prompt that asks the user to approve a tool call. Files, keys and severities are in the table below |
+
+The evidence of an `approvals_disabled` finding is the key and value that fired, such as
+`permissions.defaultMode=bypassPermissions`. For a rule in a list it is the
+list's key and the rule's fields: `permissions action=* resource=* effect=allow`.
+
+The rule `approvals_disabled` fires on a file that turns off the prompt asking
+the user to approve a tool call:
+
+| Severity | Fires on |
+|---|---|
+| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json`; `chat.defaultConfiguration.approvals` is `allowAll` or `autoApprove` there; or an `opencode.json` or `opencode.jsonc` allows every action, by the OpenCode rules below |
+| high | only one of those two keys in `.codex/config.toml` |
+| medium | file edits run unasked and commands still ask: `permissions.defaultMode` is `acceptEdits` in the two Claude files, or `general.defaultApprovalMode` is `auto_edit` in `.gemini/settings.json` |
+
+Grok Build reads the two Claude files too. When `permissions.defaultMode` is
+absent, it reads a `defaultMode` key at the top of the file, so that key gets
+the same findings.
+
+OpenCode applies project rules after the user's, so a project rule that allows
+every action overrides each `ask` the user set. The scanner reads
+`opencode.json` and `opencode.jsonc`, in the project root and in `.opencode/`.
+A rule for every action can sit in five places there, and OpenCode applies them
+in this order:
+
+1. `tools.*`: `true` allows and `false` denies.
+2. `permission`, a string.
+3. `permission.*`, a string.
+4. `permission.*.*`, the same rule written per resource.
+5. Each entry of the `permissions` list whose `action` and `resource` are both `*`.
+
+A rule's effect is `allow`, `ask` or `deny`. An entry with any other value is
+skipped. The last rule decides: if it is `allow`, the file gets one finding, on
+that rule's line. A rule for one action, such as `shell`, is ignored: it gives
+no finding and cancels none.
+
+A value must match exactly. These give no finding: a mode that still asks
+(`default`, `plan`, `on-request`), Claude's `dontAsk`, another spelling, a value
+that is not a string, the key nested elsewhere, and the key in another agent's
+file. Agents the rule does not cover are listed in
+[`docs/detection-notes.md`](../../docs/detection-notes.md#agent-settings).
 
 ## Rules: auto-run surfaces
 
