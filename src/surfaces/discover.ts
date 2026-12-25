@@ -1574,7 +1574,7 @@ function findLinkedStores(realHome: string, list: TreeListing): Array<{ real: st
   for (const store of SESSION_STORES) {
     const fixed = store.findIndex((name) => typeof name !== 'string' || name === '*');
     const names = (fixed === -1 ? store : store.slice(0, fixed)) as string[];
-    names.forEach((_, i) => parts.set(names.slice(0, i + 1).join('/'), names.slice(0, i + 1)));
+    for (let n = 1; n <= names.length; n++) parts.set(names.slice(0, n).join('/'), names.slice(0, n));
   }
   const isLink = (names: string[]) => {
     if (names.length === 1) return true;
