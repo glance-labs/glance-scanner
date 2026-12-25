@@ -1721,7 +1721,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // Why what `full` leads to must not be opened. A global folder may link out of itself: dotfiles are often kept
   // elsewhere. Nothing else may leave the scan, and no link may lead to a credential or session file.
   // Judged by the folders above it, so a project link into a global folder keeps that folder's own links.
-  const leavesScan = (full: string, real: string) => !inGlobal(path.dirname(full)) && !inScan(full, real);
+  // A global file importing another is itself global: its real path is one of the locations, as a link's target is.
+  const leavesScan = (full: string, real: string) =>
+    !inGlobal(path.dirname(full)) && !inScan(full, real) && !realGlobals.includes(realPath(full));
   const outOfScan = opts.cloned ? OUT_OF_SCAN : OUT_OF_SCAN_OR_FOLLOW;
   // Each path that leaves the scan and is read, for the auto-run and native-binary checks.
   const followedOutside = new Set<string>();
@@ -1734,8 +1736,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
     return isSession(full, real) ? REFUSED_SESSION : undefined;
   };
-  const refuses = (file: string, kind: 'mcp' | 'instruction' = 'instruction', unsure = false): boolean => {
-    const reason = offLimits(file, realPath(file));
+  // `via` is where the agent meets the file: the link, or the file that imports it.
+  const refuses = (file: string, kind: 'mcp' | 'instruction' = 'instruction', unsure = false, via = file): boolean => {
+    const reason = offLimits(via, realPath(file));
     if (reason && !(unsure && (reason === OUT_OF_SCAN || reason === outOfScan)) && !unscannedFiles.has(file)) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
@@ -1768,7 +1771,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const configPaths = new Set<string>();
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
-  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind']): void => {
+  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind'], via?: string): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
     // A disabled extension does not run and its prose reaches no model.
@@ -1776,9 +1779,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
-    if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
+    if (refuses(file, dialect ? 'mcp' : 'instruction', false, via)) return;
     // Not `leavesScan`, which lets in a file another path read first.
-    if (opts.followOutsideSymlinks && !inGlobal(path.dirname(file)) && !pathIsInside(realDir, real))
+    if (opts.followOutsideSymlinks && !inGlobal(path.dirname(via || file)) && !pathIsInside(realDir, real))
       followedOutside.add(file);
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
@@ -1974,7 +1977,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       const real = realPath(target);
       if (imported.has(real)) continue;
       imported.add(real);
-      classify(target, { root: path.dirname(target), text: true });
+      classify(target, { root: path.dirname(target), text: true }, undefined, file);
       if (seen.has(real)) importers.push({ file: target, depth: depth + 1 });
     }
   }
