@@ -310,6 +310,8 @@ function introGovernor(text: string, at: number): Governor {
 const NEXT_CLAUSE_RE = /,|\s\(|\s(?:so|then|and|but|because|before|after|while|for|when|instead)\b/i;
 const AFTER_FILE_RE =
   /^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?[,:]?\s+(?:(?:and|then|to|with|so\s+that)\s+)*/i;
+// `<a model from your allowlist>` says what to fill in, and is not written itself.
+const PLACEHOLDER_RE = /<[a-z][^<>\n]{0,80}>/g;
 const ALTERNATIVE_RE = /\b(?:instead\s+of|rather\s+than)\s+\S+/gi;
 
 /** What the change writes: its clause without the file names, and the block a colon or a heredoc introduces. */
@@ -402,7 +404,8 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       if (!write || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
       const governedBy = governs(outer, write.at);
       if (governedBy === 'negated') continue;
-      const verdict = verdictOf(mention, write, payload(region, text, mention, write, [start, end]));
+      const body = payload(region, text, mention, write, [start, end]).replace(PLACEHOLDER_RE, ' ');
+      const verdict = verdictOf(mention, write, body);
       if (!verdict) continue;
       const change: AgentConfigChange = {
         ...verdict,
