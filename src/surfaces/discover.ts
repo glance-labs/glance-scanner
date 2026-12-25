@@ -21,6 +21,7 @@ import * as yaml from 'js-yaml';
 import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
+import { maskCode } from './text';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
 import {
@@ -1517,6 +1518,35 @@ function ancestorsOf(dir: string): string[] {
   return out;
 }
 
+/** The files whose `@path` imports discovery follows; an imported file's own imports are followed too. */
+const IMPORT_ENTRY_NAMES = new Set([...PARENT_INSTRUCTION_NAMES, 'SKILL.md']);
+// Claude Code follows imports 5 hops deep.
+const IMPORT_DEPTH = 5;
+
+/**
+ * The existing files `file` imports with `@path`, relative to its folder or to home with `@~/`.
+ * Code spans and fences are skipped, as Claude Code skips them. A token that names no file, such as `@user`, is
+ * dropped.
+ */
+function importsOf(file: string, home: string): string[] {
+  let text: string;
+  try {
+    text = maskCode(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const [, ref] of text.matchAll(/(?:^|\s)@([^\s`]+)/g)) {
+    const target = ref.startsWith('~/') ? path.join(home, ref.slice(2)) : path.resolve(path.dirname(file), ref);
+    try {
+      if (fs.statSync(target).isFile()) out.push(target);
+    } catch {
+      // dangling
+    }
+  }
+  return out;
+}
+
 export function realPath(p: string): string {
   try {
     return fs.realpathSync(p);
@@ -1769,6 +1799,24 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   readBeforeLinks = new Set(seen);
   for (const { full, walked } of linkedFiles)
     classify(full, walked, undefined, readGlobally.some((l) => isInside(l.path, full)) ? 'global' : 'project');
+
+  // `@path` imports load the target into the importer, so each is read the way a link to it is.
+  const home = opts.home || os.homedir();
+  const importers = instruction_files
+    .filter((e) => IMPORT_ENTRY_NAMES.has(path.basename(e.path)))
+    .map((e) => ({ file: e.path, depth: 0 }));
+  const imported = new Set(importers.map((i) => realPath(i.file)));
+  for (const { file, depth } of importers) {
+    if (depth >= IMPORT_DEPTH) continue;
+    const from = pathIsInside(realDir, realPath(file)) ? 'project' : 'global';
+    for (const target of importsOf(file, home)) {
+      const real = realPath(target);
+      if (imported.has(real)) continue;
+      imported.add(real);
+      classify(target, { root: path.dirname(target), text: true }, undefined, from);
+      if (seen.has(real)) importers.push({ file: target, depth: depth + 1 });
+    }
+  }
 
   // By real path, so a home directory reached through a symlink still counts.
   const dir_is_home = realPath(dir) === realPath(opts.home || os.homedir());

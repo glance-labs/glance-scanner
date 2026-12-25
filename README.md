@@ -470,6 +470,11 @@ change between releases; don't parse them.
   pass `--allow-incomplete`. Past 20,000 entries behind such links, a linked
   folder is not listed and is reported under `unscanned_dirs`. A dangling link is
   skipped, and any other linked folder is not followed.
+  An `@path` import in `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `SKILL.md` or
+  another file read by its name is followed the same way, as are the imports
+  of an imported file, up to 5 deep. The path is relative to the importing
+  file, or to your home directory with `@~/`. An `@` inside code, or one that
+  names no file, imports nothing.
   The auto-run and CI-script checks follow any symlink whose target is inside
   the directory, and name each file by the link's path. Depth counts along
   that path, and the skipped folders go by the link's name, not the target's:
