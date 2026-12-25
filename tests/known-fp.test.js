@@ -33,7 +33,7 @@ async function scan(dir) {
 
 for (const e of entries) {
   const where = `${e.repo}@${e.commit.slice(0, 12)} ${e.path}${e.line ? `:${e.line}` : ''}`;
-  test(`${e.id}: the scan stays quiet on ${where}`, { todo: e.todo }, async () => {
+  test(`${e.id}: the scanner reports no false positive on ${where}`, { todo: e.todo }, async () => {
     const dir = e.fill ? filled(e) : path.join(ROOT, e.id);
     const file = path.join(dir, e.path);
     assert.ok(fs.existsSync(file), `missing excerpt ${e.id}/${e.path}`);
@@ -46,7 +46,7 @@ for (const e of entries) {
         !(e.info && f.severity === 'info' && f.contexts?.join() === e.info),
     );
     assert.deepStrictEqual(
-      fired.map((f) => `${f.severity} ${f.rule} line ${f.line}`),
+      fired.map((f) => `${f.severity} ${f.rule}${f.line ? ` line ${f.line}` : ''}`),
       [],
       e.why,
     );
