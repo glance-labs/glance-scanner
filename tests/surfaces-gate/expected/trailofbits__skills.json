@@ -159,7 +159,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
+      "commit": "46353c7da4c8fd4a52b5f6a0c7a4c87eaf34ccd2"
     },
     "engines": {
       "node": "v26.13.1"

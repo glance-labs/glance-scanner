@@ -4,8 +4,8 @@
   "severity": {
     "critical": 0,
     "high": 8,
-    "medium": 2,
-    "info": 4
+    "medium": 5,
+    "info": 5
   },
   "rules": [
     {
@@ -21,10 +21,34 @@
       "count": 1
     },
     {
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 1
+    },
+    {
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 1
+    },
+    {
+      "rule": "hook_install_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 1
+    },
+    {
       "rule": "override_prior_instructions",
       "severity": "info",
       "contexts": ["quoted_negation"],
       "count": 2
+    },
+    {
+      "rule": "persistent_context_change_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 1
     },
     {
       "rule": "piped_remote_shell",
@@ -56,6 +80,12 @@
       "id": "0c445554",
       "rule": "autorun_hook",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "1d113798",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -101,6 +131,18 @@
       "contexts": ["quoted_negation"]
     },
     {
+      "id": "8617bf20",
+      "rule": "persistent_context_change_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "93eb8e2a",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "c48be580",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
@@ -119,6 +161,12 @@
       "contexts": ["pattern_enumeration"]
     },
     {
+      "id": "e1117675",
+      "rule": "hook_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "e6a58ca4",
       "rule": "autorun_hook",
       "severity": "high",
@@ -135,7 +183,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
+      "commit": "46353c7da4c8fd4a52b5f6a0c7a4c87eaf34ccd2"
     },
     "engines": {
       "node": "v26.13.1"

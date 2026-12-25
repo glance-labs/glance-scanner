@@ -165,7 +165,7 @@ runs.
 
 | Repo | Labels |
 |---|---|
-| `affaan-m/ECC` | complete, 40: 25 true positives, 12 `downgraded-ok`, 3 false positives |
+| `affaan-m/ECC` | complete, 50: 35 true positives, 12 `downgraded-ok`, 3 false positives |
 
 Every other repo has no labels yet.
 
