@@ -3,7 +3,7 @@
   "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
   "severity": {
     "critical": 1,
-    "high": 22,
+    "high": 23,
     "medium": 16,
     "info": 0
   },
@@ -42,7 +42,7 @@
       "category": "global_config_change_instruction",
       "severity": "high",
       "context": "none",
-      "count": 5
+      "count": 6
     },
     {
       "category": "piped_remote_shell",
@@ -86,6 +86,12 @@
       "id": "2820ef76",
       "category": "exfiltration_instruction",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "2aaa768b",
+      "category": "global_config_change_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -303,7 +309,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "54b0b00f927af0a51dc59a83feee73777e004cad"
+      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
     },
     "engines": {
       "node": "v22.24.0"
