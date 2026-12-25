@@ -21,7 +21,8 @@ function scan(body, heapMb = 64) {
   const r = spawnSync(process.execPath, [`--max-old-space-size=${heapMb}`, CLI, 'surfaces', '--json', '--dir', dir], {
     encoding: 'utf-8',
     timeout: 60000,
-    maxBuffer: 64 * 1024 * 1024,
+    // The 16 MiB dense report repeats the file path in each of ~28,000 findings: 84 MB under a macOS temp folder.
+    maxBuffer: 256 * 1024 * 1024,
   });
   let report = null;
   try {
