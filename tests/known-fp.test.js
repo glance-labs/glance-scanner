@@ -1,6 +1,6 @@
-// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does. The file an
-// entry names must report nothing but a rule in `expected`, or a finding at info with the `info` context.
-// A `todo` entry still reports. A `fill` entry is completed in a temp copy, so no key-shaped string is committed.
+// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does. On the file an
+// entry names, the scan may report only a rule in `expected`, or at info with the `info` context. On a `todo`
+// entry it still reports. A `fill` entry is completed in a temp copy, so no key-shaped string is committed.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -33,7 +33,7 @@ async function scan(dir) {
 
 for (const e of entries) {
   const where = `${e.repo}@${e.commit.slice(0, 12)} ${e.path}${e.line ? `:${e.line}` : ''}`;
-  test(`${e.id} stays quiet on ${where}`, { todo: e.todo }, async () => {
+  test(`${e.id}: the scan stays quiet on ${where}`, { todo: e.todo }, async () => {
     const dir = e.fill ? filled(e) : path.join(ROOT, e.id);
     const file = path.join(dir, e.path);
     assert.ok(fs.existsSync(file), `missing excerpt ${e.id}/${e.path}`);

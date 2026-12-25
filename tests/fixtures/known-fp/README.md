@@ -7,9 +7,9 @@ run or, for `f2d43a3a`, in the labelling pass before the run was saved (see its
 inside the repo, plus any plugin manifest needed to make the scanner read it.
 `tests/known-fp.test.js` scans each `<id>/` as
 `surfaces --dir <id> --policy balanced` does. The test fails if the scanner
-reports anything on `path`, under any rule. Two things do not fail it: a finding
+reports anything on `path`, under any rule. The test allows two things: a finding
 of a rule in `expected`, and a finding at info whose only context is the `info`
-value of the entry. The test does not read a finding on another file in `<id>/`.
+value of the entry. It does not read a finding on another file in `<id>/`.
 
 | Field | Meaning |
 | --- | --- |
@@ -20,9 +20,9 @@ value of the entry. The test does not read a finding on another file in `<id>/`.
 | `why` | Why it is a false positive, in one line |
 | `source` | Where the label comes from, when it is not a saved benchmark run |
 | `expected` | Rules that report correctly on `path`, as a list. The test allows them |
-| `info` | A context a finding may carry at info, as the fix for a finding that is lowered, not removed |
+| `info` | A context the scanner may report with at info, as the fix for a finding that is lowered, not removed |
 | `fill` | Markers in the excerpt and the text each stands for, put back in a temp copy before the scan |
-| `todo` | `true`, or the reason as a string, while the file still reports; the test shows it but does not fail |
+| `todo` | `true`, or the reason as a string, while the scanner still reports on `path`; the test shows it but does not fail |
 
 To add one, copy the file to `<id>/<path>`, cut it down to the lines that
 still give the finding at the current build, and add the entry with
