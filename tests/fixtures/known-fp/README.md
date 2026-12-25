@@ -13,7 +13,7 @@ the `info` value of the entry does not fail it.
 | Field | Meaning |
 | --- | --- |
 | `id` | The finding id in the benchmark run, and the folder name |
-| `rule`, or `category`, or `context` | What must stay quiet. An entry has exactly one of the three: a rule, every rule of a category, or every finding with a context, such as `in_code` for a match in code |
+| `rule`, or `context` | What must stay quiet. An entry has exactly one of the two: a rule, or every finding with a context, such as `in_code` for a match in code |
 | `repo`, `commit` | Where the file comes from |
 | `path`, `line` | The file inside the repo and the line the finding named; `null` for a finding on the whole file |
 | `why` | Why it is a false positive, in one line |

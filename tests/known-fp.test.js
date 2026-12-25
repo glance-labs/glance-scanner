@@ -31,16 +31,15 @@ async function scan(dir) {
   });
 }
 
-/** What an entry names: one rule, every rule of one category, or every finding with one context. */
+/** What an entry names: one rule, or every finding with one context. */
 const SELECTORS = {
   rule: (f, id) => f.rule === id,
-  category: (f, id) => f.category === id,
   context: (f, id) => (f.contexts || []).includes(id),
 };
 
 for (const e of entries) {
   const named = Object.keys(SELECTORS).filter((k) => e[k]);
-  assert.strictEqual(named.length, 1, `${e.id} must name one of rule, category and context`);
+  assert.strictEqual(named.length, 1, `${e.id} must name one of rule and context`);
   const [by] = named;
   const where = `${e.repo}@${e.commit.slice(0, 12)} ${e.path}${e.line ? `:${e.line}` : ''}`;
   test(`${e.id} ${e[by]} stays quiet on ${where}`, { todo: e.todo }, async () => {
