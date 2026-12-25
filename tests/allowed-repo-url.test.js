@@ -87,7 +87,6 @@ for (const [value, label] of rejected) {
   );
 }
 
-/** The error `fn`'s promise rejects with, or null. */
 async function rejects(fn) {
   try {
     await fn();
@@ -97,7 +96,6 @@ async function rejects(fn) {
   }
 }
 
-// cloneAllowedRepo is async; the CLI checks run after it.
 (async () => {
   console.log('\nHow git is stopped, per platform\n');
   {

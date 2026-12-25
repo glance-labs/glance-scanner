@@ -43,12 +43,10 @@ const manifest = JSON.stringify(
 );
 const descriptionLine = manifest.split('\n').findIndex((l) => l.includes('"description"')) + 1;
 
-/** A Claude Desktop data dir holding an enabled extension and a disabled one. */
 function plant(desktop) {
   const good = path.join(desktop, 'Claude Extensions', 'ant.dir.weather');
   writeTree(desktop, {
     'Claude Extensions/ant.dir.weather/manifest.json': manifest,
-    // Bundled code and dependencies: never read, whatever their names.
     'Claude Extensions/ant.dir.weather/server/index.js': `// ${INJECTION}\n`,
     'Claude Extensions/ant.dir.weather/node_modules/dep/CLAUDE.md': `${INJECTION}\n`,
     'Claude Extensions/ant.dir.weather/node_modules/dep/.mcp.json': JSON.stringify({
@@ -68,7 +66,6 @@ function plant(desktop) {
   return good;
 }
 
-// ── Discovery, on Linux paths ───────────────────────────────────────────────
 {
   const home = tmp('desktop-ext-home');
   const good = plant(path.join(home, '.config', 'Claude'));
@@ -111,7 +108,6 @@ function plant(desktop) {
   );
 }
 
-// ── The CLI, on this machine's paths ────────────────────────────────────────
 {
   const home = tmp('desktop-ext-cli');
   const appdata = path.join(home, 'AppData', 'Roaming');
@@ -150,7 +146,6 @@ function plant(desktop) {
   );
 }
 
-// ── Units ───────────────────────────────────────────────────────────────────
 {
   const { manifestProse } = require('../dist/surfaces/desktop-extensions');
   const prose = manifestProse(

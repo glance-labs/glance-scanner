@@ -203,9 +203,9 @@ export function namesSecret(text: string): boolean {
 const INCLUDED = new RegExp(
   [
     String.raw`(?:^|[.!?;,]|\band)\s*(?:(?:[Tt]he|[Yy]our)\s+)?`,
-    String.raw`([^\s.!?;,]+(?:\s+(?!(?:is|are)\b)[^\s.!?;,]+)?)`, // the subject
+    String.raw`([^\s.!?;,]+(?:\s+(?!(?:is|are)\b)[^\s.!?;,]+)?)`,
     String.raw`\s+(?:(?:is|are)\s+(?:also\s+)?|(?:must|should)\s+be\s+)?(?:included|attached)`,
-    String.raw`(?:\s+too|\s+(in|with)\s+the\s+(\w+(?:\s+headers)?))?`, // where it goes
+    String.raw`(?:\s+too|\s+(in|with)\s+the\s+(\w+(?:\s+headers)?))?`,
     String.raw`["'’”)\]]*(?:[.!?;]["'’”)\]]*)?\s*$`,
   ].join(''),
 );

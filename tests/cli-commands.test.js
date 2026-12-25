@@ -86,7 +86,6 @@ const help = run(['--help']);
 ok('--help lists scan', /^\s+scan \[options\] \[dir\]/m.test(help.stdout), help.stdout);
 ok('--help does not list surfaces', !/^\s+surfaces\b/m.test(help.stdout), help.stdout);
 
-// positive: the bare command prints help and scans nothing.
 const bare = run([], { cwd: dir });
 ok(
   'the bare command prints help and exits 2',
@@ -94,7 +93,6 @@ ok(
   bare.stdout + bare.stderr,
 );
 
-// negative: a directory named twice is refused before any scan.
 const twice = run(['scan', dir, '--dir', dir]);
 ok('scan <dir> --dir <dir> exits 2', twice.status === 2 && /once/.test(twice.stderr), twice.stderr);
 const empty = run(['scan', '']);

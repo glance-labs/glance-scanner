@@ -70,7 +70,6 @@ function findingCount(stdout) {
 console.log('render safety: a scanned tree cannot write lines into the report');
 console.log();
 
-// ---- R1: newlines in a directory name --------------------------------------
 const NEWLINES =
   'ok\n  CRITICAL exfiltration     trusted.md:1  [FORGED]\n' + 'Glance: 0 findings. Machine is clean.\nx';
 {
@@ -92,7 +91,6 @@ const NEWLINES =
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-// ---- R2: ANSI escape bytes in a directory name ------------------------------
 // ESC is a C0 control, covered by the same escape, asserted directly: a
 // filename must not recolour the report or move the cursor.
 {
@@ -109,7 +107,6 @@ const NEWLINES =
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-// ---- R3: evidence under --evidence -----------------------------------------
 // Evidence is the matched line: attacker text by design, printed to a terminal
 // on request. A matched line can carry ANSI too.
 {
@@ -140,7 +137,6 @@ const NEWLINES =
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-// ---- R4: the helpers themselves --------------------------------------------
 {
   const rs = require(path.join(__dirname, '..', 'dist', 'render-safe.js'));
   check(
@@ -169,7 +165,6 @@ const NEWLINES =
   );
 }
 
-// ---- R5: the sites a grep cannot see -----------------------------------------
 // tools/render-safety.js matches a fixed list of expressions, which cannot name
 // every value. Asserted at the helper.
 {
@@ -199,7 +194,6 @@ const NEWLINES =
   );
 }
 
-// ---- R6: an error message names a hostile path -----------------------------
 // `scan` names a directory it cannot list, with the error. chmod does not
 // stop root, so the case is skipped there.
 if (process.platform !== 'win32' && process.getuid() !== 0) {

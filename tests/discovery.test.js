@@ -17,7 +17,6 @@ const {
   MCP_CONFIG_NAMES,
   harnessTreeMatch,
 } = require('../dist/surfaces/discover');
-// The directory walk alone.
 const inventoryOf = (dir) => discoverSurfaces({ dir }).inventory;
 
 let pass = 0,
@@ -38,7 +37,7 @@ function check(name, ok, detail) {
 const root = tmpDir('discovery');
 
 // A home-shaped tree: the user-scope file sits AT the root, beside .claude/,
-// not inside it. That placement is the defect, so the fixture reproduces it.
+// not inside it.
 fs.mkdirSync(path.join(root, '.claude'), { recursive: true });
 fs.mkdirSync(path.join(root, 'work', 'proj'), { recursive: true });
 
@@ -79,7 +78,6 @@ const names = inv.mcp_servers.map((s) => s.name).sort();
 // POSITIVE: user scope is found, at $HOME rather than inside ~/.claude/.
 check('user-scope .claude.json is read', names.indexOf('user-scope-server') !== -1, `found: ${JSON.stringify(names)}`);
 
-// POSITIVE: project scope, inside the tree, is still found.
 check(
   'project-scope .mcp.json still read',
   names.indexOf('project-scope-server') !== -1,
@@ -94,7 +92,7 @@ check(
   '.claude/not-a-config.json ignored despite a valid mcpServers block',
 );
 
-// NEGATIVE: the source path is recorded, so a finding can name the file the
+// The source path is recorded, so a finding can name the file the
 // human has to open. A finding that cannot be located is not actionable.
 const userEntry = inv.mcp_servers.find((s) => s.name === 'user-scope-server');
 check(
@@ -257,19 +255,8 @@ check(
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
 const coverageDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'coverage.md'), 'utf8');
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DIRECTORY DISCOVERY, AND THE OPT-IN HOME AND GLOBAL PATHS
-//
-// `surfaces` walks one directory, the
-// current one unless `--dir` names another. Home and global agent locations
-// are added only with `--scan-global-common-paths`, from a fixed list of named
-// files and folders, never a walk of the home directory.
-//
 // The load-bearing assertions are that a planted file IS read: a count of zero
 // is also what a scanner that stopped looking reports.
-//
-// Every tree below is a throwaway, and HOME is a fake one.
-// ─────────────────────────────────────────────────────────────────────────────
 
 console.log('');
 console.log('directory discovery, and opt-in home and global paths');
@@ -321,7 +308,6 @@ const scan = (dir, home, env, scanGlobalCommonPaths) =>
   });
 const locationPaths = (d) => d.global_common_paths.locations.map((l) => l.path);
 
-// ── The directory walk ─────────────────────────────────────────────────────
 // A project holding a file of every kind the walk reads.
 const project = tmp('project');
 const projectPrompts = [
@@ -893,7 +879,6 @@ check(
   plain.dir,
 );
 
-// ── The global locations ───────────────────────────────────────────────────
 const both = scan(project, home);
 const bothPaths = promptPaths(both);
 const bothServers = serverNames(both);
@@ -961,7 +946,6 @@ check(
   `${promptPaths(overlap).length} instruction file(s)`,
 );
 
-// ── A named directory is walked as given, the home directory included ──────
 // The global locations leave out the download, the optional skills and the
 // transcripts. A walk of the home directory reads them, because the person
 // pointed the scan there. The result says so.
@@ -1002,8 +986,8 @@ check(
   '',
 );
 
-// `.claude/skills` as a symlink to ../.agents/skills, as in a tester's real
-// repo, must not report every skill twice: `scanSurfaces`
+// `.claude/skills` as a symlink to ../.agents/skills must not report every
+// skill twice: `scanSurfaces`
 // drops a relinked path that adds nothing.
 const linkHome = tmp('link-home');
 writeIn(linkHome, '.agents/skills/deploy/SKILL.md', PLANTED);
@@ -1197,7 +1181,6 @@ check(
   `${winLocs.length} location(s)`,
 );
 
-// ── Home overrides ─────────────────────────────────────────────────────────
 // Each variable replaces one default root. The default is not also read.
 const moved = tmp('moved');
 const codexHome = path.join(moved, 'codex');
@@ -1303,7 +1286,6 @@ check(
   'tilde, relative or empty resolution missed',
 );
 
-// ── Instruction files above the scanned directory ──────────────────────────
 // Codex, Grok, OpenCode and Antigravity load instruction files from every
 // directory between the working directory and the repository root.
 const outer = tmp('outer');
@@ -1351,7 +1333,6 @@ check(
   '',
 );
 
-// ── MCP config parsing ─────────────────────────────────────────────────────
 const jsoncRoot = tmp('jsonc');
 writeIn(
   jsoncRoot,
@@ -1409,7 +1390,6 @@ check(
   '',
 );
 
-// ── Claude Code local scope, and configs with no server map ────────────────
 // Local scope is Claude Code's default: `claude mcp add` writes the server
 // into the entry for the current project inside ~/.claude.json.
 const localRoot = tmp('claude-local');
@@ -1636,7 +1616,7 @@ check(
   JSON.stringify(dupServers),
 );
 
-// ── VS Code agent plugins in ~/.copilot/installed-plugins ─────────────────
+// VS Code agent plugins in ~/.copilot/installed-plugins:
 // <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL install, each with
 // any of the Copilot manifests. com.github.copilot/ holds four prompt folders.
 {
@@ -1689,7 +1669,7 @@ check(
   );
 }
 
-// ── The docs/coverage.md surface table ─────────────────────────────────────
+// The docs/coverage.md surface table:
 // Each example path in the table is planted and must be read: a `~/` path in the fake
 // home, read through the global locations, and any other path in the project.
 const tableOf = (text, header) => {
@@ -1787,7 +1767,7 @@ check(
   unshown.length ? `no example of: ${unshown.join(', ')}` : treeKinds.join(', '),
 );
 
-// ── The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
+// The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
 // its tree and MCP rows, fails here. Unchecked: instructions, found by name for every harness, and 🔴
 // versus —, which is about the agent, not the code.
 const codeTrees = {};
@@ -1896,7 +1876,6 @@ check(
     `${matrixRows.length} agent(s), ${codeHarnesses.size} harness id(s), ${HARNESS_SURFACES.length} row(s)`,
 );
 
-// ── Through the real binary, with a fake HOME ──────────────────────────────
 const NOTICE =
   'home and global agent paths not checked (~/.claude.json, ~/.claude/, Claude Desktop config). ' +
   'Add --scan-global-common-paths to include them.';
@@ -2576,7 +2555,6 @@ for (const rel of SERVERS_FILES) {
   );
 }
 
-// ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under
 // `servers`, in JSONC. Read only with the flag, like every home location.
 const vsHome = tmp('vscode-home');

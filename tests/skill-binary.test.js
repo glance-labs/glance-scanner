@@ -166,7 +166,6 @@ const native = (report) => (report?.findings || []).filter((f) => f.category ===
   fs.symlinkSync(path.join(dir, '.agents/skills/evil'), path.join(dir, '.claude/skills/evil'));
   const twice = surfaces(dir, ['--json']);
   ok('skill-binary: a skill and its link are one finding', native(twice.report).length === 1, twice.out);
-  // A plugin's skill linked from another skills folder is still one finding.
   const plugin = '.claude/plugins/cache/mkt/plug/1.0.0';
   writeTree(dir, {
     [`${plugin}/.claude-plugin/plugin.json`]: JSON.stringify({ name: 'plug', note: SENTINEL }),

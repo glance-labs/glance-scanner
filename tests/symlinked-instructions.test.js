@@ -280,7 +280,6 @@ asCopy(
   });
 }
 
-// The same skill link, archived in one agent folder and live in another.
 {
   const dir = tmp('linked-archived');
   writeTree(dir, { 'one/.archive/a.txt': '', 'two/a.txt': '', 'store/s/SKILL.md': 'x\n', 'store/s/more.md': PLANTED });
@@ -371,7 +370,6 @@ for (const [at, sub] of [
   );
 }
 
-// A finding is rated by, and reported at, the most exposed path that reaches its text.
 {
   const SKILL = { '.claude/skills/x/SKILL.md': 'x\n' };
   const archivedSkill = { '.hermes/skills/.archive/x/SKILL.md': PLANTED };
@@ -400,7 +398,6 @@ for (const [at, sub] of [
   for (const at of ['.cursor/rules/a.mdc', '.agents/skills/y/SKILL.md'])
     asLive(`${at} linked to a skill's test script`, testScript, at, '.claude/skills/x/tests/e.js', at);
 
-  // Without a live link, both stay info.
   for (const [context, files] of [
     ['archived', archivedSkill],
     ['test_fixture', testScript],
@@ -415,7 +412,6 @@ for (const [at, sub] of [
     );
   }
 
-  // Neither path is live, so neither raises the other.
   {
     const dir = tmp('exposed-both-low');
     const js = `// ${PLANTED}`;
@@ -429,7 +425,6 @@ for (const [at, sub] of [
   }
 }
 
-// One skill in a store, linked from a low-exposure folder and from a live one.
 for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   const dir = tmp('exposed-store');
   writeTree(dir, {
@@ -449,7 +444,6 @@ for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   );
 }
 
-// A skill whose SKILL.md is itself a link is read through a link to the skill, by the same link rules.
 {
   const at = '.pi/skills/x';
   const skill = '.hermes/skills/.archive/x';
@@ -521,7 +515,6 @@ for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   );
 }
 
-// A SKILL.md that is a link hides nothing beside it: another linked file, or the hooks of a plugin.
 {
   const dir = tmp('exposed-beside');
   const hooks = { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node x.js' }] }] } };
@@ -541,7 +534,6 @@ for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   );
 }
 
-// One agent folder linked from a skill's tests folder and from the skill itself, in both name orders.
 for (const [test, live] of [
   ['a', 'z'],
   ['z', 'a'],
@@ -565,7 +557,6 @@ for (const [test, live] of [
   );
 }
 
-// A linked SKILL.md that leads to a credential file is refused at a live path, whatever else reaches it.
 {
   const dir = tmp('exposed-credential');
   writeTree(dir, { '.env': PLANTED, '.hermes/skills/.archive/s/a.txt': '' });
@@ -583,7 +574,6 @@ for (const [test, live] of [
   );
 }
 
-// A native file beside a linked SKILL.md in a plugins folder is in a skill.
 {
   const dir = tmp('exposed-binary');
   writeTree(dir, { 'store/body.txt': 'x\n', '.claude/plugins/m/s/t/helper': '\x7fELF' });
@@ -596,7 +586,6 @@ for (const [test, live] of [
   );
 }
 
-// A link out of the scan is judged the same whether its folder is met before or after the skill that reads the target.
 {
   const outside = tmp('exposed-outside-order');
   writeTree(outside, { 's/SKILL.md': PLANTED });
@@ -648,7 +637,6 @@ for (const [test, live] of [
   }
 }
 
-// A file read first as a command and then as memory still has its evidence withheld.
 {
   const base = tmp('linked-memory');
   writeTree(base, { 'home/.claude/commands/c.md': PLANTED, 'proj/a.txt': '' });
@@ -663,7 +651,6 @@ for (const [test, live] of [
   );
 }
 
-// Two agents share one skill, by a folder link and by a command link: one file, reported once.
 {
   const dir = tmp('exposed-same');
   writeTree(dir, { '.agents/skills/x/SKILL.md': PLANTED });

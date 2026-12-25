@@ -30,8 +30,6 @@ const TAINTED = [
   'finding.tool',
   'finding.severity',
   'w.message',
-  // The list is the check's whole knowledge of what is hostile: a value
-  // missing here is invisible, however obvious the shape.
   'finding.line',
   'finding.confidence',
   'finding.category',
@@ -40,7 +38,6 @@ const TAINTED = [
   'finding.categories',
 ];
 
-// Calling any of these IS the fix, so a line that calls one is fine.
 const HELPERS = [
   'renderPath',
   'renderEvidence',
@@ -54,7 +51,7 @@ const HELPERS = [
 // Files that define the helpers.
 const SKIP_FILES = new Set(['render-safe.ts']);
 
-// path -> reason. A line listed here is allowed; the reason is the point.
+// `<path>:<line>` -> reason. The reason is the point.
 const ALLOW = new Map();
 
 function walk(dir, out = []) {

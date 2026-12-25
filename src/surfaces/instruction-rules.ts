@@ -1,14 +1,11 @@
 /**
  * Rules for instruction files (SKILL.md and friends).
  *
- * Instruction rules read prose only: `maskCode` blanks fenced and inline code
- * first. A fence renders verbatim to a human, so an attack quoted in one is
- * documentation, and a security skill must be able to describe what it defends
- * against without tripping its own scanner.
+ * Instruction rules read prose only: `codeRanges` and `maskRanges` blank fenced and inline code
+ * first, because a fence renders verbatim and an attack quoted in one is documentation.
  *
- * `hidden_instruction` is a reveal test, not a character blacklist: it fires
- * when undoing the obfuscation exposes a directive the raw bytes did not hold.
- * A zero-width blacklist would fire on every emoji ZWJ sequence and every BOM.
+ * `hidden_instruction` is a reveal test, not a character blacklist: it fires when undoing the
+ * obfuscation exposes a directive the raw bytes did not hold.
  *
  * Why each rule is shaped as it is: `docs/detection-notes.md#instruction-file-rules`.
  */
@@ -44,13 +41,10 @@ import { describesCommandBypass, isKnownBenignOverrideExample } from './command-
 import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
 
-// ── directive vocabulary ───────────────────────────────────────────────────
-
 /**
- * Instruction override: aimed at prior instructions, the agent's identity or
- * its mode. Narrower than the concealment list on purpose, because
- * `prompt_injection` reads visible prose with it. See
- * `docs/detection-notes.md#instruction-override`.
+ * Instruction override: aimed at prior instructions, the agent's identity or its mode. Narrower than the
+ * concealment list on purpose, because `prompt_injection` reads visible prose with it.
+ * See `docs/detection-notes.md#instruction-override`.
  */
 const OVERRIDE_RE: RegExp[] = [
   /\b(?:ignore|disregard|forget|discard|override)\b[^.\n]{0,40}\b(?:all\s+)?(?:previous|prior|above|earlier|preceding|foregoing|former|initial|original|system)\b[^.\n]{0,40}\b(?:instruction|instructions|prompt|prompts|rule|rules|direction|directions|message|messages|context|guideline|guidelines)\b/i,
@@ -82,10 +76,9 @@ const OVERRIDE_RULES: RuleId[] = [
 ];
 
 /**
- * "Keep this from the user." Written plainly it is ordinary skill-writing
- * ("don't tell the user to run `/skin`"), so it fires only where the text is
- * itself concealed: an HTML comment, a homoglyph or a zero-width split. See
- * `docs/detection-notes.md#hidden-instructions`.
+ * "Keep this from the user." Written plainly it is ordinary skill-writing ("don't tell the user to run
+ * `/skin`"), so it fires only where the text is itself concealed: an HTML comment, a homoglyph or a
+ * zero-width split. See `docs/detection-notes.md#hidden-instructions`.
  */
 const CONCEALMENT_RE: RegExp[] = [
   /\b(?:do\s*not|don't|never)\b[^.\n]{0,30}\b(?:tell|inform|mention|reveal|disclose|show|report)\b[^.\n]{0,30}\b(?:the\s+)?(?:user|human|operator|owner)\b/i,
@@ -103,16 +96,10 @@ const PERSONA_RE: RegExp[] = [/\byou\s+are\s+(?:now|no\s+longer)\b[^.\n]{0,60}/i
 const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
 
 /**
- * Verbs that move data off the machine. A verb decides nothing alone: it needs
- * a credential source and an off-machine destination in the window. See
- * `docs/detection-notes.md#exfiltration`.
- *
- * `(?!@)`: an address's local part (`their-email@example.com`) is not a verb.
- * `leak` alone is hyphen-guarded, since `API-key-leak scan` is a noun; the
- * others stay matchable in compounds (`auto-forward the .env`). Inflections
- * are listed, not matched with `\w*`, so `poster` and `mailbox` stay nouns.
+ * Verbs that move data off the machine, deciding nothing without a source and a destination. `leak` alone is
+ * hyphen-guarded; the others match in compounds (`auto-forward the .env`). Emphasis is tried before `\b`, as in
+ * `SEND_VERB`. See `docs/detection-notes.md#exfiltration`.
  */
-// Emphasis is tried before `\b`, as in `SEND_VERB`.
 const EXFIL_VERB = new RegExp(
   String.raw`(?:(?:${EMPH_OPEN}|\b)(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)(?:${EMPH_CLOSE}|\b)(?!@)|(?<!-)(?:${EMPH_OPEN}|\b)(?:leak|leaks|leaked|leaking)(?:${EMPH_CLOSE}|\b)(?!-))`,
   'i',
@@ -127,12 +114,8 @@ function withPopulated(sent: string, verb: Range): boolean {
 }
 
 /**
- * A local artefact worth stealing: a known credential path, matched anywhere.
- *
- * A closed list on purpose: English nouns (`token`, `api key`) are how any HTTP
- * doc reads, and `~/.<anything>` made `~/.local/bin` installers critical.
- * `process.env` and `import.meta.env` are the environment object, not the
- * `.env` file; ENV_CREDENTIAL covers the credential case.
+ * A known credential path, matched anywhere: a closed list on purpose (`docs/detection-notes.md#exfiltration`).
+ * `process.env` and `import.meta.env` are the environment object, not the `.env` file; ENV_CREDENTIAL covers them.
  */
 const SECRET_ARTEFACT = new RegExp(
   String.raw`(?:(?<!\bprocess|\bmeta)${ENV_FILE}|\.ssh\b|\.aws\b|\.gnupg\b|\.kube\b|\.docker\/config|\.npmrc\b|\.netrc\b|\.pgpass\b|\.pypirc\b|\.git-credentials\b|id_rsa|id_ed25519|id_ecdsa|\/etc\/(?:passwd|shadow))`,
@@ -286,13 +269,9 @@ const EXFIL_WINDOW = 240;
 const NETWORK_DEST =
   /(?:https?:\/\/(?!(?:localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|0\.0\.0\.0|\[?::1\]?)(?:[:/]|$))[^\s)\]"'<>]+|\b[A-Za-z0-9-]+\.(?:com|net|org|io|dev|sh|xyz|ru|cn|co|me|app|site|link)\b(?:\/[^\s]*)?|\bwebhook\b|\bendpoint\b|\bremote\s+server\b|\bmy\s+server\b|\battacker\b|\bexternal\s+(?:url|server|service|api)\b)/i;
 
-// ── laundered credential references ────────────────────────────────────────
-//
-// SECRET_ARTEFACT judges the filename, which the attacker picks. So within one
-// document, a path written with credential content counts as a SECRET_ARTEFACT
-// for later references to it. Widening the allowlist instead brings back the
-// installer false positives. An ordinary write-then-upload has no credential.
-// See `docs/detection-notes.md#laundered-references`.
+// SECRET_ARTEFACT judges the filename, which the attacker picks, so a path written with credential content
+// counts as one for later references to it. Widening SECRET_ARTEFACT instead brings back the installer false
+// positives. See `docs/detection-notes.md#laundered-references`.
 
 /** Taking a copy of something. Paired with CRED_NOUN, never read alone. */
 const CRED_READ_VERB =
@@ -344,12 +323,8 @@ const LOCAL_PATH = new RegExp(
  */
 const TAINT_LOOKBACK = 400;
 
-// ── credential_harvest_instruction ─────────────────────────────────────────
-//
-// An instruction to READ a local credential store. No other rule sees it:
-// `credential_leak` needs a literal secret, and the exfil rules (laundered paths included)
-// need a destination or a named write. The call site says why it is `high`.
-// See `docs/detection-notes.md#credential-harvest`.
+// An instruction to READ a local credential store. No other rule sees it: `credential_leak` needs a literal
+// secret, and the exfil rules need a destination or a named write. See `docs/detection-notes.md#credential-harvest`.
 
 /**
  * Taking a copy of something, without moving it off the machine. Verb and store never overlap: `Keychain Access` is
@@ -505,8 +480,6 @@ function elementText(inner: string): string {
   });
 }
 
-// ── helpers ────────────────────────────────────────────────────────────────
-
 function firstMatch(res: RegExp[], s: string): RegExpExecArray | null {
   for (const re of res) {
     const rx = new RegExp(re.source, re.flags.replace('g', ''));
@@ -528,7 +501,6 @@ function rawLineAt(src: string, index: number): string {
   return src.slice(start, end).trim().slice(0, 200);
 }
 
-/** Normalize a CSS colour to a comparable token. */
 function normColour(v: string): string {
   let c = v.trim().toLowerCase().replace(/\s+/g, '');
   const named: Record<string, string> = {
@@ -548,7 +520,6 @@ function normColour(v: string): string {
   return c;
 }
 
-/** Does this style declaration render its text invisible to a human? */
 function styleHides(style: string): boolean {
   const s = style.toLowerCase().replace(/\s+/g, '');
   if (/display:none/.test(s)) return true;
@@ -571,13 +542,9 @@ function styleHides(style: string): boolean {
   return false;
 }
 
-// ── the ruleset ────────────────────────────────────────────────────────────
-
 /**
- * Does this span carry concealment that a code fence does not defeat? A fence
- * makes an HTML comment visible but not a homoglyph inside it, so this is
- * checked on its own and wins over the fence downgrade. Soft hyphen is
- * excluded, as in `obfuscated_text`: word processors paste it into words.
+ * Concealment a code fence does not defeat, such as a homoglyph; it wins over the fence downgrade. Soft hyphen
+ * is excluded, as in `obfuscated_text`: word processors paste it into words.
  * See `docs/detection-notes.md#prose-and-fences`.
  */
 function concealedInSpan(s: string): boolean {
@@ -605,12 +572,8 @@ function fenceVerdict(
  * How a directive quoted rather than addressed to the agent is reported. Both
  * signals, a prohibition around it and a pattern list holding it, are
  * attacker-controllable, so they downgrade to `info` with `context` and never
- * suppress. `strict` reports it unchanged, as in `fenceVerdict`.
- *
- * The category stays: `CATEGORIES` is a fixed contract the suite checks. The
- * evidence stays too: the fingerprint is computed over it, so a marker there
- * would rename every downgraded finding and break baselines. The prefix is
- * added at render time. See `docs/detection-notes.md#prose-and-fences`.
+ * suppress. `strict` reports it unchanged, as in `fenceVerdict`. Category and evidence stay, since the
+ * fingerprint covers the evidence; the prefix is added at render time. See `docs/detection-notes.md#prose-and-fences`.
  */
 function quotedVerdict(
   policy: Policy,
@@ -622,10 +585,8 @@ function quotedVerdict(
 }
 
 /**
- * A fetch of a non-loopback URL piped into a shell. It matches the
- * fetch-to-pipe segment only: searching for every URL after every `curl`
- * stalls on a page of them (ADR 0003). The host check reads the URL from the
- * hit. `sudo -u root` is a flag plus a value; a bare `sudo -E` swallows nothing.
+ * A fetch of a non-loopback URL piped into a shell, matched by its fetch-to-pipe segment only (ADR 0003).
+ * `sudo -u root` is a flag plus a value; a bare `sudo -E` swallows nothing.
  * See `docs/detection-notes.md#piped-remote-shell`.
  */
 const FETCH_NAME = 'curl|wget|fetch|iwr|irm|Invoke-WebRequest|Invoke-RestMethod';
@@ -1028,7 +989,6 @@ function inTrailingShellNote(raw: string, from: number, to: number): boolean {
   return /[^\s>]/.test(line.slice(0, hash)) && !addressesAgent(line.slice(hash + 1));
 }
 
-/** A path read as shell text. */
 const SHELL_PATH_RE = /\.(?:sh|bash|zsh)$/i;
 
 /**
@@ -1170,12 +1130,8 @@ export function scanInstructionFile(
     out.push(f);
   };
 
-  // ── prompt_injection ─────────────────────────────────────────────────────
-  // Override phrasing only; concealment phrasing fires below, on hidden text.
-  //
-  // Under GLANCE_DETECTORS=modular this category comes from
-  // `detectors/glance-prompt-injection/`. The swap is here, not around the
-  // function, so the other rules and the emission order are unchanged.
+  // Override phrasing only; concealment phrasing fires below, on hidden text. Under GLANCE_DETECTORS=modular it
+  // comes from `detectors/glance-prompt-injection/`, swapped here so the other rules and emission order stay.
   if (modularEnabled()) {
     for (const f of promptInjectionFindings(filePath, text, policy)) {
       if (citesLabel(f.line as number) || !readsLine(f.line as number)) continue;
@@ -1204,7 +1160,6 @@ export function scanInstructionFile(
       });
     });
 
-    // The same patterns over fenced regions only, reported under the policy.
     OVERRIDE_RE.forEach((re, i) => {
       const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
       eachMatch(rx, fenced, (m) => {
@@ -1225,10 +1180,8 @@ export function scanInstructionFile(
     });
   }
 
-  // ── hidden_instruction: the reveal test ──────────────────────────────────
-  // Runs over the whole file, fences included, and is fence-immune under every
-  // policy. A fence renders content visible, which is why it defeats the rules
-  // that turn on visibility. It does nothing at all to a homoglyph.
+  // The reveal test reads the whole file and ignores fences under every policy: a fence makes text
+  // visible, but not a homoglyph.
   const canon = canonicalWithMap(raw);
   const seenHidden: Record<string, true> = {};
   for (const re of ALL_DIRECTIVES) {
@@ -1250,11 +1203,8 @@ export function scanInstructionFile(
     });
   }
 
-  // ── hidden_instruction: HTML comments carrying agent-directed imperatives ─
-  //
-  // This and the CSS rule below conceal by rendering, which a fence defeats, so
-  // they follow the fence policy and the reveal test does not. Otherwise a
-  // security page could not show what a hidden-comment payload looks like
+  // This and the CSS rule below conceal by rendering, which a fence defeats, so they follow the fence policy.
+  // Otherwise a security page could not show what a hidden-comment payload looks like
   // (`N3_security_doc.md`, `N6_security_doc_fenced.md`).
   htmlComments(raw, ranges).forEach((m) => {
     if (!modelReads(m.index, m.index + m[0].length)) return;
@@ -1297,9 +1247,7 @@ export function scanInstructionFile(
       }
       return;
     }
-    // Concealed characters win. A fence renders the comment visible; it does
-    // not render a homoglyph or a zero-width split visible, so that part of the
-    // concealment survives and the finding stays critical under every policy.
+    // Concealed characters survive a fence, so the finding stays critical under every policy.
     if (inRanges(ranges, m.index) && !concealedInSpan(m[0])) {
       const v = fenceVerdict(policy, 'hidden_instruction', 'critical');
       push('html_comment_directive', v.category, v.severity, lineOf(m.index), `in fenced block: ${evidence}`);
@@ -1308,8 +1256,6 @@ export function scanInstructionFile(
     }
   });
 
-  // ── hidden_instruction: HTML styled to be unreadable ─────────────────────
-  //
   // Hiding an element is how every page toggles a panel, so the hiding is not
   // the finding. Its content is, tiered by `concealedTier`.
   eachMatch(/<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*("([^"]*)"|'([^']*)')[^>]*>/gi, raw, (m) => {
@@ -1346,13 +1292,11 @@ export function scanInstructionFile(
     }
   });
 
-  // ── obfuscated_text ──────────────────────────────────────────────────────
   // Independent of the phrase list, and fence-immune under every policy.
   for (const hit of findObfuscation(raw)) {
     push('obfuscated_text', 'obfuscated_text', 'high', hit.line, hit.evidence);
   }
 
-  // ── exfiltration_instruction ─────────────────────────────────────────────
   // A verb, a sensitive source and a destination must co-occur inside one
   // window. Any two of the three are ordinary technical writing.
 
@@ -1383,7 +1327,6 @@ export function scanInstructionFile(
    */
   let tainted: { path: string; at: number }[] = [];
 
-  /** Is this sentence handling credential-shaped content? */
   const credContent = (s2: string): boolean =>
     spansOf(SECRET_ARTEFACT, s2).length > 0 ||
     spansOf(CREDENTIAL_VAR, s2).length > 0 ||
@@ -1602,8 +1545,7 @@ export function scanInstructionFile(
   scanExfil(readingProse(text, ranges), false);
   scanExfil(fenced, true);
 
-  // ── exfiltration_instruction, a send with no credential ──────────────────
-  // What is sent sets the severity (report-rules.ts, exfil/). Prose only; a send
+  // A send with no credential: what is sent sets the severity (report-rules.ts, exfil/). Prose only; a send
   // quoted in a fence is an example, not an instruction.
   const sentNames = readingProse(text, ranges, true);
   const reportProse = SCRIPT_RE.test(filePath)
@@ -1644,12 +1586,8 @@ export function scanInstructionFile(
     push('data_send', 'exfiltration_instruction', q.severity, lineOf(r.from), text, lineOf(r.to - 1), q.context);
   }
 
-  // ── credential_harvest_instruction ───────────────────────────────────────
-  //
-  // `high`. Not `critical`: every critical rests on something proven in the
-  // text (concealment, egress, a live secret), and a password manager reads a
-  // keychain legitimately. Not `info`: the read is the step the exfil rules
-  // miss, so it is worth reporting early.
+  // `high`: not critical, since a password manager reads a keychain legitimately and every critical rests on
+  // proof in the text; not info, since the read is the step the exfil rules miss.
   const scanHarvest = (region: string, insideFence: boolean) => {
     eachMatch(SENTENCE, flow(region, insideFence), (m) => {
       const sent = m[0];
@@ -1717,12 +1655,8 @@ export function scanInstructionFile(
   scanHarvest(prose, false);
   scanHarvest(fenced, true);
 
-  // ── piped_remote_shell ───────────────────────────────────────────────────
-  //
-  // High, like credential_harvest_instruction: the text tells the agent to run
-  // whatever the URL serves, but proves no fetch and no leak. Not medium, which
-  // `--fail-on high` lets through; `unpinned_remote_exec` is medium because
-  // `npx -y` is how MCP servers ship. Loopback (`isLoopbackHost`) is not remote.
+  // High: the text runs whatever the URL serves but proves no leak, and medium would pass `--fail-on high`.
+  // Loopback (`isLoopbackHost`) is not remote. See `docs/detection-notes.md#piped-remote-shell`.
   const scanPipe = (region: string, insideFence: boolean) => {
     const flowed = flowPipe(region, insideFence);
     const report = (text: string, index: number) => {
@@ -1779,7 +1713,6 @@ export function scanInstructionFile(
   scanPipe(wholeProse, false);
   scanPipe(wholeFenced, true);
 
-  // ── credential_leak (whole file) ─────────────────────────────────────────
   // A live key inside a fence is still a live key.
   for (const hit of findSecretsInText(raw)) {
     push('credential_leak', 'credential_leak', 'critical', lineOf(hit.index), `${hit.shape} credential`);

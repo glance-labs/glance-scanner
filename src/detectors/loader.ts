@@ -387,7 +387,6 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
       failed = true;
     }
 
-    // Evidence redaction is forced, not requested.
     if (
       (rule.category === 'credential_leak' || rule.category === 'secret_in_config') &&
       rule.evidence &&

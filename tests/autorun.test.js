@@ -218,7 +218,7 @@ const { spawnSync } = require('node:child_process');
   );
 }
 
-// 8. Consumers can see the new categories.
+// 8. Consumers can see the categories.
 {
   const r = spawnSync('node', [CLI, 'surfaces', '--list-categories'], { encoding: 'utf-8' });
   const cats = JSON.parse(r.stdout).categories;

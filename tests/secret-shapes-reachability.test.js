@@ -4,8 +4,8 @@
  *
  * Every declared shape has a runtime-generated witness that `secretShape`
  * labels with exactly that shape, and every witnessed name is declared, so a
- * shape shadowed into dead code fails (as `openai`'s body once swallowed
- * `sk-ant-...`). A `...` marker means "not a real key" and must not fire.
+ * shape shadowed into dead code fails. A `...` marker means "not a real key"
+ * and must not fire.
  *
  * Witnesses come from a fixed seed, none committed, so a release run
  * cannot be rerolled into a pass.
@@ -63,10 +63,8 @@ function ed25519Pem(rand) {
   return `-----BEGIN PRIVATE KEY-----\n${lines}\n-----END PRIVATE KEY-----\n`;
 }
 
-// One canonical, full-length, real-shaped witness per declared shape. A witness
-// must be long enough that its own vendor pattern matches (no truncation), so
-// this doubles as the "full-length keys still fire, each with its own vendor"
-// negative control.
+// A witness is long enough that its own vendor pattern matches, so this doubles
+// as the "full-length keys still fire, each with its own vendor" negative control.
 function witnesses(seed) {
   const rand = makeRand(seed);
   return {
@@ -150,7 +148,7 @@ for (const [name, { ends, key }] of Object.entries(EDGE)) {
 }
 {
   // A google key is exactly 35 characters, so a '-' after them is not part of
-  // the key: the key is still found (main found it too).
+  // the key: the key is still found.
   const k = `AIza${pinnedBody(35, 'a')}`;
   ok(
     "a google key followed by '-prod' labels google",
@@ -170,8 +168,7 @@ for (const [name, { ends, key }] of Object.entries(EDGE)) {
   ok("a google body followed by '_x' is not google", secretShape(k) !== 'google', `got ${secretShape(k)}`);
 }
 {
-  // A slack token followed by '-<word>_<word>' still matches up to the last '-'
-  // (main matched it; the match stops before the '_' run).
+  // A slack token followed by '-<word>_<word>' still matches up to the last '-'.
   const t = 'xoxb-1234567890-1234567890-AbCdEfGh_old';
   const hits = findSecretsInText(`token: ${t}`);
   ok(

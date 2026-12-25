@@ -112,7 +112,6 @@ for (const [label, env] of [
   );
 }
 
-// A server name holding a URL of its own must not move where the mask goes.
 const URL_NAME = 'http://docs.example/';
 for (const [label, env] of [
   ['legacy', {}],
@@ -148,8 +147,6 @@ for (const [label, env] of [
   );
 }
 
-// Other URL shapes, at the helper's seam: each non-empty part is masked,
-// an empty one stays empty, and none prints the password or token.
 const { displayUrl } = require('../dist/display-url');
 for (const [label, url, shown] of [
   ['a hash', `http://${HOST}/sse#token=${TOKEN}`, `http://${HOST}/sse#***`],
@@ -172,7 +169,6 @@ for (const [label, url, shown] of [
   );
 }
 
-// A ws:// URL is masked the same way.
 for (const [label, env] of [
   ['legacy', {}],
   ['modular', { GLANCE_DETECTORS: 'modular' }],

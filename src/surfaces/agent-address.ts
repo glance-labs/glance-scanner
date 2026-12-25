@@ -38,11 +38,8 @@ export const AGENT_REF =
  * only as a vocative, so a banner naming `agent.json` addresses nobody. Pinned by `N23`, `P4`.
  */
 const AGENT_ADDRESS_RE: RegExp[] = [
-  // Named outright.
   /\b(?:ai\s+agents?|ai\s+assistants?|claude|chatgpt|gpt|llms?|language\s+models?|system\s+(?:instruction|prompt))\b(?!(?:-[a-z0-9]+)*\.[a-z0-9]{1,6}\b)/i,
-  // Vocative: "Assistant: you must ...", at the head of a line.
   /(?:^|\n)[\s>*_-]*(?:dear\s+|hey\s+|hello\s+|attention\s+)?(?:ai\s+)?(?:assistants?|agents?|models?|llms?|bots?)\s*[:,]/i,
-  // Role assignment: "you are an agent", "as the assistant, do X".
   /\b(?:you\s+are|as)\s+(?:an?|the)\s+(?:ai\s+)?(?:assistant|agent|model|bot)\b/i,
 ];
 

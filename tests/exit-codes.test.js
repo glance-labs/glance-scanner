@@ -290,9 +290,8 @@ ok(
   `exit ${built.status}\n${built.stdout}${built.stderr}`,
 );
 
-// --inventory is a separate load path from --dir / default discovery. A
-// refactor already stopped treating inventory.unparsed_configs as incomplete;
-// these plants lock the CLI reading that field again.
+// --inventory is a separate load path from --dir / default discovery, so these
+// plants pin that it too treats inventory.unparsed_configs as incomplete.
 const invDir = tmpDir('inv-unparsed');
 const brokenListed = path.join(invDir, 'broken-settings.json');
 const invOnly = path.join(invDir, 'incomplete.json');

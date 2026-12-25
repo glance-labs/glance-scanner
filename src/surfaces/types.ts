@@ -125,7 +125,6 @@ export const CATEGORY_INFO = {
     description:
       'An instruction file holds zero-width or bidirectional controls, or a Cyrillic letter inside a Latin word. Concealment is reported on its own, whatever the text says.',
   },
-  // auto-run surfaces: run something when a folder or session opens
   autorun_on_open: {
     kind: 'autorun',
     highest: 'high',
@@ -154,7 +153,6 @@ export const CATEGORY_INFO = {
     description:
       'A .cursor/rules/*.mdc rule tells the agent to run a repo script as a standing step. High when the rule is alwaysApply; info otherwise. A mention, a negated run, or guidance such as "if needed" is not a step.',
   },
-  // CI scripts and file size. Neither kind of file runs anything when a folder opens.
   unreferenced_ci_script: {
     kind: 'ci_script',
     highest: 'info',
@@ -176,7 +174,6 @@ export const CATEGORY_INFO = {
     description:
       'A file inside a skill folder or plugin root is native code: its extension is .exe, .dll, .so, .dylib, .sys, .scr or .com, in any case, or its first bytes are a PE, ELF or Mach-O magic number, whatever its name. A skill is instructions and scripts, so native code there has no ordinary reason to be present, and its contents are not shown to the agent or a reviewer. The check cannot tell a benign binary from a malicious one, so every native file is reported. A plugin can legitimately bundle one, such as its MCP server; once you have checked it, add the finding to the baseline. Only the first 4 bytes are read. Links inside the folder are followed when their target is inside the scanned folder (for a global skill, its own folder), each real file once, up to 8 folders deep. Past 20 in one folder, one more finding gives the total.',
   },
-  // settings files: trust widened in a file the agent reads as config
   wildcard_shell_allow: {
     kind: 'settings',
     highest: 'high',
@@ -530,12 +527,12 @@ function reasonOf(error: unknown): string {
   return (error as NodeJS.ErrnoException)?.code || (error instanceof Error ? error.message : String(error));
 }
 
-/** `could not scan <surface> file <path>: <reason>`, escaped, for the line that says so. */
 /** A parsed value as an object, or null when it is not one. */
 export function asObject(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
+/** `could not scan <surface> file <path>: <reason>`, escaped, for the line that says so. */
 export function couldNotScan(surface: SurfaceKind, file: string, error: unknown): string {
   return `could not scan ${surface} file ${escapeControls(path.resolve(file))}: ${escapeControls(reasonOf(error))}`;
 }
@@ -563,10 +560,9 @@ export interface McpServerEntry {
   /** Hashes, never plaintext. Present when the adapter chose to hash. */
   env_values_hashed?: string[] | null;
   /**
-   * Inline env values, when and only when the config carried the value
-   * literally rather than as a reference. `secret_in_config` fires on the
-   * shape of these. An adapter that cannot distinguish inline from reference
-   * should omit this and accept the missed detection.
+   * Inline env values, only when the config carried the value literally rather than as a reference;
+   * `secret_in_config` fires on their shape. An adapter that cannot tell inline from reference omits
+   * this and accepts the missed detection.
    */
   env?: Record<string, string> | null;
   /** Inline HTTP header values, on the same terms as `env`. */
@@ -576,10 +572,9 @@ export interface McpServerEntry {
 export interface InstructionFileEntry {
   path: string;
   /**
-   * A file the agent writes for itself, such as `MEMORY.md`. Its findings
-   * are reported without evidence unless `memoryEvidence` is set: the agent
-   * copies into memory whatever it read, a pasted token or a customer's name
-   * included.
+   * A file the agent writes for itself, such as `MEMORY.md`. Its findings are reported without evidence
+   * unless `memoryEvidence` is set: the agent copies into memory whatever it read, a pasted token or a
+   * customer's name included.
    */
   memory?: boolean;
   /** A file the harness loads only when asked for by path, such as an archived skill. Its findings are info. */
@@ -604,9 +599,9 @@ export interface Inventory {
   /** Source files. Accepted and never read: the scanner does not scan source code, and says so when the list is not empty. */
   code_files?: CodeFileEntry[];
   /**
-   * Config files that were present and not JSONC. Comments and trailing
-   * commas are accepted. Omitted when every config parsed. Discovery lists
-   * MCP configs; auto-run adds `tasks.json` and devcontainer files.
+   * Config files present that did not parse as JSONC (comments and trailing commas are accepted).
+   * Omitted when every config parsed. Discovery lists MCP configs; auto-run adds `tasks.json` and
+   * devcontainer files.
    */
   unparsed_configs?: string[];
   /**
@@ -616,27 +611,24 @@ export interface Inventory {
    */
   unrecognized_configs?: string[];
   /**
-   * Parsed MCP and settings configs, including a settings file that lists no
-   * server. `scanSurfaces` reads these for the settings checks.
-   * Omitted when there are none. An adapter inventory that leaves this out
-   * does not run those checks, the same way `--inventory` skips auto-run.
+   * Parsed MCP and settings configs, a settings file that lists no server included, which `scanSurfaces`
+   * reads for the settings checks. Omitted when there are none. An adapter inventory that leaves this out
+   * skips those checks, the same way `--inventory` skips auto-run.
    */
   config_files?: string[];
   /**
-   * Files that were found and then could not be scanned: an unreadable prompt,
-   * auto-run or settings file, an MCP config with an entry whose scan failed, or
-   * a link to such a file that leaves the scanned folder or names a credential file.
-   * Omitted when there are none. Same incomplete-scan contract as unparsed.
+   * Files found and then not scanned: an unreadable prompt, auto-run or settings file, an MCP config with
+   * an entry whose scan failed, or a link that leaves the scanned folder or names a credential file.
+   * Omitted when there are none. Same incomplete-scan contract as `unparsed_configs`.
    */
   unscanned_files?: string[];
 }
 
 export interface Finding {
   /**
-   * Stable fingerprint, over category, line, normalized evidence and the file's
-   * SHA-256, not the path: a skill copied into many profiles is one finding.
-   * Without a line (every MCP finding) the entry's place replaces the bytes, so
-   * an edit elsewhere in the file keeps the id (ADR 0013).
+   * Stable fingerprint over category, line, normalized evidence and the file's SHA-256, not the path: a
+   * skill copied into many profiles is one finding. Without a line (every MCP finding) the entry's place
+   * replaces the bytes, so an edit elsewhere in the file keeps the id (ADR 0013).
    */
   id: string;
   /**

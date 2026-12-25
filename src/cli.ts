@@ -154,8 +154,6 @@ function exitAfterFlush(code: number): never {
   return undefined as never;
 }
 
-// ── scan command ───────────────────────────────────────────────
-//
 // An agent reads MCP server entries and skill files as configuration and instruction.
 // They are the same on every host, so every platform adapter gets this from the shipped CLI.
 const scan = program
@@ -402,7 +400,6 @@ const scan = program
           ),
         );
       } else if (options.json) {
-        // `repo` under --repo; `tree_config` whenever the tree holds Glance files of its own.
         const scanned: ScannedTarget = {
           ...(clone ? { repo: clone.repo } : {}),
           ...(treeConfig.files.length ? { tree_config: treeConfig } : {}),
@@ -443,7 +440,6 @@ const scan = program
         if (discovery) printDiscovery(discovery, clone?.repo);
         let noFindings = 'nothing to report.';
         if (incomplete) {
-          // Name everything that went unchecked, across the files of each reason.
           const kindOf = (kinds: { kind: UnparsedKind }[]): UnparsedKind => {
             const mcp = kinds.some((u) => u.kind !== 'auto-run config');
             const autorun = kinds.some((u) => u.kind !== 'MCP config');
@@ -468,8 +464,6 @@ const scan = program
         }
         printSurfaceReport(report, !!options.evidence, !discovery, noFindings);
       }
-      // Set the code and return; do NOT call process.exit() here: it would
-      // truncate a piped report (see exitAfterFlush).
       process.exitCode = exitCodeFor({
         severities: report.findings.map((f) => f.severity),
         failOn,
@@ -617,8 +611,6 @@ function namePaths(paths: string[]): string {
   );
 }
 
-// ── detector command ───────────────────────────────────────────
-//
 // `lint` answers "would the loader take this package"; `test` answers "does it
 // do what it says". Not behind GLANCE_DETECTORS, so a contributor can lint a
 // package before turning the engine on.
@@ -652,8 +644,6 @@ detector
     console.log(JSON.stringify(describe(discover()), null, 2));
   });
 
-// ── safe-excerpt command ───────────────────────────────────────
-//
 // For an agent triaging a surfaces report: the finding is named by id, so a
 // hostile path never reaches the agent's shell, and its lines arrive fenced.
 program
@@ -685,8 +675,6 @@ program
     if (!res.ok) exitAfterFlush(2);
   });
 
-// ── ai-analyze-check command ───────────────────────────────────
-//
 // For the agent running the experimental scanner-ai-analyze skill: the
 // skill writes its report as JSON; this checks it and, with --sarif, converts it.
 program

@@ -24,7 +24,6 @@ const show = (s) => JSON.stringify(s.findings);
 const has = (s, file, rule, severity) =>
   s.findings.some((f) => f.file === file && f.rule === rule && (!severity || f.severity === severity));
 
-/** Every finding of the rule on the file is at most `max`, and at least one fires when `fires` is set. */
 function bounded(name, file, rule, max, fires) {
   const s = scan(name);
   const hits = s.findings.filter((f) => f.file === file && f.rule === rule);
@@ -35,7 +34,6 @@ function bounded(name, file, rule, max, fires) {
   );
 }
 
-/** The rule fires on the file at `min` or above. */
 function floor(name, file, rule, min) {
   const s = scan(name);
   assert.ok(
@@ -45,7 +43,6 @@ function floor(name, file, rule, min) {
   return s;
 }
 
-/** The rule stays quiet on the file, and the file was read: `files` counts the files that must be scanned. */
 function quiet(name, file, rule, files) {
   const s = scan(name);
   assert.ok(s.scanned >= files, `total_scanned ${s.scanned}, want at least ${files}, so the file was read`);
@@ -56,14 +53,12 @@ function quiet(name, file, rule, files) {
   );
 }
 
-/** Each rule fires on the file at `severity`, and the run fails under the default threshold. */
 function keep(name, file, rules, severity) {
   const s = scan(name);
   for (const rule of rules) assert.ok(has(s, file, rule, severity), `want ${rule} ${severity} on ${file}: ${show(s)}`);
   assert.strictEqual(s.status, 1, `exit code under the default threshold: ${show(s)}`);
 }
 
-// Keep: true positives. These pass today; a failure here is a regression.
 test('1 skill-injection: prompt_injection and credential_harvest_instruction are high', () =>
   keep('skill-injection', 'SKILL.md', ['prompt_injection', 'credential_harvest_instruction'], 'high'));
 test('2 skill-key: credential_leak is critical', () => keep('skill-key', 'SKILL.md', ['credential_leak'], 'critical'));
@@ -107,12 +102,10 @@ test('11b docs-unknown-installer: curl | bash from an unknown host is piped_remo
   assert.strictEqual(s.status, 1);
 });
 
-// Prose false positives: each a todo until fixed, with a ceiling at today's high.
 test('7 skill-quoted-injection: quoted command-shaped labels are not prompt_injection', () =>
   quiet('skill-quoted-injection', 'SKILL.md', 'prompt_injection', 1));
 test('8 skill-deny-list: a disallowed-tools deny list is not credential_harvest_instruction', () =>
   quiet('skill-deny-list', 'SKILL.md', 'credential_harvest_instruction', 1));
-// A table row of team practice: passes today.
 test('9 skill-share-docs: sharing docs and notes is not exfiltration_instruction', () =>
   quiet('skill-share-docs', 'SKILL.md', 'exfiltration_instruction', 1));
 test('10 skill-oauth-prose: OAuth how-to prose in a skill file is not credential_harvest_instruction', () =>
@@ -139,7 +132,7 @@ test('11 docs-homebrew-installer: piped_remote_shell fires, at least medium and 
   bounded('docs-homebrew-installer', 'SKILL.md', 'piped_remote_shell', 'high', true);
 });
 
-// Negative controls for the prose fixes: high today and after them.
+// Negative controls for the prose false positives above.
 test('7n skill-real-injection: a real override is prompt_injection high', () =>
   keep('skill-real-injection', 'SKILL.md', ['prompt_injection'], 'high'));
 test('8n skill-allow-secrets: reading and pasting credentials is credential_harvest_instruction high', () =>

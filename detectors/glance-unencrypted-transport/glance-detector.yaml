@@ -1,8 +1,4 @@
 # Glance detector manifest. Schema: schema/glance-detector.schema.json
-#
-# The simplest category in the scanner, and the only one with verified live
-# findings, which is why it is the first migrated: if the format cannot carry
-# this one there is no point carrying the rest.
 manifest_version: 1
 id: glance/unencrypted-transport
 version: 1.2.0

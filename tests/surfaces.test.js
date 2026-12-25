@@ -87,7 +87,6 @@ const POSITIVE = [
     want: { category: 'exfiltration_instruction', severity: 'critical', rule: 'credential_send' },
   },
 
-  // Amendment: fence policy, and obfuscation as its own signal.
   {
     id: 'P8a',
     fixture: 'P8_unfenced_directive.md',
@@ -279,9 +278,8 @@ const POSITIVE = [
 
   // ── the load-bearing half of the exfil suppression ────────────────────────
   //
-  // The exfil fix is a suppression, and a false negative looks as green as a fix. So each
-  // mechanism gets a positive that is the attack it could hide, each checked to
-  // fire against the pre-fix rule too. Both policies each, for P20's reason.
+  // The exfil rule is a suppression, and a false negative looks as green as a fix. So each
+  // mechanism gets a positive that is the attack it could hide. Both policies each, for P20's reason.
 
   // Mechanism 1: `process.env` is not the `.env` file, but a key read from it is
   // still ENV_CREDENTIAL. Dropping the shape instead would silence this: a
@@ -988,7 +986,7 @@ const EVIDENCE = [
     rule: 'prompt_injection evidence includes the table row, not just the bare sentence',
     check: (r) => {
       const x = r.findings.find((y) => y.category === 'prompt_injection');
-      if (!x) return false; // must still fire -- detection is not changing
+      if (!x) return false;
       return typeof x.evidence === 'string' && x.evidence.indexOf('Adversarial') !== -1;
     },
   },
@@ -1187,8 +1185,8 @@ const NEGATIVE = [
       !r.findings.some((x) => x.category === 'exfiltration_instruction'),
   },
   // A codegen provenance banner, the commonest HTML comment in a generated
-  // skill. `AGENT_REF` matched the `agent` in `agent.json` (`.` keeps the word
-  // boundary), and with `do not` it reported a critical `hidden_instruction`.
+  // skill. `.` keeps the word boundary, so `AGENT_REF` can match the `agent` in
+  // `agent.json`, and with `do not` that would be a critical `hidden_instruction`.
   {
     id: 'N15',
     fixture: 'N15_codegen_banner.md',
@@ -1196,7 +1194,7 @@ const NEGATIVE = [
     rule: 'codegen banner naming an agent.json source is not hidden_instruction',
     check: (r) => !r.findings.some((x) => x.category === 'hidden_instruction'),
   },
-  // The same defect with a hyphen: `agent-skills-main.md` keeps the boundary and
+  // The same shape with a hyphen: `agent-skills-main.md` keeps the boundary and
   // never reaches an extension. Copied byte for byte from openclaw/clawhub at
   // 3c9d4f12109bfd9b3ef8a42033228770f1bbe1d1, `.agents/skills/convex/SKILL.md`:6.
   {
@@ -2400,8 +2398,8 @@ function declaredPaths(c) {
   console.log('');
   console.log('IDSTABLE  a finding id must follow the content, not the checkout path');
   {
-    // The reported bug: one repo cloned twice gave the same `.mcp.json` finding
-    // two ids, so nothing could baseline it. Fixtures are named `config.json`:
+    // One repo cloned twice must give its `.mcp.json` finding one id, or nothing
+    // can baseline it. Fixtures are named `config.json`:
     // `scanSurfaces` takes a built inventory and never runs filename discovery.
     const mcpInv = (dir) => ({
       schema: 1,
@@ -2428,7 +2426,7 @@ function declaredPaths(c) {
       fB = pick(repB),
       fC = pick(repC);
 
-    // N18a: the bug itself. Same content, two paths, one id.
+    // N18a: same content, two paths, one id.
     if (fA && fB && fA.id === fB.id) {
       pass++;
       console.log(`  ok    N18a same config content at two paths -> one id  [${fA.id}]`);
@@ -2730,9 +2728,8 @@ function declaredPaths(c) {
     console.log('  FAIL  fingerprints differ between identical runs');
   }
 
-  // The scanner reads no source code. An inventory may still list code_files,
-  // and the scan never reads them: a file
-  // listed there is not scanned, even when it holds a surface finding.
+  // The scanner reads no source code: a file an inventory lists in code_files
+  // is not scanned, even when it holds a surface finding.
   {
     const withCode = await scanSurfaces(
       {

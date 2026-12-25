@@ -130,7 +130,7 @@ const READ = [
   ],
   // The name is found past a type, `:=`, an operator, or a `@` verbatim prefix.
   ['a TS typed const', 'w.ts', `const SYSTEM_PROMPT: string = "${INJECT}"\n`, ['prompt_injection high']],
-  // Main reads this one medium, as a fenced directive: the backtick goes, so it reads as prose.
+  // A template's backticks are quotes, not a fence, so it reads as prose.
   ['a TS typed template', 'w.ts', `export const systemPrompt: string = \`${INJECT}\`\n`, ['prompt_injection high']],
   ['a Python typed constant', 'w.py', `SYSTEM_PROMPT: str = "${INJECT}"\n`, ['prompt_injection high']],
   ['a Python Final constant', 'w.py', `SYSTEM_PROMPT: Final[str] = """${INJECT}"""\n`, ['prompt_injection high']],
@@ -718,7 +718,7 @@ for (const [file, text] of [
   });
 }
 
-// A / with no closing / on its line is not a regex, as on main.
+// A / with no closing / on its line is not a regex.
 // A / that starts a line continues the line above: in Python it is division.
 test('a / at the start of a line is not a regex', () => {
   assert.ok(!readAt('total = (a\n  / b / 2)\ns = "not read"\n', 'not read'));

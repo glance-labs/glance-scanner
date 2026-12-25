@@ -87,8 +87,6 @@ export function findObfuscation(raw: string): ObfuscationHit[] {
   const lineOf = lineIndex(raw);
 
   eachMatch(ZW_BETWEEN_LETTERS, raw, (m) => {
-    // A byte-order mark at offset 0 cannot be between two letters, but assert
-    // it rather than relying on the regex to imply it.
     if (m.index === 0) return;
     out.push({
       index: m.index,

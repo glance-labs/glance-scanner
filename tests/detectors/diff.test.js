@@ -42,7 +42,6 @@ function bad(name, detail) {
   console.log(`  FAIL  ${name}${detail ? `  ${detail}` : ''}`);
 }
 
-/** Every markdown fixture, as instruction files. */
 function instructionFiles() {
   const out = [];
   const walk = (dir) => {
@@ -60,7 +59,6 @@ function instructionFiles() {
   return out;
 }
 
-/** Every JSON fixture that parses as an inventory. */
 function inventories() {
   const out = [];
   const walk = (dir) => {
@@ -76,9 +74,7 @@ function inventories() {
         const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
         if (doc && doc.schema === 1 && Array.isArray(doc.mcp_servers))
           out.push({ name: path.relative(FIX, p), inv: doc });
-      } catch {
-        /* not an inventory */
-      }
+      } catch {}
     }
   };
   walk(FIX);
@@ -142,8 +138,6 @@ async function bothPaths(inv, policy) {
 function compare(_label, legacy, modular) {
   let mod = modular;
 
-  // The control on the control. Drop one finding of a migrated category from
-  // the modular side; the comparison below must notice.
   if (process.env.GLANCE_DIFF_INJECT_DRIFT === '1') {
     const victim = mod.findIndex((f) => MIGRATED.indexOf(f.category) !== -1);
     if (victim !== -1) mod = mod.slice(0, victim).concat(mod.slice(victim + 1));
@@ -176,7 +170,6 @@ async function main() {
     for (const f of findings) counts[side][f.category] = (counts[side][f.category] || 0) + 1;
   };
 
-  // ── prompt fixtures, both policies ───────────────────────────────────────
   const prompts = instructionFiles();
   for (const policy of ['balanced', 'strict']) {
     const inv = {
@@ -193,7 +186,6 @@ async function main() {
     else bad(`every prompt fixture, policy ${policy}`, `${r.onlyLegacy.length} missing, ${r.onlyModular.length} added`);
   }
 
-  // ── MCP inventories, both policies ───────────────────────────────────────
   const invs = inventories();
   for (const policy of ['balanced', 'strict']) {
     let same = 0,
@@ -215,7 +207,6 @@ async function main() {
     else bad(`every MCP inventory, policy ${policy}`, `first difference in ${broke}`);
   }
 
-  // ── the pinned corpus ────────────────────────────────────────────────────
   const corpus = pinnedCorpus();
   const inRepo = path.relative(ROOT, corpus.root);
   const rel = inRepo && !inRepo.startsWith('..') ? inRepo : corpus.root;
@@ -251,7 +242,6 @@ async function main() {
     );
   }
 
-  // ── the control ──────────────────────────────────────────────────────────
   console.log('');
   for (const cat of MIGRATED) {
     const a = counts.legacy[cat] || 0;

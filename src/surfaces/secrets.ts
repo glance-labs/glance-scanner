@@ -10,25 +10,20 @@ import { eachMatch } from './text';
 
 /** A value that names a variable rather than holding one. */
 const REFERENCE_RE = [
-  /^\$\{[^}]+\}$/, // ${VAR}
-  /^\$[A-Za-z_][A-Za-z0-9_]*$/, // $VAR
-  /^\{\{[^}]+\}\}$/, // {{VAR}}
-  /^%[A-Za-z_][A-Za-z0-9_]*%$/, // %VAR% (Windows)
-  /^env:[A-Za-z_]/i, // env:VAR
-  /^\$\(.*\)$/, // $(cmd) -- a reference, though see command rules
+  /^\$\{[^}]+\}$/,
+  /^\$[A-Za-z_][A-Za-z0-9_]*$/,
+  /^\{\{[^}]+\}\}$/,
+  /^%[A-Za-z_][A-Za-z0-9_]*%$/,
+  /^env:[A-Za-z_]/i,
+  /^\$\(.*\)$/,
 ];
 
-/** Obvious non-secrets that happen to be long. Shared with the detector engine. */
 import { PLACEHOLDER_RE } from '../detectors/contexts';
 
 /**
  * Value shapes that are credentials on sight. Vendor prefixes only; the
  * generic high-entropy rule, the one that can be wrong, is in secretShape.
- *
- * openai is anchored with `(?!ant-)` rather than ordered after anthropic,
- * because findSecretsInText collects every matching shape and would still
- * report a duplicate openai finding. The reachability test catches a
- * shape shadowed into dead code.
+ * openai is anchored with `(?!ant-)`, not ordered after anthropic: `docs/detection-notes.md#secrets`.
  *
  * A body charset that holds `-` ends in `(?![A-Za-z0-9_])`, not `\b`: `\b`
  * needs a word character on its left, so a key ending in `-` would go unlabelled.
@@ -104,8 +99,6 @@ function entropy(s: string): number {
 export function secretShape(value: string, name?: string): string | null {
   const v = (value || '').trim();
   if (!v || isReference(v) || isPlaceholder(v)) return null;
-  // A value truncated with `...`/`…` is an illustrative stand-in, not a leak,
-  // whatever shape its prefix matches.
   if (endsInTruncation(v)) return null;
 
   for (const s of SECRET_SHAPES) {
@@ -124,8 +117,6 @@ export function secretShape(value: string, name?: string): string | null {
   const hex = HEX_VALUE.exec(v);
   if (hex) return name && isCredentialName(name) && isHexSecret(hex[1]) ? 'high_entropy' : null;
 
-  // Generic fallback: a long, high-entropy, single-token opaque string with
-  // no spaces, no path separators and no dots that would make it a hostname.
   if (
     v.length >= 32 &&
     /^[A-Za-z0-9_\-+/=]+$/.test(v) &&
@@ -206,11 +197,7 @@ function isCredentialName(name: string): boolean {
   return CREDENTIAL_WORDS.has(last) || COMPOUND.test(last ?? '');
 }
 
-/**
- * `entropy >= K * log2(len)`: K=0.72 sits between the known false positive
- * (0.706) and the lowest real token (0.764), a thin margin, so
- * GENERIC_PLACEHOLDER_WORD gates too (`docs/detection-notes.md#secrets`).
- */
+/** `entropy >= K * log2(len)`. The margin is thin, so GENERIC_PLACEHOLDER_WORD gates too (`docs/detection-notes.md#secrets`). */
 const ENTROPY_FLOOR = 0.72;
 
 /**
@@ -220,10 +207,8 @@ const ENTROPY_FLOOR = 0.72;
 const GENERIC_PLACEHOLDER_WORD = /(fake|testing|mock|dummy|sample|example|placeholder|not[-_]?real)/i;
 
 /**
- * A PEM private-key banner is real only when a credential-shaped body sits
- * between BEGIN and END, in a literal multiline PEM or the JSON-escaped
- * form. The smallest real body, Ed25519 PKCS#8, is 64 base64 characters and
- * documentation bodies strip to 0-11, so the floor is 40.
+ * A PEM private-key banner is real only when a credential-shaped body sits between BEGIN and END,
+ * literal or JSON-escaped. Why the floor is 40: `docs/detection-notes.md#secrets`.
  */
 function privateKeyBodyIsReal(fromBegin: string): boolean {
   // A real key has a matching END banner. Without one, a prose mention of the
@@ -232,9 +217,7 @@ function privateKeyBodyIsReal(fromBegin: string): boolean {
   if (end === -1) return false;
 
   const between = fromBegin.slice(0, end).replace(/^-----BEGIN[^-]*-----/i, '');
-  // The body between the banners is base64 lines and nothing else. Require it
-  // to be PREDOMINANTLY base64 once whitespace (real `\n` or the escaped `\n`)
-  // is removed: a real PEM is ~100%, `...` and prose are far below.
+  // Past whitespace, real or JSON-escaped, a real PEM body is ~100% base64; `...` and prose are far below.
   const nonSpace = between.replace(/\s/g, '').replace(/\\n/g, '');
   const body = nonSpace.replace(/[^A-Za-z0-9+/=]/g, '');
   if (!nonSpace.length) return false;
@@ -243,12 +226,8 @@ function privateKeyBodyIsReal(fromBegin: string): boolean {
 }
 
 /**
- * A vendor-prefixed token whose body is filler, such as `sk-xxxxxxxxxxxxxxxx`.
- * secretShape refuses placeholders before the shape list; findSecretsInText
- * uses this. Four identical characters in a row almost never occur in a real
- * key: about 1 in 12,000 for 20 base62 characters. `private_key` is gated on
- * its body instead (privateKeyBodyIsReal). `N13_high_entropy_prose.md` pins the
- * same refusal on the shape list.
+ * A vendor-prefixed token whose body is filler, such as `sk-xxxxxxxxxxxxxxxx`. Four identical characters in a row
+ * occur about 1 in 12,000 times in 20 random base62 characters. `N13_high_entropy_prose.md` pins it.
  */
 function isFillerToken(match: string): boolean {
   if (isPlaceholder(match)) return true;
@@ -325,11 +304,8 @@ export function findSecretsInText(text: string): Array<{ index: number; match: s
   for (const s of SECRET_SHAPES) {
     eachMatch(new RegExp(s.re.source, 'g'), text, (m) => {
       if (s.name === 'private_key') {
-        // Gate on the body between the banners, not the banner alone.
         if (!privateKeyBodyIsReal(text.slice(m.index))) return;
       } else if (!s.literal) {
-        // A vendor token immediately followed by `...`/`…` is a truncated
-        // illustrative value, not a leak.
         if (truncatedAfterMatch(text, m.index, m[0].length)) return;
         if (isFillerToken(m[0])) return;
       }

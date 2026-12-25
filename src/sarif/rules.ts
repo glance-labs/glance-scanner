@@ -89,9 +89,7 @@ export const RULE_IDS: string[] = [
  * CHANGELOG.md (ADR 0013).
  */
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | null>> = {
-  // Semantic analysis is removed and nothing replaced it.
   'analyze/semantic-analysis': null,
-  // The `analyze` command is removed in 4.0 and nothing replaced its rules.
   'analyze/unsafe_pickle': null,
   'analyze/bandit': null,
   'analyze/command_injection': null,
@@ -114,7 +112,6 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | null>> = {
   'analyze/weak_crypto': null,
   'analyze/xss': null,
   'analyze/xxe_attack': null,
-  // `surfaces` runs no code engine, and nothing replaced these.
   'surfaces/command_injection': null,
   'surfaces/csrf': null,
   'surfaces/hardcoded_config': null,

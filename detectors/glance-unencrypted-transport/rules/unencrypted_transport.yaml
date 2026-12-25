@@ -1,8 +1,6 @@
-# Plain http:// or ws:// to a non-loopback MCP server.
-#
-# Structured, not textual: there is no file body to region-split here, so the
-# rule reads a named field off the parsed MCP entry. See docs/DETECTORS.md,
-# "Where the spec and the shipped scanner disagree", item 5.
+# Plain http:// or ws:// to a non-loopback MCP server, read off the parsed MCP
+# entry's field (docs/DETECTORS.md, "Where the spec and the shipped scanner
+# disagree", item 5).
 rule_version: 1
 id: unencrypted_transport
 category: unencrypted_transport
@@ -16,13 +14,9 @@ match:
   flags: i
 
 validators:
-  # Loopback crosses no network and cannot exfiltrate anything. The exclusion is
-  # on the PARSED HOSTNAME, never on a substring of the URL, so
-  # `http://localhost.evil.invalid/` does not pass -- its hostname is
-  # `localhost.evil.invalid`. Sharing this with the shipped rule rather than
-  # re-expressing it is deliberate: this rule and the exfiltration rule
-  # disagreeing about what "off this machine" means is how a skill's own health
-  # check became a critical finding.
+  # On the parsed hostname, never a substring, so `http://localhost.evil.invalid/`
+  # does not pass. Shared with the exfiltration rule, so the two agree on what
+  # "off this machine" means.
   - name: not_loopback
 
 evidence:

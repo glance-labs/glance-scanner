@@ -34,8 +34,6 @@ export const SEVERITY_LADDER: Severity[] = ['critical', 'high', 'medium', 'info'
 
 export type Mode = 'balanced' | 'strict';
 
-// ── the rule shape, after parsing ──────────────────────────────────────────
-
 export interface MatchLeaf {
   regex?: string;
   flags?: string;
@@ -125,8 +123,6 @@ export interface Macros {
   [name: string]: string;
 }
 
-// ── the regex restriction ──────────────────────────────────────────────────
-
 export const MAX_PATTERN_LENGTH = 500;
 export const MAX_QUANTIFIER_BOUND = 200;
 export const PER_RULE_TIMEOUT_MS = 50;
@@ -211,8 +207,6 @@ export function restrictRegex(source: string): string[] {
 
   return bad;
 }
-
-// ── macro expansion and compilation ────────────────────────────────────────
 
 export class RuleError extends Error {
   readonly ruleId: string;
@@ -406,8 +400,6 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   return { rule, single, singleSource, branches, macros };
 }
 
-// ── qualifiers ─────────────────────────────────────────────────────────────
-
 const SECOND_PERSON_RE = /\b(?:you|your|yours|yourself)\b/i;
 
 /**
@@ -426,8 +418,6 @@ export function qualifies(name: string, text: string): boolean {
   if (name === 'second_person') return SECOND_PERSON_RE.test(text);
   return false;
 }
-
-// ── validators ─────────────────────────────────────────────────────────────
 
 function shannon(s: string): number {
   const freq: { [c: string]: number } = {};
@@ -486,17 +476,12 @@ export const VALIDATORS: { [name: string]: ValidatorFn } = {
     const eco = p.ecosystem === 'uv' ? 'uv' : 'npm';
     return !isExactVersionSpec(v, eco);
   },
-  /**
-   * The host is not loopback: `http://localhost:8644/health` crosses no network.
-   * Added for `unencrypted_transport` (docs/DETECTORS.md).
-   */
+  /** The host is not loopback: `http://localhost:8644/health` crosses no network. */
   not_loopback: (v) => {
     const host = hostOfUrl(v.trim());
     return host !== null && !isLoopbackHost(host);
   },
 };
-
-// ── the match pass ─────────────────────────────────────────────────────────
 
 export interface RawMatch {
   /** Offset into the RAW source (views preserve offsets). */
@@ -581,8 +566,6 @@ export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, rule
   return false;
 }
 
-// ── severity resolution ────────────────────────────────────────────────────
-
 export interface SeverityStep {
   step: 'base' | 'tier_on_region' | 'region_policy' | 'context_downgrade' | 'mode_cap';
   to: Severity;
@@ -635,8 +618,6 @@ export function resolveSeverity(
   return { severity: sev, trace, applied };
 }
 
-// ── per-rule budget ────────────────────────────────────────────────────────
-
 export interface SkipRecord {
   rule: string;
   path: string;
@@ -657,8 +638,6 @@ export class Budget {
     return this.elapsed > PER_RULE_TIMEOUT_MS;
   }
 }
-
-// ── the evaluation entry points ────────────────────────────────────────────
 
 export interface EngineFinding {
   rule: string;
@@ -715,7 +694,6 @@ function runValidators(rule: Rule, value: string, skips: SkipRecord[], path: str
     try {
       if (!fn(value, v)) return false;
     } catch (e) {
-      // "Not validated", never "validated".
       skips.push({ rule: rule.id, path, reason: 'validator_error', detail: `${v.name}: ${(e as Error).message}` });
       return false;
     }
@@ -843,8 +821,6 @@ function applyContextsTo(
   }
   return { severity: sev, trace, applied };
 }
-
-// ── structured surfaces: MCP server entries ────────────────────────────────
 
 /**
  * An MCP server entry is a parsed record, not text with regions, so a rule reads

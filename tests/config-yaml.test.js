@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 /**
  * The config parser behind `.glance/allow.yml` and the baseline configuration.
- * Each case pins what main's allowlist parser did with the same file,
- * or the difference that is intended. Parse time is in tests/opt-in/timings.js.
  */
 const path = require('node:path');
 const { parseAllowlist } = require(path.join(__dirname, '..', 'dist', 'surfaces', 'autorun.js'));
@@ -140,52 +138,39 @@ for (const [label, text, want] of same) {
 
 console.log('\nCONFIG-YAML  2. the allowlist, where it differs from main on purpose');
 const differs = [
-  // main: expected a mapping with an "autorun" list
   ['a list at the top', '- a\n', `${A} line 1: expected a mapping whose only key is "autorun"`],
-  // main: expected "key: value", got: hello
   ['a scalar at the top', 'hello\n', `${A} line 1: expected a mapping whose only key is "autorun"`],
-  // main: merge keys are not supported
   [
     'a merge key',
     'autorun:\n  - <<: {file: a.json}\n',
     `${A} line 2: unknown key "<<" in autorun entry 1; allowed keys are file, event, command, sha256, reason`,
   ],
-  // main: expected "key: value", got: %YAML 1.2
   ['a %YAML directive', `%YAML 1.2\n---\nautorun:\n${E}`, '1 entries'],
-  // main: duplicate key "autorun", because it read --- as a comment
   [
     'a second document with content',
     `autorun:\n${E}---\nautorun: []\n`,
     `${A} line 6: multiple documents are not supported`,
   ],
-  // main: expected "key: value", got: {autorun: [...]}
   ['a flow-style top level', '{autorun: [{file: a.json, event: PreToolUse, command: run, reason: ok}]}\n', '1 entries'],
-  // main: no entries, ignoring the key
   ['a __proto__ key', '__proto__: x\n', `${A} line 1: unknown key "__proto__"; the only top-level key is "autorun"`],
-  // main: duplicate key "autorun"
   ['an entry after ...', `autorun:\n${E}...\nautorun:\n${E}`, `${A} line 7: multiple documents are not supported`],
-  // main: autorun entry 1: "event" is required
   // js-yaml 5 reports an unclosed quote as deficient indentation, not an unexpected end of stream.
   ['an unterminated quote', 'autorun:\n  - file: "a.json\n', `${A} line 3: deficient indentation`],
-  // main: unknown key "[object Object]", as js-yaml 4 turned the key into a string
   [
     'a mapping as a key',
     'autorun:\n  - ? {a: 1}\n    : x\n',
     `${A} line 2: a key must be a single value, not a list or a mapping`,
   ],
-  // main: unknown key "31", the value the core schema gives 0x1F
   [
     'a key the core schema resolves',
     'autorun:\n  - file: a\n    event: b\n    0x1F: c\n',
     `${A} line 4: unknown key "0x1F" in autorun entry 1; allowed keys are file, event, command, sha256, reason`,
   ],
-  // main: unknown key "null"
   [
     'a ~ key',
     'autorun:\n  - file: a\n    ~: c\n',
     `${A} line 3: unknown key "~" in autorun entry 1; allowed keys are file, event, command, sha256, reason`,
   ],
-  // main: line 5: duplicate key, or unknown key "null" for one empty key
   ['two empty keys', 'autorun:\n  - file: a\n    ? \n    : a\n    ? \n    : b\n', `${A} line 2: a key cannot be empty`],
 ];
 for (const [label, text, want] of differs) {
@@ -213,7 +198,7 @@ for (const [label, text, want] of [
 // Their speed is T6 in tests/opt-in/timings.js.
 console.log('\nCONFIG-YAML  4. large files');
 {
-  const got = outcome(parseAllowlist, `autorun:\n${E.repeat(25000)}`); // about 2 MB, 100k lines
+  const got = outcome(parseAllowlist, `autorun:\n${E.repeat(25000)}`);
   ok('a 2 MB allowlist parses', got === '25000 entries', got);
 }
 

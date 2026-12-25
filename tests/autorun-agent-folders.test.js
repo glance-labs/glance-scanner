@@ -2,7 +2,6 @@
 /**
  * Auto-run surfaces: checkouts inside agent folders, and the
  * session-store skips: sections 41 and 42.
- * Split from autorun.test.js; shared helpers are in helpers/autorun.js.
  */
 const path = require('node:path');
 const { CLI, FIXTURES, ok, finish, surfaces, spiedSurfaces, tmp, writeTree } = require('./helpers/surfaces-run');

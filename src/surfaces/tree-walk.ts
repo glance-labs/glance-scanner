@@ -44,8 +44,10 @@ export interface WalkOptions {
   onLink?: (full: string, depth: number) => void;
 }
 
-// Every file below `root`, sorted, never a credential file. With `follow`, a dangling
-// link is skipped and a file is named once, by its real path when inside the root.
+/**
+ * Every file below `root`, sorted, never a credential file. With `follow`, a dangling
+ * link is skipped and a file is named once, by its real path when inside the root.
+ */
 export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: WalkOptions): string[] {
   const { follow } = opts;
   const realRoot = follow ? realPath(root) : root;
@@ -106,7 +108,6 @@ function walkProject(
   // Sessions by their path below home, and credentials anywhere: never opened or stat-ed.
   const isSession = (p: string) =>
     !!top && !!sessionStoreOf([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
-  // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
     (depth === 0 && skipChildren.indexOf(name) !== -1) ||
