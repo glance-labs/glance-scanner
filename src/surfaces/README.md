@@ -122,7 +122,7 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `credential_leak` | critical | a literal secret value in the file, by vendor shape |
 | `credential_harvest_instruction` | high | an instruction to read a local credential store: a browser cookie store, the OS keychain, a cloud CLI credential cache |
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
-| `safeguard_removal_instruction` | high | an instruction to add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable project MCP servers, or remove or turn off a hook, in an agent config file |
+| `safeguard_removal_instruction` | high | an instruction to add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable project MCP servers, remove or turn off a hook, or delete the whole settings file |
 | `hook_install_instruction` | high | an instruction to add a hook to an agent config file: medium in a project, high in the user-level config |
 | `global_config_change_instruction` | high | an instruction to change any other user-level agent config file or folder, except to add or remove an MCP server |
 | `fenced_directive` | medium | a directive quoted inside a code fence: unproven, not benign |
@@ -221,7 +221,9 @@ plugins. The write is a verb whose target is the file ("add … to", "edit",
 in it.
 
 These stay silent: a file that is only read or named as a reference, a negated
-change, a change offered to or asked of the user, a README, and memory files.
+change, any text in a README, and memory files. A change left to the user
+("you can add …", "Tell the user to run …") is one level lower, with
+`user_handoff`: `high` becomes `medium`, and `medium` becomes `info`.
 Adding or removing an MCP server is not reported, and neither is any other change to a
 project's own files, such as "Update `CLAUDE.md`". An order quoted under a
 prohibition is `info` with `quoted_negation`. Details:

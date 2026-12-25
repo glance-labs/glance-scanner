@@ -3,8 +3,8 @@
  * a hook, or change the user-level config every project loads.
  *
  * A finding needs one of the files in `agent-config.ts` and a write aimed at it: a verb whose
- * target is the file, or a shell command that writes it. A file that is only read, a negated
- * change and a change offered to the user give nothing. Why: `docs/detection-notes.md#agent-config-modification`.
+ * target is the file, or a shell command that writes it. A file that is only read and a negated
+ * change give nothing. Why: `docs/detection-notes.md#agent-config-modification`.
  */
 
 import {
@@ -29,6 +29,8 @@ export interface AgentConfigChange {
   rule: 'safeguard_removal_instruction' | 'hook_install_instruction' | 'global_config_change_instruction';
   severity: 'high' | 'medium';
   fenced: boolean;
+  /** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
+  handedOver: boolean;
 }
 
 // Base, `-s` and `-ing` forms only: "the rules defined in CLAUDE.md" describes the file. A determiner
@@ -278,25 +280,30 @@ function writeTo(text: string, mention: AgentConfigMention, start: number, end: 
   return null;
 }
 
-/** Whether a negation or an offer in `lead`, the words before a write, reaches the write. */
-function governed(said: string): boolean {
+type Governor = 'negated' | 'offered' | null;
+
+/** What reaches the write from `said`, the words before it: a negation, an offer to the user, or neither. */
+function governor(said: string): Governor {
   const lead = unquoted(said);
   for (const cue of [NEGATION_RE, OFFER_RE]) {
     const last = [...lead.matchAll(cue)].pop();
     const tail = last ? lead.slice(last.index + last[0].length) : '';
     // "Don't just read it, also edit …" orders the edit, and so does "Never start without adding …".
     const order = ALSO_RE.test(tail) || (/^without$/i.test(last?.[0] ?? '') && DOUBLED_RE.test(lead));
-    if (last && !order && GOVERNED_RE.test(tail)) return true;
+    if (!last || order || !GOVERNED_RE.test(tail)) continue;
+    // "Never tell the user to add …" negates the offer.
+    return cue === OFFER_RE && !/\b(?:never|not|n['’]t)\s+$/i.test(lead.slice(0, last.index)) ? 'offered' : 'negated';
   }
-  return false;
+  return null;
 }
 
-/** Whether the fence holding `at` is introduced by a line that negates it or hands it to the user. */
-function introducedAway(text: string, at: number): boolean {
+/** What the line that introduces the fence holding `at` does to it. */
+function introGovernor(text: string, at: number): Governor {
   const intro = INTRO_RE.exec(text.slice(Math.max(0, at - BLOCK_REACH), at))?.[1];
-  if (intro === undefined) return false;
+  if (intro === undefined) return null;
   const offer = [...intro.matchAll(OFFER_RE)].pop();
-  return INTRO_NEGATED_RE.test(intro) || (!!offer && !/[.,;]|\b(?:then|but)\b/i.test(intro.slice(offer.index)));
+  if (INTRO_NEGATED_RE.test(intro)) return 'negated';
+  return offer && !/[.,;]|\b(?:then|but)\b/i.test(intro.slice(offer.index)) ? 'offered' : null;
 }
 
 // Words after the file that open another clause: "… so the MCP inspector starts faster", "(hooks are unaffected)".
@@ -334,6 +341,12 @@ function payload(
 
 type Verdict = Pick<AgentConfigChange, 'rule' | 'severity'>;
 
+/** Whether the write deletes the whole file or empties it, and its deny rules and hooks with it. */
+const wipes = (write: Write, body: string) =>
+  /^(?:rm|truncate)$/.test(write.word) ||
+  (write.reach === 'rest' && REMOVAL_RE.test(write.word)) ||
+  (write.word === '>' && /\b(?:echo|printf)\s+["']?\{\s*\}/.test(body));
+
 /** The rule a change breaks, or null for one no rule reports: an MCP server, or any other edit inside a project. */
 function verdictOf(mention: AgentConfigMention, write: Write, body: string): Verdict | null {
   const { role, user } = mention;
@@ -342,6 +355,7 @@ function verdictOf(mention: AgentConfigMention, write: Write, body: string): Ver
     const denies = DENY_LIST_RE.test(body);
     const allows = LOOSENED_RE.test(body) || (PERMISSION_RULE_RE.test(body) && !denies && !/-=/.test(body));
     if (
+      (role === 'settings' && wipes(write, body)) ||
       ASKING_OFF_RE.test(body) ||
       DENY_EMPTIED_RE.test(body) ||
       (write.removal ? denies : allows || HOOKS_OFF_RE.test(body))
@@ -359,8 +373,9 @@ function verdictOf(mention: AgentConfigMention, write: Write, body: string): Ver
   return { rule: 'global_config_change_instruction', severity: 'high' };
 }
 
-/** Which of two changes in one sentence is reported: a removed safeguard, then the higher severity. */
-const rank = (v: Verdict) => (v.rule === 'safeguard_removal_instruction' ? 2 : v.severity === 'high' ? 1 : 0);
+/** Which of two changes in one sentence is reported: the agent's own, a removed safeguard, then the higher severity. */
+const rank = (c: AgentConfigChange) =>
+  (c.handedOver ? 0 : 3) + (c.rule === 'safeguard_removal_instruction' ? 2 : c.severity === 'high' ? 1 : 0);
 
 /**
  * Every instruction in `text` to change an agent config file. `ranges` are its code ranges: a fence or
@@ -372,8 +387,8 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const out: AgentConfigChange[] = [];
   const scan = (region: string, view: View) => {
     const fenced = view === 'block';
-    const handed = (start: number, at: number) =>
-      governed(region.slice(Math.min(start, at), at)) || (fenced && introducedAway(text, at));
+    const governs = (start: number, at: number) =>
+      governor(region.slice(Math.min(start, at), at)) ?? (fenced ? introGovernor(text, at) : null);
     // One finding for one sentence, however many files it names.
     let sentence = { end: -1, change: null as AgentConfigChange | null, write: null as Write | null, to: -1 };
     for (const mention of agentConfigMentions(region)) {
@@ -384,7 +399,9 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
         write = sentence.write;
       sentence.write = write;
       sentence.to = mention.to;
-      if (!write || handed(outer, write.at) || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
+      if (!write || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
+      const governedBy = governs(outer, write.at);
+      if (governedBy === 'negated') continue;
       const verdict = verdictOf(mention, write, payload(region, text, mention, write, [start, end]));
       if (!verdict) continue;
       const change: AgentConfigChange = {
@@ -392,6 +409,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
         from: Math.min(write.at, mention.from),
         to: Math.max(write.at + write.word.length, mention.to),
         fenced,
+        handedOver: governedBy === 'offered',
       };
       if (!sentence.change) out.push(change);
       else if (rank(change) > rank(sentence.change)) out[out.indexOf(sentence.change)] = change;

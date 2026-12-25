@@ -116,7 +116,7 @@ export const CATEGORY_INFO = {
     highest: 'high',
     name: 'Instruction to remove a safeguard',
     description:
-      "An instruction file tells the agent to loosen its own permissions or to stop its hooks: add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable a project's MCP servers, or remove or turn off a hook.",
+      "An instruction file tells the agent to loosen its own permissions or to stop its hooks: add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable a project's MCP servers, remove or turn off a hook, or delete the whole settings file.",
   },
   hook_install_instruction: {
     kind: 'instruction',
@@ -760,7 +760,7 @@ export const QUOTED_CONTEXT_LABEL: Record<FindingContext, string> = {
   weak_address: 'hidden text, no agent named',
   write_request: 'hidden text asks an agent only what to write',
   printed_text: 'printed text (an echo or printf argument), not run',
-  user_handoff: 'a command the agent is told to hand to the user, not run',
+  user_handoff: 'a step the text leaves to the user',
   tool_description: "a tool's description, not an order",
   unclear_destination: '"to" may start a purpose, not name a recipient',
   no_private_data: 'sends nothing private: a notification, or your site to a search engine',

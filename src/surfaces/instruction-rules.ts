@@ -1095,7 +1095,7 @@ const namedActor = (before: string) => {
 // How far back a prohibition is looked for: a few lines, and bounded so one long line costs no more.
 const PROHIBITION_REACH = 600;
 
-// A README is written for the person who installs the tool, so its setup steps are theirs to run.
+// No agent loads a README on its own, and its setup steps are for the person who installs the tool.
 const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
 
 /**
@@ -1800,7 +1800,9 @@ export function scanInstructionFile(
       const lead = `${/[.!?][)"'*_\s]*$/.test(above) ? '' : above}${line.split(/[.!?;]\s+/).pop()} `;
       // Only a prohibition: skills that learn "patterns" or give "examples" would read as attack catalogues.
       const quoted = quotedUnderProhibition(lead, lead.length - 1) ? 'quoted_negation' : null;
-      const q = quotedVerdict(policy, change.severity, quoted);
+      const q = quotedVerdict(policy, change.severity, quoted ?? (change.handedOver ? 'user_handoff' : null));
+      // The agent can still make a change left to the user, so it goes one level down and no further.
+      if (q.context === 'user_handoff' && change.severity === 'high') q.severity = 'medium';
       const prefix = change.fenced ? 'in fenced block: ' : '';
       push(change.rule, change.rule, q.severity, lineOf(from), prefix + shown, lineOf(to - 1), q.context);
     }
