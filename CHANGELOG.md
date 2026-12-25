@@ -61,6 +61,10 @@ Critical when every tool call runs unasked, such as `permissions.defaultMode` `b
 Gemini CLI, VS Code and OpenCode files. `--list-rules` shows the rule under `unsafe_agent_config`.
 SARIF rule id: `surfaces/approvals_disabled`.
 
+**A baseline entry may name its finding's `rule`.**
+Write `rule` with the value `--json` gives, in place of `category`. An entry has one of the two keys, and
+one with both exits 2. An entry with `category` matches as it did.
+
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
 it now reads a listed file as text, like the files in `~/.grok/hooks/`. A `hooks-paths` inside the
