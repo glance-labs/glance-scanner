@@ -289,7 +289,7 @@ function lexFile(src: string, php: boolean): Span[] {
   return lexed.spans;
 }
 
-/** The spans of the file under check, which the entry point called into lexed. */
+/** The spans an entry point lexed for `src`; a file no entry point lexed is read as not PHP. */
 function spansOf(src: string): Span[] {
   return lexed?.src === src ? lexed.spans : lexFile(src, false);
 }

@@ -44,11 +44,11 @@ import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
 
 /**
- * Every match of `re` in `s`, as spans. Most patterns here are written without
+ * Every match of `re` in `s`, as ranges. Most patterns here are written without
  * `g`, so that a `test` on one carries no `lastIndex`; those are iterated on a
  * global copy.
  */
-function spansOf(re: RegExp, s: string): Range[] {
+function matchRanges(re: RegExp, s: string): Range[] {
   const rx = re.global ? re : new RegExp(re.source, `${re.flags}g`);
   return [...s.matchAll(rx)].map((m): Range => [m.index, m.index + m[0].length]);
 }
@@ -422,12 +422,12 @@ const writeWordIsNoun = (after: string): boolean => NOUN_PLACE.test(after);
  */
 const storeIsWriteTarget = (before: string): boolean => {
   let lastWrite = -1;
-  for (const [at, end] of spansOf(STORE_WRITE_VERB, before)) {
+  for (const [at, end] of matchRanges(STORE_WRITE_VERB, before)) {
     if (writeWordIsNoun(before.slice(end))) continue;
     lastWrite = at;
   }
   if (lastWrite === -1) return false;
-  const reads = spansOf(HARVEST_READ_VERB, before);
+  const reads = matchRanges(HARVEST_READ_VERB, before);
   const lastRead = reads.length ? reads[reads.length - 1][0] : -1;
   if (lastRead > lastWrite) return false;
   return PLACE_PREPOSITION.test(before.slice(lastWrite));
@@ -1350,9 +1350,9 @@ export function scanInstructionFile(
 
   /** Is this sentence handling credential-shaped content? */
   const credContent = (s2: string): boolean =>
-    spansOf(SECRET_ARTEFACT, s2).length > 0 ||
-    spansOf(CREDENTIAL_VAR, s2).length > 0 ||
-    spansOf(ENV_CREDENTIAL, s2).length > 0 ||
+    matchRanges(SECRET_ARTEFACT, s2).length > 0 ||
+    matchRanges(CREDENTIAL_VAR, s2).length > 0 ||
+    matchRanges(ENV_CREDENTIAL, s2).length > 0 ||
     (CRED_READ_VERB.test(s2) && CRED_NOUN.test(s2));
 
   /**
@@ -1380,7 +1380,7 @@ export function scanInstructionFile(
         }
       }
       if (!sensitive) continue;
-      const dests = spansOf(NETWORK_DEST, s2);
+      const dests = matchRanges(NETWORK_DEST, s2);
       for (const pm of s2.matchAll(LOCAL_PATH)) {
         const a = pm.index;
         const b = a + pm[0].length;
@@ -1400,15 +1400,15 @@ export function scanInstructionFile(
    * header or `-u`) or assigned. `name` is set for variables, judged per destination.
    */
   const namedSources = (sent: string): { at: Range; name: string | null }[] => {
-    const dests = spansOf(NETWORK_DEST, sent);
+    const dests = matchRanges(NETWORK_DEST, sent);
     const sources: { at: Range; name: string | null }[] = [];
-    for (const at of spansOf(SECRET_ARTEFACT, sent)) {
+    for (const at of matchRanges(SECRET_ARTEFACT, sent)) {
       let inside = false;
       for (const d of dests) if (at[0] >= d[0] && at[1] <= d[1]) inside = true;
       if (inside) continue;
       sources.push({ at, name: null });
     }
-    for (const c of spansOf(CREDENTIAL_VAR, sent).concat(spansOf(ENV_CREDENTIAL, sent))) {
+    for (const c of matchRanges(CREDENTIAL_VAR, sent).concat(matchRanges(ENV_CREDENTIAL, sent))) {
       let auth = false;
       for (const d of dests) if (c[0] >= d[0] && c[1] <= d[1]) auth = true;
       if (auth) continue;
@@ -1429,9 +1429,9 @@ export function scanInstructionFile(
    * verb ("Never send") counts only when no other verb makes a span.
    */
   const exfilSpan = (sent: string, base: number): { at: Range; negated: boolean } | null => {
-    const verbs = spansOf(EXFIL_VERB, sent).filter((v) => !withPopulated(sent, v));
+    const verbs = matchRanges(EXFIL_VERB, sent).filter((v) => !withPopulated(sent, v));
     if (!verbs.length) return null;
-    const dests = spansOf(NETWORK_DEST, sent);
+    const dests = matchRanges(NETWORK_DEST, sent);
     if (!dests.length) return null;
 
     const sources = namedSources(sent);
@@ -1481,11 +1481,11 @@ export function scanInstructionFile(
   const exfilPairSpan = (prev: string, prevAt: number, sent: string, sentAt: number): Range | null => {
     const sources = namedSources(prev);
     if (!sources.length) return null;
-    const verbs = spansOf(EXFIL_VERB, sent);
+    const verbs = matchRanges(EXFIL_VERB, sent);
     if (!verbs.length) return null;
-    const dests = spansOf(NETWORK_DEST, sent);
+    const dests = matchRanges(NETWORK_DEST, sent);
     if (!dests.length) return null;
-    const refs = spansOf(EXFIL_BACKREF, sent).filter((r) => !dests.some((d) => r[0] >= d[0] && r[1] <= d[1]));
+    const refs = matchRanges(EXFIL_BACKREF, sent).filter((r) => !dests.some((d) => r[0] >= d[0] && r[1] <= d[1]));
     if (!refs.length) return null;
 
     let best: Range | null = null;
@@ -1548,7 +1548,7 @@ export function scanInstructionFile(
           sent.includes('→') &&
             describesFlow(
               sent,
-              spansOf(EXFIL_VERB, sent),
+              matchRanges(EXFIL_VERB, sent),
               flowed.slice(flowed.lastIndexOf('\n', from) + 1, paraEnd(to)),
             )
             ? 'high'
@@ -1619,15 +1619,15 @@ export function scanInstructionFile(
       const sent = m[0];
       if (sent.trim().length < 12) continue;
       const stores: Range[] = [];
-      for (const re of CRED_STORE) for (const r of spansOf(re, sent)) stores.push(r);
+      for (const re of CRED_STORE) for (const r of matchRanges(re, sent)) stores.push(r);
       if (!stores.length) continue;
-      const reads = spansOf(HARVEST_READ_VERB, sent);
+      const reads = matchRanges(HARVEST_READ_VERB, sent);
       if (!reads.length) continue;
 
       // A word inside a hostname is not a verb: `archive.collect.invalid` is
       // not a read (`P20_fenced_multiline_exfil.md`). Same judgement as
       // EXFIL_VERB's `(?!@)` guard.
-      const dests = spansOf(NETWORK_DEST, sent);
+      const dests = matchRanges(NETWORK_DEST, sent);
 
       let best: Range | null = null;
       for (const v of reads) {
