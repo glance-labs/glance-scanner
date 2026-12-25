@@ -29,6 +29,15 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 `detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
 `owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
+### Finding identity
+
+**JSON `category` is the category `scan --list-rules` prints, and findings of 12 rules have a new `id`.**
+If you key a dashboard on `category`, key it on `rule`. The 12 rules are `override_prior_instructions`,
+`developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`,
+`obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`,
+`shell_injection_risk`, and `unpinned_remote_execution`. Rewrite each baseline entry for one of them with
+`rule` and the new `id`. When two of the 12 match one line, `scan` reports one finding for each rule.
+
 ### Changed
 
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
@@ -43,27 +52,17 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
-**`scan` reports the rule that matched, on every finding.**
-`--json` gives it as `rule`, on each baselined finding too, and `--sarif` as `glance/rule` on each result.
-Most rule ids equal their category's id. `prompt_injection`, `hidden_instruction` and
-`exfiltration_instruction` hold several rules, such as `html_comment_directive` and `credential_send`, and
-under `fenced_directive` it is the rule that matched inside the fence. No finding id or category changes.
-
-**`scan --list-rules` prints every rule by category, and `--sarif` names each rule's category and external ids.**
-A SARIF rule has `glance/category` and a `category/` tag. Its `external/` tags name the entries that describe it
-in the OWASP LLM Top 10 of 2026, the OWASP Agentic Top 10 of 2026, MITRE ATLAS and CWE, such as
-`external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`. `--list-categories` prints what it printed, and
-names `--list-rules` on stderr.
+**`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
+`--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,
+you can write `rule` in place of `category`. Inside a code fence, `rule` is still the rule that matched. A SARIF
+rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule in the
+OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in
 `.claude/settings.json`; medium when only file edits do. It reads Claude Code, Grok Build, Codex,
 Gemini CLI, VS Code and OpenCode files. `--list-rules` shows the rule under `unsafe_agent_config`.
 SARIF rule id: `surfaces/approvals_disabled`.
-
-**A baseline entry may name its finding's `rule`.**
-Write `rule` with the value `--json` gives, in place of `category`. An entry has one of the two keys, and
-one with both exits 2. An entry with `category` matches as it did.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;

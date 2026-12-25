@@ -540,21 +540,6 @@ It reports six things about instruction files:
 - an instruction to read a local credential store
 - an instruction to pipe a remote script into a shell
 
-The category names, as `scan --list-categories` prints them:
-
-```
-unencrypted_transport     secret_in_config          command_injection_risk
-unpinned_remote_exec      prompt_injection          hidden_instruction
-exfiltration_instruction  credential_leak           credential_harvest_instruction
-piped_remote_shell        fenced_directive          obfuscated_text
-autorun_on_open           autorun_hook              autorun_repo_script
-autorun_agent_rule        unreferenced_ci_script    oversized_file
-native_binary_in_skill
-```
-
-Build your map from `--list-categories` rather than from this list, which is a
-copy and can drift.
-
 ### Agent coverage matrix
 
 Which kinds of agent file `scan` reads, for each agent, in that agent's
@@ -588,6 +573,12 @@ walk follows.
 
 ### What a finding shows
 
+- **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
+  is the id of the rule that matched. `id` is the fingerprint of that one
+  finding. Key a dashboard or a baseline on these two fields.
+- **`category` groups rules:** it is one of the categories that
+  `scan --list-rules` prints. Use `category` to group findings, not to
+  identify one.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
@@ -599,8 +590,9 @@ walk follows.
   prints the URL's userinfo, query and hash as `***`.
 - **Fenced code is documentation.** A directive inside a fence is reported as
   `fenced_directive` at `medium` under the default `balanced` policy, and as
-  written under `--policy strict`. Concealed characters are reported either
-  way.
+  written under `--policy strict`. Inside a fence, `rule` is still the rule
+  that matched, so one rule can report at two severities. Concealed characters
+  are reported either way.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
@@ -760,7 +752,7 @@ What the report holds:
   results mix severities, GitHub shows all of them at the highest.
   `glance/rule` on a result is the id of the rule that matched: under
   `surfaces/prompt_injection` it is one of several, such as
-  `override_prior_instructions`.
+  `override_prior_instructions`. Key a SARIF consumer on `glance/rule`.
 - **The category and the external ids of each rule:** `glance/category` on a
   rule is the category `--list-rules` puts its rules in, and the tag
   `category/<category>` repeats it. The `external/` tags name the entries that
@@ -828,7 +820,8 @@ rule ids and fingerprints are a public contract:
 - A symlinked working directory or scanned directory resolves to the same
   relative paths as the real directory.
 - Rule names, descriptions, messages, severities, scores and properties can
-  change in any release.
+  change in any release. `glance/rule` on a result is the exception. It holds
+  the id of the rule that matched.
 
 `tests/fixtures/sarif/rule-ids.txt` pins every rule id, so a change to the
 list fails CI until the snapshot changes in the same diff.
@@ -918,7 +911,7 @@ them against the built CLI.
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
-| `--list-categories` | print the categories this engine can emit, as JSON, and exit |
+| `--list-categories` | print the categories this engine can emit, as JSON, and exit, with a note on stderr that names `--list-rules` |
 | `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |

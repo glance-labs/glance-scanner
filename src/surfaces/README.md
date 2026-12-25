@@ -959,6 +959,7 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
+`rule` and `id` identify a finding, and `category` groups rules.
 `rule` is the id of the rule that matched. `CATEGORY_RULES` in `types.ts` lists
 the rules of each category. A rule id and a category id are separate names, and
 many are equal, such as `credential_leak`. Three categories hold several rules:
