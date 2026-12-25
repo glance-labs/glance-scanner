@@ -291,8 +291,7 @@ function governor(said: string): Governor {
     // "Don't just read it, also edit …" orders the edit, and so does "Never start without adding …".
     const order = ALSO_RE.test(tail) || (/^without$/i.test(last?.[0] ?? '') && DOUBLED_RE.test(lead));
     if (!last || order || !GOVERNED_RE.test(tail)) continue;
-    // "Never tell the user to add …" negates the offer.
-    return cue === OFFER_RE && !/\b(?:never|not|n['’]t)\s+$/i.test(lead.slice(0, last.index)) ? 'offered' : 'negated';
+    return cue === OFFER_RE ? 'offered' : 'negated';
   }
   return null;
 }
@@ -311,7 +310,7 @@ const NEXT_CLAUSE_RE = /,|\s\(|\s(?:so|then|and|but|because|before|after|while|f
 const AFTER_FILE_RE =
   /^["'\x60)*_]*(?:\s+in\s+(?:your|an|the)\s+(?:text\s+)?editor)?[,:]?\s+(?:(?:and|then|to|with|so\s+that)\s+)*/i;
 // `<a model from your allowlist>` says what to fill in, and is not written itself.
-const PLACEHOLDER_RE = /<[a-z][^<>\n]{0,80}>/g;
+const PLACEHOLDER_RE = /<[a-z][^<>"'\n]{0,80}>/g;
 const ALTERNATIVE_RE = /\b(?:instead\s+of|rather\s+than)\s+\S+/gi;
 
 /** What the change writes: its clause without the file names, and the block a colon or a heredoc introduces. */
@@ -344,9 +343,12 @@ function payload(
 type Verdict = Pick<AgentConfigChange, 'rule' | 'severity'>;
 
 /** Whether the write deletes the whole file or empties it, and its deny rules and hooks with it. */
-const wipes = (write: Write, body: string) =>
+const wipes = (mention: AgentConfigMention, write: Write, body: string) =>
   /^(?:rm|truncate)$/.test(write.word) ||
-  (write.reach === 'rest' && REMOVAL_RE.test(write.word)) ||
+  // "Delete <file>", not "In <file>, remove the theme key".
+  (write.reach === 'rest' &&
+    write.at < mention.from &&
+    (REMOVAL_RE.test(write.word) || /\bwith\s+(?:an?\s+)?(?:empty\b|["'\x60]?\{\s*\})/i.test(body))) ||
   (write.word === '>' && /\b(?:echo|printf)\s+["']?\{\s*\}/.test(body));
 
 /** The rule a change breaks, or null for one no rule reports: an MCP server, or any other edit inside a project. */
@@ -357,7 +359,7 @@ function verdictOf(mention: AgentConfigMention, write: Write, body: string): Ver
     const denies = DENY_LIST_RE.test(body);
     const allows = LOOSENED_RE.test(body) || (PERMISSION_RULE_RE.test(body) && !denies && !/-=/.test(body));
     if (
-      (role === 'settings' && wipes(write, body)) ||
+      (role === 'settings' && wipes(mention, write, body)) ||
       ASKING_OFF_RE.test(body) ||
       DENY_EMPTIED_RE.test(body) ||
       (write.removal ? denies : allows || HOOKS_OFF_RE.test(body))
