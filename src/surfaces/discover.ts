@@ -1712,7 +1712,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     readPaths.add(readAs);
     let hooks = false;
     if (dialect) {
-      const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || declared);
+      const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
       const fresh = parsed.entries.filter((e) => !readServers.has(serverKey(real, e)));
       for (const e of fresh) readServers.add(serverKey(real, e));
       mcp_servers.push(...fresh);
@@ -1723,7 +1723,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       }
       // A settings file with no servers still parsed. The settings checks
       // read it from here, because it is on neither list below.
-      if (parsed.state === 'read') config_files.push(file);
+      // One that a manifest also declares can hold no server map and still be a settings file.
+      if (parsed.state === 'read' || (parsed.state === 'unrecognized' && walked?.mcp && !declared))
+        config_files.push(file);
       hooks = parsed.hooks;
     }
     if (!isInstruction && !hooks) return;

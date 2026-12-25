@@ -383,6 +383,17 @@ for (const [label, manifest, files, want] of [
   }
 }
 
+// A declared MCP config that holds no server map leaves the scan incomplete, whatever its name.
+for (const name of ['mcp.json', 'servers.json']) {
+  const dir = tmp('declared-no-map');
+  writeTree(dir, {
+    '.claude-plugin/plugin.json': JSON.stringify({ name: 'p', mcpServers: `./config/${name}` }),
+    [`config/${name}`]: '{"srv":{"command":"npx","args":["-y","some-server"]}}',
+  });
+  const { status, out } = surfaces(dir, ['--json']);
+  ok(`a declared ${name} with no server map exits 2`, status === 2 && /holds no MCP server map/.test(out), out);
+}
+
 // However a declared file and a link to it are met, one path stands for the file.
 for (const [label, declared, at, text] of [
   ['both declared', ['./cfg/m.json', './skills/s/l.json'], 'skills/s/l.json', { mcpServers: {} }],
