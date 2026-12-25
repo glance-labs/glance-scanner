@@ -121,6 +121,12 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**An MCP server launched from a git branch or a movable tag is reported as `unpinned_remote_exec`.**
+A `git+` specifier counted as pinned whatever it pointed at, so `npx -y git+https://github.com/o/r.git`,
+`#main` and `#v1.2.3` were all silent. A git source now pins only when its commit-ish is a full 40-hex
+SHA, and that holds for `git:`, the `github:`, `gitlab:`, `bitbucket:` and `gist:` shorthands and the bare
+`o/r#ref` form too. A server pinned to a commit stays silent.
+
 **A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
 Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
 other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.

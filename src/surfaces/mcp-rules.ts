@@ -81,16 +81,19 @@ function isShell(command: string): boolean {
  * and a bare name all fetch something different tomorrow.
  *
  * npm: the version after the `@` (past an optional `@scope/`) starts with a
- * digit, which no dist-tag or range operator does; a `git+` URL or a 40-hex
- * `#` SHA also pins. uv/pip: `==1.2.3` or `===1.2.3` only.
+ * digit, which no dist-tag or range operator does; a git source pins only at a
+ * 40-hex commit. uv/pip: `==1.2.3` or `===1.2.3` only.
  */
 export function isExactVersionSpec(spec: string, ecosystem: 'npm' | 'uv'): boolean {
   const s = spec.trim();
   if (!s) return false;
 
   if (ecosystem === 'npm') {
-    // An immutable remote source counts as pinned.
-    if (/^git\+/i.test(s) || /#[0-9a-f]{40}$/i.test(s)) return true;
+    // A git source pins at a commit and nowhere else: a branch and a tag both
+    // move, and a clone URL alone follows the default branch. The second line
+    // also keeps `git+ssh://git@1.2.3.4/o/r` off the version parser below.
+    if (/#[0-9a-f]{40}$/i.test(s)) return true;
+    if (/^(?:git[+:]|github:|gitlab:|bitbucket:|gist:)/i.test(s)) return false;
     // Strip an optional leading `@scope/`, then read the version after the
     // FIRST remaining `@`. No `@` means no version, which is not a pin.
     const body = s.replace(/^@[^/]+\//, '');
