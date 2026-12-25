@@ -83,11 +83,11 @@ try {
   link(dir, '.mcp.json', 'store/servers.txt');
   const direct = tmp('direct-mcp');
   fs.copyFileSync(path.join(dir, 'store/servers.txt'), path.join(direct, '.mcp.json'));
-  const categories = (r) => r.found.map((f) => f.category).sort();
+  const rules = (r) => r.found.map((f) => f.rule).sort();
   const [a, b] = [scan(dir), scan(direct)];
-  ok('a linked MCP config is read as the file itself is', b.found.length > 0 && same(categories(a), categories(b)), [
-    categories(a),
-    categories(b),
+  ok('a linked MCP config is read as the file itself is', b.found.length > 0 && same(rules(a), rules(b)), [
+    rules(a),
+    rules(b),
   ]);
 }
 
@@ -213,7 +213,7 @@ const asCopy = (label, files, at, target) => {
     else writeTree(dir, { [at]: files[target] });
     return scan(dir);
   });
-  const shape = (r) => r.found.map((f) => `${f.category} ${f.severity} ${f.context || ''}`).sort();
+  const shape = (r) => r.found.map((f) => `${f.rule} ${f.severity} ${f.contexts || ''}`).sort();
   ok(
     `${label} is read as a copy is`,
     copied.status === 1 && linked.status === 1 && same(shape(linked), shape(copied)),
@@ -376,7 +376,7 @@ for (const [at, sub] of [
   const SKILL = { '.claude/skills/x/SKILL.md': 'x\n' };
   const archivedSkill = { '.hermes/skills/.archive/x/SKILL.md': PLANTED };
   const testScript = { ...SKILL, '.claude/skills/x/tests/e.js': `// ${PLANTED}` };
-  const shape = (r) => r.found.map((f) => `${f.category} ${f.severity} ${f.context || ''}`).sort();
+  const shape = (r) => r.found.map((f) => `${f.rule} ${f.severity} ${f.contexts || ''}`).sort();
   /** `at` as a link to `target`, against a real copy there. `at` may be a folder. */
   const asLive = (label, files, at, target, live) => {
     const [linked, copied] = ['link', 'copy'].map((how) => {
@@ -410,7 +410,7 @@ for (const [at, sub] of [
     const { status, found } = scan(dir);
     ok(
       `with no live path the finding stays info with ${context}`,
-      status === 0 && found.length > 0 && found.every((f) => f.severity === 'info' && f.context === context),
+      status === 0 && found.length > 0 && found.every((f) => f.severity === 'info' && f.contexts?.join() === context),
       found,
     );
   }
@@ -536,7 +536,7 @@ for (const low of ['.hermes/skills/.archive/s', '.claude/skills/a/tests/s']) {
   const { found, paths } = scan(dir);
   ok(
     'beside a linked SKILL.md, a linked file and a plugin hook are still read',
-    paths.includes('.claude/skills/x/notes.md') && found.some((f) => f.category === 'autorun_hook'),
+    paths.includes('.claude/skills/x/notes.md') && found.some((f) => f.rule === 'autorun_hook'),
     found,
   );
 }
@@ -591,7 +591,7 @@ for (const [test, live] of [
   const { found } = scan(dir);
   ok(
     'a native file beside a linked SKILL.md is reported',
-    found.some((f) => f.category === 'native_binary_in_skill'),
+    found.some((f) => f.rule === 'native_binary_in_skill'),
     found,
   );
 }
@@ -626,7 +626,7 @@ for (const [test, live] of [
     'vendor/dot/p/run.sh': 'echo\n',
     'vendor/dot/p/run.js': `// ${PLANTED}`,
   };
-  for (const [name, files, at, category = 'prompt_injection'] of [
+  for (const [name, files, at, fired = 'override_prior_instructions'] of [
     ["a plugin's rules", { ...p, 'vendor/dot/r.mdc': rule }, 'vendor/dot/p/rules', 'autorun_agent_rule'],
     ['a skill of a plugin inside a plugin', { ...manifest, ...p, 'vendor/dot/s/SKILL.md': hooked }, 'vendor/dot/p'],
     [
@@ -642,7 +642,7 @@ for (const [test, live] of [
     const { status, found } = scan(dir);
     ok(
       `a folder linked back into itself is read as ${name}`,
-      status === 1 && found.some((f) => f.category === category),
+      status === 1 && found.some((f) => f.rule === fired),
       found,
     );
   }

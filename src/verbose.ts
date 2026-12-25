@@ -1,30 +1,30 @@
 import { escapeControls } from './render-safe';
 import { performance } from 'node:perf_hooks';
 import * as path from 'node:path';
-import type { Category, SurfaceKind } from './surfaces/types';
+import type { RuleId, SurfaceKind } from './surfaces/types';
 
 export type VerboseLog = (event: string, details?: Record<string, unknown>) => void;
 
 /**
  * Logs a file as discovered, under --verbose, and returns the call that logs it
- * scanned, with the categories it was checked for and the time that took. A
+ * scanned, with the rules it was checked for and the time that took. A
  * file whose scan fails gets only the first line.
  */
 export function startFileLog(
   onVerbose: VerboseLog | undefined,
   filePath: string,
   surface: SurfaceKind,
-): (categories: readonly Category[]) => void {
+): (rules: readonly RuleId[]) => void {
   if (!onVerbose) return () => undefined;
   const file = path.resolve(filePath);
   onVerbose('file discovered', { path: file, surface });
   const started = performance.now();
   // Tenths: one file's checks together often take under a millisecond.
-  return (categories) =>
+  return (rules) =>
     onVerbose('file scanned successfully', {
       path: file,
       surface,
-      categories,
+      rules,
       duration_ms: Math.round((performance.now() - started) * 10) / 10,
     });
 }

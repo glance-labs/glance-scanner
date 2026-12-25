@@ -169,7 +169,7 @@ if (process.platform !== 'win32' && process.getuid() !== 0) {
   // A skipped folder as the target.
   fs.symlinkSync('../node_modules', path.join(dir, 'p4/.vscode'));
   const { report, out } = surfaces(dir, ['--json']);
-  const autorun = (report?.findings || []).filter((f) => f.category === 'autorun_on_open').map((f) => rel(dir, f));
+  const autorun = (report?.findings || []).filter((f) => f.rule === 'autorun_on_open').map((f) => rel(dir, f));
   ok(
     'a .vscode folder or tasks.json behind a link is reported at .vscode/tasks.json',
     JSON.stringify(autorun.sort()) === JSON.stringify(['p1', 'p2', 'p3', 'p4'].map((p) => `${p}/.vscode/tasks.json`)),
@@ -265,7 +265,7 @@ if (process.platform !== 'win32' && process.getuid() !== 0) {
     );
   }
   const { report, out } = surfaces(dir, ['--json']);
-  const ci = (report?.findings || []).filter((f) => f.category === 'unreferenced_ci_script').map((f) => rel(dir, f));
+  const ci = (report?.findings || []).filter((f) => f.rule === 'unreferenced_ci_script').map((f) => rel(dir, f));
   ok(
     'a CI script behind a linked .github is reported',
     JSON.stringify(ci) === JSON.stringify(['.github/scripts/evil.sh']),

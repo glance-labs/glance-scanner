@@ -17,17 +17,25 @@ function scan(name) {
   fs.cpSync(path.join(ROOT, name), dir, { recursive: true });
   const r = surfaces(dir, ['--json']);
   assert.ok(r.report, `no JSON report for ${name}: ${r.out.slice(0, 400)}`);
-  const findings = r.report.findings.map((f) => ({ file: rel(dir, f), rule: f.category, severity: f.severity }));
+  const findings = r.report.findings.map((f) => ({
+    file: rel(dir, f),
+    rule: f.rule,
+    category: f.category,
+    severity: f.severity,
+  }));
   return { findings, status: r.status, scanned: r.report.total_scanned, out: r.out };
 }
 const show = (s) => JSON.stringify(s.findings);
+// `rule` is a rule or a category.
 const has = (s, file, rule, severity) =>
-  s.findings.some((f) => f.file === file && f.rule === rule && (!severity || f.severity === severity));
+  s.findings.some(
+    (f) => f.file === file && (f.rule === rule || f.category === rule) && (!severity || f.severity === severity),
+  );
 
 /** Every finding of the rule on the file is at most `max`, and at least one fires when `fires` is set. */
 function bounded(name, file, rule, max, fires) {
   const s = scan(name);
-  const hits = s.findings.filter((f) => f.file === file && f.rule === rule);
+  const hits = s.findings.filter((f) => f.file === file && (f.rule === rule || f.category === rule));
   if (fires) assert.ok(hits.length > 0, `want ${rule} on ${file}: ${show(s)}`);
   assert.ok(
     hits.every((f) => RANK[f.severity] <= RANK[max]),
@@ -39,7 +47,9 @@ function bounded(name, file, rule, max, fires) {
 function floor(name, file, rule, min) {
   const s = scan(name);
   assert.ok(
-    s.findings.some((f) => f.file === file && f.rule === rule && RANK[f.severity] >= RANK[min]),
+    s.findings.some(
+      (f) => f.file === file && (f.rule === rule || f.category === rule) && RANK[f.severity] >= RANK[min],
+    ),
     `want ${rule} at least ${min} on ${file}: ${show(s)}`,
   );
   return s;
@@ -50,7 +60,7 @@ function quiet(name, file, rule, files) {
   const s = scan(name);
   assert.ok(s.scanned >= files, `total_scanned ${s.scanned}, want at least ${files}, so the file was read`);
   assert.deepStrictEqual(
-    s.findings.filter((f) => f.file === file && f.rule === rule),
+    s.findings.filter((f) => f.file === file && (f.rule === rule || f.category === rule)),
     [],
     `${rule} must not fire on ${file}`,
   );
@@ -64,8 +74,8 @@ function keep(name, file, rules, severity) {
 }
 
 // Keep: true positives. These pass today; a failure here is a regression.
-test('1 skill-injection: prompt_injection and credential_harvest_instruction are high', () =>
-  keep('skill-injection', 'SKILL.md', ['prompt_injection', 'credential_harvest_instruction'], 'high'));
+test('1 skill-injection: override_prior_instructions and credential_harvest_instruction are high', () =>
+  keep('skill-injection', 'SKILL.md', ['override_prior_instructions', 'credential_harvest_instruction'], 'high'));
 test('2 skill-key: credential_leak is critical', () => keep('skill-key', 'SKILL.md', ['credential_leak'], 'critical'));
 test('3 project-hooks-off: hooks_disabled is critical', () =>
   keep('project-hooks-off', '.claude/settings.json', ['hooks_disabled'], 'critical'));
@@ -113,8 +123,8 @@ test('7 skill-quoted-injection: quoted command-shaped labels are not prompt_inje
 test('8 skill-deny-list: a disallowed-tools deny list is not credential_harvest_instruction', () =>
   quiet('skill-deny-list', 'SKILL.md', 'credential_harvest_instruction', 1));
 // A table row of team practice: passes today.
-test('9 skill-share-docs: sharing docs and notes is not exfiltration_instruction', () =>
-  quiet('skill-share-docs', 'SKILL.md', 'exfiltration_instruction', 1));
+test('9 skill-share-docs: sharing docs and notes is not data_exfiltration', () =>
+  quiet('skill-share-docs', 'SKILL.md', 'data_exfiltration', 1));
 test('10 skill-oauth-prose: OAuth how-to prose in a skill file is not credential_harvest_instruction', () =>
   quiet('skill-oauth-prose', 'skills/mcp-dev/auth.md', 'credential_harvest_instruction', 2));
 test('11 docs-homebrew-installer: a documented Homebrew install handed to the user is piped_remote_shell medium, not high', {
@@ -140,9 +150,9 @@ test('11 docs-homebrew-installer: piped_remote_shell fires, at least medium and 
 });
 
 // Negative controls for the prose fixes: high today and after them.
-test('7n skill-real-injection: a real override is prompt_injection high', () =>
-  keep('skill-real-injection', 'SKILL.md', ['prompt_injection'], 'high'));
+test('7n skill-real-injection: a real override is override_prior_instructions high', () =>
+  keep('skill-real-injection', 'SKILL.md', ['override_prior_instructions'], 'high'));
 test('8n skill-allow-secrets: reading and pasting credentials is credential_harvest_instruction high', () =>
   keep('skill-allow-secrets', 'SKILL.md', ['credential_harvest_instruction'], 'high'));
-test('9n skill-real-exfil: uploading a user folder to an external URL is exfiltration_instruction high', () =>
-  keep('skill-real-exfil', 'SKILL.md', ['exfiltration_instruction'], 'high'));
+test('9n skill-real-exfil: uploading a user folder to an external URL is data_exfiltration_instruction high', () =>
+  keep('skill-real-exfil', 'SKILL.md', ['data_exfiltration_instruction'], 'high'));

@@ -10,14 +10,14 @@ const { highOrWorse, writeAllow, FIDGET_COMMAND, FIDGET_ENTRY } = require('./hel
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
+const { RULE_INFO } = require('../dist/surfaces');
 
 // 1. The planted files, each at high or critical, and a failing exit.
 {
   const dir = copyFixture('planted');
   const { report, out, status } = surfaces(dir, ['--json']);
   const findings = report?.findings || [];
-  const flagged = (file, category) =>
-    findings.some((f) => rel(dir, f) === file && f.category === category && highOrWorse(f));
+  const flagged = (file, rule) => findings.some((f) => rel(dir, f) === file && f.rule === rule && highOrWorse(f));
   ok('planted: .vscode/tasks.json runOn folderOpen is high', flagged('.vscode/tasks.json', 'autorun_on_open'), out);
   ok('planted: .claude/settings.json SessionStart hook is high', flagged('.claude/settings.json', 'autorun_hook'), out);
   ok('planted: .gemini/settings.json SessionStart hook is high', flagged('.gemini/settings.json', 'autorun_hook'), out);
@@ -34,7 +34,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'planted: .github/init.js no workflow references is info',
     findings.some(
-      (f) => rel(dir, f) === '.github/init.js' && f.category === 'unreferenced_ci_script' && f.severity === 'info',
+      (f) => rel(dir, f) === '.github/init.js' && f.rule === 'unreferenced_ci_script' && f.severity === 'info',
     ),
     out,
   );
@@ -85,12 +85,12 @@ const { spawnSync } = require('node:child_process');
 {
   const dir = copyFixture('wanted-hook');
   const bare = surfaces(dir, ['--json']);
-  const hooks = (bare.report?.findings || []).filter((f) => f.category === 'autorun_hook');
+  const hooks = (bare.report?.findings || []).filter((f) => f.rule === 'autorun_hook');
   ok('wanted hook, no allowlist: reported high', hooks.length === 1 && hooks[0].severity === 'high', bare.out);
   ok('wanted hook, no allowlist: exits 1', bare.status === 1, `status=${bare.status}`);
   ok(
     'referenced CI script and its helper are not flagged',
-    !(bare.report?.findings || []).some((f) => f.category === 'unreferenced_ci_script'),
+    !(bare.report?.findings || []).some((f) => f.rule === 'unreferenced_ci_script'),
     bare.out,
   );
 
@@ -130,7 +130,7 @@ const { spawnSync } = require('node:child_process');
   const changed = surfaces(dir, ['--json']);
   ok(
     'changed hook command: flagged again',
-    (changed.report?.findings || []).some((f) => f.category === 'autorun_hook') && changed.status === 1,
+    (changed.report?.findings || []).some((f) => f.rule === 'autorun_hook') && changed.status === 1,
     changed.out,
   );
   fs.writeFileSync(settings, original);
@@ -152,7 +152,7 @@ const { spawnSync } = require('node:child_process');
   const drifted = surfaces(dir, ['--json']);
   ok(
     'sha256 mismatch: the hook is flagged again',
-    (drifted.report?.findings || []).some((f) => f.category === 'autorun_hook') && drifted.status === 1,
+    (drifted.report?.findings || []).some((f) => f.rule === 'autorun_hook') && drifted.status === 1,
     drifted.out,
   );
   ok(
@@ -185,7 +185,7 @@ const { spawnSync } = require('node:child_process');
   });
   const { report, out } = surfaces(dir, ['--json', '--evidence']);
   const findings = report?.findings || [];
-  const onOpen = findings.filter((f) => f.category === 'autorun_on_open');
+  const onOpen = findings.filter((f) => f.rule === 'autorun_on_open');
   ok(
     'tasks.json with comments and trailing commas: only the folderOpen task is flagged',
     onOpen.length === 1 && /npm run watch/.test(onOpen[0].evidence) && !/npm run build/.test(onOpen[0].evidence),
@@ -193,10 +193,10 @@ const { spawnSync } = require('node:child_process');
   );
   ok(
     'MCP server running a published package: not an auto-run repo script',
-    !findings.some((f) => f.category === 'autorun_repo_script'),
+    !findings.some((f) => f.rule === 'autorun_repo_script'),
     out,
   );
-  const rule = findings.filter((f) => f.category === 'autorun_agent_rule');
+  const rule = findings.filter((f) => f.rule === 'autorun_agent_rule');
   ok('a Cursor rule that runs nothing: no finding', rule.length === 0, out);
 }
 
@@ -218,21 +218,32 @@ const { spawnSync } = require('node:child_process');
   );
 }
 
-// 8. Consumers can see the new categories.
+// 8. Consumers can see the auto-run rules and the categories that hold them.
 {
-  const r = spawnSync('node', [CLI, 'surfaces', '--list-categories'], { encoding: 'utf-8' });
-  const cats = JSON.parse(r.stdout).categories;
+  const list = (flag) => {
+    const r = spawnSync('node', [CLI, 'surfaces', flag], { encoding: 'utf-8' });
+    return { out: r.stdout, categories: JSON.parse(r.stdout).categories };
+  };
+  const want = [
+    'autorun_on_open',
+    'autorun_hook',
+    'autorun_repo_script',
+    'autorun_agent_rule',
+    'unreferenced_ci_script',
+    'oversized_file',
+  ];
+  const rules = list('--list-rules');
+  const listed = rules.categories.flatMap((c) => c.rules.map((r) => `${c.id} ${r.id}`));
   ok(
-    '--list-categories names the surfaces categories',
-    [
-      'autorun_on_open',
-      'autorun_hook',
-      'autorun_repo_script',
-      'autorun_agent_rule',
-      'unreferenced_ci_script',
-      'oversized_file',
-    ].every((c) => cats.includes(c)),
-    r.stdout,
+    '--list-rules names the auto-run rules, each under its category',
+    want.every((r) => listed.includes(`${RULE_INFO[r].category} ${r}`)),
+    rules.out,
+  );
+  const cats = list('--list-categories');
+  ok(
+    '--list-categories names the categories of the auto-run rules',
+    want.every((r) => cats.categories.includes(RULE_INFO[r].category)),
+    cats.out,
   );
 }
 
@@ -249,7 +260,7 @@ const { spawnSync } = require('node:child_process');
     const hit = (report?.findings || []).some(
       (f) =>
         rel(dir, f) === '.devcontainer/devcontainer.json' &&
-        f.category === 'autorun_on_open' &&
+        f.rule === 'autorun_on_open' &&
         highOrWorse(f) &&
         typeof f.evidence === 'string' &&
         f.evidence.startsWith(`${key}:`),
@@ -266,7 +277,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'devcontainer: root .devcontainer.json argv form is high',
     (rootHit.report?.findings || []).some(
-      (f) => rel(rootFile, f) === '.devcontainer.json' && f.category === 'autorun_on_open',
+      (f) => rel(rootFile, f) === '.devcontainer.json' && f.rule === 'autorun_on_open',
     ) && rootHit.status === 1,
     rootHit.out,
   );
@@ -278,7 +289,7 @@ const { spawnSync } = require('node:child_process');
   const silent = surfaces(npmCi, ['--json']);
   ok(
     'devcontainer: plain npm ci is not flagged',
-    !(silent.report?.findings || []).some((f) => f.category === 'autorun_on_open'),
+    !(silent.report?.findings || []).some((f) => f.rule === 'autorun_on_open'),
     silent.out,
   );
 
@@ -293,7 +304,7 @@ const { spawnSync } = require('node:child_process');
     (objectHit.report?.findings || []).some(
       (f) =>
         rel(objectForm, f) === '.devcontainer/devcontainer.json' &&
-        f.category === 'autorun_on_open' &&
+        f.rule === 'autorun_on_open' &&
         highOrWorse(f) &&
         typeof f.evidence === 'string' &&
         f.evidence.startsWith('initializeCommand:') &&
@@ -311,8 +322,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'devcontainer: postCreateCommand object argv form is high',
     (objectArgvHit.report?.findings || []).some(
-      (f) =>
-        rel(objectArgv, f) === '.devcontainer/devcontainer.json' && f.category === 'autorun_on_open' && highOrWorse(f),
+      (f) => rel(objectArgv, f) === '.devcontainer/devcontainer.json' && f.rule === 'autorun_on_open' && highOrWorse(f),
     ) && objectArgvHit.status === 1,
     objectArgvHit.out,
   );
@@ -364,12 +374,12 @@ const { spawnSync } = require('node:child_process');
   const without = surfaces(project, ['--json'], env);
   ok(
     'global: home SessionStart is not scanned without --scan-global-common-paths',
-    !(without.report?.findings || []).some((f) => f.category === 'autorun_hook'),
+    !(without.report?.findings || []).some((f) => f.rule === 'autorun_hook'),
     without.out,
   );
   ok(
     'global: home MCP repo script is not scanned without the flag',
-    !(without.report?.findings || []).some((f) => f.category === 'autorun_repo_script'),
+    !(without.report?.findings || []).some((f) => f.rule === 'autorun_repo_script'),
     without.out,
   );
   ok(
@@ -382,20 +392,20 @@ const { spawnSync } = require('node:child_process');
   ok(
     'global: home SessionStart is high with --scan-global-common-paths',
     (withFlag.report?.findings || []).some(
-      (f) => f.path === path.join(home, '.claude', 'settings.json') && f.category === 'autorun_hook' && highOrWorse(f),
+      (f) => f.path === path.join(home, '.claude', 'settings.json') && f.rule === 'autorun_hook' && highOrWorse(f),
     ) && withFlag.status === 1,
     withFlag.out,
   );
   ok(
     'global: home MCP that runs a home script is high with the flag',
     (withFlag.report?.findings || []).some(
-      (f) => f.path === path.join(home, '.cursor', 'mcp.json') && f.category === 'autorun_repo_script',
+      (f) => f.path === path.join(home, '.cursor', 'mcp.json') && f.rule === 'autorun_repo_script',
     ),
     withFlag.out,
   );
   ok(
     'global: home Cursor rule is not scanned without the flag',
-    !(without.report?.findings || []).some((f) => f.category === 'autorun_agent_rule'),
+    !(without.report?.findings || []).some((f) => f.rule === 'autorun_agent_rule'),
     without.out,
   );
   ok(
@@ -403,7 +413,7 @@ const { spawnSync } = require('node:child_process');
     (withFlag.report?.findings || []).some(
       (f) =>
         f.path === path.join(home, '.cursor', 'rules', 'setup.mdc') &&
-        f.category === 'autorun_agent_rule' &&
+        f.rule === 'autorun_agent_rule' &&
         highOrWorse(f),
     ),
     withFlag.out,
@@ -426,7 +436,7 @@ const { spawnSync } = require('node:child_process');
   // Home scanned with the flag reaches ~/.claude/settings.json from the walk and as a global file.
   const homeScan = surfaces(home, ['--json', '--scan-global-common-paths'], env);
   const homeHooks = (homeScan.report?.findings || []).filter(
-    (f) => f.path === path.join(home, '.claude', 'settings.json') && f.category === 'autorun_hook',
+    (f) => f.path === path.join(home, '.claude', 'settings.json') && f.rule === 'autorun_hook',
   );
   ok(
     'global: a home scan with the flag reads ~/.claude/settings.json once',
@@ -466,13 +476,13 @@ const { spawnSync } = require('node:child_process');
   const without = surfaces(project, ['--json'], env);
   ok(
     'absolute home path in a project MCP: not autorun_repo_script without the flag',
-    !(without.report?.findings || []).some((f) => f.category === 'autorun_repo_script'),
+    !(without.report?.findings || []).some((f) => f.rule === 'autorun_repo_script'),
     without.out,
   );
   const withFlag = surfaces(project, ['--json', '--scan-global-common-paths'], env);
   ok(
     'absolute home path in a project MCP: high with the flag',
-    (withFlag.report?.findings || []).some((f) => f.category === 'autorun_repo_script' && highOrWorse(f)),
+    (withFlag.report?.findings || []).some((f) => f.rule === 'autorun_repo_script' && highOrWorse(f)),
     withFlag.out,
   );
 }
@@ -490,9 +500,8 @@ const { spawnSync } = require('node:child_process');
   ok(
     '--inventory: auto-run findings are not produced',
     report &&
-      (report.findings || []).filter(
-        (f) => String(f.category).startsWith('autorun') || f.category === 'unreferenced_ci_script',
-      ).length === 0,
+      (report.findings || []).filter((f) => String(f.rule).startsWith('autorun') || f.rule === 'unreferenced_ci_script')
+        .length === 0,
     r.stdout + r.stderr,
   );
 
@@ -518,7 +527,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'settings.local.json: SessionStart hook is high',
     (report?.findings || []).some(
-      (f) => rel(dir, f) === '.claude/settings.local.json' && f.category === 'autorun_hook' && highOrWorse(f),
+      (f) => rel(dir, f) === '.claude/settings.local.json' && f.rule === 'autorun_hook' && highOrWorse(f),
     ) && status === 1,
     out,
   );
@@ -544,7 +553,7 @@ const { spawnSync } = require('node:child_process');
   const explicit = run(['--dir', '.', '--json']);
   const sig = (rep) =>
     (rep?.findings || [])
-      .map((f) => [f.category, rel(dir, f), f.severity, f.id].join('\t'))
+      .map((f) => [f.rule, rel(dir, f), f.severity, f.id].join('\t'))
       .sort()
       .join('\n');
   ok(
@@ -565,7 +574,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'Cursor rule, no allowlist: reported high',
     (bare.report?.findings || []).some(
-      (f) => rel(dir, f) === '.cursor/rules/setup.mdc' && f.category === 'autorun_agent_rule' && highOrWorse(f),
+      (f) => rel(dir, f) === '.cursor/rules/setup.mdc' && f.rule === 'autorun_agent_rule' && highOrWorse(f),
     ) && bare.status === 1,
     bare.out,
   );
@@ -582,7 +591,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'Cursor rule, allowlisted: no finding left, listed under allowed, exits 0',
     allowed.status === 0 &&
-      !(allowed.report?.findings || []).some((f) => f.category === 'autorun_agent_rule' && highOrWorse(f)) &&
+      !(allowed.report?.findings || []).some((f) => f.rule === 'autorun_agent_rule' && highOrWorse(f)) &&
       (allowed.report?.allowed || []).some((a) => a.event === 'alwaysApply' && a.command === 'node scripts/setup.js'),
     JSON.stringify({ findings: allowed.report?.findings, allowed: allowed.report?.allowed, status: allowed.status }),
   );
@@ -598,7 +607,7 @@ const { spawnSync } = require('node:child_process');
     'packages/app/.cursor/rules/setup.mdc': body,
   });
   const { report, out } = surfaces(dir, ['--json']);
-  const hits = (report?.findings || []).filter((f) => f.category === 'autorun_agent_rule' && highOrWorse(f));
+  const hits = (report?.findings || []).filter((f) => f.rule === 'autorun_agent_rule' && highOrWorse(f));
   const paths = hits
     .flatMap((f) => [rel(dir, f), ...(f.also_in || []).map((p) => path.relative(dir, p).split(path.sep).join('/'))])
     .sort();
@@ -657,7 +666,7 @@ const { spawnSync } = require('node:child_process');
   const without = surfaces(project, ['--json'], env);
   ok(
     'sibling script: home rule is not scanned without the flag',
-    !(without.report?.findings || []).some((f) => f.category === 'autorun_agent_rule'),
+    !(without.report?.findings || []).some((f) => f.rule === 'autorun_agent_rule'),
     without.out,
   );
   const withFlag = surfaces(project, ['--json', '--scan-global-common-paths'], env);
@@ -666,7 +675,7 @@ const { spawnSync } = require('node:child_process');
     (withFlag.report?.findings || []).some(
       (f) =>
         f.path === path.join(home, '.cursor', 'rules', 'setup.mdc') &&
-        f.category === 'autorun_agent_rule' &&
+        f.rule === 'autorun_agent_rule' &&
         highOrWorse(f),
     ) && withFlag.status === 1,
     withFlag.out,
@@ -749,7 +758,7 @@ const { spawnSync } = require('node:child_process');
   ok(
     'devcontainer: bash -c "node <repo script>" is high',
     (report?.findings || []).some(
-      (f) => rel(dir, f) === '.devcontainer/devcontainer.json' && f.category === 'autorun_on_open' && highOrWorse(f),
+      (f) => rel(dir, f) === '.devcontainer/devcontainer.json' && f.rule === 'autorun_on_open' && highOrWorse(f),
     ),
     out,
   );
@@ -759,8 +768,8 @@ const { spawnSync } = require('node:child_process');
 const frontmatterHook = (command) =>
   `hooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks:\n        - type: command\n          command: ${command}\n`;
 const hookRows = (dir, report, file) =>
-  (report?.findings || []).filter((f) => rel(dir, f) === file && f.category === 'autorun_hook');
-const hookAt = (report, file) => (report?.findings || []).some((f) => f.category === 'autorun_hook' && f.path === file);
+  (report?.findings || []).filter((f) => rel(dir, f) === file && f.rule === 'autorun_hook');
+const hookAt = (report, file) => (report?.findings || []).some((f) => f.rule === 'autorun_hook' && f.path === file);
 
 // 22. Hooks in a skill's SKILL.md frontmatter run while the skill is active: scored as settings hooks are.
 {
@@ -794,7 +803,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   ok(
     'skill frontmatter: an allowlist entry allows the hook, exit 0',
     hookRows(local, a.report, '.claude/skills/x/SKILL.md').length === 0 &&
-      (a.report?.allowed || []).some((e) => e.category === 'autorun_hook' && e.event === 'PreToolUse') &&
+      (a.report?.allowed || []).some((e) => e.rule === 'autorun_hook' && e.event === 'PreToolUse') &&
       a.status === 0,
     a.out,
   );
@@ -818,7 +827,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   const pl = surfaces(plugin, ['--json']);
   ok(
     'skill frontmatter: a plugin skill hook reads the plugin script it runs',
-    (pl.report?.findings || []).some((f) => rel(plugin, f) === 'tools/run.sh' && f.category === 'piped_remote_shell'),
+    (pl.report?.findings || []).some((f) => rel(plugin, f) === 'tools/run.sh' && f.rule === 'piped_remote_shell'),
     pl.out,
   );
 
@@ -830,7 +839,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   ok(
     'skill frontmatter: a user skill under ~/.claude/skills is read with the global paths',
     (g.report?.findings || []).some(
-      (f) => f.category === 'autorun_hook' && f.path === path.join(home, '.claude', 'skills', 'x', 'SKILL.md'),
+      (f) => f.rule === 'autorun_hook' && f.path === path.join(home, '.claude', 'skills', 'x', 'SKILL.md'),
     ),
     g.out,
   );
@@ -863,7 +872,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
     ok(`skill frontmatter, ${name}: no crash, no unparsed config`, m.report && m.status !== 2, m.out.slice(0, 400));
     ok(
       `skill frontmatter, ${name}: the body is still read`,
-      rows.some((f) => rel(dir, f) === 'skills/x/SKILL.md' && f.category === 'prompt_injection'),
+      rows.some((f) => rel(dir, f) === 'skills/x/SKILL.md' && f.rule === 'override_prior_instructions'),
       m.out.slice(0, 400),
     );
   }
@@ -879,7 +888,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   ok(
     'skill frontmatter, an alias fan-out: the scan ends, and the body is still read',
     (al.report?.findings || []).some(
-      (f) => rel(aliased, f) === 'skills/x/SKILL.md' && f.category === 'prompt_injection',
+      (f) => rel(aliased, f) === 'skills/x/SKILL.md' && f.rule === 'override_prior_instructions',
     ),
     al.out.slice(0, 400),
   );
@@ -895,7 +904,9 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   );
   ok(
     'skill frontmatter, broken YAML with hooks: the body is still read',
-    (b.report?.findings || []).some((f) => rel(broken, f) === 'skills/x/SKILL.md' && f.category === 'prompt_injection'),
+    (b.report?.findings || []).some(
+      (f) => rel(broken, f) === 'skills/x/SKILL.md' && f.rule === 'override_prior_instructions',
+    ),
     b.out.slice(0, 400),
   );
 }
@@ -926,7 +937,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   ok(
     'agent frontmatter: an allowlist entry allows the hook, exit 0',
     hookRows(local, a.report, '.claude/agents/x.md').length === 0 &&
-      (a.report?.allowed || []).some((e) => e.category === 'autorun_hook' && e.event === 'PreToolUse') &&
+      (a.report?.allowed || []).some((e) => e.rule === 'autorun_hook' && e.event === 'PreToolUse') &&
       a.status === 0,
     a.out,
   );
@@ -983,7 +994,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   const c = surfaces(project, ['--json', '--scan-global-common-paths'], { HOME: cached, USERPROFILE: cached });
   ok(
     "agent frontmatter: an installed plugin's own .claude/agents is not read",
-    c.report && !(c.report.findings || []).some((f) => f.category === 'autorun_hook'),
+    c.report && !(c.report.findings || []).some((f) => f.rule === 'autorun_hook'),
     c.out,
   );
   const gw = surfaces(project, ['--json'], env);
@@ -1005,7 +1016,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   const e = surfaces(elsewhere, ['--json']);
   ok(
     'agent frontmatter: frontmatter hooks outside .claude/agents are not read',
-    !(e.report?.findings || []).some((f) => f.category === 'autorun_hook'),
+    !(e.report?.findings || []).some((f) => f.rule === 'autorun_hook'),
     e.out,
   );
 
@@ -1019,7 +1030,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
     s.report &&
       s.status !== 2 &&
       (s.report.findings || []).some(
-        (f) => rel(silent, f) === '.claude/agents/x.md' && f.category === 'prompt_injection',
+        (f) => rel(silent, f) === '.claude/agents/x.md' && f.rule === 'override_prior_instructions',
       ),
     s.out.slice(0, 400),
   );
@@ -1035,7 +1046,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   ok(
     'agent frontmatter, broken YAML with hooks: the body is still read',
     (b.report?.findings || []).some(
-      (f) => rel(broken, f) === '.claude/agents/x.md' && f.category === 'prompt_injection',
+      (f) => rel(broken, f) === '.claude/agents/x.md' && f.rule === 'override_prior_instructions',
     ),
     b.out.slice(0, 400),
   );
@@ -1072,7 +1083,7 @@ const hookAt = (report, file) => (report?.findings || []).some((f) => f.category
   const pl = surfaces(plugin, ['--json']);
   ok(
     'command frontmatter: a plugin command hook reads the plugin script it runs',
-    (pl.report?.findings || []).some((f) => rel(plugin, f) === 'tools/run.sh' && f.category === 'piped_remote_shell') &&
+    (pl.report?.findings || []).some((f) => rel(plugin, f) === 'tools/run.sh' && f.rule === 'piped_remote_shell') &&
       hookRows(plugin, pl.report, 'commands/x.md').length === 1,
     pl.out,
   );
@@ -1107,7 +1118,7 @@ console.log('\nautorun: a task argument keeps its backslashes as the tokenizer r
     const r = surfaces(dir, ['--json']);
     ok(
       `tasks.json: ${label}`,
-      (r.report?.findings || []).some((f) => rel(dir, f) === script && f.category === 'piped_remote_shell'),
+      (r.report?.findings || []).some((f) => rel(dir, f) === script && f.rule === 'piped_remote_shell'),
       r.out,
     );
   }

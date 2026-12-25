@@ -4,10 +4,10 @@
  * The byte-identity harness. `GLANCE_DETECTORS=modular` is a second way to
  * express the shipped detectors and must not change what they find. Every
  * fixture, and the ECC pin when checked out, runs through both
- * paths; the finding sets must match in ids, categories, severities, lines,
- * evidence and contexts. Every category is compared, not only migrated ones.
+ * paths; the finding sets must match in ids, rules, categories, severities, lines,
+ * evidence and contexts. Every rule is compared, not only migrated ones.
  *
- * The control: each migrated category must produce a non-zero count on each
+ * The control: each entry of `MIGRATED` must produce a non-zero count on each
  * side, or deleting every rule in both packages would pass.
  * `GLANCE_DIFF_INJECT_DRIFT=1` drops one modular finding; the run must then
  * fail and name it, which proves the comparison sees something.
@@ -20,8 +20,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const FIX = path.join(ROOT, 'tests', 'fixtures', 'surfaces');
 const { scanSurfaces } = require(path.join(ROOT, 'dist', 'surfaces'));
 
-/** Categories the two migrated packages emit. The control asserts on these. */
+/** What the two migrated packages emit: every rule of one category, and one rule. The control asserts on these. */
 const MIGRATED = ['prompt_injection', 'unencrypted_transport'];
+const migrated = (f) => MIGRATED.find((m) => m === f.category || m === f.rule);
 
 const NOW = '2026-08-30T00:00:00Z';
 const OPTS = { now: NOW, engineVersion: 'test', evidence: true };
@@ -124,7 +125,7 @@ function key(f) {
     f.surface,
     f.line === undefined ? '-' : f.line,
     f.end_line === undefined ? '-' : f.end_line,
-    f.context || '-',
+    (f.contexts || []).join('+') || '-',
     f.occurrences === undefined ? '-' : f.occurrences,
     JSON.stringify(f.evidence === undefined ? null : f.evidence),
   ].join(' | ');
@@ -142,10 +143,10 @@ async function bothPaths(inv, policy) {
 function compare(_label, legacy, modular) {
   let mod = modular;
 
-  // The control on the control. Drop one finding of a migrated category from
+  // The control on the control. Drop one finding of a migrated package from
   // the modular side; the comparison below must notice.
   if (process.env.GLANCE_DIFF_INJECT_DRIFT === '1') {
-    const victim = mod.findIndex((f) => MIGRATED.indexOf(f.category) !== -1);
+    const victim = mod.findIndex(migrated);
     if (victim !== -1) mod = mod.slice(0, victim).concat(mod.slice(victim + 1));
   }
 
@@ -173,7 +174,7 @@ async function main() {
 
   const counts = { legacy: {}, modular: {} };
   const bump = (side, findings) => {
-    for (const f of findings) counts[side][f.category] = (counts[side][f.category] || 0) + 1;
+    for (const f of findings) counts[side][migrated(f)] = (counts[side][migrated(f)] || 0) + 1;
   };
 
   // ── prompt fixtures, both policies ───────────────────────────────────────

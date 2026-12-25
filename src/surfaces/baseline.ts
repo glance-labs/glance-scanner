@@ -1,7 +1,7 @@
 /**
  * The baseline configuration: findings a project has reviewed and does not
- * want reported. Each entry names one finding by `id` and by `rule` or
- * `category`, and matches only that finding (ADR 0010, ADR 0013). A baselined finding
+ * want reported. Each entry names one finding by `id` and `rule`, and matches only
+ * that finding (ADR 0010, ADR 0013). A baselined finding
  * leaves `findings`, the counts and the exit code, and stays visible under
  * `baselined` and as a SARIF note.
  *
@@ -19,7 +19,6 @@ import {
   DEFAULT_BASELINE_PATH,
   RULES,
   type BaselinedFinding,
-  type Category,
   type Finding,
   type Warning,
   type TreeConfig,
@@ -57,9 +56,7 @@ export function loadBaseline(dir: string, flag?: string, tree?: TreeConfig): Bas
 
 export interface BaselineEntry {
   id: string;
-  /** The key the entry names its finding by, and that key's value. */
-  key: 'rule' | 'category';
-  name: string;
+  rule: string;
   reason: string;
   /** `<file> line N`, for errors about the entry. */
   at: string;
@@ -68,8 +65,8 @@ export interface BaselineEntry {
 const KEYS = ['id', 'rule', 'category', 'reason'];
 /** A surfaces finding id: `fingerprint()` in `index.ts`. */
 const ID_RE = /^[0-9a-f]{8}$/;
-/** Whether `e` names `f`: the id is equal, and so is the rule or category the entry gives. */
-const names = (e: BaselineEntry, f: Finding): boolean => e.id === f.id && f[e.key] === e.name;
+/** Whether `e` names `f`: the id and the rule are equal. */
+const names = (e: BaselineEntry, f: Finding): boolean => e.id === f.id && f.rule === e.rule;
 
 /**
  * The entries of `config`, or null when the default file is absent. A missing
@@ -95,7 +92,8 @@ function readBaseline(config: BaselineConfig): BaselineEntry[] | null {
 
 /**
  * Parse a baseline configuration: a mapping whose only key is `findings`, a
- * list of entries with `id`, `reason`, and `rule` or `category`, all strings.
+ * list of entries with `id`, `rule` and `reason`, all strings. `category` is read
+ * only to refuse it with a message that names `rule`.
  */
 export function parseBaseline(text: string, label: string): BaselineEntry[] {
   const seen = new Map<string, number>();
@@ -105,29 +103,26 @@ export function parseBaseline(text: string, label: string): BaselineEntry[] {
     entryName: 'baseline entry',
     keys: KEYS,
     required: ['id', 'reason'],
-    mappingOf: 'id, rule or category, reason',
+    mappingOf: 'id, rule, reason',
   }).map(({ values: e, at }, i) => {
     if (!ID_RE.test(e.id))
       throw new Error(`${at('id')}: "id" must be a finding id, 8 lowercase hex digits as --json prints it`);
-    if (e.rule !== undefined && e.category !== undefined)
-      throw new Error(`${at('category')}: baseline entry ${i + 1} has "rule" and "category"; give one of them`);
-    if (!(e.rule ?? e.category)?.trim())
-      throw new Error(`${at()}: baseline entry ${i + 1}: "rule" is required, or "category" in its place`);
-    const key = e.rule !== undefined ? 'rule' : 'category';
-    const name = e[key];
-    if (key === 'rule' && !(RULES as string[]).includes(name))
+    if (e.category !== undefined)
       throw new Error(
-        CATEGORIES.includes(name as Category)
-          ? `${at('rule')}: "${name}" is a category, not a rule; write it under "category", or give the rule that --json prints`
-          : `${at('rule')}: unknown rule "${escapeControls(name)}"; run --list-rules`,
+        `${at('category')}: a baseline entry has no "category" key; write "rule" and "id" with the values --json prints for the finding`,
       );
-    if (key === 'category' && !CATEGORIES.includes(name as Category))
-      throw new Error(`${at('category')}: unknown category "${escapeControls(name)}"; run --list-categories`);
-    const seenAs = `${key} ${name} ${e.id}`;
+    if (!e.rule?.trim()) throw new Error(`${at()}: baseline entry ${i + 1}: "rule" is required`);
+    if (!(RULES as string[]).includes(e.rule))
+      throw new Error(
+        (CATEGORIES as string[]).includes(e.rule)
+          ? `${at('rule')}: "${e.rule}" is a category, not a rule; give the rule that --json prints`
+          : `${at('rule')}: unknown rule "${escapeControls(e.rule)}"; run --list-rules`,
+      );
+    const seenAs = `${e.rule} ${e.id}`;
     const prior = seen.get(seenAs);
     if (prior !== undefined) throw new Error(`${at()}: baseline entry ${i + 1} repeats entry ${prior + 1}`);
     seen.set(seenAs, i);
-    return { id: e.id, key, name, reason: e.reason, at: at() };
+    return { id: e.id, rule: e.rule, reason: e.reason, at: at() };
   });
 }
 
@@ -159,13 +154,12 @@ export function applyBaseline(
   const byId = new Map<string, BaselineEntry[]>();
   for (const e of entries) byId.set(e.id, [...(byId.get(e.id) ?? []), e]);
   for (const f of findings) {
-    const [entry, second] = (byId.get(f.id) ?? []).filter((e) => names(e, f));
-    if (second) throw new Error(`${second.at}: this entry names the same finding as the one at ${entry.at}`);
+    const entry = (byId.get(f.id) ?? []).find((e) => names(e, f));
     const paths = [f.path, ...(f.also_in || [])];
     const outside = outsideOf(f);
     if (entry && outside.length && outside.length < paths.length) {
       throw new Error(
-        `${entry.at}: the ${entry.name} finding with id ${entry.id} matched, but it also has a location outside the scanned directory ` +
+        `${entry.at}: the ${entry.rule} finding with id ${entry.id} matched, but it also has a location outside the scanned directory ` +
           `(${escapeControls(outside[0])}), and a baseline covers only the scanned directory. Remove the entry, or fix the copy outside the directory.`,
       );
     }
@@ -190,13 +184,13 @@ export function applyBaseline(
   const other = stale && findings.find((f) => f.id === stale.id && !outsideOf(f).length);
   if (stale && other) {
     throw new Error(
-      `${stale.at}: the id ${stale.id} is that of a finding with rule ${escapeControls(other.rule)} and category ${escapeControls(other.category)}, ` +
-        `not ${stale.key} ${stale.name}. Write the rule or the category that --json prints for it.`,
+      `${stale.at}: the id ${stale.id} is that of a finding with rule ${escapeControls(other.rule)}, ` +
+        `not rule ${stale.rule}. Write the rule that --json prints for it.`,
     );
   }
   if (stale) {
     throw new Error(
-      `${stale.at}: no ${stale.name} finding with id ${stale.id} in the scanned directory. ` +
+      `${stale.at}: no ${stale.rule} finding with id ${stale.id} in the scanned directory. ` +
         'Fix the id, or remove the entry if the finding is gone. If the scanned file changed, its finding may have a new id; review the finding before you baseline the new id.',
     );
   }

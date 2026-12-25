@@ -114,8 +114,8 @@ try {
       findings = JSON.parse(scan.stdout).findings || [];
     } catch {}
     ok(
-      'GLANCE_DETECTORS=modular from the packed install finds prompt_injection/high',
-      findings.some((f) => f.category === 'prompt_injection' && f.severity === 'high'),
+      'GLANCE_DETECTORS=modular from the packed install finds override_prior_instructions/high',
+      findings.some((f) => f.rule === 'override_prior_instructions' && f.severity === 'high'),
       `exit ${scan.status}\n${scan.stdout}${scan.stderr}`,
     );
   }

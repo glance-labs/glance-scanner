@@ -30,13 +30,14 @@ const COMMAND = 'glance-scanner scan --dir <clone> --policy balanced --json';
 const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
 // What a likely_false_positive or looks_real label from the agent becomes.
 const AGENT_LABELS = { likely_false_positive: ['false-positive', 'downgraded-ok'], looks_real: ['true-positive'] };
-// A person's exfiltration_instruction labels, which the fixture tests also read.
+// A person's labels for the `credential_exfiltration_instruction` and `data_exfiltration_instruction` rules,
+// which the fixture tests also read.
 const HUMAN_LABELS = path.join(ROOT, 'tests/fixtures/exfil-report/labels.jsonl');
 // The surfaces gate's labels: a run carries them and must agree with them. The tests point it elsewhere.
 const GATE_LABELS = process.env.GLANCE_GATE_LABELS || path.join(ROOT, 'tests/surfaces-gate/labels');
 const GATE_FROM = 'surfaces-gate';
 
-// Ids and categories come from the scanned tree's report: escaped
+// Ids and rules come from the scanned tree's report: escaped
 // for the terminal, and whitelisted for the Markdown GitHub renders.
 let escapeControls;
 let renderField;
@@ -149,9 +150,9 @@ function normalize(report, roots) {
       id: f.id,
       path: root ? where.slice(root.length + 1) : relativize(where, roots),
       line: f.line,
-      category: f.category,
+      rule: f.rule,
       severity: String(f.severity || '').toLowerCase(),
-      context: f.context,
+      contexts: f.contexts,
     };
     return { ...out, triage: null, label: null, by: null };
   });
@@ -162,6 +163,11 @@ function isComplete(report) {
   return lists.every((l) => !l || l.length === 0);
 }
 
+// An older saved run has `category` and `context` on a finding, and no `rule` or `contexts`.
+// A label still carries over when the rule id equals that category id.
+const ruleOf = (f) => f.rule ?? f.category;
+const contextsOf = (f) => (f.contexts ?? (f.context ? [f.context] : [])).join('+');
+
 /** Copy labels from the newest earlier run that scanned this repo, for ids that did not change. */
 function carry(r, entry) {
   for (const name of earlierRuns(r)) {
@@ -171,13 +177,7 @@ function carry(r, entry) {
     const byId = new Map(old.findings.map((f) => [f.id, f]));
     for (const f of entry.findings) {
       const o = byId.get(f.id);
-      if (
-        !o?.label ||
-        o.severity !== f.severity ||
-        o.category !== f.category ||
-        (o.context || null) !== (f.context || null)
-      )
-        continue;
+      if (!o?.label || o.severity !== f.severity || ruleOf(o) !== f.rule || contextsOf(o) !== contextsOf(f)) continue;
       Object.assign(f, {
         triage: o.triage,
         agent_label: o.agent_label,
@@ -211,8 +211,8 @@ function carryGate(entry) {
 /** The gate's label for a finding the scanner still reports as labelled; a changed one needs a fresh label. */
 function sameGateLabel(labels, f) {
   const l = labels.get(f.id);
-  if (!l || l.severity !== f.severity || l.category !== f.category) return null;
-  return (l.context || null) === (f.context || null) ? l : null;
+  if (!l || l.severity !== f.severity || ruleOf(l) !== ruleOf(f)) return null;
+  return contextsOf(l) === contextsOf(f) ? l : null;
 }
 
 function add() {
@@ -355,7 +355,7 @@ function problems(r, results) {
         );
       if (!FINDING.by.enum.includes(f.by) || !f.by) out.push(`${at(f)}: by must be agent, human or carried`);
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
-      if (f.label === 'downgraded-ok' && !(f.severity === 'info' && f.context))
+      if (f.label === 'downgraded-ok' && !(f.severity === 'info' && contextsOf(f)))
         out.push(`${at(f)}: downgraded-ok is only for an info finding with a context`);
       const g = sameGateLabel(gated, f);
       if (g && g.label !== f.label)
@@ -386,7 +386,9 @@ function problems(r, results) {
     const rawFile = path.join(r.run, repo.raw);
     const raw = fs.existsSync(rawFile) ? readJson(rawFile, repo.raw).findings : [];
     const here = (x) => [x.path, ...(x.also_in || [])].includes(`./${file}`) && x.line === h.line;
-    const hit = raw.find((x) => x.category === 'exfiltration_instruction' && here(x));
+    // An older saved run has the two send rules under the category id `exfiltration_instruction`.
+    const sends = ['credential_exfiltration_instruction', 'data_exfiltration_instruction', 'exfiltration_instruction'];
+    const hit = raw.find((x) => sends.includes(ruleOf(x)) && here(x));
     const f = hit && repo.findings.find((x) => x.id === hit.id);
     if (f?.label && f.label !== label)
       out.push(
@@ -419,7 +421,7 @@ function report() {
   const count = (pred) => all.filter(pred).length;
   const tally = (fs_) => {
     const t = {};
-    for (const f of fs_) t[f.category] = (t[f.category] || 0) + 1;
+    for (const f of fs_) t[ruleOf(f)] = (t[ruleOf(f)] || 0) + 1;
     return Object.entries(t).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   };
   const fps = (x) => x.findings.filter((f) => f.label === 'false-positive');
