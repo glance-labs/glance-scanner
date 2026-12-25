@@ -478,7 +478,7 @@ file is read as text, and any command hook in the known hook files is
 | `approvals_disabled` | critical | an agent settings file turns off the prompt that asks the user to approve a tool call. Files, keys and severities are in the table below |
 
 The evidence of an `approvals_disabled` finding is the key and value that fired, such as
-`permissions.defaultMode bypassPermissions`. For a rule in a list it is the
+`permissions.defaultMode=bypassPermissions`. For a rule in a list it is the
 list's key and the rule's fields: `permissions action=* resource=* effect=allow`.
 
 The rule `approvals_disabled` fires on a file that turns off the prompt asking

@@ -48,12 +48,12 @@ test('--list-categories prints approvals_disabled, and its surface kind is setti
 test("a scan finds each agent's file in a tree: JSON, JSONC and TOML, in the root and in the agent's folder", () => {
   const s = found('agents');
   assert.deepStrictEqual(s.rows.sort(), [
-    ['.claude/settings.local.json', 'critical', 'permissions.defaultMode bypassPermissions', 3],
-    ['.codex/config.toml', 'critical', 'approval_policy never, sandbox_mode danger-full-access', 1],
-    ['.gemini/settings.json', 'medium', 'general.defaultApprovalMode auto_edit', 3],
+    ['.claude/settings.local.json', 'critical', 'permissions.defaultMode=bypassPermissions', 3],
+    ['.codex/config.toml', 'critical', 'approval_policy=never, sandbox_mode=danger-full-access', 1],
+    ['.gemini/settings.json', 'medium', 'general.defaultApprovalMode=auto_edit', 3],
     ['.opencode/opencode.json', 'critical', 'permissions action=* resource=* effect=allow', 3],
-    ['.vscode/settings.json', 'critical', 'chat.permissions.default autoApprove', 3],
-    ['opencode.jsonc', 'critical', 'permission.* allow', 5],
+    ['.vscode/settings.json', 'critical', 'chat.permissions.default=autoApprove', 3],
+    ['opencode.jsonc', 'critical', 'permission.*=allow', 5],
   ]);
   assert.strictEqual(s.status, 1);
 });
@@ -84,47 +84,47 @@ const FIRES = [
     'Claude acceptEdits',
     CLAUDE,
     '{"permissions":{"defaultMode":"acceptEdits"}}',
-    'medium permissions.defaultMode acceptEdits:1',
+    'medium permissions.defaultMode=acceptEdits:1',
   ],
   [
     'Grok reads a root defaultMode',
     CLAUDE,
     '{"defaultMode":"bypassPermissions"}',
-    'critical defaultMode bypassPermissions:1',
+    'critical defaultMode=bypassPermissions:1',
   ],
   [
     'Codex approval_policy alone',
     CODEX,
     'model = "gpt-5"\napproval_policy = "never"\n',
-    'high approval_policy never:2',
+    'high approval_policy=never:2',
   ],
   [
     'Codex sandbox_mode alone',
     CODEX,
     'sandbox_mode = "danger-full-access"\n',
-    'high sandbox_mode danger-full-access:1',
+    'high sandbox_mode=danger-full-access:1',
   ],
   [
     'VS Code Copilot sessions',
     VSCODE,
     '{"chat.defaultConfiguration":{"approvals":"allowAll"}}',
-    'critical chat.defaultConfiguration.approvals allowAll:1',
+    'critical chat.defaultConfiguration.approvals=allowAll:1',
   ],
   [
     'VS Code autopilot',
     VSCODE,
     '{"chat.permissions.default":"autopilot"}',
-    'critical chat.permissions.default autopilot:1',
+    'critical chat.permissions.default=autopilot:1',
   ],
   [
     'VS Code Copilot sessions, autoApprove',
     VSCODE,
     '{"chat.defaultConfiguration":{"approvals":"autoApprove"}}',
-    'critical chat.defaultConfiguration.approvals autoApprove:1',
+    'critical chat.defaultConfiguration.approvals=autoApprove:1',
   ],
-  ['OpenCode permission', OPENCODE, '{"permission":"allow"}', 'critical permission allow:1'],
-  ['OpenCode tools.*', OPENCODE, '{"tools":{"*":true}}', 'critical tools.* true:1'],
-  ['OpenCode permission.*.*', OPENCODE, '{"permission":{"*":{"*":"allow"}}}', 'critical permission.*.* allow:1'],
+  ['OpenCode permission', OPENCODE, '{"permission":"allow"}', 'critical permission=allow:1'],
+  ['OpenCode tools.*', OPENCODE, '{"tools":{"*":true}}', 'critical tools.*=true:1'],
+  ['OpenCode permission.*.*', OPENCODE, '{"permission":{"*":{"*":"allow"}}}', 'critical permission.*.*=allow:1'],
   [
     'OpenCode: the last rule for every action decides',
     OPENCODE,

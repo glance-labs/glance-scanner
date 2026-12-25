@@ -376,9 +376,9 @@ function opencodeWildcardRules(doc: Record<string, unknown>): WildcardRule[] {
       });
     } else if (place[0] === 'tools') {
       // The legacy `tools` map holds booleans: `true` allows and `false` denies.
-      if (typeof value === 'boolean') add(value ? 'allow' : 'deny', place, `${key} ${value}`);
+      if (typeof value === 'boolean') add(value ? 'allow' : 'deny', place, `${key}=${value}`);
     } else if (typeof value === 'string') {
-      add(value, place, `${key} ${value}`);
+      add(value, place, `${key}=${value}`);
     }
   }
   return out;
@@ -431,7 +431,7 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
   for (const { row, held } of approvalsSwitchedOff(file, root)) {
     const first = held[0].key;
     const line = lineAt(text, tree, first, first[first.length - 1] as string, lineOf);
-    const evidence = held.map(({ key, value }) => `${key.join('.')} ${value}`).join(', ');
+    const evidence = held.map(({ key, value }) => `${key.join('.')}=${value}`).join(', ');
     push(out, file, 'approvals_disabled', evidence, line, row.severity);
   }
   const allowsAll = isOpencodeConfig(file) ? opencodeAllowsAll(root) : null;
