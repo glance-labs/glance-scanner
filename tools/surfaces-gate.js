@@ -23,7 +23,7 @@ const COMMAND = ['scan', '--dir', '.', '--policy', 'balanced', '--json'];
 // The report lists that make a scan incomplete.
 const INCOMPLETE = ['unparsed_configs', 'unrecognized_configs', 'unscanned_files', 'unscanned_dirs'];
 // A rule row's key fields, in sort order.
-const ROW_FIELDS = ['category', 'severity', 'context'];
+const ROW_FIELDS = ['rule', 'severity', 'contexts'];
 
 function key(r) {
   return ROW_FIELDS.map((f) => r[f]).join('\0');
@@ -33,8 +33,13 @@ function byKey(rows) {
   return Object.fromEntries(rows.map((r) => [key(r), r]));
 }
 
+/** The contexts of a row as printed: joined in order, or `none`. */
+function shown(contexts) {
+  return contexts.join('+') || 'none';
+}
+
 function describe(r) {
-  return `${r.category}, severity ${r.severity}, context ${r.context}`;
+  return `${r.rule}, severity ${r.severity}, contexts ${shown(r.contexts)}`;
 }
 
 /** Recorded `->` now when they differ, else the one value. */
@@ -43,7 +48,7 @@ function moved(w, n) {
 }
 
 /**
- * A surfaces report reduced to counts per category, severity and context, and
+ * A surfaces report reduced to counts per rule, severity and contexts, and
  * each finding's id. Ids key on content, never on where the clone sits. Never
  * a path of a finding or its evidence.
  */
@@ -51,9 +56,9 @@ function reduceReport(report, { repo, commit, dir, tmpRoots = [] }) {
   const findings = (report.findings || [])
     .map((f) => ({
       id: String(f.id),
-      category: String(f.category),
+      rule: String(f.rule),
       severity: String(f.severity).toLowerCase(),
-      context: f.context ? String(f.context) : 'none',
+      contexts: (f.contexts || []).map(String),
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const rows = new Map();
@@ -105,8 +110,8 @@ function diffExpected(before, after) {
     if (!n) out.push(line('finding gone', `${id}: ${describe(w)}`));
     else if (!w) out.push(line('finding added', `${id}: ${describe(n)}`));
     else if (key(w) !== key(n)) {
-      const what = `${moved(w.category, n.category)}, severity ${moved(w.severity, n.severity)}`;
-      out.push(line('finding changed', `${id}: ${what}, context ${moved(w.context, n.context)}`));
+      const what = `${moved(w.rule, n.rule)}, severity ${moved(w.severity, n.severity)}`;
+      out.push(line('finding changed', `${id}: ${what}, contexts ${moved(shown(w.contexts), shown(n.contexts))}`));
     }
   }
 
@@ -130,7 +135,7 @@ function checkLabels(labels, result) {
   for (const l of labels.findings) {
     if (!tally[l.label]) throw new Error(`${l.id}: label ${l.label} is not one of ${Object.keys(tally).join(', ')}`);
     const found = now.get(l.id);
-    const labelled = { ...l, context: l.context || 'none' };
+    const labelled = { ...l, contexts: l.contexts || [] };
     if (l.floor && !(l.label === 'true-positive' && rank(l.floor) > 0 && rank(l.floor) < rank(l.severity)))
       throw new Error(`${l.id}: floor must be a severity below a true-positive's`);
     // A known gap (ADR 0020): the label holds the right severity, and the scanner may sit at or above floor.

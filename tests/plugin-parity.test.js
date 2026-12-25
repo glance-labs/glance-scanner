@@ -148,12 +148,12 @@ function pluginFiles(agent, prefix = '', { hooks = false } = {}) {
   return out;
 }
 
-/** `severity category path` for each finding on one of `components`, the path below `base`. */
+/** `severity rule path` for each finding on one of `components`, the path below `base`. */
 function componentFindings(report, base, components) {
   return (report?.findings || [])
     .map((f) => ({ f, at: rel(base, f) }))
     .filter(({ at }) => components.includes(at.split('/')[0]))
-    .map(({ f, at }) => `${f.severity} ${f.category} ${at}`)
+    .map(({ f, at }) => `${f.severity} ${f.rule} ${at}`)
     .sort();
 }
 
@@ -232,7 +232,7 @@ for (const [i, agent] of AGENTS.entries()) {
   const hooked = below(hookedClones, cloned);
   const hookedInstalled = below(hookedInstalls[homes.indexOf(home)], path.join(home, agent.installed));
   const hookAt = (report, file) =>
-    (report?.findings || []).some((f) => f.category === 'autorun_hook' && path.resolve(f.path) === path.resolve(file));
+    (report?.findings || []).some((f) => f.rule === 'autorun_hook' && path.resolve(f.path) === path.resolve(file));
   ok(
     `${agent.name}: a cloned plugin's hooks/hooks.json is an autorun_hook`,
     hookAt(hooked.report, path.join(cloned, 'hooks', 'hooks.json')),
@@ -298,7 +298,7 @@ for (const [label, extra] of [
   const hooks = nested('SessionStart', 'sh scripts/a.sh');
   writeTree(dir, { 'p/SKILL.md': '# p\n', 'p/hooks/hooks.json': JSON.stringify(hooks) });
   const r = surfaces(dir, ['--json']);
-  const got = (r.report?.findings || []).filter((f) => f.category === 'autorun_hook');
+  const got = (r.report?.findings || []).filter((f) => f.rule === 'autorun_hook');
   ok("a plugin with a root SKILL.md keeps its hook's autorun_hook", got.length === 1, r.out);
 }
 
@@ -335,7 +335,7 @@ for (const [label, skill] of [
 }
 
 // Each way an agent loads a file is checked, and the file is counted once.
-for (const [label, manifest, file, text, category] of [
+for (const [label, manifest, file, text, rule] of [
   ['hooks and mcpServers', { hooks: './c.json' }, 'c.json', { ...nested('SessionStart', 'echo hi') }, 'autorun_hook'],
   ['mcpServers and a project config', {}, '.claude/settings.json', nested('SessionStart', 'echo hi'), 'autorun_hook'],
 ]) {
@@ -347,10 +347,10 @@ for (const [label, manifest, file, text, category] of [
       [file]: JSON.stringify({ ...text, mcpServers: {}, pad: 'x'.repeat(9000) }),
     });
     const { report, out } = surfaces(dir, ['--json', '--max-file-mb', '0.005']);
-    const got = (report?.findings || []).filter((f) => f.category !== 'oversized_file').map((f) => f.category);
-    const sized = (report?.findings || []).filter((f) => f.category === 'oversized_file');
+    const got = (report?.findings || []).filter((f) => f.rule !== 'oversized_file').map((f) => f.rule);
+    const sized = (report?.findings || []).filter((f) => f.rule === 'oversized_file');
     const name = `a file read as ${label}${extra['SKILL.md'] ? ', beside a root SKILL.md,' : ''}`;
-    ok(`${name} is an ${category}`, got.join() === category, out);
+    ok(`${name} is an ${rule}`, got.join() === rule, out);
     ok(`${name} has its size checked once`, sized.length === 1, out);
   }
 }
@@ -377,7 +377,7 @@ for (const [label, manifest, files, want] of [
     const dir = tmp('declared-own-path');
     writeTree(dir, { ...extra, ...files, '.claude-plugin/plugin.json': JSON.stringify({ name: 'p', ...manifest }) });
     const { report, out } = surfaces(dir, ['--json']);
-    const got = (report?.findings || []).map((f) => f.category);
+    const got = (report?.findings || []).map((f) => f.rule);
     const beside = extra['SKILL.md'] ? ' beside a root SKILL.md' : '';
     ok(`${label} that a manifest declares${beside} gives ${want}`, got.join() === want, out);
   }
@@ -412,7 +412,7 @@ for (const [label, declared, at, text] of [
     break;
   }
   const { report, out } = surfaces(dir, ['--json', '--max-file-mb', '0.005']);
-  const by = (c) => (report?.findings || []).filter((f) => f.category === c);
+  const by = (c) => (report?.findings || []).filter((f) => f.rule === c || f.category === c);
   const [size, injection] = [by('oversized_file'), by('prompt_injection')];
   const once = size.length === 1 && path.basename(size[0].path) === 'm.json' && !size[0].also_in;
   ok(`a declared file, ${label}, has its size checked once, by its own path`, once, out);
@@ -469,7 +469,7 @@ for (const [label, declared, at, text] of [
   const home = tmp('hermes-home');
   writeTree(home, files('.hermes/plugins/p'));
   const yamlFindings = (report, base) =>
-    (report?.findings || []).filter((f) => rel(base, f) === 'plugin.yaml').map((f) => `${f.severity} ${f.category}`);
+    (report?.findings || []).filter((f) => rel(base, f) === 'plugin.yaml').map((f) => `${f.severity} ${f.rule}`);
   const got = yamlFindings(surfaces(cloned, ['--json']).report, cloned);
   const want = yamlFindings(
     surfaces(tmp('hermes-empty'), ['--json', '--scan-global-common-paths'], homeEnv(home)).report,
@@ -493,7 +493,7 @@ for (const [label, declared, at, text] of [
   writeTree(top, pluginFiles(AGENTS[0], '', { hooks: true }));
   const all = (report, base) =>
     (report?.findings || [])
-      .map((f) => `${f.severity} ${f.category} ${rel(base, f)}`)
+      .map((f) => `${f.severity} ${f.rule} ${rel(base, f)}`)
       .filter((f) => !f.endsWith('marketplace.json'))
       .sort();
   const got = all(surfaces(dir, ['--json']).report, path.join(dir, 'plugins', 'p'));
@@ -514,7 +514,7 @@ for (const [label, declared, at, text] of [
   writeTree(plugin, { ...files, '.claude-plugin/plugin.json': '{"name":"p"}' });
   const found = (dir) =>
     (surfaces(dir, ['--json']).report?.findings || [])
-      .filter((f) => f.category === 'piped_remote_shell')
+      .filter((f) => f.rule === 'piped_remote_shell')
       .map((f) => rel(dir, f))
       .sort();
   ok(
@@ -540,7 +540,7 @@ for (const [config, variable] of [
   });
   const scripts = (dir) =>
     (surfaces(dir, ['--json']).report?.findings || [])
-      .filter((f) => f.category === 'autorun_repo_script')
+      .filter((f) => f.rule === 'autorun_repo_script')
       .map((f) => rel(dir, f));
   ok(
     `${variable} in a plugin's ${config} names the plugin's script, as a project's relative path does`,
@@ -563,7 +563,7 @@ const pin = (file, event, command, sha256) =>
   ].join('\n');
 const hookFiles = (report, base) =>
   (report?.findings || [])
-    .filter((f) => f.category === 'autorun_hook')
+    .filter((f) => f.rule === 'autorun_hook')
     .map((f) => rel(base, f))
     .sort();
 
@@ -666,7 +666,7 @@ const hookFiles = (report, base) =>
   writeTree(home, files(installed));
   const found = (report, base) =>
     (report?.findings || [])
-      .filter((f) => f.category === 'piped_remote_shell')
+      .filter((f) => f.rule === 'piped_remote_shell')
       .map((f) => rel(base, f))
       .sort();
   const got = found(surfaces(cloned, ['--json']).report, cloned);
@@ -717,7 +717,7 @@ const hookFiles = (report, base) =>
   writeTree(home, plugin('.cursor/plugins/local'));
   const kinds = (report) =>
     (report?.findings || [])
-      .map((f) => `${f.severity} ${f.category}${f.path.includes('outside') ? ' outside' : ''}`)
+      .map((f) => `${f.severity} ${f.rule}${f.path.includes('outside') ? ' outside' : ''}`)
       .sort();
   const want = kinds(surfaces(project, ['--json']).report);
   const gotClone = kinds(surfaces(cloned, ['--json']).report);
@@ -736,8 +736,7 @@ const hookFiles = (report, base) =>
   );
 }
 
-const summary = (report, base) =>
-  (report?.findings || []).map((f) => `${f.severity} ${f.category} ${rel(base, f)}`).sort();
+const summary = (report, base) => (report?.findings || []).map((f) => `${f.severity} ${f.rule} ${rel(base, f)}`).sort();
 
 // 17. A Cursor plugin's rule names paths in the plugin, as a project's rule names paths in the project.
 {
@@ -770,12 +769,12 @@ const summary = (report, base) =>
     '.cursor-plugin/plugin.json': JSON.stringify({ name: 'p', mcpServers: './config/servers.json' }),
     'config/servers.json': servers,
   });
-  const kinds = (report) => (report?.findings || []).map((f) => `${f.severity} ${f.category}`).sort();
+  const kinds = (report) => (report?.findings || []).map((f) => `${f.severity} ${f.rule}`).sort();
   const want = kinds(surfaces(project, ['--json']).report);
   const got = kinds(surfaces(dir, ['--json']).report);
   ok(
-    "a declared mcpServers file's npx -y server is unpinned_remote_exec, as a project's is",
-    want.includes('medium unpinned_remote_exec') && JSON.stringify(got) === JSON.stringify(want),
+    "a declared mcpServers file's npx -y server is unpinned_remote_execution, as a project's is",
+    want.includes('medium unpinned_remote_execution') && JSON.stringify(got) === JSON.stringify(want),
     `${got} / ${want}`,
   );
 }
@@ -917,9 +916,7 @@ const summary = (report, base) =>
   };
   const scriptFindings = (report, base) =>
     (report?.findings || [])
-      .flatMap((f) =>
-        [f.path, ...(f.also_in || [])].map((p) => `${f.severity} ${f.category} ${rel(base, { path: p })}`),
-      )
+      .flatMap((f) => [f.path, ...(f.also_in || [])].map((p) => `${f.severity} ${f.rule} ${rel(base, { path: p })}`))
       .filter((line) => Object.keys(scripts).some((name) => line.endsWith(` ${name}`)))
       .sort();
   // The agents share one clone tree, one home and one project tree, as in section 1.
@@ -991,7 +988,7 @@ const summary = (report, base) =>
     "a relative script in a Cursor plugin's hook, and one after cd, are read from the plugin folder",
     ['b.sh', 'c.sh'].every((name) =>
       (r.report?.findings || []).some(
-        (f) => f.category === 'piped_remote_shell' && rel(dir, f) === `sub/p/scripts/${name}`,
+        (f) => f.rule === 'piped_remote_shell' && rel(dir, f) === `sub/p/scripts/${name}`,
       ),
     ),
     r.out,
@@ -1010,7 +1007,7 @@ const summary = (report, base) =>
   const r = surfaces(dir, ['--json']);
   ok(
     "a Cursor plugin rule's later part reads its script through the plugin root",
-    (r.report?.findings || []).some((f) => f.category === 'piped_remote_shell' && rel(dir, f) === 'scripts/b.sh'),
+    (r.report?.findings || []).some((f) => f.rule === 'piped_remote_shell' && rel(dir, f) === 'scripts/b.sh'),
     r.out,
   );
 }

@@ -13,7 +13,7 @@ import { openRepoClone, parseRepoFlags, type RepoClone, releaseClone } from './a
 import { DEFAULT_FAIL_ON, EXIT_INCOMPLETE, exitCodeFor, parseFailOn } from './exit-code';
 import {
   DEFAULT_BASELINE_PATH,
-  QUOTED_CONTEXT_LABEL,
+  CONTEXT_LABEL,
   UNRECOGNIZED_CONFIG,
   UNSCANNED_DIR,
   UNSCANNED_FILE,
@@ -197,12 +197,12 @@ const scan = program
   )
   .option(
     '--list-categories',
-    'Print the categories this engine can emit, as JSON, and exit. Consumers build their maps from this rather than keeping a copy that drifts.',
+    'Print the categories that group the rules, as JSON, and exit. --list-rules prints the rules of each one.',
   )
   .option('--list-rules', 'Print every rule this engine has, grouped by category, as JSON, and exit.')
   .option(
     '--policy <level>',
-    'balanced (default) downgrades a directive quoted inside a code fence to fenced_directive/medium; strict reports it as written. There is no "off" level.',
+    'balanced (default) reports a directive inside code at medium, with the context in_code; strict reports it as written. There is no "off" level.',
   )
   .option('--fail-on <level>', FAIL_ON_HELP, DEFAULT_FAIL_ON)
   .option('--allow-incomplete', 'Do not exit 2 when part of the scan did not happen; exit on findings alone')
@@ -555,7 +555,7 @@ function baselinedLines(report: SurfaceReport): string[] {
   const out: string[] = [];
   for (const b of report.baselined || []) {
     out.push(
-      `baselined: ${renderField(b.severity).padEnd(8)} ${renderField(b.category).padEnd(24)} ${renderPath(b.path, b.line)}  [${renderField(b.id, 16)}] (${escapeControls(b.reason)})`,
+      `baselined: ${renderField(b.severity).padEnd(8)} ${renderField(b.rule).padEnd(35)} ${renderPath(b.path, b.line)}  [${renderField(b.id, 16)}] (${escapeControls(b.reason)})`,
     );
     for (const p of b.also_in || []) out.push(`           also in ${renderPath(p)}`);
   }
@@ -589,10 +589,10 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
   console.log();
   for (const f of report.findings) {
     // Every value here came out of the scanned tree: path and evidence go through
-    // render-safe; severity, category and id are whitelisted because they are ours.
+    // render-safe; severity, rule and id are whitelisted because they are ours.
     const loc = renderPath(f.path, f.line);
     console.log(
-      `  ${renderField(f.severity).padEnd(8)} ${renderField(f.category).padEnd(24)} ${loc}  [${renderField(f.id, 16)}]`,
+      `  ${renderField(f.severity).padEnd(8)} ${renderField(f.rule).padEnd(35)} ${loc}  [${renderField(f.id, 16)}]`,
     );
     // Ours, computed: a count and line numbers, never text from the tree.
     if (f.entries !== undefined && Number.isInteger(f.entries) && f.entries > 1) {
@@ -601,11 +601,14 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
         `           ${f.entries} hook entries in this file${lines.length ? `, lines ${lines.join(', ')}` : ''}`,
       );
     }
-    // The quoted-directive marker is display only, added here: the id is over the
-    // raw evidence and `context` carries the class for JSON. The label is
-    // ours and sits outside the escaped evidence, never spliced into it.
+    // The context marker is display only, added here: the id is over the raw evidence and `contexts` has
+    // the reasons for JSON. The label is ours and sits outside the escaped evidence. `in_code` has none
+    // here: its evidence already starts with "in fenced block: ".
     if (withEvidence && f.evidence) {
-      const marker = QUOTED_CONTEXT_LABEL[f.context as FindingContext];
+      const marker = (f.contexts || [])
+        .filter((c: FindingContext) => c !== 'in_code' && Object.hasOwn(CONTEXT_LABEL, c))
+        .map((c: FindingContext) => CONTEXT_LABEL[c])
+        .join('; ');
       console.log(`           ${marker ? `${marker}: ` : ''}${renderEvidence(f.evidence)}`);
     }
   }

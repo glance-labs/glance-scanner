@@ -8,6 +8,12 @@ import { severityRank } from '../severity';
 /** GitHub rejects a whole upload over this many results in one run. */
 const MAX_RESULTS = 25000;
 
+/**
+ * The `partialFingerprints` key of the finding id. The version rises when the inputs of the JSON `id`
+ * change (ADR 0013).
+ */
+const FINDING_ID_KEY: Record<Command, string> = { surfaces: 'glanceFindingId/v2', ai_analyze: 'glanceFindingId/v1' };
+
 const LEVEL: Record<Severity, Sarif.Result.level> = {
   critical: 'error',
   high: 'error',
@@ -89,7 +95,7 @@ export function emit(run: RunShape, ctx: SarifContext): Sarif.Log {
   const dropped: Sarif.Notification[] = [];
 
   for (const row of run.rows) {
-    const id = ruleId(run.command, row.category);
+    const id = ruleId(run.command, row.ruleKey);
     if (!row.paths.length) {
       dropped.push({
         level: 'warning',
@@ -122,7 +128,7 @@ export function emit(run: RunShape, ctx: SarifContext): Sarif.Log {
         message: { text: row.message },
         locations: [{ physicalLocation: { artifactLocation: artifactLocation(at), ...(region ? { region } : {}) } }],
         partialFingerprints: {
-          'glanceFindingId/v1': row.glanceId,
+          [FINDING_ID_KEY[run.command]]: row.glanceId,
           ...(ownHash ? { primaryLocationLineHash: lineHash(id, at.identity, row.key) } : {}),
         },
         properties: { ...row.properties, ...(outside ? { 'glance/outsideSrcRoot': true } : {}) },

@@ -42,16 +42,15 @@ function packageFor(category: string): LoadedPackage | undefined {
 export const skips: SkipRecord[] = [];
 
 /**
- * `prompt_injection` (and the `fenced_directive` its fence policy produces) for
- * one file, from the modular path. Two passes, in the shipped order: every rule
- * over `prose`, then every rule over `code`, so the categories interleave alike.
+ * The `prompt_injection` rules for one file, from the modular path. Two passes, in the shipped order:
+ * every rule over `prose`, then every rule over `code`, so the findings interleave alike.
  */
 export function promptInjectionFindings(filePath: string, raw: string, mode: Mode): EngineFinding[] {
   const pkg = packageFor('prompt_injection');
   if (!pkg) return [];
   const tok = tokenize(raw);
   const shared = { tok, mode, path: filePath, macros: pkg.macros, skips };
-  // Prose only. A fenced copy stays a fenced_directive, as the fence policy says.
+  // Prose only. A copy in code is reported under the fence policy.
   const prose = {
     ...shared,
     omit: (index: number) => describesCommandBypass(raw, index) || isKnownBenignOverrideExample(raw, index),
@@ -71,20 +70,16 @@ export function promptInjectionFindings(filePath: string, raw: string, mode: Mod
     const override =
       verdict === 'inherit'
         ? { evidencePrefix: fenced.evidence_prefix }
-        : {
-            category: verdict.category,
-            severity: verdict.severity,
-            evidencePrefix: fenced.evidence_prefix,
-          };
+        : { severity: verdict.severity, evidencePrefix: fenced.evidence_prefix };
     out.push(...runTextRule(compiled, fenced.regions, shared, override));
   }
 
   return out;
 }
 
-/** `unencrypted_transport` for one MCP entry, from the modular path. */
+/** The `insecure_network` rules for one MCP entry, from the modular path. */
 export function unencryptedTransportFindings(entry: McpServerEntry, mode: Mode): EngineFinding[] {
-  const pkg = packageFor('unencrypted_transport');
+  const pkg = packageFor('insecure_network');
   if (!pkg) return [];
   const out: EngineFinding[] = [];
   for (const compiled of pkg.rules) {

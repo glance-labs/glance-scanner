@@ -1,5 +1,5 @@
 // Who concealed text speaks to, and what it asks. One table for the legacy
-// `hidden_instruction` rule (instruction-rules.ts) and the engine's qualifiers
+// `hidden_instruction` rules (instruction-rules.ts) and the engine's qualifiers
 // (detectors/engine.ts), so the two cannot drift. See
 // `docs/detection-notes.md#hidden-instructions`.
 

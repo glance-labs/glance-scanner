@@ -18,7 +18,7 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
     const r = surfaces(dir, ['--json']);
     return {
       hits: (r.report?.findings || [])
-        .filter((f) => f.category === 'unreferenced_ci_script')
+        .filter((f) => f.rule === 'unreferenced_ci_script')
         .map((f) => `${f.severity} ${rel(dir, f)}`)
         .sort(),
       out: r.out,
@@ -135,7 +135,7 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
     writeTree(dir, files);
     const r = surfaces(dir, ['--json', '--max-file-mb', '0.001']);
     return (r.report?.findings || [])
-      .filter((f) => f.category === 'unreferenced_ci_script')
+      .filter((f) => f.rule === 'unreferenced_ci_script')
       .map((f) => rel(dir, f))
       .sort();
   };
@@ -286,7 +286,7 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
   writeTree(dir, { '.github/workflows/ci.yml': 'on: push\n', '.github/stray.sh': 'echo stray\n' });
   const r = surfaces(dir, ['--json']);
   const ids = (r.report?.findings || [])
-    .filter((f) => f.category === 'unreferenced_ci_script')
+    .filter((f) => f.rule === 'unreferenced_ci_script')
     .map((f) => `${f.id} ${rel(dir, f)}`);
   ok(
     'the unreferenced_ci_script id is unchanged',

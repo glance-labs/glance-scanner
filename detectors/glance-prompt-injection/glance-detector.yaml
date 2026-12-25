@@ -58,18 +58,13 @@ capabilities:
 
 emits:
   static:
-    # `fenced_directive` is here because the fence policy REWRITES the category:
-    # a directive quoted inside a code fence is reported as fenced_directive at
-    # medium under `balanced`. That is a category this package emits, so it is
-    # declared, and the loader refuses a rule that emits one the manifest does
-    # not. Its own detector, glance/fenced-directive, is a later migration.
-    categories: [prompt_injection, fenced_directive]
+    categories: [prompt_injection]
     max_severity: high
   runtime: null
   can_suppress: false
 
 taxonomy:
-  glance: [prompt_injection, fenced_directive]
+  glance: [prompt_injection]
   owasp_llm_2026: [LLM01]
   owasp_agentic_2026: [ASI01]
   mitre_atlas: [AML.T0051.001, AML.T0054.000]

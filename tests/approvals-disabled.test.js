@@ -11,7 +11,7 @@ const { tmpDir } = require('./helpers/tmp-dir');
 const { notNamed } = require('./helpers/readme-names');
 
 const ROOT = path.join(__dirname, 'fixtures', 'approvals-disabled');
-const CATEGORY = 'approvals_disabled';
+const RULE = 'approvals_disabled';
 
 /** A temp copy of the fixture, scanned as a checked-out folder is. */
 function copy(name) {
@@ -31,18 +31,20 @@ function scan(name, extra = []) {
 /** The `approvals_disabled` findings in the fixture, as `[file, severity, evidence, line]`. */
 function found(name) {
   const s = scan(name);
-  const got = s.findings.filter((f) => f.category === CATEGORY);
+  const got = s.findings.filter((f) => f.rule === RULE);
   for (const f of got) {
-    assert.strictEqual(f.rule, 'approvals_disabled');
+    assert.strictEqual(f.category, 'unsafe_agent_config');
     assert.strictEqual(f.surface, 'settings');
   }
   return { ...s, rows: got.map((f) => [f.file, f.severity, f.evidence, f.line]) };
 }
 
-test('--list-categories prints approvals_disabled, and its surface kind is settings', () => {
-  const r = spawnSync('node', [CLI, 'scan', '--list-categories'], { encoding: 'utf-8' });
-  assert.ok(JSON.parse(r.stdout).categories.includes(CATEGORY), r.stdout);
-  assert.strictEqual(require('../dist/surfaces').CATEGORY_INFO[CATEGORY].kind, 'settings');
+test('--list-rules prints approvals_disabled, and its surface kind is settings', () => {
+  const r = spawnSync('node', [CLI, 'scan', '--list-rules'], { encoding: 'utf-8' });
+  const rule = JSON.parse(r.stdout)
+    .categories.flatMap((c) => c.rules)
+    .find((x) => x.id === RULE);
+  assert.strictEqual(rule?.surface, 'settings', r.stdout);
 });
 
 test("a scan finds each agent's file in a tree: JSON, JSONC and TOML, in the root and in the agent's folder", () => {
@@ -69,7 +71,7 @@ const { scanSettingsText } = require('../dist/surfaces/settings.js');
 /** The `approvals_disabled` findings of one file's text, as `severity evidence:line`. */
 const read = (file, text) =>
   scanSettingsText(file, text)
-    .filter((f) => f.category === CATEGORY)
+    .filter((f) => f.rule === RULE)
     .map((f) => `${f.severity} ${f.evidence}:${f.line}`);
 
 const CLAUDE = '.claude/settings.json';
