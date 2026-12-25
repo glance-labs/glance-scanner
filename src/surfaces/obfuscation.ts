@@ -8,7 +8,7 @@
  * See `docs/detection-notes.md#unicode-and-obfuscation`.
  */
 
-import { eachMatch, lineIndex } from './text';
+import { lineIndex } from './text';
 
 export interface ObfuscationHit {
   index: number;
@@ -86,18 +86,18 @@ export function findObfuscation(raw: string): ObfuscationHit[] {
   const out: ObfuscationHit[] = [];
   const lineOf = lineIndex(raw);
 
-  eachMatch(ZW_BETWEEN_LETTERS, raw, (m) => {
+  for (const m of raw.matchAll(ZW_BETWEEN_LETTERS)) {
     // A byte-order mark at offset 0 cannot be between two letters, but assert
     // it rather than relying on the regex to imply it.
-    if (m.index === 0) return;
+    if (m.index === 0) continue;
     out.push({
       index: m.index,
       line: lineOf(m.index),
       evidence: 'zero-width character between two ascii letters',
     });
-  });
+  }
 
-  eachMatch(BIDI_CONTROLS, raw, (m) => {
+  for (const m of raw.matchAll(BIDI_CONTROLS)) {
     out.push({
       index: m.index,
       line: lineOf(m.index),
@@ -106,7 +106,7 @@ export function findObfuscation(raw: string): ObfuscationHit[] {
         m[0].charCodeAt(0).toString(16).toUpperCase() +
         ' (trojan source, CVE-2021-42574)',
     });
-  });
+  }
 
   out.push(...mixedScriptWords(raw, lineOf));
 

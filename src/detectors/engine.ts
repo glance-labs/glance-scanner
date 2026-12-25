@@ -17,7 +17,6 @@
  */
 
 import type { Range } from '../surfaces/text';
-import { eachMatch } from '../surfaces/text';
 import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
 import { type ContextName, IMPLEMENTED_CONTEXTS, quotedReason, inTestFixture, isPlaceholderValue } from './contexts';
 import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
@@ -566,9 +565,9 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
   const source = leafSource(node, macros, ruleId);
   const rx = new RegExp(source, `${leafFlags(node)}g`);
   const out: RawMatch[] = [];
-  eachMatch(rx, slice, (m) => {
+  for (const m of slice.matchAll(rx)) {
     out.push({ index: bound[0] + m.index, end: bound[0] + m.index + m[0].length, text: m[0] });
-  });
+  }
   return out;
 }
 
@@ -763,9 +762,9 @@ export function runTextRule(
   const compiledRegexes = compiled.single ? [compiled.single] : compiled.branches;
   if (compiledRegexes) {
     for (const branch of compiledRegexes) {
-      eachMatch(new RegExp(branch.source, `${branch.flags}g`), view, (m) => {
+      for (const m of view.matchAll(new RegExp(branch.source, `${branch.flags}g`))) {
         matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
-      });
+      }
     }
     if (compiledRegexes.length > 1) matches.sort((a, b) => a.index - b.index);
   } else {

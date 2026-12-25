@@ -8,20 +8,6 @@
  * `docs/detection-notes.md#prose-and-fences` and `docs/detection-notes.md#unicode-and-obfuscation`.
  */
 
-/**
- * Iterate every match of a global regex. `matchAll` needs ES2020 and this
- * package targets ES2018. The `lastIndex` guard stops an empty match spinning.
- */
-export function eachMatch(re: RegExp, s: string, fn: (m: RegExpExecArray) => void): void {
-  const rx = re.global ? re : new RegExp(re.source, `${re.flags}g`);
-  rx.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  for (m = rx.exec(s); m !== null; m = rx.exec(s)) {
-    fn(m);
-    if (m.index === rx.lastIndex) rx.lastIndex++;
-  }
-}
-
 /** Characters that are present to the parser and absent to the reader. */
 export const ZERO_WIDTH = [
   '​', // zero width space
