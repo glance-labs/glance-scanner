@@ -1718,10 +1718,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     return known;
   };
-  // Why what `full` leads to must not be opened. A global folder may link out of itself: dotfiles are often kept
-  // elsewhere. Nothing else may leave the scan, and no link may lead to a credential or session file.
-  // Judged by the folders above it, so a project link into a global folder keeps that folder's own links.
-  // A global location, such as `~/.claude/CLAUDE.md`, may import from outside, as a link there may lead outside.
+  // Why what `full` leads to must not be opened. A global location, folder or file, may link or import out of
+  // itself: dotfiles are often kept elsewhere. Nothing else may leave the scan, and nothing may lead to a credential
+  // or session file. Judged by the folders above it, so a project link into a global folder keeps that folder's links.
   const leavesScan = (full: string, real: string) =>
     !inGlobal(path.dirname(full)) && !inScan(full, real) && !realGlobals.includes(realPath(full));
   const outOfScan = opts.cloned ? OUT_OF_SCAN : OUT_OF_SCAN_OR_FOLLOW;
