@@ -219,6 +219,26 @@ for (const dotfiles of [false, true]) {
   ok('and nothing behind it is opened', !opened.length, JSON.stringify(opened));
 }
 
+// So can a folder next to a project that is itself kept in a store.
+for (const [store, moved] of [
+  ['.codex/sessions', '2026'],
+  ['.claude/projects', '-p'],
+]) {
+  const at = tmp('follow-store-own');
+  const disk = tmp('follow-store-own-disk');
+  writeTree(disk, { 's.md': BAD });
+  link(path.join(at, store, moved), disk);
+  const dir = path.join(at, store, 'proj');
+  link(path.join(dir, 'AGENTS.md'), path.join(at, store, moved, 's.md'));
+  const r = spiedSurfaces(['--dir', dir, '--json', FLAG], { env: { HOME: at, USERPROFILE: at } });
+  const opened = r.calls.filter((c) => /^(open|read)/.test(c[0]) && /(s|AGENTS)\.md$/.test(c[1] || ''));
+  ok(
+    `a project in ${store} does not open a session file next to it`,
+    r.status === 2 && !opened.length && (r.report?.unscanned_files || []).some((p) => p.endsWith('AGENTS.md')),
+    r.out + JSON.stringify(opened),
+  );
+}
+
 // A file that another link reads as text first is still checked as a native file.
 {
   const [dir, store] = [tmp('follow-twice'), tmp('follow-twice-store')];

@@ -1620,9 +1620,12 @@ export const scanPlace = (dir: string, home: string): ScanPlace => ({
   forms: new Map(),
 });
 
+/** More links than any system follows to open one path. */
+const MAX_LINKS = 64;
+
 /**
  * `p` as written, then as each link on the way to its target spells it. It stops at a session store, so a link
- * into a store shows even when a folder in the store is a link out of it, and nothing in a store is looked up.
+ * into a store shows even when a folder in the store is a link out of it. The store the scan is in does not stop it.
  */
 function formsOf(p: string, place: ScanPlace): string[] {
   const known = place.forms.get(p);
@@ -1631,7 +1634,9 @@ function formsOf(p: string, place: ScanPlace): string[] {
   place.forms.set(p, [p]);
   const above = path.dirname(p);
   const forms = above === p ? [p] : formsOf(above, place).map((f) => path.join(f, path.basename(p)));
-  if (!forms.some((f) => sessionStoreAt(f, place.realHome))) {
+  const own = sessionStoreAt(place.realDir, place.realHome);
+  const inStore = (f: string) => ![undefined, own].includes(sessionStoreAt(f, place.realHome));
+  if (forms.length <= MAX_LINKS && !forms.some(inStore)) {
     const last = forms[forms.length - 1];
     try {
       forms.push(...formsOf(path.resolve(path.dirname(last), fs.readlinkSync(last)), place));
@@ -1639,7 +1644,7 @@ function formsOf(p: string, place: ScanPlace): string[] {
       // Not a link.
     }
   }
-  const found = [...new Set(forms)];
+  const found = [...new Set(forms)].slice(0, MAX_LINKS + 1);
   place.forms.set(p, found);
   return found;
 }
