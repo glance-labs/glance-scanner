@@ -14,7 +14,7 @@ const hook = (command) =>
 // Each finding's paths, relative to `dir`.
 const pathsOf = (dir, f) => [f.path, ...(f.also_in || [])].map((p) => rel(dir, { path: p }));
 const injectionsIn = (dir, r, file) =>
-  (r.report?.findings || []).filter((f) => f.rule === 'override_prior_instructions' && pathsOf(dir, f).includes(file));
+  (r.report?.findings || []).filter((f) => f.category === 'prompt_injection' && pathsOf(dir, f).includes(file));
 
 // Rows that are independent projects share one scan: each row is a subfolder, and its
 // checks see only the findings below it. A row for which `alone(row)` holds, such as one

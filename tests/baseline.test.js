@@ -338,7 +338,7 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
     [
       "a typo'd key",
       `findings:\n  - id: "${info.id}"\n    rool: autorun_agent_rule\n    reason: reviewed\n`,
-      /baseline\.yml line 3: unknown key "rool" in baseline entry 1/,
+      /baseline\.yml line 3: unknown key "rool" in baseline entry 1; allowed keys are id, rule, reason$/m,
     ],
     [
       'a missing reason',

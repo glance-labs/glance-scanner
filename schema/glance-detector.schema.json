@@ -182,7 +182,7 @@
               "items": { "$ref": "#/$defs/categoryId" },
               "minItems": 1,
               "uniqueItems": true,
-              "description": "The first entry is the one category the detector implements, and every rule declares it."
+              "description": "A list with one entry: the category the detector implements. Every rule declares it."
             },
             "max_severity": { "$ref": "#/$defs/severity" }
           }

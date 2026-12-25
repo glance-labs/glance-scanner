@@ -353,7 +353,7 @@ on there being no gap between the two. Expressing that with the narrower
 **4. The fence policy sets a severity outright, which section 8 cannot
 express.** The scanner reports a match inside code at medium with the context
 `in_code` under `balanced`, and as written under `strict`. That is
-`fenceVerdict()`. It sets medium wherever the finding started, and it changes
+`fenceVerdict()`. It sets medium whatever severity the rule gave, and it changes
 neither the rule nor the category. A rule declares it as data, in the `fenced`
 block.
 

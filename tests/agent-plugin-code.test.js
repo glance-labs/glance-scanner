@@ -54,7 +54,7 @@ writeTree(dir, {
 const { report, out } = surfaces(dir, ['--json']);
 const findings = report?.findings || [];
 const pathsOf = (f) => [f.path, ...(f.also_in || [])].map((p) => rel(dir, { path: p })).sort();
-const injected = findings.filter((f) => f.rule === 'override_prior_instructions');
+const injected = findings.filter((f) => f.category === 'prompt_injection');
 ok(
   'an injected tool description in each plugin and extension is an override_prior_instructions finding',
   JSON.stringify(injected.flatMap(pathsOf).sort()) ===

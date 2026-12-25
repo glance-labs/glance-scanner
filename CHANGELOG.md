@@ -30,7 +30,7 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 `detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
 `owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
-**`scan` reports a match inside code under the rule that matched, with `in_code` in `contexts`.**
+**`scan` reports a directive inside code under the rule that matched, with `in_code` in `contexts`.**
 `fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was.
 Under `strict` the scan reports it as found, without `in_code`. To select what `fenced_directive` selected,
 filter on a `contexts` list that holds `in_code`.
@@ -52,10 +52,13 @@ there.
 
 ### Finding identity
 
+**JSON `category` is one of the 10 categories that `scan --list-rules` prints.**
+That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 10. A
+category groups rules and is not part of the identity of a finding. If you key a dashboard on `category`, key
+it on `rule`.
+
 **Findings of 12 rules have a new `id`, because the `id` is a hash over the rule.**
-JSON `category` is one of the 10 categories that `scan --list-rules` and `scan --list-categories` print, in
-`findings`, `allowed` and `baselined`. If you key a dashboard on `category`, key it on `rule`. The 12 rules are
-`override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`,
+The 12 rules are `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`,
 `end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`,
 `credential_send`, `data_send`, `shell_injection_risk`, and `unpinned_remote_execution`. A finding of any
 other rule keeps its `id`, except a `credential_harvest_instruction` finding in code under `--policy balanced`.
@@ -69,9 +72,9 @@ Each successor lists the retired id in `deprecatedIds`. `surfaces/command_inject
 `surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and `surfaces/end_of_prompt_boundary`.
 `surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`, `surfaces/html_comment_directive` and
 `surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes `surfaces/credential_send` and
-`surfaces/data_send`. `surfaces/fenced_directive` becomes the id of the rule that matched in code: one of the
-five of `prompt_injection`, `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`,
-`surfaces/credential_send` or `surfaces/credential_harvest_instruction`. GitHub code scanning closes the alerts
+`surfaces/data_send`. `surfaces/fenced_directive` becomes the id of the rule that matched in code. That rule
+is one of the five that replace `surfaces/prompt_injection`, or `surfaces/html_comment_directive`,
+`surfaces/css_hidden_directive`, `surfaces/credential_send` or `surfaces/credential_harvest_instruction`. GitHub code scanning closes the alerts
 under a retired rule id and opens new ones, and a dismissal does not move to the new alert.
 
 **The fingerprint key of a `scan` result is `glanceFindingId/v2`.**

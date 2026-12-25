@@ -6,9 +6,9 @@ run or, for `f2d43a3a`, in the labelling pass before the run was saved (see its
 `source`). `<id>/` holds a minimal excerpt of the finding's file, at the same path
 inside the repo, plus any plugin manifest needed to make the scanner read it.
 `tests/known-fp.test.js` scans each `<id>/` as
-`surfaces --dir <id> --policy balanced` does, and fails if the scanner reports
-what the entry names on `path`, other than at info with the `info` of the entry
-as the only context.
+`surfaces --dir <id> --policy balanced` does. The test fails if the scanner
+reports what the entry names on `path`. A finding at info whose only context is
+the `info` value of the entry does not fail it.
 
 | Field | Meaning |
 | --- | --- |

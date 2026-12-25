@@ -92,7 +92,7 @@
       "type": "object",
       "required": ["regions", "by_mode"],
       "additionalProperties": false,
-      "description": "A second pass over the code regions, reported under the fence policy: the shipped scanner runs every instruction rule twice, once over prose and once over the code view. Under `balanced` a directive in code is reported at the severity given here with the context `in_code`, and `strict` reports it as written.",
+      "description": "A second pass over the code regions, reported under the fence policy: the shipped scanner runs every instruction rule twice, once over prose and once over the code view. `balanced` reports a directive in code at the severity given here with the context `in_code`, and `strict` reports it as written.",
       "properties": {
         "regions": { "type": "array", "items": { "$ref": "#/$defs/region" }, "minItems": 1 },
         "evidence_prefix": { "type": "string", "maxLength": 40 },

@@ -1141,7 +1141,7 @@ console.log('\nSARIF  16. a no-line surfaces finding keys on its entry, not the 
     base.mcp.id && base.mcp.hash && base.ci.id && base.ci.hash,
     JSON.stringify(base),
   );
-  // One sample, pinned: a rule id that was a category id gives the id that hashing the category gave.
+  // One sample, pinned from a scan.
   ok('a scan gives the pinned id for unreferenced_ci_script', base.ci.id === '148cd461', base.ci.id);
   const unrelated = run({
     '.mcp.json': mcp({ bad: BAD, fine: { ...OK, args: ['other.js'] }, extra: OK }),

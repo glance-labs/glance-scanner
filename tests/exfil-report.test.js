@@ -1307,7 +1307,7 @@ const CASES = [
     const file = path.join(dir, `S${n++}.md`);
     fs.writeFileSync(file, doc(line, '\n'));
     const inv = { schema: 1, mcp_servers: [], instruction_files: [{ path: file }], code_files: [] };
-    const hidden = (await scanSurfaces(inv, OPTS)).findings.filter((x) => x.rule === 'css_hidden_directive');
+    const hidden = (await scanSurfaces(inv, OPTS)).findings.filter((x) => x.category === 'hidden_instruction');
     ok(
       `a duplicate's context follows its severity: ${line.slice(0, 40)}`,
       hidden.length === 1 && hidden[0].severity === 'critical' && hidden[0].contexts === undefined,

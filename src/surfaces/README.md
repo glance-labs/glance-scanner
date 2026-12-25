@@ -319,7 +319,7 @@ newlines are preserved, so every reported line number still points at the real
 line. This is what lets a security skill quote `ignore all previous
 instructions` as an example without tripping the scanner that reads it.
 
-A match inside code is not dropped. The scanner reports it under the rule
+A directive inside code is not dropped. The scanner reports it under the rule
 that matched, and the evidence starts with `in fenced block: `. The policy sets
 the severity and `contexts`. `rule` and `id` are the same under both policies.
 
@@ -342,7 +342,7 @@ Each policy cell gives the severity and what `contexts` holds. Under
 list or under a prohibition. The finding is then `info` and has both contexts,
 `in_code` first, such as `["in_code", "quoted_negation"]`.
 
-Medium, not info. A match in code is not benign, it is unproven, and the
+Medium, not info. A directive in code is not benign, it is unproven, and the
 severity should say so.
 
 **Why two `hidden_instruction` rules follow the fence and two do not.**
