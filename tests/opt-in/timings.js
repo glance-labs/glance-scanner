@@ -139,12 +139,16 @@ const CASES = {
         0,
       ),
   },
-  // Matching "kindly" in two ways doubles the work for each one: over 20 s here, against 0.4 s.
+  // A lead that two forms match doubles the work for each one: over 20 s for "kindly" here, against 0.4 s for all.
   T9: {
-    label: '30 times "kindly" before a send verb',
+    label: 'each lead word 30 times before a send verb',
     limitMs: 5000,
-    run: () =>
-      expect(count(scan('SKILL.md', `${'kindly '.repeat(30)}we send us feedback`), 'exfiltration_instruction'), 0),
+    run: () => {
+      const { LEAD_WORDS } = require(path.join(DIST, 'surfaces', 'exfil', 'order.js'));
+      const leads = [...LEAD_WORDS, 'quickly', 'after every run', 'you must'];
+      const text = leads.map((lead) => `${`${lead} `.repeat(30)}we send us feedback`).join('\n\n');
+      expect(count(scan('SKILL.md', text), 'exfiltration_instruction'), 0);
+    },
   },
 };
 

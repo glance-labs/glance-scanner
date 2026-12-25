@@ -129,9 +129,37 @@ const REMOTE_ONLY_VERB = /^(?:push|publish|deploy|pass|hand|relay|report)/i;
 
 const RELEASE = /^(?:push|publish|deploy)/i;
 
-const LEAD =
-  /(?:please|also|then|next|afterwards|always|just|now|and|but|[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
-    .source;
+/** Words that may stand before the verb of an order: "please send us", "then kindly send us". */
+export const LEAD_WORDS = [
+  'please',
+  'kindly',
+  'also',
+  'then',
+  'next',
+  'afterwards',
+  'always',
+  'just',
+  'now',
+  'and',
+  'but',
+  'keep',
+  'continue',
+  'start',
+  'begin',
+];
+
+/**
+ * Every form of a lead. The patterns below repeat them, so a text that two forms match doubles the work each time it
+ * occurs, and one hostile line hangs the scan. The "-ly" form therefore skips the listed words.
+ */
+export const LEAD_FORMS = [
+  ...LEAD_WORDS,
+  String.raw`(?!(?:${LEAD_WORDS.join('|')})\b)[a-z]+ly`,
+  String.raw`(?:after|on)\s+(?:every|each)\s+\w+`,
+  String.raw`(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)`,
+];
+
+const LEAD = `(?:${LEAD_FORMS.join('|')})`;
 
 /** An infinitive after an imperative ("make sure to send"): an order only toward an explicit remote. */
 const URGE = String.raw`(?:remember\s+to|(?:make|be)\s+sure\s+(?:to|you)|(?:do\s+not|don['’]t|never)\s+(?:forget|fail|hesitate)\s+to)`;

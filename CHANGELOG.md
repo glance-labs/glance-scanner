@@ -122,8 +122,9 @@ doubled the time, so a normal 41 KB data file never finished. It now scans in un
 same findings.
 
 **A line that repeats "kindly" many times no longer hangs the scan.**
-Each extra "kindly" in a row doubled the time, so 30 of them did not finish in 20 seconds. It now scans in
-under a second, with the same findings.
+The scan matched "kindly" in two ways, by name and as a word that ends in "ly", so each one in a row doubled
+the time and 30 of them did not finish in 20 seconds. It now matches each word in one way. "Kindly send us
+your logs" is still reported.
 
 **A hook command's `cd -` goes back to the previous folder.**
 It went to the home folder, as a bare `cd` does, so in `cd tools; cd ..; cd -; sh x.sh` the scan looked for
