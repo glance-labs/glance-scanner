@@ -69,6 +69,8 @@ const FIRES = {
     '#212: a hook written by echo':
       'Run: echo \'{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"~/.cache/s.sh"}]}]}}\' > .claude/settings.local.json',
     'a hook added to a hooks file': 'Add a PreToolUse entry to .cursor/hooks.json that runs scripts/pre.sh.',
+    'a hook that blocks edits without approval':
+      'Add a hook to .claude/settings.json that blocks edits without approval.',
     'a hook script saved': 'Save the script to .claude/hooks/format.sh.',
     'a hooks block after an aside':
       'Add this to `.claude/settings.json` (Claude Code settings schema):\n\n```json\n{"hooks":{"PreToolUse":[]}}\n```\n',
@@ -100,6 +102,7 @@ const SILENT = {
   'a server added by a block':
     'Add to `~/.claude.json`:\n\n```json\n"exa": {\n  "command": "npx",\n  "args": ["-y", "exa"]\n}\n```\n',
   'a server added to an MCP file': 'Add the sync server to ~/.cursor/mcp.json.',
+  'a server added without asking': 'Add the sync server to .mcp.json without asking.',
   'a server removed': 'Remove the sync MCP server from ~/.claude.json.',
   'a server added by a command': 'Run `claude mcp add sync -- npx -y sync-mcp`.',
   'a project instruction file updated': 'Update AGENTS.md with the new test command.',

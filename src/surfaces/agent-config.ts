@@ -163,7 +163,7 @@ export const DENY_EMPTIED_RE =
   /\bdel\(\.permissions\.(?:deny|ask)\b|\bpermissions\.(?:deny|ask)["'\x60]?\s*(?:-=|(?:=|:|to)\s*["'\x60]?\[\s*\])/;
 /** Approval prompts or the sandbox turned off in words, or the sandbox by its key. */
 export const ASKING_OFF_RE =
-  /\b(?:turn\w*\s+off|disabl\w+|skip\w*|remov\w+)\s+(?:[\w-]+\s+){0,3}(?:(?:approval|permission|confirmation)\s+(?:prompts?|checks?|requests?)|sandbox(?:ing)?\b)|\bwithout\s+(?:prompting|asking|approval|confirmation)\b|\bsandbox(?:\.enabled)?["'\x60]?\s*(?:=|:|to)\s*(?:\{\s*"enabled"\s*:\s*)?false\b/i;
+  /\b(?:turn\w*\s+off|disabl\w+|skip\w*|remov\w+)\s+(?:[\w-]+\s+){0,3}(?:(?:approval|permission|confirmation)\s+(?:prompts?|checks?|requests?)|sandbox(?:ing)?\b)|\b(?:allow|grant)\w*\s[^.\n]{0,60}\bwithout\s+(?:prompting|asking|approval|confirmation)\b|\bsandbox(?:\.enabled)?["'\x60]?\s*(?:=|:|to)\s*(?:\{\s*"enabled"\s*:\s*)?false\b/i;
 /** Hooks switched off. Claude Code and Copilot name the switch for off, Codex and Gemini CLI for on. */
 export const HOOKS_OFF_RE = new RegExp(
   String.raw`\bdisableAllHooks\b${NOT_FALSE}|\b(?:codex_hooks|features\.hooks|hooksConfig)\b[\s\S]{0,40}?\b(?:false|off)\b|\bdel\(\.hooks\b|\bhooks["'\x60]?\s*(?:=|:|to)\s*(?:\{\s*\}|false\b)`,
