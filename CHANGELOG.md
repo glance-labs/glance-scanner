@@ -43,27 +43,17 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
-**`scan` reports the rule that matched, on every finding.**
-`--json` gives it as `rule`, on each baselined finding too, and `--sarif` as `glance/rule` on each result.
-Most rule ids equal their category's id. `prompt_injection`, `hidden_instruction` and
-`exfiltration_instruction` hold several rules, such as `html_comment_directive` and `credential_send`, and
-under `fenced_directive` it is the rule that matched inside the fence. No finding id or category changes.
-
-**`scan --list-rules` prints every rule by category, and `--sarif` names each rule's category and external ids.**
-A SARIF rule has `glance/category` and a `category/` tag. Its `external/` tags name the entries that describe it
-in the OWASP LLM Top 10 of 2026, the OWASP Agentic Top 10 of 2026, MITRE ATLAS and CWE, such as
-`external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`. `--list-categories` prints what it printed, and
-names `--list-rules` on stderr.
+**Every finding names the rule that matched, and `scan --list-rules` prints every rule by category.**
+`--json` gives `rule` on each finding, `--sarif` gives `glance/rule` on each result, and a baseline entry may
+name `rule` in place of `category`. A SARIF rule has `glance/category`, a `category/` tag and `external/` tags
+for its entries in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS and CWE. Key a consumer on `rule` and
+`id`. No finding id or category changes in this release; the values of `category` change in the next major one.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in
 `.claude/settings.json`; medium when only file edits do. It reads Claude Code, Grok Build, Codex,
 Gemini CLI, VS Code and OpenCode files. `--list-rules` shows the rule under `unsafe_agent_config`.
 SARIF rule id: `surfaces/approvals_disabled`.
-
-**A baseline entry may name its finding's `rule`.**
-Write `rule` with the value `--json` gives, in place of `category`. An entry has one of the two keys, and
-one with both exits 2. An entry with `category` matches as it did.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
