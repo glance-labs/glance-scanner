@@ -1,6 +1,6 @@
-// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does: its file
-// must report nothing but a rule in `expected`, or a finding at info with the `info` context. A `todo` entry
-// still reports. A `fill` entry is completed in a temp copy, so no key-shaped string is committed.
+// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does. The file an
+// entry names must report nothing but a rule in `expected`, or a finding at info with the `info` context.
+// A `todo` entry still reports. A `fill` entry is completed in a temp copy, so no key-shaped string is committed.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');

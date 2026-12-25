@@ -9,7 +9,7 @@ inside the repo, plus any plugin manifest needed to make the scanner read it.
 `surfaces --dir <id> --policy balanced` does. The test fails if the scanner
 reports anything on `path`, under any rule. Two things do not fail it: a finding
 of a rule in `expected`, and a finding at info whose only context is the `info`
-value of the entry. A finding on another file in `<id>/` is not read.
+value of the entry. The test does not read a finding on another file in `<id>/`.
 
 | Field | Meaning |
 | --- | --- |
