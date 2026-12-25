@@ -60,14 +60,27 @@ for (const entry of ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.claude/skills/s/SK
   const dir = tmp('imported-escape');
   writeTree(dir, { 'CLAUDE.md': `@${path.join(outside, 'x.md')}\n@../${path.basename(outside)}/x.md\n` });
   fs.symlinkSync(path.join(outside, 'x.md'), path.join(dir, 'linked.md'));
-  fs.appendFileSync(path.join(dir, 'CLAUDE.md'), '@linked.md\n@.env\n');
-  writeTree(dir, { '.env': `TOKEN=${PLANTED}` });
+  fs.appendFileSync(path.join(dir, 'CLAUDE.md'), '@linked.md\n');
   const { paths, status, out } = scan(dir);
-  ok('an import out of the scanned folder or of a credential file is not read', !paths.length, paths);
+  ok('an import out of the scanned folder is not read', !paths.length, paths);
   ok('and the scan says it is incomplete', status === 2 && /links out of the scanned folder/.test(out), {
     status,
     out,
   });
+}
+
+{
+  const dir = tmp('imported-credential');
+  writeTree(dir, { 'CLAUDE.md': '@.env\n', '.env': `TOKEN=${PLANTED}` });
+  const { paths } = scan(dir);
+  ok('an imported credential file is never read', !paths.length, paths);
+}
+
+{
+  const dir = tmp('imported-sentence');
+  writeTree(dir, { 'CLAUDE.md': 'Follow @rules.md.\n', 'rules.md': PLANTED });
+  const { paths } = scan(dir);
+  ok('an import that ends a sentence drops the full stop', same(paths, ['rules.md']), paths);
 }
 
 finish();

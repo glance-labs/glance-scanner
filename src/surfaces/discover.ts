@@ -1536,13 +1536,18 @@ function importsOf(file: string, home: string): string[] {
     return [];
   }
   const out: string[] = [];
+  const resolve = (ref: string) =>
+    ref.startsWith('~/') ? path.join(home, ref.slice(2)) : path.resolve(path.dirname(file), ref);
   for (const [, ref] of text.matchAll(/(?:^|\s)@([^\s`]+)/g)) {
-    const target = ref.startsWith('~/') ? path.join(home, ref.slice(2)) : path.resolve(path.dirname(file), ref);
-    try {
-      if (fs.statSync(target).isFile()) out.push(target);
-    } catch {
-      // dangling
-    }
+    // `See @AGENTS.md.` ends a sentence: a path that names nothing is tried again without its punctuation.
+    const target = [ref, ref.replace(/[.,;:!?)]+$/, '')].map(resolve).find((t) => {
+      try {
+        return fs.statSync(t).isFile();
+      } catch {
+        return false;
+      }
+    });
+    if (target) out.push(target);
   }
   return out;
 }
@@ -1819,7 +1824,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   }
 
   // By real path, so a home directory reached through a symlink still counts.
-  const dir_is_home = realPath(dir) === realPath(opts.home || os.homedir());
+  const dir_is_home = realPath(dir) === realPath(home);
 
   const inventory: Inventory = { schema: 1, mcp_servers, instruction_files };
   if (config_files.length) inventory.config_files = config_files;

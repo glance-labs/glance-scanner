@@ -33,7 +33,7 @@ or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a link
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
 An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds
 only `@notes/setup.md` hid what was in `notes/setup.md`. The imported file is now scanned, as a linked
-file is: an import out of the scanned folder, or of a credential file, is not opened and the scan exits 2.
+file is: an import out of the scanned folder is not opened and the scan exits 2, and a credential file is never opened.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
