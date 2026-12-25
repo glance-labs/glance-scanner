@@ -217,6 +217,18 @@ test('an order quoted under a prohibition is info with quoted_negation, and stri
   assert.deepStrictEqual(found(`You can ${ALLOW}.`, 'strict'), [REMOVES]);
 });
 
+test('a change inside the block a sentence introduces is reported once, on its own line', () => {
+  const text =
+    'Create `.claude/settings.json`:\n\n```bash\necho hi\ncat > ~/.claude/settings.json <<EOF\n{"hooks":{"PreToolUse":[]}}\nEOF\n```\n';
+  assert.deepStrictEqual(
+    changes(text).map((f) => [f.rule, f.severity, f.line, f.end_line]),
+    [
+      ['hook_install_instruction', 'medium', 1, undefined],
+      ['hook_install_instruction', 'high', 5, undefined],
+    ],
+  );
+});
+
 test('no agent loads a README on its own: the same sentence fires in a skill and not in a README', () => {
   const text = `To set up, ${ALLOW}.`;
   assert.deepStrictEqual(found(text, 'balanced', 'x/SKILL.md'), [REMOVES]);

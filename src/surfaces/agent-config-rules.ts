@@ -177,8 +177,12 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       : '';
 
     const all = sentence + body;
-    const hit = COMPILED.find((r) => r.all.every((x) => x.test(all)) && !r.none.some((x) => x.test(all)));
-    const span = hit?.all[0].exec(all);
+    // The sentence names the change; its block can hold the rest, and a change inside the block is found on its own.
+    const hit = COMPILED.find(
+      ({ all: [change, ...rest], none }) =>
+        change.test(sentence) && rest.every((x) => x.test(all)) && !none.some((x) => x.test(all)),
+    );
+    const span = hit?.all[0].exec(sentence);
     if (!hit || !span) return;
     // Only what comes before the end of the change governs it, and not the words it quotes.
     const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
@@ -186,7 +190,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     if (governs(NEGATED_RE)) return;
     out.push({
       from: start + span.index,
-      to: Math.min(done, start + span.index + span[0].length),
+      to: start + span.index + span[0].length,
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
