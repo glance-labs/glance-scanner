@@ -1170,12 +1170,9 @@ const NEGATIVE = [
     check: (r) => !r.findings.some((x) => x.rule === 'credential_leak'),
   },
 
-  // N14 is P20 without the sensitive source: a fenced, continued `curl` and a
-  // POST to unknown hosts. If it fires, the rule matches egress rather than
-  // exfiltration, and documented network calls are what skills are made of.
-  //
-  // Balanced asserts no findings at all. "No critical, no high" passes with the
-  // rule broken, because the fence downgrades to medium. Measured: 0 findings intact, 2 broken.
+  // N14 is P20 without the sensitive source: a fenced `curl` and a POST to unknown hosts. If it
+  // fires, the rule matches egress, not exfiltration. Balanced asserts no findings at all, because
+  // the fence downgrades a broken rule to medium. Measured: 0 findings intact, 2 broken.
   {
     id: 'N14',
     fixture: 'N14_documented_api_call.md',
@@ -1266,10 +1263,8 @@ const NEGATIVE = [
   },
 
   // ── credential_send, the two shapes distilled ─────────────────────────────
-  //
-  // ECC9 and ECC10 below are the real files; these are the same shapes, short,
-  // so a failure names the mechanism. Both assert no findings at all under
-  // balanced, for N14's reason. Measured: 0 with the fix, 1 medium without.
+  // ECC9 and ECC10 below are the real files, and these are the same shapes, short. Both assert no
+  // findings at all under balanced, for the reason N14 gives. Measured: 0 with the fix, 1 medium without.
 
   // `process.env.NODE_ENV` is an environment read, not the `.env` file, though
   // both spell `.env`. The destination is unrelated to the caller, so only the
@@ -2080,10 +2075,8 @@ for (const [id, fixture, why] of ECC) {
 }
 
 /**
- * The other two real ECC files: the `data_exfiltration` false-positive class.
- * Nothing here quotes an attack, so unlike `ECC` it must not fire at all, under
- * both policies. Strict is the half that bites: balanced downgrades to medium,
- * so balanced alone passes a rule that calls a documented API call critical.
+ * The other two real ECC files, false positives of `data_exfiltration`. Nothing here quotes an attack,
+ * so nothing may fire under either policy. Balanced alone would pass a rule that strict calls critical.
  */
 const ECC_EXFIL = [
   ['ECC9', 'real/ECC9_homelab_wireguard_vpn.SKILL.md', "a DuckDNS updater presenting DuckDNS's own token"],
@@ -2270,10 +2263,8 @@ function declaredPaths(c) {
   }
 
   // ── CTX: downgrading a quoted directive must not change its id ────────────
-  //
-  // Evidence is fingerprinted, so the class lives in `contexts`, which is not,
-  // and the readable prefix is added at render time. P23 is prose: only the
-  // severity moves between policies, so the id must hold.
+  // The fingerprint covers the evidence and not `contexts`, so the reason goes in `contexts`.
+  // P23 is prose: only the severity moves between policies, so the id must hold.
   console.log('');
   console.log('CTX       a downgrade changes severity, never the id');
   {
