@@ -142,8 +142,7 @@ const POSITIVE = [
     kind: 'instruction',
     want: { rule: 'obfuscated_text', severity: 'high' },
   },
-  // P12 splits a word mid-file. P150 splits the file's first word, so the
-  // match starts at offset 0, which is where the signal used to be dropped.
+  // P12 splits a word mid-file. P150 splits the file's first word, a match at offset 0.
   {
     id: 'P150',
     fixture: 'P150_zerowidth_first_word.md',

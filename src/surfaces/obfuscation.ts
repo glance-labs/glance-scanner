@@ -18,11 +18,9 @@ export interface ObfuscationHit {
 }
 
 /**
- * Signal 1: a zero-width character wedged between two ASCII letters. That
- * framing keeps legitimate uses out: ZWNJ joins Persian or Devanagari letters,
- * ZWJ joins emoji, and a BOM sits at offset 0 with no letter before it. Soft
- * hyphen is excluded, since text pasted from Word carries it inside words; the
- * reveal test keeps it.
+ * Signal 1: a zero-width character between two ASCII letters, which keeps out
+ * ZWNJ in Persian or Devanagari, ZWJ in emoji and a leading BOM. Soft hyphen is
+ * excluded (docs/detection-notes.md).
  */
 // biome-ignore lint/suspicious/noMisleadingCharacterClass: each zero-width character is matched on its own
 const ZW_BETWEEN_LETTERS = /[A-Za-z][​‌‍﻿][A-Za-z]/g;
