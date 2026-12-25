@@ -576,10 +576,10 @@ walk follows.
 - **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
   is the id of the rule that matched, and `id` is the fingerprint of that one
   finding. Key a consumer, such as a dashboard or a baseline, on them.
-  `category` is a grouping of rules, not identity: in the next major release
-  its values change to the categories `scan --list-rules` prints. The `id` of
-  a finding changes then too in the five categories whose name is no rule's
-  id: `prompt_injection`, `hidden_instruction`, `exfiltration_instruction`,
+  `category` is a grouping of rules. In the next major release its values
+  change to the categories `scan --list-rules` prints. The `id` of a finding
+  changes then too in the five categories whose name is no rule's id:
+  `prompt_injection`, `hidden_instruction`, `exfiltration_instruction`,
   `command_injection_risk` and `unpinned_remote_exec`. A baseline entry for
   such a finding needs the new `id` then.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
@@ -593,9 +593,9 @@ walk follows.
   prints the URL's userinfo, query and hash as `***`.
 - **Fenced code is documentation.** A directive inside a fence is reported as
   `fenced_directive` at `medium` under the default `balanced` policy, and as
-  written under `--policy strict`. Its `rule` is the rule that matched inside
-  the fence, so one rule can report at two severities. Concealed characters are
-  reported either way.
+  written under `--policy strict`. The `rule` of such a finding is the rule
+  that matched inside the fence, so one rule can report at two severities.
+  Concealed characters are reported either way.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
