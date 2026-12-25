@@ -486,18 +486,19 @@ the user to approve a tool call:
 
 | Severity | Fires on |
 |---|---|
-| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json`; `chat.defaultConfiguration.approvals` is `allowAll` or `autoApprove` there; or an `opencode.json` or `opencode.jsonc` allows every action, as below |
+| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json`; `chat.defaultConfiguration.approvals` is `allowAll` or `autoApprove` there; or an `opencode.json` or `opencode.jsonc` allows every action, by the OpenCode rules below |
 | high | only one of those two keys in `.codex/config.toml` |
 | medium | file edits run unasked and commands still ask: `permissions.defaultMode` is `acceptEdits` in the two Claude files, or `general.defaultApprovalMode` is `auto_edit` in `.gemini/settings.json` |
 
-Grok Build reads the two Claude files too. It reads a `defaultMode` at the top
-of the file when `permissions.defaultMode` is absent, so that key fires the
-same way.
+Grok Build reads the two Claude files too. When `permissions.defaultMode` is
+absent, it reads a `defaultMode` key at the top of the file, so that key gets
+the same findings.
 
-OpenCode applies a project rule after the user's, so one that allows every
-action undoes each `ask` the user set. In `opencode.json` or `opencode.jsonc`,
-in the project root or in `.opencode/`, a rule for every action can sit in five
-places. OpenCode applies them in this order:
+OpenCode applies project rules after the user's, so a project rule that allows
+every action overrides each `ask` the user set. The scanner reads
+`opencode.json` and `opencode.jsonc`, in the project root and in `.opencode/`.
+A rule for every action can sit in five places there, and OpenCode applies them
+in this order:
 
 1. `tools.*`: `true` allows and `false` denies.
 2. `permission`, a string.
@@ -505,11 +506,12 @@ places. OpenCode applies them in this order:
 4. `permission.*.*`, the same rule written per resource.
 5. Each entry of the `permissions` list whose `action` and `resource` are both `*`.
 
-The effect is `allow`, `ask` or `deny`, and any other value is no rule. The
-last rule decides: when it is `allow`, the file gives one finding, at that
-rule. A rule for one action, such as `shell`, neither fires nor silences.
+A rule's effect is `allow`, `ask` or `deny`. An entry with any other value is
+skipped. The last rule decides: if it is `allow`, the file gets one finding, on
+that rule's line. A rule for one action, such as `shell`, is ignored: it gives
+no finding and cancels none.
 
-The value is matched exactly. None of these fire: a mode that still asks
+A value must match exactly. These give no finding: a mode that still asks
 (`default`, `plan`, `on-request`), Claude's `dontAsk`, another spelling, a value
 that is not a string, the key nested elsewhere, and the key in another agent's
 file. Agents with no row are listed in

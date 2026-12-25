@@ -422,36 +422,42 @@ unclear destination (`tests/exfil-report.test.js`).
 
 `src/surfaces/settings.ts`, tested by `tests/approvals-disabled.test.js`.
 
-`approvals_disabled` has one row in `APPROVAL_SWITCHES` per file, key and value.
-Each row links the agent's doc or source that shows it honours the key from a
-project file.
+`APPROVAL_SWITCHES` holds one row per file, key and value. Each row's `doc`
+link is the agent's documentation or source showing that the agent applies the
+key from a project file.
 
-- **`bypassPermissions` is critical, though Claude Code ignores it since
-  v2.1.257:** an older install honours it, and Grok Build reads the same files
-  and allows everything. The scanner cannot know which agent opens the project.
-- **The folder-trust prompt does not lower a finding:** it does not say what
-  the settings change.
-- **Half of the Codex pair is high:** `approval_policy = "never"` alone still
-  runs in the sandbox, and `sandbox_mode = "danger-full-access"` alone still
-  asks.
-- **`acceptEdits` and `auto_edit` are medium:** an edit to a script that a hook
-  or a later command runs is still code execution.
-- **OpenCode is critical, though it allows by default:** project rules apply
-  after the user's and the last match wins, so a rule that allows every action
-  undoes each `ask` or `deny` the user set. Rules under `agents` are not read.
-- **No row for a value the agent ignores:** Gemini CLI `yolo` from a settings
-  file, Codex `profile` and `[profiles]` in a project file, and VS Code
-  `chat.tools.global.autoApprove` outside user settings.
-- **No row for an agent with no project key:** Copilot CLI, Cursor, goose,
+- **`bypassPermissions` is critical, though Claude Code ignores it from a
+  project file since v2.1.257:** an older install still applies it. Grok Build
+  reads the same files and then runs every tool call unasked. The scanner
+  cannot know which agent opens the project.
+- **A finding keeps its severity even though the agent asks the user to trust
+  the folder first:** that prompt does not say the project turns approval
+  prompts off.
+- **One Codex key without the other is high:** with only
+  `approval_policy = "never"`, commands run unasked but inside the sandbox.
+  With only `sandbox_mode = "danger-full-access"`, the sandbox is off but Codex
+  still asks.
+- **`acceptEdits` and `auto_edit` are medium:** the agent can edit a script
+  that a hook or a later command runs, so an unasked edit can become an unasked
+  command.
+- **An OpenCode rule that allows every action is critical, though OpenCode
+  allows most actions by default:** OpenCode applies project rules after the
+  user's, and the last matching rule wins. Such a project rule overrides each
+  `ask` or `deny` the user set. The scanner does not read rules under `agents`.
+- **A value the agent ignores from a project file has no row:** Gemini CLI
+  `yolo`, Codex `profile` and `[profiles]`, and VS Code
+  `chat.tools.global.autoApprove`, which VS Code reads only from user settings.
+- **An agent with no project key has no row:** Copilot CLI, Cursor, goose,
   Hermes and Antigravity keep the approval mode in user settings, as Grok Build
   does for its own `permission_mode`. Pi has no approval prompt, and Claude
   Desktop reads no project file.
-- **Undecided, a model in place of the user:** Claude and Grok `auto`, Codex
-  `approvals_reviewer = "auto_review"` and VS Code `assisted` have no row.
-- **Not this rule, an allow list for one tool:** `.grok/config.toml`
+- **A mode where a model approves in place of the user has no row yet:**
+  Claude and Grok `auto`, Codex `approvals_reviewer = "auto_review"` and VS
+  Code `assisted`. Whether to report them is undecided.
+- **An allow list for one tool is not this rule:** `.grok/config.toml`
   `[permission]`, `.cursor/permissions.json` and VS Code
-  `chat.tools.terminal.autoApprove` are the `wildcard_shell_allow` shape, and no
-  rule reads those files yet.
+  `chat.tools.terminal.autoApprove` are what `wildcard_shell_allow` reports in
+  other files. No rule reads these three yet.
 
 ## Contexts
 

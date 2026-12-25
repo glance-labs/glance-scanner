@@ -58,8 +58,8 @@ names `--list-rules` on stderr.
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in
 `.claude/settings.json`; medium when only file edits do. It reads Claude Code, Grok Build, Codex,
-Gemini CLI, VS Code and OpenCode files. Its rule id is
-`approvals_disabled`, in the category `unsafe_agent_config`. SARIF rule id: `surfaces/approvals_disabled`.
+Gemini CLI, VS Code and OpenCode files. `--list-rules` shows the rule under `unsafe_agent_config`.
+SARIF rule id: `surfaces/approvals_disabled`.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
