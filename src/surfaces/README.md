@@ -980,7 +980,7 @@ two findings, each with its own `id`.
 reason once, in the order applied, such as `["in_code", "quoted_negation"]`.
 `in_code` comes first. `archived` and `test_fixture` go at the end. With
 `--evidence`, the text report prints the label of each context other than
-`in_code` before the evidence. `QUOTED_CONTEXT_LABEL` in `types.ts` holds the
+`in_code` before the evidence. `CONTEXT_LABEL` in `types.ts` holds the
 labels.
 
 `--list-rules` prints every rule under its category, with its surface kind and
@@ -1085,7 +1085,8 @@ Measured teeth, by reverting one fix at a time in `dist/` and rerunning:
 | fence terminator | P20a reports critical under balanced, and FENCE |
 | sensitive-source requirement | N14, N14s, R1s, R2s, R3s |
 
-Both halves of N14 bite, and the way the first attempt failed is worth keeping.
+Each half of N14 fails when its fix is reverted. The balanced half needs the
+stricter assertion.
 
 `no critical, no high` does not work under balanced: with the rule broken, the
 fence downgrade turns both calls into mediums and the count assertion stays

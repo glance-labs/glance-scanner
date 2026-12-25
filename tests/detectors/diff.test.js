@@ -20,8 +20,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const FIX = path.join(ROOT, 'tests', 'fixtures', 'surfaces');
 const { scanSurfaces } = require(path.join(ROOT, 'dist', 'surfaces'));
 
-/** Categories the two migrated packages emit. The control asserts on these. */
-const MIGRATED = ['prompt_injection', 'insecure_network'];
+/** What the two migrated packages emit: every rule of one category, and one rule. The control asserts on these. */
+const MIGRATED = ['prompt_injection', 'unencrypted_transport'];
+const migrated = (f) => MIGRATED.find((m) => m === f.category || m === f.rule);
 
 const NOW = '2026-08-30T00:00:00Z';
 const OPTS = { now: NOW, engineVersion: 'test', evidence: true };
@@ -145,7 +146,7 @@ function compare(_label, legacy, modular) {
   // The control on the control. Drop one finding of a migrated category from
   // the modular side; the comparison below must notice.
   if (process.env.GLANCE_DIFF_INJECT_DRIFT === '1') {
-    const victim = mod.findIndex((f) => MIGRATED.indexOf(f.category) !== -1);
+    const victim = mod.findIndex(migrated);
     if (victim !== -1) mod = mod.slice(0, victim).concat(mod.slice(victim + 1));
   }
 
@@ -173,7 +174,7 @@ async function main() {
 
   const counts = { legacy: {}, modular: {} };
   const bump = (side, findings) => {
-    for (const f of findings) counts[side][f.category] = (counts[side][f.category] || 0) + 1;
+    for (const f of findings) counts[side][migrated(f)] = (counts[side][migrated(f)] || 0) + 1;
   };
 
   // ── prompt fixtures, both policies ───────────────────────────────────────

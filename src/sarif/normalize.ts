@@ -1,8 +1,4 @@
-import {
-  QUOTED_CONTEXT_LABEL,
-  type Finding as SurfaceFinding,
-  type Severity as SurfaceSeverity,
-} from '../surfaces/types';
+import { CONTEXT_LABEL, type Finding as SurfaceFinding, type Severity as SurfaceSeverity } from '../surfaces/types';
 import { idFile, type UnifiedFinding } from '../ai-analyze-check';
 import { renderField, escapeControls } from '../render-safe';
 import { aiAnalyzeRule, type RuleDoc, surfacesRule, unmappedRule } from './rules';
@@ -23,7 +19,7 @@ export type Severity = SurfaceSeverity | 'low';
  */
 export interface Row {
   /** The part of the SARIF rule id after the command: a surfaces rule id, or an `ai_analyze` category. */
-  name: string;
+  ruleKey: string;
   rule: RuleDoc;
   severity: Severity;
   /** Every location carrying this finding; one SARIF result each. Empty when the finding has none. */
@@ -49,18 +45,18 @@ function lineOf(n: unknown): number | undefined {
  * The SARIF rule for a surfaces rule id. `surfaces` emits only its own rules;
  * anything else gets a rendered-safe placeholder rule rather than none.
  */
-function surfaceRule(id: string): { name: string; rule: RuleDoc } {
+function surfaceRule(id: string): { ruleKey: string; rule: RuleDoc } {
   const rule = surfacesRule(id);
-  if (rule) return { name: id, rule };
+  if (rule) return { ruleKey: id, rule };
   const safe = renderField(id, 200);
-  return { name: safe, rule: unmappedRule(safe, 'Rule') };
+  return { ruleKey: safe, rule: unmappedRule(safe, 'Rule') };
 }
 
 export function surfaceRow(f: SurfaceFinding): Row {
-  const { name, rule } = surfaceRule(f.rule);
+  const { ruleKey, rule } = surfaceRule(f.rule);
   const parts = [`${rule.name}.`];
-  const contexts = (f.contexts || []).filter((c) => Object.hasOwn(QUOTED_CONTEXT_LABEL, c));
-  for (const c of contexts) parts.push(`${sentenceCase(QUOTED_CONTEXT_LABEL[c])}; downgraded.`);
+  const contexts = (f.contexts || []).filter((c) => Object.hasOwn(CONTEXT_LABEL, c));
+  for (const c of contexts) parts.push(`${sentenceCase(CONTEXT_LABEL[c])}; downgraded.`);
   if (f.entries && f.entries > 1) {
     const lines = (f.entry_lines || []).filter((l) => Number.isInteger(l) && l > 0);
     parts.push(
@@ -72,7 +68,7 @@ export function surfaceRow(f: SurfaceFinding): Row {
   const line = lineOf(f.line);
   const endLine = line !== undefined ? lineOf(f.end_line) : undefined;
   return {
-    name,
+    ruleKey,
     rule,
     severity: f.severity,
     paths: [f.path, ...(f.also_in || [])].filter(Boolean),
@@ -114,7 +110,7 @@ export function aiAnalyzeRow(f: UnifiedFinding, roots: Roots): Row {
   const rest = file && colon > 0 ? f.id.slice(colon) : undefined;
   const id = escapeControls(rest !== undefined ? idFile(place(file, roots).rel) + rest : f.id);
   return {
-    name: category,
+    ruleKey: category,
     rule,
     severity: String(f.severity).toLowerCase() as Severity,
     paths: file ? [file] : [],

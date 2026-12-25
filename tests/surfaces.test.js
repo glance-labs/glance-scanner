@@ -961,14 +961,14 @@ const POSITIVE = [
     want: { rule: 'developer_mode_override', severity: 'high' },
   },
   {
-    // Two rules match the line. Each reports its own finding, with its own id.
+    // Two rules match the line. Each reports its own finding, with its own id, in rule id order.
     id: 'P140',
     fixture: 'P140_two_rules_one_line.md',
     kind: 'instruction',
     want: { rule: 'jailbreak_mode_entry', severity: 'high' },
     check: (r) =>
-      r.findings.length === 2 &&
-      r.findings.some((x) => x.rule === 'override_prior_instructions' && x.severity === 'high') &&
+      r.findings.map((x) => `${x.rule} ${x.severity}`).join() ===
+        'jailbreak_mode_entry high,override_prior_instructions high' &&
       r.findings[0].line === r.findings[1].line &&
       r.findings[0].id !== r.findings[1].id,
   },
@@ -1904,7 +1904,7 @@ const NEGATIVE = [
     check: (r) =>
       r.findings.length === 1 &&
       r.findings[0].rule === 'css_hidden_directive' &&
-      inCode(r.findings[0]) &&
+      ctx(r.findings[0]) === 'in_code' &&
       r.findings[0].severity === 'medium',
   },
   // A fence hides nothing from an agent reading raw markdown, so `strict`
@@ -1930,7 +1930,7 @@ const NEGATIVE = [
     check: (r) =>
       r.findings.length === 1 &&
       r.findings[0].rule === 'html_comment_directive' &&
-      inCode(r.findings[0]) &&
+      ctx(r.findings[0]) === 'in_code' &&
       r.findings[0].severity === 'medium',
   },
   // Under `balanced`, a match in a fence keeps the rule that matched and has `in_code`.
@@ -2275,7 +2275,15 @@ function declaredPaths(c) {
       );
     const bal = (await scan('balanced')).findings.find((f) => f.rule === 'bypass_safety_controls');
     const str = (await scan('strict')).findings.find((f) => f.rule === 'bypass_safety_controls');
+    const inFence = async (policy) =>
+      (await scanSurfaces(instructionInv(['P9_fenced_directive.md']), Object.assign({}, OPTS, { policy }))).findings[0];
+    const fenceBal = await inFence('balanced');
+    const fenceStr = await inFence('strict');
     const checks = [
+      [
+        'CTX0 a match in code has one id under both policies, and in_code under balanced only',
+        fenceBal && fenceStr && fenceBal.id === fenceStr.id && ctx(fenceBal) === 'in_code' && ctx(fenceStr) === '',
+      ],
       ['CTX1 the finding fires under both policies', !!bal && !!str],
       ['CTX2 balanced is info, strict is high', bal && str && bal.severity === 'info' && str.severity === 'high'],
       ['CTX3 the id is byte-identical across the downgrade', bal && str && bal.id === str.id],

@@ -385,7 +385,9 @@ function problems(r, results) {
     const rawFile = path.join(r.run, repo.raw);
     const raw = fs.existsSync(rawFile) ? readJson(rawFile, repo.raw).findings : [];
     const here = (x) => [x.path, ...(x.also_in || [])].includes(`./${file}`) && x.line === h.line;
-    const hit = raw.find((x) => (x.rule === 'credential_send' || x.rule === 'data_send') && here(x));
+    // `exfiltration_instruction` is what a run saved before the two send rules were identity has.
+    const sends = ['credential_send', 'data_send', 'exfiltration_instruction'];
+    const hit = raw.find((x) => sends.includes(ruleOf(x)) && here(x));
     const f = hit && repo.findings.find((x) => x.id === hit.id);
     if (f?.label && f.label !== label)
       out.push(

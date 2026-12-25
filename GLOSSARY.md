@@ -82,9 +82,8 @@ rule has a highest severity it can report.
 
 **Context**:
 A reason the scanner lowered the severity of a finding, such as `in_code` for a
-match in a fenced block, a code span or an indented block. `contexts` on a
-finding lists each reason once, in the order applied, and is absent when there
-is none. A context lowers a severity and never removes a finding (ADR 0004).
+match in a fenced block, a code span or an indented block. A context lowers a
+severity and never removes a finding (ADR 0004).
 
 **Occurrence**:
 One path at which a `surfaces` finding was reached. The same finding at several

@@ -585,7 +585,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     const d = severityRank(b.severity) - severityRank(a.severity);
     if (d !== 0) return d;
     if (a.path !== b.path) return a.path < b.path ? -1 : 1;
-    return (a.line || 0) - (b.line || 0);
+    if ((a.line || 0) !== (b.line || 0)) return (a.line || 0) - (b.line || 0);
+    // Two rules can match one line, so the rule id settles the order.
+    return a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0;
   });
 
   // After the merge, so an entry names the finding as --json prints it.

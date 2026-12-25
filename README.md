@@ -594,15 +594,17 @@ walk follows.
   `--include-memory-evidence` adds the text.
 - **Secrets in URLs are masked.** For `unencrypted_transport`, `--evidence`
   prints the URL's userinfo, query and hash as `***`.
-- **Fenced code is documentation.** The scanner reports a match inside code
-  under the rule that matched. Under the default `balanced` policy the finding
-  is `medium` and has `in_code` in `contexts`. Under `--policy strict` the
-  scanner reports it at the severity it found, with no `in_code`. Concealed
-  characters and a remote script piped into a shell get full severity under
-  both policies.
+- **Code is read as documentation:** the scanner reports a match inside a
+  fenced block, a code span or an indented block under the rule that matched.
+  Under the default `balanced` policy the finding is `medium` and has `in_code`
+  in `contexts`, or `info` when the text around it also quotes or forbids the
+  match. Under `--policy strict` the scanner reports it at the severity it
+  found, with no `in_code`. Concealed characters and a remote script piped
+  into a shell get full severity under both policies.
 - **`contexts` says why a severity is lower:** `--json` lists each reason the
   scanner lowered the severity of a finding, such as `in_code` or
-  `pattern_list`. The field is absent when there is no reason.
+  `pattern_list`. The field is absent when there is no reason. The text report
+  prints a reason only with `--evidence`.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).

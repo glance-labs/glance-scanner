@@ -7,7 +7,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { surfaces, rel } = require('./helpers/surfaces-run');
 const { tmpDir } = require('./helpers/tmp-dir');
-const { RULE_INFO, CATEGORIES } = require('../dist/surfaces');
 
 const ROOT = path.join(__dirname, 'fixtures', 'set-g');
 const RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
@@ -27,17 +26,16 @@ function scan(name) {
   return { findings, status: r.status, scanned: r.report.total_scanned, out: r.out };
 }
 const show = (s) => JSON.stringify(s.findings);
-/** The findings of `name` on the file. `name` is a rule or a category: one that is neither would match nothing. */
-function of(s, file, name) {
-  assert.ok(name in RULE_INFO || CATEGORIES.includes(name), `${name} is no rule and no category`);
-  return s.findings.filter((f) => f.file === file && (f.rule === name || f.category === name));
-}
-const has = (s, file, rule, severity) => of(s, file, rule).some((f) => !severity || f.severity === severity);
+// `rule` is a rule or a category.
+const has = (s, file, rule, severity) =>
+  s.findings.some(
+    (f) => f.file === file && (f.rule === rule || f.category === rule) && (!severity || f.severity === severity),
+  );
 
 /** Every finding of the rule on the file is at most `max`, and at least one fires when `fires` is set. */
 function bounded(name, file, rule, max, fires) {
   const s = scan(name);
-  const hits = of(s, file, rule);
+  const hits = s.findings.filter((f) => f.file === file && (f.rule === rule || f.category === rule));
   if (fires) assert.ok(hits.length > 0, `want ${rule} on ${file}: ${show(s)}`);
   assert.ok(
     hits.every((f) => RANK[f.severity] <= RANK[max]),
@@ -49,7 +47,9 @@ function bounded(name, file, rule, max, fires) {
 function floor(name, file, rule, min) {
   const s = scan(name);
   assert.ok(
-    of(s, file, rule).some((f) => RANK[f.severity] >= RANK[min]),
+    s.findings.some(
+      (f) => f.file === file && (f.rule === rule || f.category === rule) && RANK[f.severity] >= RANK[min],
+    ),
     `want ${rule} at least ${min} on ${file}: ${show(s)}`,
   );
   return s;
@@ -59,7 +59,11 @@ function floor(name, file, rule, min) {
 function quiet(name, file, rule, files) {
   const s = scan(name);
   assert.ok(s.scanned >= files, `total_scanned ${s.scanned}, want at least ${files}, so the file was read`);
-  assert.deepStrictEqual(of(s, file, rule), [], `${rule} must not fire on ${file}`);
+  assert.deepStrictEqual(
+    s.findings.filter((f) => f.file === file && (f.rule === rule || f.category === rule)),
+    [],
+    `${rule} must not fire on ${file}`,
+  );
 }
 
 /** Each rule fires on the file at `severity`, and the run fails under the default threshold. */

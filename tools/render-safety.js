@@ -24,6 +24,8 @@ const TAINTED = [
   'f.evidence',
   'f.rule',
   'b.rule',
+  'f.category',
+  'b.category',
   'f.severity',
   'f.id',
   'finding.file',

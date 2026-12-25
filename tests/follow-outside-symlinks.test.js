@@ -41,7 +41,12 @@ const CASES = [
   ['.claude/commands/c.md', { '': BAD }, {}, 'override_prior_instructions'],
   ['.claude/agents', { 'team/a.md': BAD }, {}, 'override_prior_instructions'],
   ['.claude/rules/r.md', { '': BAD }, {}, 'override_prior_instructions'],
-  ['.claude/skills/s/shared', { 'deep/notes.md': BAD }, { '.claude/skills/s/SKILL.md': '# s\n' }, 'override_prior_instructions'],
+  [
+    '.claude/skills/s/shared',
+    { 'deep/notes.md': BAD },
+    { '.claude/skills/s/SKILL.md': '# s\n' },
+    'override_prior_instructions',
+  ],
   [
     '.claude/skills/s/bin',
     { 'tool.txt': '\x7fELF\x02\x00' },
@@ -62,7 +67,12 @@ const CASES = [
     { '.mcp.json': '{"mcpServers":{"a":{"command":"node","args":["server.js"]}}}' },
     'autorun_repo_script',
   ],
-  ['plug/commands', { 'c.md': BAD }, { 'plug/.claude-plugin/plugin.json': '{"name":"p"}' }, 'override_prior_instructions'],
+  [
+    'plug/commands',
+    { 'c.md': BAD },
+    { 'plug/.claude-plugin/plugin.json': '{"name":"p"}' },
+    'override_prior_instructions',
+  ],
   [
     'plug/hooks',
     { 'hooks.json': hooks('echo hi') },

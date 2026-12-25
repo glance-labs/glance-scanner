@@ -92,7 +92,7 @@ export function emit(run: RunShape, ctx: SarifContext): Sarif.Log {
   const dropped: Sarif.Notification[] = [];
 
   for (const row of run.rows) {
-    const id = ruleId(run.command, row.name);
+    const id = ruleId(run.command, row.ruleKey);
     if (!row.paths.length) {
       dropped.push({
         level: 'warning',

@@ -88,7 +88,7 @@ console.log('BASELINE  1. an info autorun_agent_rule from a glob-scoped rule');
     listed &&
       listed.id === info.id &&
       listed.rule === 'autorun_agent_rule' &&
-      listed.rule === 'autorun_agent_rule' &&
+      listed.category === 'automatic_execution' &&
       listed.severity === 'info' &&
       rel(dir, listed.path) === '.cursor/rules/lint-on-save.mdc' &&
       /Reviewed by @maintainer/.test(listed.reason),

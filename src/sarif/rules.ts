@@ -93,10 +93,10 @@ const PROMPT_INJECTION_IDS = [
  * Every key must be named in CHANGELOG.md (ADR 0013).
  */
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[] | null>> = {
-  // Identity moved from the category to the rule (ADR 0022). Two rules have another name than their category had.
+  // A category id that named one rule, mapped to that rule (ADR 0022).
   'surfaces/command_injection_risk': 'surfaces/shell_injection_risk',
   'surfaces/unpinned_remote_exec': 'surfaces/unpinned_remote_execution',
-  // Three categories held several rules.
+  // A category id that grouped several rules, mapped to them.
   'surfaces/prompt_injection': PROMPT_INJECTION_IDS,
   'surfaces/hidden_instruction': [
     'surfaces/obfuscated_directive',
@@ -104,7 +104,7 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[
     'surfaces/css_hidden_directive',
   ],
   'surfaces/exfiltration_instruction': ['surfaces/credential_send', 'surfaces/data_send'],
-  // A match in code is reported under its own rule, with the context `in_code`.
+  // The id of a match in code, mapped to each rule that can match there.
   'surfaces/fenced_directive': [
     ...PROMPT_INJECTION_IDS,
     'surfaces/html_comment_directive',

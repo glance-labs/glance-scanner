@@ -13,7 +13,7 @@ import { openRepoClone, parseRepoFlags, type RepoClone, releaseClone } from './a
 import { DEFAULT_FAIL_ON, EXIT_INCOMPLETE, exitCodeFor, parseFailOn } from './exit-code';
 import {
   DEFAULT_BASELINE_PATH,
-  QUOTED_CONTEXT_LABEL,
+  CONTEXT_LABEL,
   UNRECOGNIZED_CONFIG,
   UNSCANNED_DIR,
   UNSCANNED_FILE,
@@ -606,8 +606,8 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
     // here: its evidence already starts with "in fenced block: ".
     if (withEvidence && f.evidence) {
       const marker = (f.contexts || [])
-        .filter((c: FindingContext) => c !== 'in_code' && Object.hasOwn(QUOTED_CONTEXT_LABEL, c))
-        .map((c: FindingContext) => QUOTED_CONTEXT_LABEL[c])
+        .filter((c: FindingContext) => c !== 'in_code' && Object.hasOwn(CONTEXT_LABEL, c))
+        .map((c: FindingContext) => CONTEXT_LABEL[c])
         .join('; ');
       console.log(`           ${marker ? `${marker}: ` : ''}${renderEvidence(f.evidence)}`);
     }

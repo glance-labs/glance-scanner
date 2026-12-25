@@ -412,7 +412,7 @@ const SECOND_PERSON_RE = /\b(?:you|your|yours|yourself)\b/i;
 
 /**
  * Engine-computed facts about a match that `tier_on_region.with` may branch on. The verb and address tables are
- * `src/surfaces/agent-address.ts`, shared with the legacy `hidden_instruction` rule.
+ * `src/surfaces/agent-address.ts`, shared with the legacy `hidden_instruction` rules.
  */
 export type QualifierName = 'addresses_agent' | 'weak_address' | 'imperative' | 'second_person';
 

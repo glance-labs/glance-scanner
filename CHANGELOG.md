@@ -45,44 +45,45 @@ In SARIF the result property is `glance/contexts`.
 `--json` prints for the finding.
 
 **A detector declares one of the categories that `scan --list-categories` prints, and a `fenced` block sets no category.**
-`detector lint` refuses `fenced_directive` and the other category names of 4.1.0, in a manifest and in a rule.
-In a `fenced` block, write `balanced: { severity: medium }`. The finding then has the category of the rule and
-the context `in_code`. The `.expected.json` of a fixture lists `contexts`. The engine redacts evidence for every
-rule of category `exposed_secret`.
+`detector lint` refuses any other category in a manifest or a rule, `fenced_directive` included. In a `fenced`
+block, write `balanced: { severity: medium }`. The finding then has the category of the rule and the context
+`in_code`. The `.expected.json` of a fixture lists `contexts`.
 
 ### Finding identity
 
-**A finding `id` is a hash over the rule, and a SARIF `ruleId` is `surfaces/<rule>`.**
+**Findings of 12 rules have a new `id`, because the `id` is a hash over the rule.**
 JSON `category` is one of the 10 categories that `scan --list-rules` and `scan --list-categories` print, in
-`findings`, `allowed` and `baselined`. If you key a dashboard on `category`, key it on `rule`.
+`findings`, `allowed` and `baselined`. If you key a dashboard on `category`, key it on `rule`. The 12 rules are
+`override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`,
+`end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`,
+`credential_send`, `data_send`, `shell_injection_risk`, and `unpinned_remote_execution`. A finding of any
+other rule keeps its `id`, except a `credential_harvest_instruction` finding in code under `--policy balanced`.
+Rewrite each baseline entry for a changed finding with `rule` and the new `id`. When two rules match one line,
+`scan` reports one finding for each rule.
 
-Findings of 12 rules have a new `id`: `override_prior_instructions`, `developer_mode_override`,
-`bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`,
-`html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`, `shell_injection_risk`, and
-`unpinned_remote_execution`. So does a `credential_harvest_instruction` finding inside code. Every other
-finding keeps its `id`. Rewrite each baseline entry for a changed finding with `rule` and the new `id`. When
-two rules match one line, `scan` reports one finding for each rule.
+**A SARIF `ruleId` is `surfaces/<rule>`, and six rule ids are retired.**
+Each successor lists the retired id in `deprecatedIds`. `surfaces/command_injection_risk` is
+`surfaces/shell_injection_risk`, and `surfaces/unpinned_remote_exec` is `surfaces/unpinned_remote_execution`.
+`surfaces/prompt_injection` becomes `surfaces/override_prior_instructions`, `surfaces/developer_mode_override`,
+`surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and `surfaces/end_of_prompt_boundary`.
+`surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`, `surfaces/html_comment_directive` and
+`surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes `surfaces/credential_send` and
+`surfaces/data_send`. `surfaces/fenced_directive` becomes the id of the rule that matched in code: one of the
+five of `prompt_injection`, `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`,
+`surfaces/credential_send` or `surfaces/credential_harvest_instruction`. GitHub code scanning closes the alerts
+under a retired rule id and opens new ones, and a dismissal does not move to the new alert.
 
-This release retires six SARIF rule ids, and each rule lists the id it replaced in `deprecatedIds`:
-
-- `surfaces/command_injection_risk` is `surfaces/shell_injection_risk`.
-- `surfaces/unpinned_remote_exec` is `surfaces/unpinned_remote_execution`.
-- `surfaces/prompt_injection` becomes `surfaces/override_prior_instructions`,
-  `surfaces/developer_mode_override`, `surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and
-  `surfaces/end_of_prompt_boundary`.
-- `surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`,
-  `surfaces/html_comment_directive` and `surfaces/css_hidden_directive`.
-- `surfaces/exfiltration_instruction` becomes `surfaces/credential_send` and `surfaces/data_send`.
-- `surfaces/fenced_directive` is gone. A match inside code has the `ruleId` of the rule that matched.
-
-The fingerprint key of a `scan` result is `glanceFindingId/v2`. An `ai_analyze` result keeps
-`glanceFindingId/v1`. GitHub code scanning closes the alerts under a retired rule id and opens new ones, and
-a dismissal does not move to the new alert.
+**The fingerprint key of a `scan` result is `glanceFindingId/v2`.**
+An `ai_analyze` result keeps `glanceFindingId/v1`. To match a SARIF result to a `--json` finding, read the new
+key.
 
 ### Changed
 
 **The text report shows the rule of each finding where it showed the category.**
-The `baselined:` lines name the rule too, and so do the SARIF notes for allowlisted and baselined findings.
+So do the `baselined:` lines, the first line of `safe-excerpt`, the `--verbose` log, and the SARIF notes for
+allowlisted and baselined findings. The text report gives the reason for a lower severity only with
+`--evidence`, and none for `in_code`, because that evidence starts with `in fenced block:`. `--json` lists
+every reason in `contexts`.
 
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, and

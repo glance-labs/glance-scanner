@@ -93,7 +93,7 @@ function readBaseline(config: BaselineConfig): BaselineEntry[] | null {
 /**
  * Parse a baseline configuration: a mapping whose only key is `findings`, a
  * list of entries with `id`, `rule` and `reason`, all strings. `category` is read
- * only to say that an entry no longer has it.
+ * only to refuse it with a message that names `rule`.
  */
 export function parseBaseline(text: string, label: string): BaselineEntry[] {
   const seen = new Map<string, number>();

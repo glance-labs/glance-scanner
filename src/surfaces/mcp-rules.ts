@@ -233,10 +233,8 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   }
 
   // ── unpinned_remote_execution (medium; exact pins stay silent) ───────────
-
-  // Ignored, a floating server runs whatever the registry serves next, with the agent's privileges, every
-  // session. Medium, not info, so it sorts above the noise; not high, because `npx -y` is how the ecosystem
-  // ships and medium leaves the exit code at 0. A correctly pinned server stays silent.
+  // A floating server runs whatever the registry serves next, with the privileges of the agent. Medium, not
+  // high, because `npx -y` is how the ecosystem ships and medium leaves the exit code at 0.
   const unpinned = unpinnedRemoteExec(command, args);
   if (unpinned) {
     out.push({

@@ -71,6 +71,5 @@ the identity ADR 0013 makes public. `reason` says why the finding was accepted.
   2 until someone reviews the finding again.
 - A finding has the same `rule` and `id` under `balanced` and `strict`, so one
   baseline fits both policies.
-- `--max-file-mb` decides which files the scanner reads, and the evidence of
-  an `oversized_file` finding names the limit, so a baseline fits one value of
-  it.
+- The evidence of an `oversized_file` finding names the `--max-file-mb` limit,
+  so an entry for that finding fits one value of the limit.

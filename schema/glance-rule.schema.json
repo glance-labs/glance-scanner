@@ -117,7 +117,7 @@
         },
         "redact": {
           "type": "boolean",
-          "description": "The engine FORCES this true whenever the category is exposed_secret, whatever the rule says."
+          "description": "`detector lint` refuses `false` on a rule of category exposed_secret."
         },
         "report_span": {
           "type": "boolean",
@@ -278,7 +278,10 @@
             "fires": { "type": "boolean" },
             "severity": { "$ref": "#/$defs/severity" },
             "category": { "$ref": "#/$defs/categoryId" },
-            "contexts": { "type": "array", "items": { "$ref": "#/$defs/contextName" } }
+            "contexts": {
+              "type": "array",
+              "items": { "anyOf": [{ "$ref": "#/$defs/contextName" }, { "const": "in_code" }] }
+            }
           }
         }
       }

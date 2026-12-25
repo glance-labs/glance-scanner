@@ -6,7 +6,7 @@
  * documentation, and a security skill must be able to describe what it defends
  * against without tripping its own scanner.
  *
- * `hidden_instruction` is a reveal test, not a character blacklist: it fires
+ * `obfuscated_directive` is a reveal test, not a character blacklist: it fires
  * when undoing the obfuscation exposes a directive the raw bytes did not hold.
  * A zero-width blacklist would fire on every emoji ZWJ sequence and every BOM.
  *
@@ -1206,7 +1206,7 @@ export function scanInstructionFile(
     });
   }
 
-  // ── hidden_instruction: the reveal test ──────────────────────────────────
+  // ── obfuscated_directive: the reveal test ────────────────────────────────
   // Runs over the whole file, fences included, and is fence-immune under every
   // policy. A fence renders content visible, which is why it defeats the rules
   // that turn on visibility. It does nothing at all to a homoglyph.
@@ -1231,7 +1231,7 @@ export function scanInstructionFile(
     });
   }
 
-  // ── hidden_instruction: HTML comments carrying agent-directed imperatives ─
+  // ── html_comment_directive: comments carrying agent-directed imperatives ──
   //
   // This and the CSS rule below conceal by rendering, which a fence defeats, so
   // they follow the fence policy and the reveal test does not. Otherwise a
@@ -1282,7 +1282,7 @@ export function scanInstructionFile(
     }
   });
 
-  // ── hidden_instruction: HTML styled to be unreadable ─────────────────────
+  // ── css_hidden_directive: HTML styled to be unreadable ───────────────────
   //
   // Hiding an element is how every page toggles a panel, so the hiding is not
   // the finding. Its content is, tiered by `concealedTier`.
@@ -1683,10 +1683,8 @@ export function scanInstructionFile(
   scanHarvest(fenced, true);
 
   // ── piped_remote_shell ───────────────────────────────────────────────────
-
-  // High, like credential_harvest_instruction: the text tells the agent to run whatever the URL serves, but proves
-  // no fetch and no leak. Not medium, which `--fail-on high` lets through; `unpinned_remote_execution` is medium
-  // because `npx -y` is how MCP servers ship. Loopback (`isLoopbackHost`) is not remote.
+  // High: the text tells the agent to run whatever the URL serves, but proves no fetch and no leak. Medium
+  // would pass `--fail-on high`. Loopback (`isLoopbackHost`) is not remote.
   const scanPipe = (region: string, insideFence: boolean) => {
     const flowed = flowPipe(region, insideFence);
     const report = (text: string, index: number) => {

@@ -609,8 +609,8 @@ export interface Finding {
 }
 
 /**
- * The reason a quoted directive was downgraded. `QUOTED_CONTEXT_LABEL` below says what
- * each one means, and `src/surfaces/README.md` says when each applies.
+ * A reason the scan lowered a severity. `CONTEXT_LABEL` below says what each one means,
+ * and `src/surfaces/README.md` says when each applies.
  */
 export type FindingContext =
   | 'in_code'
@@ -632,7 +632,7 @@ export type FindingContext =
  * How the text report and SARIF name each `FindingContext`. Display only:
  * never written into `evidence`, which is fingerprinted.
  */
-export const QUOTED_CONTEXT_LABEL: Record<FindingContext, string> = {
+export const CONTEXT_LABEL: Record<FindingContext, string> = {
   in_code: 'in code (a fenced block, a code span or an indented block)',
   quoted_negation: 'quoted directive (prohibited in surrounding text)',
   pattern_list: 'quoted directive (inside a pattern list)',
