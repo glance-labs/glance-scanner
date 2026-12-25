@@ -124,4 +124,25 @@ for (const entry of ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.claude/skills/s/SK
   );
 }
 
+{
+  const at = tmp('imported-global-hops');
+  writeTree(at, {
+    '.claude/CLAUDE.md': '@~/.claude/rules/shared.md\n',
+    '.claude/rules/shared.md': '@~/.claude/y.md\n',
+    '.claude/y.md': PLANTED,
+  });
+  const proj = tmp('imported-global-hops-project');
+  writeTree(proj, { 'CLAUDE.md': '@~/.claude/y.md\n' });
+  const run = surfaces(proj, ['--json', '--scan-global-common-paths'], { HOME: at, USERPROFILE: at });
+  const found = (run.report?.findings || []).map((f) => f.path);
+  ok(
+    'so does a global import two hops deep',
+    found.some((p) => p.endsWith(path.join('.claude', 'y.md'))),
+    {
+      status: run.status,
+      found,
+    },
+  );
+}
+
 finish();
