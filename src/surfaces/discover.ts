@@ -1576,10 +1576,11 @@ export function linksToSession(link: string, real: string, realHome: string): bo
   return !!store && store !== storeOf(path.join(realPath(path.dirname(link)), path.basename(link)));
 }
 
-/** Whether `link` leads to a credential or session file, which no check opens. */
-export function linksToSecret(link: string, realHome: string): boolean {
+/** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above `realDir` does not count. */
+export function linksToSecret(link: string, realDir: string, realHome: string): boolean {
   const real = realPath(link);
-  return isCredentialFile(real, [path.parse(real).root]) || linksToSession(link, real, realHome);
+  const root = pathIsInside(realDir, real) ? realDir : path.parse(real).root;
+  return isCredentialFile(real, [root]) || linksToSession(link, real, realHome);
 }
 
 export function unlistedInto(dirs: Set<string>): (dir: string, error: unknown) => void {

@@ -425,7 +425,7 @@ function isReadableText(file: string): boolean {
 
 /** A credential file, or a link to one or to a session file. */
 const neverRead = (script: string, scope: ScriptScope): boolean =>
-  isCredentialFile(script, [scope.dir, scope.home]) || linksToSecret(script, realPath(scope.home));
+  isCredentialFile(script, [scope.dir, scope.home]) || linksToSecret(script, realPath(scope.dir), realPath(scope.home));
 
 /** A script by its extension, or by a `#!` line, so `cat notes.txt` names no script. */
 function isScriptFile(file: string): boolean {
@@ -449,10 +449,9 @@ function within(root: string, p: string): boolean {
 }
 
 /**
- * Every script the items run, each once: the script in each part of the command. It
- * must sit in `dir`, or under home with the global flag, by its real path too. A
- * credential file is never stat-ed or read. A link to one, to a session file, or out of the
- * scan without `followOutsideSymlinks`, is `refused`.
+ * Every script the items run, each once: the script in each part of the command. It must sit in `dir`, or under
+ * home with the global flag. A credential file is never stat-ed or read. A link to one, to a session file, or out
+ * of the scan without `followOutsideSymlinks`, is `refused`.
  */
 function scriptsIn(
   dir: string,
@@ -488,7 +487,7 @@ function scriptsIn(
       // Checked by where a link leads before any open, so only its name can say it is a script.
       const real = realPath(script);
       const outside = !inScope(script);
-      const secret = isCredentialFile(real, realRoots) || linksToSecret(script, realHome);
+      const secret = isCredentialFile(real, realRoots) || linksToSecret(script, realPath(dir), realHome);
       if (secret || (outside && !(scope.followOutsideSymlinks && isInside(dir, script)))) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
         if (named) refused.push({ script, outside: !secret });

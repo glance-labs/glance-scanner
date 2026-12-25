@@ -44,10 +44,9 @@ export function nativeMagic(file: string): string | null {
 }
 
 /**
- * `followed` holds the outside links discovery followed, and `unscannedDirs` the folders it named as not listed.
- * One `native_binary_in_skill` finding per native file in each skill folder or
- * plugin root, up to `MAX_PER_FOLDER`, then one finding on the folder for the rest.
- * Evidence names the folder by its own name, so the id holds across checkouts.
+ * One `native_binary_in_skill` finding per native file in each skill folder or plugin root, up to `MAX_PER_FOLDER`,
+ * then one for the rest. Evidence names the folder by its own name, so the id holds across checkouts. `followed`
+ * holds the outside links discovery followed, and `unscannedDirs` the folders it named as not listed.
  */
 export function scanSkillBinaries(
   roots: readonly string[],
