@@ -687,8 +687,8 @@ exec glance-scanner scan .
 And on each pull request, as a required status check:
 
 ```yaml
-# .github/workflows/autorun-surfaces.yml
-name: autorun-surfaces
+# .github/workflows/glance-scanner.yml
+name: glance-scanner
 on: [pull_request]
 permissions:
   contents: read
