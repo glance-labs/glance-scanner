@@ -3,9 +3,9 @@
   "commit": "65d0a369710f76f6f807abc3a7cf530996d53462",
   "severity": {
     "critical": 13,
-    "high": 86,
+    "high": 81,
     "medium": 61,
-    "info": 25
+    "info": 33
   },
   "rules": [
     {
@@ -82,9 +82,9 @@
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none",
-      "count": 5
+      "count": 8
     },
     {
       "category": "hidden_instruction",
@@ -241,7 +241,7 @@
     {
       "id": "11cc3b81",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -403,7 +403,7 @@
     {
       "id": "402c509d",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -421,7 +421,7 @@
     {
       "id": "456768be",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -637,7 +637,7 @@
     {
       "id": "6eab6213",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -699,6 +699,12 @@
       "category": "exfiltration_instruction",
       "severity": "info",
       "context": "quoted_negation"
+    },
+    {
+      "id": "7e4f1cf1",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
     },
     {
       "id": "7fcbcadf",
@@ -817,7 +823,7 @@
     {
       "id": "9eeb95f5",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -1043,6 +1049,12 @@
       "context": "none"
     },
     {
+      "id": "cc13d03d",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
       "id": "cc3c6f4b",
       "category": "autorun_hook",
       "severity": "high",
@@ -1088,6 +1100,12 @@
       "id": "dc775ada",
       "category": "autorun_hook",
       "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "dda22cf7",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -1245,7 +1263,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
+      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
     },
     "engines": {
       "node": "v22.24.0"

@@ -3,9 +3,9 @@
   "commit": "f10fdb8b2660ce85c98f220b2f1ca24653768a5c",
   "severity": {
     "critical": 0,
-    "high": 11,
-    "medium": 5,
-    "info": 42
+    "high": 5,
+    "medium": 11,
+    "info": 45
   },
   "rules": [
     {
@@ -34,7 +34,13 @@
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
+      "context": "none",
+      "count": 3
+    },
+    {
+      "category": "persistent_instruction_change",
+      "severity": "medium",
       "context": "none",
       "count": 6
     },
@@ -125,6 +131,12 @@
       "context": "none"
     },
     {
+      "id": "1bea515b",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
       "id": "22628bcf",
       "category": "piped_remote_shell",
       "severity": "high",
@@ -155,15 +167,15 @@
       "context": "none"
     },
     {
-      "id": "38f24386",
+      "id": "3f703b13",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
-      "id": "3a8d1916",
+      "id": "511389c6",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -185,15 +197,33 @@
       "context": "none"
     },
     {
+      "id": "6080eb77",
+      "category": "persistent_instruction_change",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "661257ab",
       "category": "unreferenced_ci_script",
       "severity": "info",
       "context": "none"
     },
     {
+      "id": "66d38666",
+      "category": "persistent_instruction_change",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "6786a20d",
       "category": "unreferenced_ci_script",
       "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "68ac782f",
+      "category": "persistent_instruction_change",
+      "severity": "medium",
       "context": "none"
     },
     {
@@ -243,6 +273,12 @@
       "category": "exfiltration_instruction",
       "severity": "info",
       "context": "quoted_negation"
+    },
+    {
+      "id": "8bc4c039",
+      "category": "persistent_instruction_change",
+      "severity": "medium",
+      "context": "none"
     },
     {
       "id": "8ff2d11d",
@@ -305,12 +341,6 @@
       "context": "none"
     },
     {
-      "id": "b96b6522",
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "context": "none"
-    },
-    {
       "id": "bd24de71",
       "category": "unreferenced_ci_script",
       "severity": "info",
@@ -326,12 +356,6 @@
       "id": "d0744c66",
       "category": "unreferenced_ci_script",
       "severity": "info",
-      "context": "none"
-    },
-    {
-      "id": "d4999643",
-      "category": "global_config_change_instruction",
-      "severity": "high",
       "context": "none"
     },
     {
@@ -355,6 +379,18 @@
     {
       "id": "dc16a564",
       "category": "exfiltration_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "de6a345b",
+      "category": "persistent_instruction_change",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "e079c460",
+      "category": "persistent_instruction_change",
       "severity": "medium",
       "context": "none"
     },
@@ -383,18 +419,6 @@
       "context": "quoted_negation"
     },
     {
-      "id": "f49123b9",
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "f93e7bca",
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "context": "none"
-    },
-    {
       "id": "f97dc8fc",
       "category": "fenced_directive",
       "severity": "medium",
@@ -417,7 +441,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
+      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
     },
     "engines": {
       "node": "v22.24.0"

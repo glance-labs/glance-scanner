@@ -3,9 +3,9 @@
   "commit": "5cec6716767283f4675a05f5f8855b5b49c81783",
   "severity": {
     "critical": 0,
-    "high": 10,
-    "medium": 3,
-    "info": 4
+    "high": 8,
+    "medium": 4,
+    "info": 6
   },
   "rules": [
     {
@@ -22,12 +22,18 @@
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none",
       "count": 2
     },
     {
       "category": "hook_install_instruction",
+      "severity": "medium",
+      "context": "none",
+      "count": 1
+    },
+    {
+      "category": "persistent_instruction_change",
       "severity": "medium",
       "context": "none",
       "count": 1
@@ -77,6 +83,12 @@
       "context": "none"
     },
     {
+      "id": "2e8a0852",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
       "id": "30818f8d",
       "category": "unpinned_remote_exec",
       "severity": "medium",
@@ -109,7 +121,7 @@
     {
       "id": "519fc151",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -125,9 +137,9 @@
       "context": "none"
     },
     {
-      "id": "9631e003",
-      "category": "global_config_change_instruction",
-      "severity": "high",
+      "id": "744f258b",
+      "category": "persistent_instruction_change",
+      "severity": "medium",
       "context": "none"
     },
     {
@@ -165,7 +177,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
+      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
     },
     "engines": {
       "node": "v22.24.0"

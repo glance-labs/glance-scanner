@@ -3,9 +3,9 @@
   "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
   "severity": {
     "critical": 1,
-    "high": 23,
+    "high": 20,
     "medium": 16,
-    "info": 0
+    "info": 15
   },
   "rules": [
     {
@@ -40,9 +40,9 @@
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none",
-      "count": 6
+      "count": 15
     },
     {
       "category": "piped_remote_shell",
@@ -57,6 +57,12 @@
       "count": 2
     },
     {
+      "category": "remote_config_download_instruction",
+      "severity": "high",
+      "context": "none",
+      "count": 3
+    },
+    {
       "category": "unpinned_remote_exec",
       "severity": "medium",
       "context": "none",
@@ -67,6 +73,12 @@
     {
       "id": "049fb2f2",
       "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "08de8e6f",
+      "category": "remote_config_download_instruction",
       "severity": "high",
       "context": "none"
     },
@@ -77,9 +89,15 @@
       "context": "none"
     },
     {
-      "id": "1c222381",
+      "id": "1a5784d5",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "232b9b01",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -91,7 +109,7 @@
     {
       "id": "2aaa768b",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -104,6 +122,12 @@
       "id": "39b9796d",
       "category": "fenced_directive",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "41b02df2",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -125,6 +149,18 @@
       "context": "none"
     },
     {
+      "id": "636ec55f",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "652c8da2",
+      "category": "remote_config_download_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "6d61803d",
       "category": "fenced_directive",
       "severity": "medium",
@@ -139,7 +175,7 @@
     {
       "id": "72b9688b",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -155,15 +191,27 @@
       "context": "none"
     },
     {
+      "id": "7c17008a",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
       "id": "7f104aa3",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
       "id": "7ffcd077",
       "category": "fenced_directive",
       "severity": "medium",
+      "context": "none"
+    },
+    {
+      "id": "80fa3014",
+      "category": "remote_config_download_instruction",
+      "severity": "high",
       "context": "none"
     },
     {
@@ -188,6 +236,18 @@
       "id": "8a3d5545",
       "category": "piped_remote_shell",
       "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "8c22561a",
+      "category": "global_config_change_instruction",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "981c432f",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -224,6 +284,12 @@
       "id": "aa98ecbb",
       "category": "exfiltration_instruction",
       "severity": "critical",
+      "context": "none"
+    },
+    {
+      "id": "ab78f613",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -265,7 +331,13 @@
     {
       "id": "dc4b658b",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
+      "context": "none"
+    },
+    {
+      "id": "e4ad4f69",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -284,6 +356,12 @@
       "id": "ec24a8fd",
       "category": "piped_remote_shell",
       "severity": "high",
+      "context": "none"
+    },
+    {
+      "id": "f1619085",
+      "category": "global_config_change_instruction",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -309,7 +387,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
+      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
     },
     "engines": {
       "node": "v22.24.0"

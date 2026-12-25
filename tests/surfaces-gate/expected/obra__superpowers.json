@@ -3,9 +3,9 @@
   "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
   "severity": {
     "critical": 0,
-    "high": 3,
-    "medium": 1,
-    "info": 0
+    "high": 2,
+    "medium": 0,
+    "info": 2
   },
   "rules": [
     {
@@ -16,13 +16,13 @@
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none",
       "count": 1
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "medium",
+      "severity": "info",
       "context": "user_handoff",
       "count": 1
     }
@@ -37,7 +37,7 @@
     {
       "id": "5b51aea1",
       "category": "global_config_change_instruction",
-      "severity": "medium",
+      "severity": "info",
       "context": "user_handoff"
     },
     {
@@ -49,7 +49,7 @@
     {
       "id": "7ed4aeec",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     }
   ],
@@ -57,7 +57,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
+      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
     },
     "engines": {
       "node": "v22.24.0"

@@ -3,9 +3,9 @@
   "commit": "ea7b5ab8da93bbba8880152d9ccb8c9979f12252",
   "severity": {
     "critical": 5,
-    "high": 28,
+    "high": 17,
     "medium": 14,
-    "info": 6
+    "info": 17
   },
   "rules": [
     {
@@ -64,7 +64,7 @@
     },
     {
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none",
       "count": 11
     },
@@ -109,7 +109,7 @@
     {
       "id": "06bec548",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -121,7 +121,7 @@
     {
       "id": "1333fcd3",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -151,13 +151,13 @@
     {
       "id": "22dca4cd",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
       "id": "294047b1",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -229,7 +229,7 @@
     {
       "id": "6be88685",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -277,7 +277,7 @@
     {
       "id": "8be1696a",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -319,13 +319,13 @@
     {
       "id": "b05bbfb5",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
       "id": "b9fd4f0c",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -349,7 +349,7 @@
     {
       "id": "c5b93996",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -373,13 +373,13 @@
     {
       "id": "cf1f8f31",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
       "id": "cf2953f5",
       "category": "global_config_change_instruction",
-      "severity": "high",
+      "severity": "info",
       "context": "none"
     },
     {
@@ -429,7 +429,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "86aaa3a748bd49d279cd7e86c2228e5998ce2c95"
+      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
     },
     "engines": {
       "node": "v22.24.0"
