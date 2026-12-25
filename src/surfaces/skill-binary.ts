@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import { pathIsInside, realPath } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
 import type { RawFinding } from './mcp-rules';
-import { walk } from './tree-walk';
+import { type FollowOutside, walk } from './tree-walk';
 import { HARNESS_WALK_DEPTH, NEVER_ENTER } from './walk-limits';
 
 export const NATIVE_EXTENSIONS: readonly string[] = ['.exe', '.dll', '.so', '.dylib', '.sys', '.scr', '.com'];
@@ -51,6 +51,7 @@ export function scanSkillBinaries(
   roots: readonly string[],
   listing: TreeListing = createTreeListing(),
   scanDir?: string,
+  followOutside?: FollowOutside,
 ): RawFinding[] {
   const findings: RawFinding[] = [];
   // Each root's native files: the finding, its real file, and the depth of this root if it holds the file (-1: not).
@@ -67,7 +68,7 @@ export function scanSkillBinaries(
       maxDepth: HARNESS_WALK_DEPTH,
       skip: (full, isDir) => isDir && NEVER_ENTER.indexOf(path.basename(full)) !== -1,
       // The root is visited from the start, so a link back up to it does not rename its files.
-      follow: { bound, visited: new Set([real]) },
+      follow: { bound, visited: new Set([real]), outside: followOutside },
     });
     for (const file of files) {
       const ext = path.extname(file).toLowerCase();

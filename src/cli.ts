@@ -163,7 +163,7 @@ const scan = program
   .description('Scan agent surfaces: MCP server configs, skills and other instruction files')
   .option(
     '--inventory <path>',
-    'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo or --scan-global-common-paths',
+    'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo, --scan-global-common-paths or --follow-outside-symlinks',
   )
   .option(
     '--dir <dir>',
@@ -182,6 +182,10 @@ const scan = program
   .option(
     '--scan-global-common-paths',
     'Also check the named home and global agent locations (~/.claude.json, ~/.claude/skills, Claude Desktop config, ...). Never walks the home directory',
+  )
+  .option(
+    '--follow-outside-symlinks',
+    'Read what a symlink an agent loads leads to outside the scanned directory, instead of naming it and exiting 2. Never a credential or agent session file. Not with --repo or --inventory',
   )
   .option('--json', 'Emit the report as JSON')
   .option('--sarif', SARIF_HELP)
@@ -267,6 +271,7 @@ const scan = program
         for (const [flag, set] of [
           ['--dir', dirFlag],
           ['--inventory', options.inventory],
+          ['--follow-outside-symlinks', options.followOutsideSymlinks],
         ]) {
           if (set !== undefined) throw new Error(`--repo walks its clone; it cannot be combined with ${flag}`);
         }
@@ -295,9 +300,9 @@ const scan = program
       if (options.inventory !== undefined) {
         // The adapter that wrote the inventory did the discovery. Mixing in a
         // walk or the global locations would scan things it chose to leave out.
-        if (dirFlag !== undefined || options.scanGlobalCommonPaths) {
+        if (dirFlag !== undefined || options.scanGlobalCommonPaths || options.followOutsideSymlinks) {
           throw new Error(
-            '--inventory replaces discovery; it cannot be combined with --dir or --scan-global-common-paths',
+            '--inventory replaces discovery; it cannot be combined with --dir, --scan-global-common-paths or --follow-outside-symlinks',
           );
         }
         inv = readInventory(options.inventory);
@@ -305,6 +310,8 @@ const scan = program
         discovery = discoverSurfaces({
           dir: walkDir ?? process.cwd(),
           scanGlobalCommonPaths: !!options.scanGlobalCommonPaths,
+          followOutsideSymlinks: !!options.followOutsideSymlinks,
+          cloned: !!clone,
           listing,
         }) as Discovery;
         inv = discovery.inventory;
@@ -328,6 +335,9 @@ const scan = program
         autorunPlugins: discovery?.plugin_configs,
         bundleRoots: discovery?.bundle_roots,
         scanGlobalCommonPaths: !!discovery?.global_common_paths.checked,
+        followOutsideSymlinks: !!options.followOutsideSymlinks,
+        followedOutside: discovery?.followed_outside,
+        cloned: !!clone,
         maxFileBytes,
         baseline,
         treeConfig,
@@ -417,6 +427,7 @@ const scan = program
                     inventory: undefined,
                     plugin_configs: undefined,
                     bundle_roots: undefined,
+                    followed_outside: undefined,
                     relinked: undefined,
                     // Only the locations that were found: which paths we try is ours.
                     global_common_paths: discovery.global_common_paths.checked

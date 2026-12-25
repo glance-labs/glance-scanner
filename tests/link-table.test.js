@@ -114,11 +114,11 @@ for (const op of ['openSync', 'readFileSync', 'readdirSync']) {
   };
 }
 /** Discovery of `dir`: the paths it lists, those it names as unread, and each path it opened or listed. */
-function discover(dir, scanGlobalCommonPaths = false) {
+function discover(dir, scanGlobalCommonPaths = false, followOutsideSymlinks = false) {
   touched = [];
   const log = console.error;
   console.error = () => {};
-  const found = discoverSurfaces({ dir, home, scanGlobalCommonPaths });
+  const found = discoverSurfaces({ dir, home, scanGlobalCommonPaths, followOutsideSymlinks });
   console.error = log;
   return {
     found,
@@ -136,13 +136,23 @@ try {
   process.exit(0);
 }
 
+// With `followOutsideSymlinks`, each outside target a project link names is read. Nothing else changes.
+const FOLLOWED = Object.fromEntries(
+  Object.entries(TABLE).map(([row, cells]) => [
+    row,
+    row === 'global' ? cells : cells.map((c, i) => (c === N && COLUMNS[i].startsWith('outside') ? R : c)),
+  ]),
+);
+
 let count = 0;
-for (const [place, rows, files, skillDir, also] of PLACES) {
+for (const [place, rows, files, skillDir, also, follow] of [false, true].flatMap((f) =>
+  PLACES.map(([p, r, w, s, a]) => [p, r, w, s, a, f]),
+)) {
   for (const skill of skillDir ? ['none', 'file', 'link'] : ['none']) {
     const row = typeof rows === 'string' ? rows : rows[skill];
     if (!row) continue;
     const wrong = [];
-    TABLE[row].forEach((expected, column) => {
+    (follow ? FOLLOWED : TABLE)[row].forEach((expected, column) => {
       const dir = path.join(root, `p${count++}`);
       const under = (p) => (p.startsWith('HOME/') ? path.join(home, p.slice(5)) : path.join(dir, p));
       writeTree(dir, { '.env': 'x\n', '.ssh/config': 'x\n', 'ok.md': 'x\n', ...files });
@@ -156,7 +166,7 @@ for (const [place, rows, files, skillDir, also] of PLACES) {
       if (also) link(under(also), path.join(dir, 'ok.md'));
       const at = under(place);
       link(at, target);
-      const r = discover(dir, row === 'global');
+      const r = discover(dir, row === 'global', follow);
       const got = r.read.some((p) => below(at, p)) ? R : r.named.some((p) => below(at, p)) ? N : _;
       const opened =
         got === R || INSIDE.has(COLUMNS[column]) ? [] : r.touched.filter((p) => below(at, p) && fs.existsSync(p));
@@ -165,7 +175,11 @@ for (const [place, rows, files, skillDir, also] of PLACES) {
       fs.unlinkSync(at);
       if (skillFile) fs.rmSync(skillFile, { force: true });
     });
-    ok(`${place}${skillDir ? ` (SKILL.md: ${skill})` : ''} is ${row}`, !wrong.length, JSON.stringify(wrong));
+    ok(
+      `${place}${skillDir ? ` (SKILL.md: ${skill})` : ''} is ${row}${follow ? ', followed' : ''}`,
+      !wrong.length,
+      JSON.stringify(wrong),
+    );
   }
 }
 

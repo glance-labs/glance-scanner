@@ -20,6 +20,9 @@ import { budgeted, sessionStoreOf, skipsDir, WALK_DEPTH } from './walk-limits';
 /** Called with a directory the walk could not list, and the error. */
 export type Unlisted = (dir: string, error: unknown) => void;
 
+/** Whether a link out of the scanned folder is followed. */
+export type FollowOutside = (link: string) => boolean;
+
 /** The root as segments below home, or null when it is not under home. */
 function belowHome(root: string, home: string): string[] | null {
   if (!home) return null;
@@ -35,12 +38,12 @@ function belowHome(root: string, home: string): string[] | null {
 
 /**
  * `skip` is an entry not to list or enter. `follow` follows links whose real path is in `bound`,
- * each real folder once; without it, a link is handed to `onLink`.
+ * each real folder once, and any link `outside` names; without it, a link is handed to `onLink`.
  */
 export interface WalkOptions {
   maxDepth: number;
   skip: (full: string, isDir: boolean, depth: number) => boolean;
-  follow?: { bound: string; visited: Set<string> };
+  follow?: { bound: string; visited: Set<string>; outside?: FollowOutside };
   onLink?: (full: string, depth: number) => void;
 }
 
@@ -50,9 +53,9 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
   const { follow } = opts;
   const realRoot = follow ? realPath(root) : root;
   const out = new Map<string, string>();
-  const stack: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
+  const stack: Array<{ dir: string; depth: number; behindOutside?: boolean }> = [{ dir: root, depth: 0 }];
   for (let frame = stack.pop(); frame; frame = stack.pop()) {
-    const { dir, depth } = frame;
+    const { dir, depth, behindOutside } = frame;
     let entries: fs.Dirent[];
     try {
       entries = list(dir);
@@ -69,7 +72,8 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
         continue;
       }
       const real = follow ? realPath(full) : full;
-      if (follow && !pathIsInside(follow.bound, real)) continue;
+      const outside = follow && !pathIsInside(follow.bound, real);
+      if (outside && !(e.isSymbolicLink() ? follow.outside?.(full) : behindOutside)) continue;
       // Every file in a `.ssh` folder is a credential, so it is not listed either.
       if (follow && isCredentialFile(path.join(real, '-'), [path.parse(real).root])) continue;
       let kind: { isFile(): boolean; isDirectory(): boolean } = e;
@@ -82,7 +86,7 @@ export function walk(root: string, list: TreeListing, unlisted: Unlisted, opts: 
       if (kind.isDirectory()) {
         if (follow?.visited.has(real)) continue;
         follow?.visited.add(real);
-        stack.push({ dir: full, depth: depth + 1 });
+        stack.push({ dir: full, depth: depth + 1, behindOutside: outside });
       } else if (kind.isFile() && !isCredentialFile(full, [root])) {
         // A link to a credential file, or into a .ssh folder, is one too: judged by its target.
         if (follow && isCredentialFile(real, [path.parse(real).root])) continue;
@@ -101,11 +105,15 @@ function walkProject(
   list: TreeListing,
   unlisted: Unlisted,
   skipChildren: readonly string[] = [],
+  followOutside: FollowOutside = () => false,
 ): string[] {
   const top = belowHome(root, home);
   // Sessions by their path below home, and credentials anywhere: never opened or stat-ed.
+  const realHome = realPath(home);
   const isSession = (p: string) =>
-    !!top && !!sessionStoreOf([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
+    pathIsInside(root, p)
+      ? !!top && !!sessionStoreOf([...top, ...posixRelative(root, p).split('/').filter(Boolean)])
+      : !!sessionStoreOf(posixRelative(realHome, p).split('/'));
   // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
@@ -136,10 +144,12 @@ function walkProject(
   for (const { full, depth, up } of links) {
     if (isSession(full) || isCredentialFile(full, [root])) continue;
     const real = realPath(full);
-    if (!pathIsInside(realRoot, real) || up.includes(real)) continue;
-    // Where the link really leads, spelled from `root`.
-    const target = asRoot(real);
-    if (isSession(target) || isCredentialFile(target, [root])) continue;
+    const outside = !pathIsInside(realRoot, real);
+    if ((outside && !followOutside(full)) || up.includes(real)) continue;
+    // Where the link really leads, spelled from `root` when inside it.
+    const target = outside ? real : asRoot(real);
+    const credentialRoot = outside ? path.parse(real).root : root;
+    if (isSession(target) || isCredentialFile(target, [credentialRoot])) continue;
     let kind: fs.Stats;
     try {
       kind = fs.statSync(full);
@@ -149,7 +159,7 @@ function walkProject(
     if (kind.isFile()) files.push(full);
     if (!kind.isDirectory() || depth >= WALK_DEPTH || skipDir(full, path.basename(full), depth)) continue;
     // A folder whose files are all credentials, such as .ssh, is not entered.
-    if (isCredentialFile(path.join(target, '-'), [root])) continue;
+    if (isCredentialFile(path.join(target, '-'), [credentialRoot])) continue;
     const inReal = (p: string) => target + p.slice(full.length);
     const below = walk(full, behindLink, unlisted, {
       maxDepth: WALK_DEPTH - depth - 1,
@@ -174,7 +184,13 @@ export interface ScanTree {
 /** Walks the scanned directory, and the found global locations when given. */
 export function walkScanTree(
   dir: string,
-  opts: { home?: string; globalLocations?: CheckedLocation[]; listing?: TreeListing; unlisted?: Unlisted } = {},
+  opts: {
+    home?: string;
+    globalLocations?: CheckedLocation[];
+    listing?: TreeListing;
+    unlisted?: Unlisted;
+    followOutside?: FollowOutside;
+  } = {},
 ): ScanTree {
   const unlisted = opts.unlisted || (() => {});
   const home = opts.home || os.homedir();
@@ -194,5 +210,5 @@ export function walkScanTree(
         files: walkProject(location.path, home, list, unlisted, location.skipChildren || []),
       });
   }
-  return { files: walkProject(dir, home, list, unlisted), global, home };
+  return { files: walkProject(dir, home, list, unlisted, [], opts.followOutside), global, home };
 }

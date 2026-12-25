@@ -36,6 +36,7 @@ import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
 import { readsTreeFile } from '../tree-config';
 import { asPosix, endsWithPath, fileKey, isInside, posixRelative, SCRIPT_EXTENSIONS } from './paths';
+import { sessionStoreOf } from './walk-limits';
 import { lineIndex } from './text';
 import { shellPass } from './script-operands';
 import { startFileLog, type VerboseLog } from '../verbose';
@@ -76,12 +77,20 @@ export interface AutorunResult {
   /** Scripts in `dir` that the commands run, each once. Read like a script in a hooks folder. */
   scripts: string[];
   /** Links that a command runs as a script, not opened: out of the scan, or to a credential file. */
-  refused: string[];
+  refused: RefusedScript[];
+}
+
+/** `outside`: refused only for leaving the scan. */
+export interface RefusedScript {
+  script: string;
+  outside: boolean;
 }
 
 export interface AutorunOptions {
   /** Commands that run a file under the home directory are in scope. */
   scanGlobalCommonPaths?: boolean;
+  /** Read a script that a link in the scan leads to outside it. */
+  followOutsideSymlinks?: boolean;
   onVerbose?: VerboseLog;
   /** The plugins' own auto-run files discovery found; each is read as its plugin's, wherever it is. */
   plugins?: PluginConfig[];
@@ -113,6 +122,7 @@ interface ScriptScope {
   dir: string;
   home: string;
   scanGlobalCommonPaths: boolean;
+  followOutsideSymlinks?: boolean;
 }
 
 // Folders that make a file theirs: the project is the folder that holds them.
@@ -438,14 +448,21 @@ function within(root: string, p: string): boolean {
  * Every script the items run, each once: the script in each part of the command. It
  * must sit in `dir`, or under home with the global flag, by its real path too. A
  * credential file is never stat-ed or read. A link to one, or out of the scan, is `refused`.
+ * With `followOutsideSymlinks`, a link in `dir` may lead out of it, but not to a session file.
  */
-function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scripts: string[]; refused: string[] } {
+function scriptsIn(
+  dir: string,
+  items: CommandItem[],
+  scope: ScriptScope,
+): { scripts: string[]; refused: RefusedScript[] } {
+  const realHome = realPath(scope.home);
+  const isSession = (real: string) => !!sessionStoreOf(posixRelative(realHome, real).split('/'));
   const inScope = (p: string) =>
     within(dir, p) || (scope.scanGlobalCommonPaths && !!scope.home && within(scope.home, p));
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
   const realRoots = roots.map((r) => (r ? realPath(r) : r));
   const byKey = new Map<string, string>();
-  const refused: string[] = [];
+  const refused: RefusedScript[] = [];
   for (const item of items) {
     const owner = ownerOf(item.file, scope);
     const vars: Record<string, string> = {
@@ -466,9 +483,14 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scr
     for (const { script, interpreted } of found) {
       if (!script || isCredentialFile(script, roots)) continue;
       // Checked by where a link leads before any open, so only its name can say it is a script.
-      if (isCredentialFile(realPath(script), realRoots) || !inScope(script)) {
+      const real = realPath(script);
+      const outside = !inScope(script);
+      const secret =
+        isCredentialFile(real, realRoots) ||
+        (outside && (isCredentialFile(real, [path.parse(real).root]) || isSession(real)));
+      if (secret || (outside && !(scope.followOutsideSymlinks && isInside(dir, script)))) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
-        if (named) refused.push(script);
+        if (named) refused.push({ script, outside: !secret });
         continue;
       }
       if ((interpreted || isScriptFile(script)) && isReadableText(script)) byKey.set(fileKey(script), script);
@@ -805,10 +827,18 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
   return out;
 }
 
+/** A path an auto-run config is read at, or an agent folder that holds one. */
+export const holdsAutorun = (p: string): boolean => !!builderFor(p) || PROJECT_MARKER_DIRS.has(path.basename(p));
+
 export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = {}): AutorunResult {
   // The walk's home: one home both skips session stores and scopes commands.
   const home = tree.home;
-  const scope: ScriptScope = { dir, home, scanGlobalCommonPaths: !!opts.scanGlobalCommonPaths };
+  const scope: ScriptScope = {
+    dir,
+    home,
+    scanGlobalCommonPaths: !!opts.scanGlobalCommonPaths,
+    followOutsideSymlinks: !!opts.followOutsideSymlinks,
+  };
   const findings: AutorunFinding[] = [];
   const allowed: AllowedAutorun[] = [];
   const warnings: Warning[] = [];
