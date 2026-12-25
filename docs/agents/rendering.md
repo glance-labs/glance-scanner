@@ -34,7 +34,7 @@ or a model. These outputs display scanned values today:
   pull request changed, in CI, as `::warning` annotations. Each path passes
   through `escapeControls` from the built `dist/render-safe.js`, and then
   GitHub's property escaping, so a filename cannot start a workflow command.
-- **The regression gate:** `tools/surfaces-gate.js` prints categories and
+- **The regression gate:** `tools/surfaces-gate.js` prints rules and
   reasons from scanned repositories, on a terminal or in the Actions log. Each
   line passes through `escapeControls` from the built `dist/render-safe.js`,
   in `tools/gate.js`.

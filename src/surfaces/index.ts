@@ -17,9 +17,10 @@ import {
   type Severity,
   type Policy,
   type Warning,
-  type Category,
+  type RuleId,
   type TreeConfig,
-  categoriesOf,
+  rulesOf,
+  RULE_INFO,
   couldNotScan,
 } from './types';
 import { scanMcpServer, type RawFinding } from './mcp-rules';
@@ -59,17 +60,15 @@ const refusedScript = (cloned: boolean) =>
   (cloned ? 'or pass --allow-incomplete' : 'or pass --follow-outside-symlinks to read it, or --allow-incomplete');
 
 /**
- * Stable fingerprint over category, path, line and normalized evidence.
- * Evidence goes through the detectors' canonicalisation, so a whitespace edit or
- * a re-hidden directive does not mint a new id and defeat a baseline. `filePath`
- * is a content key (`content:<sha256>` or `at:<entryAnchor>`), so identical
- * content in two places is one finding carrying both addresses.
+ * Stable fingerprint over rule, path, line and normalized evidence. Evidence is canonicalised, so a whitespace
+ * edit or a re-hidden directive does not mint a new id and defeat a baseline. `filePath` is a content key
+ * (`content:<sha256>` or `at:<entryAnchor>`), so identical content in two places is one finding with both addresses.
  */
-export function fingerprint(category: string, filePath: string, line: number | undefined, evidence: string): string {
+export function fingerprint(rule: string, filePath: string, line: number | undefined, evidence: string): string {
   const h = crypto.createHash('sha256');
   h.update(
     [
-      category,
+      rule,
       filePath,
       line === undefined ? '' : String(line),
       canonical(evidence || '')
@@ -101,7 +100,7 @@ export function entryAnchor(filePath: string): string {
  * which side is wrong. Paths compare resolved, so one file spelled two ways is one.
  */
 export function assertCounted(
-  findings: ReadonlyArray<Pick<Finding, 'category' | 'path' | 'also_in'>>,
+  findings: ReadonlyArray<Pick<Finding, 'rule' | 'path' | 'also_in'>>,
   counted: Iterable<string>,
   notScanned: Iterable<string>,
 ): void {
@@ -112,7 +111,7 @@ export function assertCounted(
     const uncounted = [f.path, ...(f.also_in || [])].filter((p) => !countedSet.has(path.resolve(p)));
     if (!uncounted.length) continue;
     throw new Error(
-      `engine defect: a ${f.category} finding names ${uncounted.map((p) => renderPath(p)).join(', ')}, which total_scanned does not count` +
+      `engine defect: a ${f.rule} finding names ${uncounted.map((p) => renderPath(p)).join(', ')}, which total_scanned does not count` +
         (uncounted.some((p) => notScannedSet.has(path.resolve(p)))
           ? '; the file was found and not scanned, so the finding should not exist'
           : '; the file was read, so the count misses it'),
@@ -296,9 +295,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
 
   // Verbose output reports a config file once for its run of entries, so
   // three servers in one file are one file. Scan order stays the inventory's.
-  let mcpFile: { source: string; scanned: (categories: readonly Category[]) => void; failed: boolean } | undefined;
+  let mcpFile: { source: string; scanned: (rules: readonly RuleId[]) => void; failed: boolean } | undefined;
   const endMcpFile = () => {
-    if (mcpFile && !mcpFile.failed) mcpFile.scanned(categoriesOf('mcp'));
+    if (mcpFile && !mcpFile.failed) mcpFile.scanned(rulesOf('mcp'));
   };
   for (const s of servers) {
     if (mcpFile?.source !== s.source) {
@@ -333,7 +332,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // What each content was found to hold, with what lowers or withholds it, to drop a link that adds nothing.
   const readings = new Set<string>();
   const signature = (key: string, f: RawFinding, context = '') =>
-    JSON.stringify([key, f.category, f.severity, f.context, f.line, f.endLine, f.evidence, context]);
+    JSON.stringify([key, f.rule, f.severity, f.contexts, f.line, f.endLine, f.evidence, context]);
   const repeats = new Set<string>();
 
   for (const p of prompts) {
@@ -369,7 +368,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       // A loop, not a spread: a 16 MiB file yields more findings than a call takes arguments.
       for (const f of found) raws.push(f.path === p.path ? f : { ...f, path: p.path });
       scannedPaths.add(p.path);
-      scanned(categoriesOf('instruction'));
+      scanned(rulesOf('instruction'));
     } catch (e) {
       // Unreadable file: not a finding, and not fatal, but the scan is incomplete.
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
@@ -400,7 +399,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       for (const s of signed) readings.add(s);
       raws.push(...found);
       scannedPaths.add(file);
-      scanned(categoriesOf('settings'));
+      scanned(rulesOf('settings'));
       if (!counted.has(file)) settingsOnly++;
     } catch (e) {
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
@@ -416,7 +415,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const notRead = new Set(unscanned);
   const notReadKeys = new Set(unscanned.map(fileKey));
   for (let i = raws.length - 1; i >= 0; i--) {
-    if (raws[i].category === 'oversized_file' && notReadKeys.has(fileKey(raws[i].path))) raws.splice(i, 1);
+    if (raws[i].rule === 'oversized_file' && notReadKeys.has(fileKey(raws[i].path))) raws.splice(i, 1);
   }
   for (const file of autorun?.checkedFiles || []) if (!notRead.has(file)) scannedPaths.add(file);
   for (const f of ciScripts) scannedPaths.add(f.path);
@@ -425,7 +424,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const countedKeys = new Set([...scannedPaths].map(fileKey));
   let sizeOnly = 0;
   for (const r of raws) {
-    if (r.category !== 'oversized_file' || countedKeys.has(fileKey(r.path))) continue;
+    if (r.rule !== 'oversized_file' || countedKeys.has(fileKey(r.path))) continue;
     countedKeys.add(fileKey(r.path));
     scannedPaths.add(r.path);
     sizeOnly++;
@@ -485,13 +484,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       // A line pins a finding inside its file, so the file's bytes key it
       // (ADR 0005). Without one, the file's place does: see `entryAnchor`.
       id: fingerprint(
-        r.category,
+        r.rule,
         r.line === undefined ? `at:${entryAnchor(r.anchor ?? r.path)}` : key ? `content:${key}` : r.path,
         r.line,
         r.evidence,
       ),
       rule: r.rule,
-      category: r.category,
+      category: RULE_INFO[r.rule].category,
       severity: r.severity,
       surface: r.surface,
       path: r.path,
@@ -502,10 +501,10 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     if (opts.evidence) {
       f.evidence = r.shownEvidence !== undefined ? r.shownEvidence : r.evidence;
     }
-    // Carried past the fingerprint above on purpose: `context` describes why a
+    // Carried past the fingerprint above on purpose: `contexts` says why a
     // finding was downgraded and must not change its id.
-    if (r.context) f.context = r.context;
-    // After the fingerprint, like `context`: the count and lines describe the
+    if (r.contexts?.length) f.contexts = [...r.contexts];
+    // After the fingerprint, like `contexts`: the count and lines describe the
     // finding, the evidence already keys it.
     if (r.entries !== undefined && r.entries > 1) {
       f.entries = r.entries;
@@ -531,14 +530,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     }
     if (locations[f.id].indexOf(f.path) === -1) locations[f.id].push(f.path);
     // The same send twice on a line is one finding at its higher severity, not whichever came first.
-    // The higher copy replaces the kept one whole, so its context comes with it.
+    // The higher copy replaces the kept one whole, so its contexts come with it.
     const higher = severityRank(f.severity) - severityRank(byId[f.id].severity);
     if (higher > 0) {
       byId[f.id] = f;
       unique[slot[f.id]] = f;
-    } else if (higher === 0 && f.rule < byId[f.id].rule) {
-      // Two rules of one category give one finding id: of two copies alike, the rule id that sorts first stays.
-      byId[f.id].rule = f.rule;
     }
   }
   // A finding at any memory location is that memory's text, even when the
@@ -551,18 +547,18 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     // Only how the agent loads text: an auto-run file runs when a tool opens its folder, archived or not.
     if (f.surface === 'instruction' && locations[f.id].every((p) => archived.has(p))) {
       f.severity = 'info';
-      f.context = 'archived';
+      f.contexts = [...(f.contexts ?? []), 'archived'];
     }
     // A finding already at info keeps its own, more precise, context. `credential_leak` has its own test-path rule.
     if (
       policy !== 'strict' &&
       f.surface === 'instruction' &&
-      f.category !== 'credential_leak' &&
+      f.rule !== 'credential_leak' &&
       f.severity !== 'info' &&
       locations[f.id].every((p) => testFixture.has(p) || archived.has(p))
     ) {
       f.severity = 'info';
-      f.context = 'test_fixture';
+      f.contexts = [...(f.contexts ?? []), 'test_fixture'];
     }
     if (opts.evidence && !opts.memoryEvidence && locations[f.id].some((p) => memory.has(p))) {
       delete f.evidence;
@@ -589,7 +585,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     const d = severityRank(b.severity) - severityRank(a.severity);
     if (d !== 0) return d;
     if (a.path !== b.path) return a.path < b.path ? -1 : 1;
-    return (a.line || 0) - (b.line || 0);
+    if ((a.line || 0) !== (b.line || 0)) return (a.line || 0) - (b.line || 0);
+    // Two rules can match one line, so the rule id settles the order.
+    return a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0;
   });
 
   // After the merge, so an entry names the finding as --json prints it.

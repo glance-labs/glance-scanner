@@ -14,7 +14,7 @@ function checkScanned(report, where = '') {
   reports++;
   findings += report.findings.length;
   const at = where ? ` (${where})` : '';
-  const list = report.findings.map((f) => `  ${f.category} ${[f.path, ...(f.also_in || [])].join(', ')}`).join('\n');
+  const list = report.findings.map((f) => `  ${f.rule} ${[f.path, ...(f.also_in || [])].join(', ')}`).join('\n');
   const unscanned = new Set(report.unscanned_files || []);
   const named = new Set(report.findings.flatMap((f) => [f.path, ...(f.also_in || [])]));
   const notScanned = [...named].filter((p) => unscanned.has(p));

@@ -182,7 +182,7 @@
               "items": { "$ref": "#/$defs/categoryId" },
               "minItems": 1,
               "uniqueItems": true,
-              "description": "The first entry is the one category the detector implements, and every rule declares it. The only other entry allowed is fenced_directive, which a fence policy reports, until glance-labs/glance-scanner#236 decides whether it stays."
+              "description": "A list with one entry: the category the detector implements. Every rule declares it."
             },
             "max_severity": { "$ref": "#/$defs/severity" }
           }
@@ -361,16 +361,14 @@
       "enum": [
         "prompt_injection",
         "hidden_instruction",
-        "fenced_directive",
-        "exfiltration_instruction",
-        "credential_harvest_instruction",
-        "piped_remote_shell",
-        "credential_leak",
-        "secret_in_config",
-        "unpinned_remote_exec",
-        "unencrypted_transport",
-        "obfuscated_text",
-        "command_injection_risk"
+        "data_exfiltration",
+        "exposed_secret",
+        "untrusted_code_execution",
+        "automatic_execution",
+        "unsafe_agent_config",
+        "insecure_network",
+        "suspicious_file",
+        "scan_coverage"
       ],
       "description": "The registry-owned list. Adding a category is a registry PR with a taxonomy mapping, not a manifest field; a detector emitting an unregistered category fails to load, which is what keeps the category list something a buyer can read in one place."
     },

@@ -24,7 +24,6 @@ export function scanOversized(files: readonly string[], maxFileBytes = DEFAULT_M
     if (size > maxFileBytes) {
       findings.push({
         rule: 'oversized_file',
-        category: 'oversized_file',
         severity: 'medium',
         surface: 'oversized',
         path: file,

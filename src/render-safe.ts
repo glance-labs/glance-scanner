@@ -81,7 +81,7 @@ export function renderEvidence(evidence: unknown, limit: number = MAX_EVIDENCE):
 // so anything outside them shows as a visible `?` rather than passing through.
 const FIELD_OK = /^[A-Za-z0-9._-]$/;
 
-/** Fields the scanner owns: severity, category, id. */
+/** Fields the scanner owns: severity, rule, category, id. */
 export function renderField(value: unknown, limit = 40): string {
   const s = value === undefined || value === null ? '' : String(value);
   let out = '';

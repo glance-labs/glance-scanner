@@ -14,13 +14,13 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   const big = surfaces(dir, ['--json']);
   ok(
     'oversized: a surface file over 1 MB is reported',
-    (big.report?.findings || []).some((f) => rel(dir, f) === 'CLAUDE.md' && f.category === 'oversized_file'),
+    (big.report?.findings || []).some((f) => rel(dir, f) === 'CLAUDE.md' && f.rule === 'oversized_file'),
     big.out,
   );
   const raised = surfaces(dir, ['--json', '--max-file-mb', '2']);
   ok(
     'oversized: --max-file-mb 2 lifts the limit',
-    raised.report && !raised.report.findings.some((f) => f.category === 'oversized_file'),
+    raised.report && !raised.report.findings.some((f) => f.rule === 'oversized_file'),
     raised.out,
   );
   const bad = surfaces(dir, ['--max-file-mb', 'zero']);
@@ -45,7 +45,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   });
   const { report, out } = surfaces(dir, ['--json', '--max-file-mb', '0.001']);
   const over = (report?.findings || [])
-    .filter((f) => f.category === 'oversized_file')
+    .filter((f) => f.rule === 'oversized_file')
     .map((f) => rel(dir, f))
     .sort();
   ok(
@@ -76,7 +76,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   });
   const { report, out } = surfaces(dir, ['--json', '--max-file-mb', '0.001']);
   const over = (report?.findings || [])
-    .filter((f) => f.category === 'oversized_file')
+    .filter((f) => f.rule === 'oversized_file')
     .map((f) => rel(dir, f))
     .sort();
   ok(
@@ -108,7 +108,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   }
   if (linked) {
     const r = surfaces(repo, ['--json', '--max-file-mb', '0.001']);
-    const got = (r.report?.findings || []).filter((f) => f.category === 'oversized_file').map((f) => rel(repo, f));
+    const got = (r.report?.findings || []).filter((f) => f.rule === 'oversized_file').map((f) => rel(repo, f));
     ok(
       'a symlinked skill folder gets oversized_file at the link path',
       JSON.stringify(got) === JSON.stringify(['.claude/skills/linked/SKILL.md']),
@@ -121,7 +121,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   const root = tmp('oversized-parent');
   writeTree(root, { '.git/HEAD': 'ref: refs/heads/main\n', 'AGENTS.md': `# Notes\n${pad}`, 'sub/README.md': 'hi\n' });
   const sub = surfaces(path.join(root, 'sub'), ['--json', '--max-file-mb', '0.001']);
-  const parent = (sub.report?.findings || []).filter((f) => f.category === 'oversized_file').map((f) => rel(root, f));
+  const parent = (sub.report?.findings || []).filter((f) => f.rule === 'oversized_file').map((f) => rel(root, f));
   ok(
     'with --dir sub, an oversized AGENTS.md in a parent folder gets oversized_file',
     JSON.stringify(parent) === JSON.stringify(['AGENTS.md']),
@@ -141,7 +141,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
     'assets/logo.png': `\x89PNG\r\n\x1a\n\0${pad}`,
   });
   const r = surfaces(big, ['--json', '--max-file-mb', '0.001']);
-  const over = (r.report?.findings || []).filter((f) => f.category === 'oversized_file').map((f) => rel(big, f));
+  const over = (r.report?.findings || []).filter((f) => f.rule === 'oversized_file').map((f) => rel(big, f));
   ok(
     'an oversized package.json the CI-script check reads gets oversized_file, and the PNG and .github/ SVG do not',
     JSON.stringify(over) === JSON.stringify(['package.json']),
@@ -158,7 +158,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   const s = surfaces(small, ['--json', '--max-file-mb', '0.001']);
   ok(
     'a package.json under the limit gets no oversized_file',
-    s.report && !s.report.findings.some((f) => f.category === 'oversized_file'),
+    s.report && !s.report.findings.some((f) => f.rule === 'oversized_file'),
     s.out,
   );
 
@@ -171,7 +171,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   const n = surfaces(noCi, ['--json', '--max-file-mb', '0.001']);
   ok(
     'an oversized package.json in a project with no CI root gets no oversized_file',
-    n.report && !n.report.findings.some((f) => f.category === 'oversized_file'),
+    n.report && !n.report.findings.some((f) => f.rule === 'oversized_file'),
     n.out,
   );
 }
@@ -198,7 +198,7 @@ const { ok, finish, copyFixture, surfaces, spiedSurfaces, rel, tmp, writeTree } 
   writeTree(dir, { '.vscode/tasks.json': '{ "version": "2.0.0", "tasks": [] }\n' });
   const r = surfaces(dir, ['--json', '--max-file-mb', '0.00001']);
   const ids = (r.report?.findings || [])
-    .filter((f) => f.category === 'oversized_file')
+    .filter((f) => f.rule === 'oversized_file')
     .map((f) => `${f.id} ${rel(dir, f)}`);
   ok(
     'the oversized_file id is unchanged',

@@ -41,7 +41,7 @@ fs.writeFileSync(
 (async () => {
   const { inventory } = discoverSurfaces({ dir, home: tmpDir('mcp-inline-home') });
   const report = await scanSurfaces(inventory, { now: '2026-11-18T00:00:00Z', engineVersion: 'test', evidence: true });
-  const secrets = report.findings.filter((f) => f.category === 'secret_in_config');
+  const secrets = report.findings.filter((f) => f.rule === 'secret_in_config');
   const where = (re) => secrets.some((f) => re.test(f.evidence || ''));
   ok(
     'a token in a header is critical',
