@@ -577,7 +577,11 @@ walk follows.
   is the id of the rule that matched, and `id` is the fingerprint of that one
   finding. Key a consumer, such as a dashboard or a baseline, on them.
   `category` is a grouping of rules, not identity: in the next major release
-  its values change to the categories `scan --list-rules` prints.
+  its values change to the categories `scan --list-rules` prints. The `id` of
+  a finding changes then too in the five categories whose name is no rule's
+  id: `prompt_injection`, `hidden_instruction`, `exfiltration_instruction`,
+  `command_injection_risk` and `unpinned_remote_exec`. A baseline entry for
+  such a finding needs the new `id` then.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
