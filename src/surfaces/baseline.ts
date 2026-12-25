@@ -187,7 +187,7 @@ export function applyBaseline(
   }
   const stale = entries.find((e) => !matched.has(e));
   // Only for a finding a baseline can cover: the advice below is to write an entry for it.
-  const other = stale && findings.find((f) => f.id === stale.id && !names(stale, f) && !outsideOf(f).length);
+  const other = stale && findings.find((f) => f.id === stale.id && !outsideOf(f).length);
   if (stale && other) {
     throw new Error(
       `${stale.at}: the id ${stale.id} is that of a finding with rule ${escapeControls(other.rule)} and category ${escapeControls(other.category)}, ` +

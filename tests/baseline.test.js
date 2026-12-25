@@ -525,7 +525,7 @@ console.log('\nBASELINE  4. the scanned tree cannot baseline a finding outside i
     );
     const wrong = run(['--json']);
     ok(
-      'a project entry with its id and another rule: exit 2, and the error says no such finding is in the scanned directory',
+      'a project entry with its id and another rule: the scan exits 2, and the error says no such finding is in the scanned directory',
       wrong.status === 2 && /no developer_mode_override finding with id .* in the scanned directory/.test(wrong.out),
       wrong.out.slice(0, 400),
     );
