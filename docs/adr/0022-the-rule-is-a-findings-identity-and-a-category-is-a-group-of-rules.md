@@ -35,14 +35,14 @@ These decisions apply to the `surfaces` report. The last one covers
   only rule or no shorter name says what the rule finds, as with
   `data_exfiltration_instruction`. An id is singular unless the plural reads
   better, as in `hooks_disabled`.
-- **A category names the risk, and a rule names what the scan found.** The scan
-  finds an order to the agent, not the act. An id that names the act the order
-  asks for ends in `_instruction`: `data_exfiltration_instruction`, never
-  `data_send`, which reads as a harmless act. An id that names the place or
-  method that hides an order ends in `_directive`, as in
-  `html_comment_directive`. Any other id takes no suffix, such as
-  `bypass_safety_controls`, which quotes the order, or `piped_remote_shell`,
-  which names the technique.
+- **A category names the risk, and a rule names what the scan found.** When a
+  file tells the agent to act, the scan finds the order, not the act. A rule id
+  that names the act the order asks for ends in `_instruction`:
+  `data_exfiltration_instruction`, never `data_send`, which reads as a harmless
+  act. A rule id that names the place or method that hides an order ends in
+  `_directive`, as in `html_comment_directive`. Any other rule id takes no
+  suffix, such as `bypass_safety_controls`, which quotes the order, or
+  `jailbreak_mode_entry` and `piped_remote_shell`, which name the technique.
 - **A YAML rule is one file.** A rule is written in YAML or in TypeScript. Split
   a rule only when it covers two separate concerns, never to fit the format.
 - **External taxonomies are metadata on a rule, never categories.** A rule maps
