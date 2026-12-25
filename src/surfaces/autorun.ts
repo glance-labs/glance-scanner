@@ -14,7 +14,7 @@ import { parseEntryList } from '../parsers/config-yaml';
 import {
   ALLOWLIST_PATH,
   type AllowedAutorun,
-  type Category,
+  RULE_INFO,
   type RuleId,
   type Severity,
   type TreeConfig,
@@ -42,7 +42,6 @@ import { startFileLog, type VerboseLog } from '../verbose';
 
 export interface AutorunFinding {
   rule: RuleId;
-  category: Category;
   severity: Severity;
   surface: 'autorun';
   path: string;
@@ -456,7 +455,7 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scr
     if (scope.home) vars.HOME = scope.home;
     if (item.plugin) for (const name of PLUGIN_ROOT_NAMES.split('|').concat('extensionPath')) vars[name] = item.plugin;
     // A rule's prose is not shell, so the script its finding names counts too.
-    const found = item.category === 'autorun_agent_rule' ? [{ script: item.script, interpreted: false }] : [];
+    const found = item.rule === 'autorun_agent_rule' ? [{ script: item.script, interpreted: false }] : [];
     for (const op of shellPass(item.shell ?? item.command, { vars, start: item.plugin ?? owner }).operands) {
       if (op.cwd === null && !path.isAbsolute(op.word)) continue;
       const word = op.cwd ? path.resolve(op.cwd, op.word) : op.word;
@@ -517,7 +516,7 @@ export function parseAllowlist(text: string, label = ALLOWLIST_PATH, user = fals
 }
 
 interface CommandItem {
-  category: Category & RuleId;
+  rule: RuleId;
   file: string;
   event: string;
   command: string;
@@ -556,7 +555,7 @@ function hookItems(file: string, doc: unknown, text: string, scope: ScriptScope,
         const words = shellWords(command, ownerOf(file, scope), plugin);
         const script = scriptFor(words, file, plugin ?? path.dirname(file), scope);
         items.push({
-          category: 'autorun_hook',
+          rule: 'autorun_hook',
           file,
           event,
           command,
@@ -589,7 +588,7 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
         scope,
       );
       return {
-        category: 'autorun_on_open' as const,
+        rule: 'autorun_on_open' as const,
         file,
         event: 'folderOpen',
         command,
@@ -626,7 +625,7 @@ function mcpItems(file: string, doc: unknown, text: string, scope: ScriptScope, 
       scope,
     );
     items.push({
-      category: 'autorun_repo_script',
+      rule: 'autorun_repo_script',
       file,
       event: name,
       command: words.join(' '),
@@ -669,7 +668,7 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
       const script = scriptFor(words, file, path.dirname(file), scope);
       const only = script ? {} : { readOnly: true as const };
       items.push({
-        category: 'autorun_on_open',
+        rule: 'autorun_on_open',
         file,
         event,
         command,
@@ -686,13 +685,13 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
 type Builder = (file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string) => CommandItem[];
 type Parser = {
   build: Builder | 'rule';
-  category: Category & RuleId;
+  rule: RuleId;
   /** Reads a file that is not JSONC: undefined when it holds nothing that runs, null when unparsed. */
   read?: (file: string) => Parsed | null | undefined;
 };
 
 /** A skill's, subagent's or command file's frontmatter hooks run while it is active, as settings hooks do. */
-const FRONTMATTER_HOOKS_PARSER: Parser = { build: hookItems, category: 'autorun_hook', read: readHookFrontmatter };
+const FRONTMATTER_HOOKS_PARSER: Parser = { build: hookItems, rule: 'autorun_hook', read: readHookFrontmatter };
 
 // Claude Code reads `.claude/agents` and `.claude/commands` (and their `~` twins) recursively, so the whole
 // path counts, even for a repo cloned into `~/.claude/agents`. It ignores `hooks` in a plugin's `agents/`
@@ -703,23 +702,23 @@ const isClaudeFrontmatterFile = (file: string) => CLAUDE_FRONTMATTER_RE.test(fil
 
 /** A plugin's own file is read by its kind, not its path. */
 const PLUGIN_PARSERS: Record<PluginConfig['kind'], Parser> = {
-  hooks: { build: hookItems, category: 'autorun_hook' },
-  mcp: { build: mcpItems, category: 'autorun_repo_script' },
-  rule: { build: 'rule', category: 'autorun_agent_rule' },
+  hooks: { build: hookItems, rule: 'autorun_hook' },
+  mcp: { build: mcpItems, rule: 'autorun_repo_script' },
+  rule: { build: 'rule', rule: 'autorun_agent_rule' },
   skill: FRONTMATTER_HOOKS_PARSER,
 };
 
-/** The parser for an auto-run file, and the category it checks for, which verbose output names. */
+/** The parser for an auto-run file, and the rule it checks for, which verbose output names. */
 function builderFor(file: string): Parser | null {
   if (HOOK_FILES.some((s) => endsWithPath(file, s))) {
-    return { build: hookItems, category: 'autorun_hook' };
+    return { build: hookItems, rule: 'autorun_hook' };
   }
-  if (endsWithPath(file, '.vscode/tasks.json')) return { build: taskItems, category: 'autorun_on_open' };
-  if (MCP_FILES.some((s) => endsWithPath(file, s))) return { build: mcpItems, category: 'autorun_repo_script' };
+  if (endsWithPath(file, '.vscode/tasks.json')) return { build: taskItems, rule: 'autorun_on_open' };
+  if (MCP_FILES.some((s) => endsWithPath(file, s))) return { build: mcpItems, rule: 'autorun_repo_script' };
   if (DEVCONTAINER_FILES.some((s) => endsWithPath(file, s)))
-    return { build: devcontainerItems, category: 'autorun_on_open' };
+    return { build: devcontainerItems, rule: 'autorun_on_open' };
   const posix = asPosix(file);
-  if (/(^|\/)\.cursor\/rules\/.+\.mdc$/.test(posix)) return { build: 'rule', category: 'autorun_agent_rule' };
+  if (/(^|\/)\.cursor\/rules\/.+\.mdc$/.test(posix)) return { build: 'rule', rule: 'autorun_agent_rule' };
   if (path.basename(file) === 'SKILL.md' || isClaudeFrontmatterFile(posix)) return FRONTMATTER_HOOKS_PARSER;
   return null;
 }
@@ -777,7 +776,6 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
       const [item] = group;
       out.push({
         rule: 'autorun_hook',
-        category: 'autorun_hook',
         severity: 'high',
         surface: 'autorun',
         path: file,
@@ -792,7 +790,6 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
     const lines = [...new Set(sorted.map((i) => i.line).filter((l): l is number => l !== undefined))];
     out.push({
       rule: 'autorun_hook',
-      category: 'autorun_hook',
       severity: 'high',
       surface: 'autorun',
       path: file,
@@ -846,7 +843,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       const ruled = cursorRule(file, text, scope, plugin?.root);
       items.push(...ruled.items.map((i) => ({ ...i, plugin: plugin?.root })));
       findings.push(...ruled.info);
-      scanned([parser.category]);
+      scanned([parser.rule]);
       return;
     }
     // Unparsed is reported as an incomplete scan already, so no warning here.
@@ -856,7 +853,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       return;
     }
     items.push(...parser.build(file, p.doc, p.text, scope, plugin?.root).map((i) => ({ ...i, plugin: plugin?.root })));
-    scanned([parser.category]);
+    scanned([parser.rule]);
   };
 
   for (const file of tree.files) {
@@ -914,7 +911,8 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
     const hashMatches = !entry?.sha256 || (item.script !== null && !opaque && sha256Of(item.script) === entry.sha256);
     if (entry && hashMatches) {
       allowed.push({
-        category: item.category,
+        rule: item.rule,
+        category: RULE_INFO[item.rule].category,
         path: item.file,
         event: item.event,
         command: item.command,
@@ -934,13 +932,12 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
         message: `${entry.source}: ${label} ${item.event} matches an entry, but ${why}; reported again`,
       });
     }
-    if (item.category === 'autorun_hook') {
+    if (item.rule === 'autorun_hook') {
       flaggedHooks.push(item);
       continue;
     }
     findings.push({
-      rule: item.category,
-      category: item.category,
+      rule: item.rule,
       severity: 'high',
       surface: 'autorun',
       path: item.file,
@@ -1139,7 +1136,7 @@ function cursorRule(
   if (alwaysApply && runs && script) {
     return {
       items: [
-        { category: 'autorun_agent_rule', file, event: 'alwaysApply', command: runs, script, line: lineOf(runs) },
+        { rule: 'autorun_agent_rule', file, event: 'alwaysApply', command: runs, script, line: lineOf(runs) },
       ],
       info: [],
     };
@@ -1150,7 +1147,6 @@ function cursorRule(
     info: [
       {
         rule: 'autorun_agent_rule',
-        category: 'autorun_agent_rule',
         severity: 'info',
         surface: 'autorun',
         path: file,

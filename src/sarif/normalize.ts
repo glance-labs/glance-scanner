@@ -22,7 +22,8 @@ export type Severity = SurfaceSeverity | 'low';
  * (`evidence`, `message`, `details` blobs) is read.
  */
 export interface Row {
-  category: string;
+  /** The part of the SARIF rule id after the command: a surfaces rule id, or an `ai_analyze` category. */
+  name: string;
   rule: RuleDoc;
   severity: Severity;
   /** Every location carrying this finding; one SARIF result each. Empty when the finding has none. */
@@ -45,21 +46,21 @@ function lineOf(n: unknown): number | undefined {
 }
 
 /**
- * The rule for a surfaces category. `surfaces` emits only its own categories;
+ * The SARIF rule for a surfaces rule id. `surfaces` emits only its own rules;
  * anything else gets a rendered-safe placeholder rule rather than none.
  */
-function surfaceRule(category: string): { category: string; rule: RuleDoc } {
-  const rule = surfacesRule(category);
-  if (rule) return { category, rule };
-  const safe = renderField(category, 200);
-  return { category: safe, rule: unmappedRule(safe) };
+function surfaceRule(id: string): { name: string; rule: RuleDoc } {
+  const rule = surfacesRule(id);
+  if (rule) return { name: id, rule };
+  const safe = renderField(id, 200);
+  return { name: safe, rule: unmappedRule(safe, 'Rule') };
 }
 
 export function surfaceRow(f: SurfaceFinding): Row {
-  const { category, rule } = surfaceRule(f.category);
+  const { name, rule } = surfaceRule(f.rule);
   const parts = [`${rule.name}.`];
-  const label = f.context ? QUOTED_CONTEXT_LABEL[f.context] : undefined;
-  if (label) parts.push(`${sentenceCase(label)}; downgraded.`);
+  const contexts = (f.contexts || []).filter((c) => Object.hasOwn(QUOTED_CONTEXT_LABEL, c));
+  for (const c of contexts) parts.push(`${sentenceCase(QUOTED_CONTEXT_LABEL[c])}; downgraded.`);
   if (f.entries && f.entries > 1) {
     const lines = (f.entry_lines || []).filter((l) => Number.isInteger(l) && l > 0);
     parts.push(
@@ -71,15 +72,15 @@ export function surfaceRow(f: SurfaceFinding): Row {
   const line = lineOf(f.line);
   const endLine = line !== undefined ? lineOf(f.end_line) : undefined;
   return {
-    category,
+    name,
     rule,
     severity: f.severity,
     paths: [f.path, ...(f.also_in || [])].filter(Boolean),
     line,
     endLine: line !== undefined && endLine !== undefined && endLine > line ? endLine : undefined,
     glanceId: renderField(f.id, 64),
-    // The id is over category, evidence and the file's content or place; never
-    // severity, context or message (ADR 0005, ADR 0013).
+    // The id is over rule, evidence and the file's content or place; never
+    // severity, contexts or message (ADR 0005, ADR 0013).
     key: renderField(f.id, 64),
     message: parts.join(' '),
     properties: {
@@ -87,7 +88,7 @@ export function surfaceRow(f: SurfaceFinding): Row {
       'glance/rule': renderField(f.rule, 200),
       'glance/severity': f.severity,
       'glance/surface': f.surface,
-      ...(f.context ? { 'glance/context': f.context } : {}),
+      ...(contexts.length ? { 'glance/contexts': contexts } : {}),
       ...(f.occurrences && f.occurrences > 1 ? { 'glance/occurrences': f.occurrences } : {}),
       ...(f.entries && f.entries > 1 ? { 'glance/entries': f.entries } : {}),
     },
@@ -101,7 +102,7 @@ export function surfaceRow(f: SurfaceFinding): Row {
 export function aiAnalyzeRow(f: UnifiedFinding, roots: Roots): Row {
   const known = aiAnalyzeRule(f.category);
   const category = known ? f.category : renderField(f.category, 200);
-  const rule = known || unmappedRule(category);
+  const rule = known || unmappedRule(category, 'Category');
   const rules = (f.rules || []).map((r) => renderField(r, 80));
   const parts = [`${rule.name}.`];
   if (rules.length) parts.push(`Rules: ${rules.join(', ')}.`);
@@ -113,7 +114,7 @@ export function aiAnalyzeRow(f: UnifiedFinding, roots: Roots): Row {
   const rest = file && colon > 0 ? f.id.slice(colon) : undefined;
   const id = escapeControls(rest !== undefined ? idFile(place(file, roots).rel) + rest : f.id);
   return {
-    category,
+    name: category,
     rule,
     severity: String(f.severity).toLowerCase() as Severity,
     paths: file ? [file] : [],

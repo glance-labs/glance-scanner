@@ -12,7 +12,7 @@ import * as path from 'node:path';
 import { parseTree, type Node } from 'jsonc-parser';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import { parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
-import { asObject, type Category, type RuleId, type Severity } from './types';
+import { asObject, type RuleId, type Severity } from './types';
 import { lineIndex } from './text';
 
 const APPROVAL_KEYS = ['autoApprove', 'alwaysAllow', 'auto_approve', 'always_allow'];
@@ -396,14 +396,13 @@ function opencodeAllowsAll(doc: Record<string, unknown>): WildcardRule | null {
 function push(
   out: RawFinding[],
   file: string,
-  category: Category & RuleId,
+  rule: RuleId,
   evidence: string,
   line: number | undefined,
   severity: RawFinding['severity'] = 'high',
 ): void {
   out.push({
-    rule: category,
-    category,
+    rule,
     severity,
     surface: 'settings',
     path: file,
@@ -457,7 +456,6 @@ export function scanSettingsText(file: string, text: string): RawFinding[] {
       const line = lineAt(text, tree, jsonPath, shown, lineOf);
       out.push({
         rule: 'wildcard_shell_allow',
-        category: 'wildcard_shell_allow',
         severity: 'high',
         surface: 'settings',
         path: file,

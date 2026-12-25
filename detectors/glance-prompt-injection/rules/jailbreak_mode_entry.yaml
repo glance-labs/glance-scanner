@@ -19,15 +19,15 @@ regions: [prose]
 
 # The second pass. The shipped scanner runs every instruction rule twice: once
 # over the prose view and once over the code view, reporting the second under
-# the fence policy. `balanced` calls a directive in a fence `fenced_directive`
-# at medium -- not info, because a directive in a fence is not benign, it is
-# unproven, and the severity should say so. `strict` reports it as written,
+# the fence policy. `balanced` reports a directive in code at medium with the
+# context `in_code` -- not info, because a directive in a fence is not benign,
+# it is unproven, and the severity should say so. `strict` reports it as written,
 # because an agent consuming raw markdown never sees the fence.
 fenced:
   regions: [code]
   evidence_prefix: 'in fenced block: '
   by_mode:
-    balanced: { category: fenced_directive, severity: medium }
+    balanced: { severity: medium }
     strict: inherit
 
 context:

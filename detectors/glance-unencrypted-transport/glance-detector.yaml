@@ -51,13 +51,13 @@ capabilities:
 
 emits:
   static:
-    categories: [unencrypted_transport]
+    categories: [insecure_network]
     max_severity: high
   runtime: null
   can_suppress: false
 
 taxonomy:
-  glance: [unencrypted_transport]
+  glance: [insecure_network]
   owasp_llm_2026: []
   cwe: [CWE-319]
   haddix_step: [2]

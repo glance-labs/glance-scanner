@@ -22,7 +22,8 @@ const SRC = path.join(__dirname, '..', 'src');
 const TAINTED = [
   'f.path',
   'f.evidence',
-  'f.category',
+  'f.rule',
+  'b.rule',
   'f.severity',
   'f.id',
   'finding.file',

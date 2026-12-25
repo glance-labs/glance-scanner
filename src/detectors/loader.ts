@@ -331,21 +331,14 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
 
     // A rule may not emit a category or reach a surface its package did not
     // declare: a rule quietly exceeding the manifest makes it false.
-    const emitted = [rule.category].concat(
-      rule.fenced
-        ? Object.values(rule.fenced.by_mode).flatMap((v) => (v && v !== 'inherit' && v.category ? [v.category] : []))
-        : [],
-    );
-    for (const c of emitted) {
-      if (declaredCategories.indexOf(c) === -1) {
-        problems.push({
-          package: pkgId,
-          file: rel,
-          rule: rule.id,
-          message: `emits category "${c}", which the manifest does not declare`,
-        });
-        failed = true;
-      }
+    if (declaredCategories.indexOf(rule.category) === -1) {
+      problems.push({
+        package: pkgId,
+        file: rel,
+        rule: rule.id,
+        message: `emits category "${rule.category}", which the manifest does not declare`,
+      });
+      failed = true;
     }
     for (const s of rule.surfaces) {
       if (declaredSurfaces.indexOf(s) === -1) {
@@ -389,7 +382,7 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
 
     // Evidence redaction is forced, not requested.
     if (
-      (rule.category === 'credential_leak' || rule.category === 'secret_in_config') &&
+      rule.category === 'exposed_secret' &&
       rule.evidence &&
       rule.evidence.redact === false
     ) {
@@ -413,17 +406,13 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
     }
   }
 
-  // A detector implements one category (ADR 0023). It may also declare
-  // fenced_directive, which a fence policy reports, until
-  // glance-labs/glance-scanner#236 decides whether that category stays.
+  // A detector implements one category (ADR 0023).
   for (const c of declaredCategories.slice(1)) {
-    if (c !== 'fenced_directive') {
-      problems.push({
-        package: pkgId,
-        message: `declares category "${c}", but a detector implements one category, "${declaredCategories[0]}"`,
-      });
-      failed = true;
-    }
+    problems.push({
+      package: pkgId,
+      message: `declares category "${c}", but a detector implements one category, "${declaredCategories[0]}"`,
+    });
+    failed = true;
   }
 
   if (failed) return null;
