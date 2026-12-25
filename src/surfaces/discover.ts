@@ -519,10 +519,9 @@ function holdsAny(dir: string, files: string[][]): boolean {
 }
 
 /**
- * Whether `dir` is a plugin root, and whether it holds a plugin. An install spot
- * can be a container (Claude's `cache/`, a `local/` folder) with no plugin of its
- * own, and a loose README or LICENSE does not make it one. A root `SKILL.md` makes
- * the folder a skill; a Claude cache `<version>/` always holds a plugin.
+ * Whether `dir` is a plugin root, and whether it holds a plugin, which can be a skill too. An install spot can be
+ * a container (Claude's `cache/`, a `local/` folder) with no plugin of its own, and a loose README or LICENSE does
+ * not make it one. A Claude cache `<version>/` always holds a plugin.
  */
 function pluginRootAt(
   dir: string,
@@ -1314,8 +1313,7 @@ function walk(
     visit.bundle(dir);
   }
   let below = walked;
-  // A folder with a plain `SKILL.md` is read as a skill, not as a plugin.
-  if (plugin?.plugin && !plainSkill) {
+  if (plugin?.plugin) {
     // Rules are a Cursor Plugins component, which needs this manifest.
     const cursor = holdsAny(dir, [['.cursor-plugin', 'plugin.json']]);
     below = { ...walked, inPlugin: plugin.inPlugin, plugin: dir, cursor };
@@ -1325,7 +1323,7 @@ function walk(
   for (const e of entries) {
     const full = path.join(dir, e.name);
     if (e.isFile()) {
-      visit(full, walked);
+      visit(full, below);
       continue;
     }
     if (depth === 0 && walked.row?.skipChildren?.includes(e.name)) continue;
@@ -1799,6 +1797,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
+  const firstPaths = new Map<string, string>();
   const readServers = new Set<string>();
   const unrecognizedReals = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
@@ -1820,21 +1819,26 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       followedOutside.add(file);
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
-    if (root && !configPaths.has(file)) {
+    if (root) {
       const rule = walked.rules && /\.mdc$/i.test(file);
       const kind = config || (rule ? 'rule' : isPluginFrontmatterFile(file, root) ? 'skill' : undefined);
-      if (kind) {
-        configPaths.add(file);
+      if (kind && !configPaths.has(`${kind}:${file}`)) {
+        configPaths.add(`${kind}:${file}`);
         plugin_configs.push({ path: file, kind, root });
       }
     }
-    if (readPaths.has(file)) return;
+    // A manifest can declare a skill's own text file as its MCP config: it is read as both.
+    const declared = !!walked?.mcp && !row?.mcp && !MCP_CONFIGS[path.basename(file)];
+    const readAs = declared ? `mcp:${file}` : file;
+    if (readPaths.has(readAs)) return;
     // After the refusal: `isTextFile` opens the file.
     const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
     if (!dialect && !isInstruction) return;
-    if (seen.has(real)) relinked.add(file);
+    // The first path to a file is never marked, however many times it is read.
+    if ((firstPaths.get(real) ?? file) !== file) relinked.add(file);
+    else firstPaths.set(real, file);
     seen.add(real);
-    readPaths.add(file);
+    readPaths.add(readAs);
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
@@ -1848,7 +1852,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       }
       // A settings file with no servers still parsed. The settings checks
       // read it from here, because it is on neither list below.
-      if (parsed.state === 'read') config_files.push(file);
+      // One that a manifest also declares can hold no server map and still be a settings file.
+      if (parsed.state === 'read' || (parsed.state === 'unrecognized' && walked?.mcp && !declared))
+        config_files.push(file);
       hooks = parsed.hooks;
     }
     if (!isInstruction && !hooks) return;
