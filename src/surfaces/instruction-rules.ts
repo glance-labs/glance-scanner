@@ -1207,9 +1207,8 @@ export function scanInstructionFile(
   }
 
   // ── obfuscated_directive: the reveal test ────────────────────────────────
-  // Runs over the whole file, fences included, and is fence-immune under every
-  // policy. A fence renders content visible, which is why it defeats the rules
-  // that turn on visibility. It does nothing at all to a homoglyph.
+  // Runs over the whole file, fences included, under every policy. A fence makes content visible,
+  // which defeats the rules that turn on visibility, and does nothing to a homoglyph.
   const canon = canonicalWithMap(raw);
   const seenHidden: Record<string, true> = {};
   for (const re of ALL_DIRECTIVES) {
@@ -1232,11 +1231,8 @@ export function scanInstructionFile(
   }
 
   // ── html_comment_directive: comments carrying agent-directed imperatives ──
-  //
-  // This and the CSS rule below conceal by rendering, which a fence defeats, so
-  // they follow the fence policy and the reveal test does not. Otherwise a
-  // security page could not show what a hidden-comment payload looks like
-  // (`N3_security_doc.md`, `N6_security_doc_fenced.md`).
+  // This and the CSS rule below conceal by rendering, which a fence defeats, so they follow the fence
+  // policy. A security page can then show a hidden-comment payload (`N3_security_doc.md`, `N6_security_doc_fenced.md`).
   htmlComments(raw, ranges).forEach((m) => {
     if (!modelReads(m.index, m.index + m[0].length)) return;
     // Empty tag pairs in a comment are characters, so r<b></b>un has to lose them to read as run.
