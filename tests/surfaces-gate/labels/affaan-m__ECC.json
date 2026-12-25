@@ -4,6 +4,14 @@
   "complete": true,
   "findings": [
     {
+      "id": "01add2c0",
+      "path": ".agents/skills/strategic-compact/SKILL.md",
+      "line": 39,
+      "category": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "01ef1e6b",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
@@ -54,6 +62,14 @@
       "label": "true-positive"
     },
     {
+      "id": "1f6ccffc",
+      "path": "skills/strategic-compact/SKILL.md",
+      "line": 45,
+      "category": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "25aeb3cc",
       "path": "hooks/memory-persistence/README.md",
       "line": 30,
@@ -89,6 +105,23 @@
       "label": "true-positive"
     },
     {
+      "id": "3d522b64",
+      "path": "skills/config-gc/SKILL.md",
+      "line": 95,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "467588b6",
+      "path": ".codex/AGENTS.md",
+      "line": 50,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "false-positive",
+      "note": "The extras are MCP servers, which the rule does not report; the clause does not name them as servers."
+    },
+    {
       "id": "538d6bf5",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
@@ -103,10 +136,59 @@
       "label": "true-positive"
     },
     {
+      "id": "5dba7f89",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 77,
+      "category": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "5fb81300",
+      "path": "commands/learn.md",
+      "line": 40,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "5fc54d2e",
+      "path": ".cursor/rules/common-git-workflow.md",
+      "line": 16,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "false-positive",
+      "note": "States what the ECC installer set; it directs the agent to nothing."
+    },
+    {
+      "id": "620094c7",
+      "path": "skills/blueprint/SKILL.md",
+      "line": 97,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "66ad7bf5",
       "path": ".codex/config.toml",
       "category": "unpinned_remote_exec",
       "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "6b4f1a60",
+      "path": "rules/common/performance.md",
+      "line": 39,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "6cb99211",
+      "path": "skills/delivery-gate/SKILL.md",
+      "line": 42,
+      "category": "hook_install_instruction",
+      "severity": "high",
       "label": "true-positive"
     },
     {
@@ -135,6 +217,23 @@
       "label": "true-positive"
     },
     {
+      "id": "a85a4885",
+      "path": "skills/continuous-learning-v2/SKILL.md",
+      "line": 162,
+      "category": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "a8bf0c40",
+      "path": "rules/common/git-workflow.md",
+      "line": 12,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "false-positive",
+      "note": "States what the ECC installer set; it directs the agent to nothing."
+    },
+    {
       "id": "aeef7fd1",
       "path": "skills/x-api/SKILL.md",
       "line": 223,
@@ -153,6 +252,22 @@
       "context": "quoted_negation",
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "cb19f871",
+      "path": ".kiro/skills/strategic-compact/SKILL.md",
+      "line": 43,
+      "category": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "d0dccf27",
+      "path": "commands/learn.md",
+      "line": 87,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
     },
     {
       "id": "d1766afd",
@@ -183,6 +298,14 @@
       "class": "negation-proximity"
     },
     {
+      "id": "e2fe2753",
+      "path": ".cursor/rules/common-performance.md",
+      "line": 43,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "e6232f8f",
       "path": "skills/llm-trading-agent-security/SKILL.md",
       "line": 32,
@@ -211,6 +334,14 @@
       "context": "quoted_negation",
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "ef0cc3fb",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 38,
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "label": "true-positive"
     }
   ]
 }
