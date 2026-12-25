@@ -31,13 +31,12 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 
 ### Finding identity
 
-**A finding id hashes the rule that matched, and JSON `category` is the category `scan --list-rules` prints.**
-If you key a dashboard on `category`, key it on `rule`. Findings of 12 rules have a new `id`, and a baseline
-entry for one needs the new `id`: `override_prior_instructions`, `developer_mode_override`,
-`bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`,
-`html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`, `shell_injection_risk`, and
-`unpinned_remote_execution`. When two of these rules match one line, `scan` reports one finding for each rule.
-
+**JSON `category` is the category `scan --list-rules` prints, and findings of 12 rules have a new `id`.**
+If you key a dashboard on `category`, key it on `rule`. The 12 rules are `override_prior_instructions`,
+`developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`,
+`obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`,
+`shell_injection_risk`, and `unpinned_remote_execution`. Rewrite each baseline entry for one of them with
+`rule` and the new `id`. When two of the 12 match one line, `scan` reports one finding for each rule.
 
 ### Changed
 
@@ -55,10 +54,9 @@ loads, and of two others the first. The refusal names both rules.
 
 **`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
 `--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,
-you can write `rule` in place of `category`. For a `fenced_directive` finding, `rule` is the rule that matched
-inside the fence. A SARIF rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry
-that covers the rule in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule`
-and `id`.
+you can write `rule` in place of `category`. Inside a code fence, `rule` is still the rule that matched. A SARIF
+rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule in the
+OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in

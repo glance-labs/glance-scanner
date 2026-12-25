@@ -576,9 +576,9 @@ walk follows.
 - **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
   is the id of the rule that matched. `id` is the fingerprint of that one
   finding. Key a dashboard or a baseline on these two fields.
-- **`category` groups rules:** it is the category of the rule that matched,
-  one of those that `scan --list-rules` prints. Use `category` to group
-  findings, not to identify one.
+- **`category` groups rules:** it is one of the categories that
+  `scan --list-rules` prints. Use `category` to group findings, not to
+  identify one.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
