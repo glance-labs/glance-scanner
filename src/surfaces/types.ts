@@ -212,6 +212,13 @@ export const CATEGORY_INFO = {
     description:
       'An MCP server entry sets autoApprove, alwaysAllow, or the same key with an underscore, to *, Tool(*), true, or a list of * or Tool(*). Every tool that server exposes runs without a prompt.',
   },
+  approvals_disabled: {
+    kind: 'settings',
+    highest: 'critical',
+    name: 'Approval prompts disabled',
+    description:
+      'An agent settings file in the scanned tree turns off the prompt that asks the user to approve a tool call, for every call or for one kind such as file edits.',
+  },
 } satisfies Record<string, CategoryInfo>;
 
 export type Category = keyof typeof CATEGORY_INFO;
@@ -251,6 +258,7 @@ export const CATEGORY_RULES = {
   base_url_override: ['base_url_override'],
   hooks_disabled: ['hooks_disabled'],
   wildcard_tool_approval: ['wildcard_tool_approval'],
+  approvals_disabled: ['approvals_disabled'],
 } as const satisfies Record<Category, readonly string[]>;
 
 /** The id of a first-party rule. */
@@ -452,6 +460,13 @@ export const RULE_INFO = {
     category: 'unsafe_agent_config',
     owasp_llm_2026: ['LLM03'],
     owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
+  approvals_disabled: {
+    category: 'unsafe_agent_config',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI02'],
     mitre_atlas: ['AML.T0081'],
     cwe: [],
   },

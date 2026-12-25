@@ -1,0 +1,4 @@
+{
+  // Start every chat in Bypass Approvals.
+  "chat.permissions.default": "autoApprove"
+}
