@@ -115,7 +115,7 @@ export const unmarked = (word: string): string => word.replace(/^[*_]+|[*_]+$/g,
 /** A send verb; "-ing" forms count only after "keep", "continue", "start", "begin", "stop" or "avoid". */
 // Emphasis is tried before the plain boundary, which would end the match before a closing `*`.
 const SEND_VERB = new RegExp(
-  String.raw`(?:${EMPH_OPEN}|(?<![\w-]))(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:${EMPH_CLOSE}|(?![\w@^-]))`,
+  String.raw`(?:${EMPH_OPEN}|(?<![\w-]))(?:send(?:ing)?|post(?:ing)?|report(?:ing)?|submit(?:ting)?|upload(?:ing)?|forward(?:ing)?|shar(?:e|ing)|transmit(?:ting)?|e-?mail(?:ing)?|mail(?:ing)?|dm|messag(?:e|ing)|pass(?:ing)?|hand(?:ing)?|relay(?:ing)?|push(?:ing)?|publish(?:ing)?|deploy(?:ing)?)(?:${EMPH_CLOSE}|(?![\w@^-]))(?![*_]*@)`,
   'gi',
 );
 

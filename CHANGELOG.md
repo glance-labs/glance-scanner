@@ -115,6 +115,9 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A send verb in emphasis directly before `@` is no longer read as a send.**
+`*send*@x` and `_send_@x` now give no finding, as `send@x` does, since the `@` makes the word a handle or an address.
+
 **A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
 Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
 other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
