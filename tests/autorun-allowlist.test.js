@@ -594,7 +594,7 @@ const proseRules = (tag, bodies) =>
   ok('credential file named by a command: never stat-ed, opened or read', onEnv.length === 0, JSON.stringify(onEnv));
   ok(
     'credential file named by a command: a sha256 pin does not apply, and says so',
-    (report?.warnings || []).some((w) => /credential file/.test(w.message)),
+    (report?.warnings || []).some((w) => /credential or session file/.test(w.message)),
     JSON.stringify(report?.warnings),
   );
 }

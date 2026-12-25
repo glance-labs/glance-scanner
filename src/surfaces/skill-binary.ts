@@ -3,8 +3,9 @@
 // reads at most 4 bytes of a file.
 
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
-import { pathIsInside, realPath } from './discover';
+import { linksToSession, pathIsInside, realPath, scanPlace } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
 import type { RawFinding } from './mcp-rules';
 import { walk } from './tree-walk';
@@ -43,31 +44,43 @@ export function nativeMagic(file: string): string | null {
 }
 
 /**
- * One `native_binary_in_skill` finding per native file in each skill folder or
- * plugin root, up to `MAX_PER_FOLDER`, then one finding on the folder for the rest.
- * Evidence names the folder by its own name, so the id holds across checkouts.
+ * One `native_binary_in_skill` finding per native file in each skill folder or plugin root, up to `MAX_PER_FOLDER`,
+ * then one for the rest. Evidence names the folder by its own name, so the id holds across checkouts. `followed`
+ * holds the outside links discovery followed, and `unscannedDirs` the folders it named as not listed.
  */
 export function scanSkillBinaries(
   roots: readonly string[],
   listing: TreeListing = createTreeListing(),
   scanDir?: string,
+  opts: { home?: string; followed?: ReadonlySet<string>; unscannedDirs?: ReadonlySet<string> } = {},
 ): RawFinding[] {
   const findings: RawFinding[] = [];
   // Each root's native files: the finding, its real file, and the depth of this root if it holds the file (-1: not).
   const walked: Array<{ root: string; folder: string; hits: Array<{ f: RawFinding; file: string; depth: number }> }> =
     [];
   const scanned = scanDir ? realPath(scanDir) : undefined;
+  const place = scanPlace(scanDir ?? '/', opts.home || os.homedir());
   for (const root of [...roots].sort()) {
     const folder = path.basename(root);
     const hits: Array<{ f: RawFinding; file: string; depth: number }> = [];
     // A global skill, outside the scanned folder, is bounded by its own folder.
     const real = realPath(root);
-    const bound = scanned && pathIsInside(scanned, real) ? scanned : real;
+    const inScan = !!scanned && pathIsInside(scanned, real);
+    // A project's link to an outside skill, which may link back into the project.
+    const linkedOut = !!scanDir && !!scanned && !inScan && !!opts.followed?.size && pathIsInside(scanDir, root);
+    const bounds = linkedOut ? [real, scanned] : [inScan ? scanned : real];
     const files = walk(root, listing, () => {}, {
       maxDepth: HARNESS_WALK_DEPTH,
-      skip: (full, isDir) => isDir && NEVER_ENTER.indexOf(path.basename(full)) !== -1,
+      skip: (full, isDir) =>
+        isDir &&
+        (NEVER_ENTER.indexOf(path.basename(full)) !== -1 || (!!opts.followed?.size && !!opts.unscannedDirs?.has(full))),
       // The root is visited from the start, so a link back up to it does not rename its files.
-      follow: { bound, visited: new Set([real]) },
+      follow: {
+        bounds,
+        visited: new Set([real]),
+        outside: (link) => !!opts.followed?.has(link),
+        secret: (full, real) => linksToSession(full, real, place),
+      },
     });
     for (const file of files) {
       const ext = path.extname(file).toLowerCase();

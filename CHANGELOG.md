@@ -20,7 +20,8 @@ the MIT License.
 So does a link to a credential file, or to an agent's session or history file. The scan names the link and
 does not open it. This includes links inside agent folders, plugins and skills, and a linked script that a
 hook, an MCP server or another auto-run config runs. If a link leaves the scanned folder, scan a folder that
-holds both the link and its target. To accept a link as unscanned, pass `--allow-incomplete`. With
+holds both the link and its target, or pass `--follow-outside-symlinks`. To accept a link as unscanned, pass
+`--allow-incomplete`. With
 `--scan-global-common-paths`, a link in a global folder may lead out of that folder, but not to one of
 those files.
 
@@ -51,6 +52,11 @@ built-in rule, such as `credential_leak`. When two detectors hold one rule id, t
 loads, and of two others the first. The refusal names both rules.
 
 ### Added
+
+**`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
+By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the
+folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a script a hook runs. It never
+opens a credential or agent session file. The flag does not work with `--repo` or `--inventory`.
 
 **`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
 `--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,

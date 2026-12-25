@@ -128,7 +128,7 @@ How the walk decides what to read:
 | Plugins | Only a plugin's instruction files and folders are read, not its code. A plugin the walk finds, such as a cloned one, is read the same way. OpenCode's plugin folders and Pi's extension folders hold the code itself, so every text file there is read. In code, the prompt rules read comments and prompt strings, such as a tool's `description`, and skip the rest. |
 | Named files | MCP configs and always-loaded instruction files are read wherever the walk finds them. |
 | Parent folders | Inside a git repository, always-loaded instruction files in parent folders up to the root are read. |
-| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file or folder outside the scanned directory, or any agent's link to a credential or session file, is not opened, and makes the scan incomplete. |
+| Never read | Credential files, SSH keys, `.ssh/` folders, binaries, `.git`, `node_modules`, and symlinks no agent loads. A project link to an agent file or folder outside the scanned directory, or any agent's link to a credential or session file, is not opened, and makes the scan incomplete. `--follow-outside-symlinks` reads an outside file or folder, but not a credential or session file. |
 | Incomplete | A file or folder that could not be read or parsed makes the scan exit 2, unless you pass `--allow-incomplete`. |
 
 ### Walk rules in full

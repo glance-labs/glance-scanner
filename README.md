@@ -471,17 +471,23 @@ change between releases; don't parse them.
   - **Links it won't open:** a link that leaves the directory, or points at a
     credential or agent session file. The scan names it and exits 2. Scan a folder
     that holds both the link and its target, or pass `--allow-incomplete`.
+  - **Links out of the directory, on purpose:** `--follow-outside-symlinks` reads what
+    such a link leads to, as if it were inside. Use it on a project you trust. A
+    credential or session file stays unopened. Session files are known by their real
+    path, so they are not recognised when their folder, such as `~/.codex`, is itself
+    a symlink.
   - **Home and global folders:** with `--scan-global-common-paths`, their links may
     lead out of the folder, as dotfiles often do, but not to a credential or
     session file.
-  - **Limit:** links inside skills, and repeat links to a folder already read,
-    share a budget of 20,000 entries. The scan doesn't list a linked folder past
-    that, and reports it under `unscanned_dirs`.
+  - **Limit:** links inside skills, links out of the directory, and repeat links to a
+    folder already read share a budget of 20,000 entries. The scan doesn't list a
+    linked folder past that, and reports it under `unscanned_dirs`.
   - **What it skips without a report:** dangling links, and linked folders in a
     place no agent is known to load.
 
   The auto-run and CI-script checks follow any symlink whose target is inside
-  the directory, and name each file by the link's path. Depth counts along
+  the directory, and name each file by the link's path. With
+  `--follow-outside-symlinks`, the auto-run check follows the outside links too. Depth counts along
   that path, and the skipped folders go by the link's name, not the target's:
   `x -> .git` is walked as `x/`. Session stores and credential files are
   skipped by either path. Past 20,000 entries behind links, a linked folder is
@@ -898,13 +904,14 @@ them against the built CLI.
 
 | Flag | What it does |
 | --- | --- |
-| `--inventory <path>` | inventory JSON produced by a platform adapter; replaces discovery, so not with `--dir`, `--repo` or `--scan-global-common-paths`. An inventory's `code_files` are never read, and a `note:` on stderr says so |
+| `--inventory <path>` | inventory JSON produced by a platform adapter; replaces discovery, so not with `--dir`, `--repo`, `--scan-global-common-paths` or `--follow-outside-symlinks`. An inventory's `code_files` are never read, and a `note:` on stderr says so |
 | `[dir]` | the directory to walk, to depth 6, as an argument; default the current directory |
 | `--dir <dir>` | the same as the `[dir]` argument. Naming the directory both ways is an error (exit 2) |
-| `--repo <url>` | clone an `https://` or `git@host:path` repository, walk the clone as `--dir` would, and delete it unless `--keep-clone`. Not with `--dir` or `--inventory` |
+| `--repo <url>` | clone an `https://` or `git@host:path` repository, walk the clone as `--dir` would, and delete it unless `--keep-clone`. Not with `--dir`, `--inventory` or `--follow-outside-symlinks` |
 | `--keep-clone` | with `--repo`, leave the clone on disk. The report's `dir` is that directory |
 | `--ignore-tree-config` | leave the scanned tree's own `.glance/baseline.yml` and `.glance/allow.yml` unread, so they cannot hide a finding. A `--baseline` file still applies. Under `--repo`, a clone that holds either file gets a warning recommending this flag. `--json` lists the files the tree holds under `tree_config`, with or without `--repo` |
 | `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory. The report prints each location it found |
+| `--follow-outside-symlinks` | read what a symlink leads to outside the directory, where an agent loads the link, instead of naming the link and exiting 2; never a credential or agent session file. See [Where it looks](#where-it-looks) |
 | `--baseline <path>` | read this baseline file instead of `.glance/baseline.yml` in the scanned directory; it must exist, and a relative path is read from the current directory. See [Baseline configuration](#baseline-configuration) |
 | `--json` | emit the report as JSON |
 | `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence`, `--list-categories` or `--list-rules`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
