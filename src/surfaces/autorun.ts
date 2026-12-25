@@ -818,14 +818,21 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
   const checkedFiles: string[] = [];
   const seen = new Set<string>();
 
-  const plugins = new Map((opts.plugins || []).map((c) => [fileKey(c.path), c]));
+  // A plugin can load one file in several ways, and its path can make it another agent's config as well.
+  const plugins = new Map<string, PluginConfig[]>();
+  for (const c of opts.plugins || []) plugins.set(fileKey(c.path), [...(plugins.get(fileKey(c.path)) || []), c]);
+  const readByPlugin = (file: string) => {
+    const own = builderFor(file);
+    const same = ({ build, read }: Parser) => build === own?.build && read === own?.read;
+    return !!plugins.get(fileKey(file))?.some((c) => same(PLUGIN_PARSERS[c.kind]));
+  };
   const inspect = (file: string, plugin?: PluginConfig) => {
     const parser = plugin ? PLUGIN_PARSERS[plugin.kind] : builderFor(file);
     if (!parser) return;
     const parsed = parser.read?.(file);
     if (parser.read && parsed === undefined) return;
     const scanned = startFileLog(opts.onVerbose, file, 'autorun');
-    checkedFiles.push(file);
+    if (!checkedFiles.includes(file)) checkedFiles.push(file);
     if (parser.build === 'rule') {
       let text: string;
       try {
@@ -845,7 +852,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
     // Unparsed is reported as an incomplete scan already, so no warning here.
     const p = parser.read ? parsed : readJsonc(file);
     if (!p) {
-      unparsed.push(file);
+      if (!unparsed.includes(file)) unparsed.push(file);
       return;
     }
     items.push(...parser.build(file, p.doc, p.text, scope, plugin?.root).map((i) => ({ ...i, plugin: plugin?.root })));
@@ -855,10 +862,10 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
   for (const file of tree.files) {
     // Real paths only dedupe the global files against the tree, and cost an lstat per folder.
     if (tree.global.length) seen.add(realPath(file));
-    if (!plugins.has(fileKey(file))) inspect(file);
+    if (!readByPlugin(file)) inspect(file);
   }
-  for (const file of extraGlobalFiles(tree.global, seen)) if (!plugins.has(fileKey(file))) inspect(file);
-  for (const plugin of plugins.values()) inspect(plugin.path, plugin);
+  for (const file of extraGlobalFiles(tree.global, seen)) if (!readByPlugin(file)) inspect(file);
+  for (const configs of plugins.values()) for (const plugin of configs) inspect(plugin.path, plugin);
 
   // The project's list, then the user's own. Entries from both apply to every item.
   const allowlist: Array<AllowEntry & { source: string }> = [];

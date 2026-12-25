@@ -219,13 +219,17 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   let prompts = listed
     .map((p) => (configRuns.has(fileKey(p.path)) ? { ...p, archived: undefined, test_fixture: undefined } : p))
     .concat((autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })));
+  // First paths first: a link is dropped only when a path read before it gave the same findings.
+  const relinkedKeys = new Set((opts.relinked || []).map(fileKey));
+  prompts = prompts
+    .filter((p) => !relinkedKeys.has(fileKey(p.path)))
+    .concat(prompts.filter((p) => relinkedKeys.has(fileKey(p.path))));
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
   const ciScripts = ci?.findings || [];
   // The size check reads each file a surface reads once, by its first path, and a config that did not
   // parse. Of the CI-script check's reads, only its callers: an oversized one is read as empty. Its
   // other .github/ files would bring back images.
-  const relinkedKeys = new Set((opts.relinked || []).map(fileKey));
   const oversized = scanOversized(
     surfaceFiles([
       autorun?.checkedFiles || [],
