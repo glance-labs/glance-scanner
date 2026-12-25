@@ -165,6 +165,15 @@ const surf = tree(SURFACE_TREE);
     JSON.stringify(agentRule.map((x) => [x.level, x.properties])),
   );
   ok(
+    'glance/rule on every result is the rule that matched, and `ruleId` still holds the category',
+    inj.length > 0 &&
+      agentRule.length > 0 &&
+      results.every((x) => typeof x.properties['glance/rule'] === 'string' && x.properties['glance/rule']) &&
+      inj.every((x) => x.properties['glance/rule'] === 'override_prior_instructions') &&
+      agentRule.every((x) => x.properties['glance/rule'] === 'autorun_agent_rule'),
+    JSON.stringify(results.map((x) => [x.ruleId, x.properties['glance/rule']])),
+  );
+  ok(
     'no rule id carries a severity',
     run0(log).tool.driver.rules.every((x) => !/\/(critical|high|medium|low|info)$/.test(x.id)),
     run0(log)
@@ -642,6 +651,7 @@ console.log('\nSARIF  7. usage errors');
     [['scan', '--sarif', '--evidence'], /never carries matched text/],
     [['scan', '--sarif', '--include-memory-evidence'], /never carries matched text/],
     [['scan', '--sarif', '--list-categories'], /--list-categories/],
+    [['scan', '--sarif', '--list-rules'], /--list-rules/],
     [['scan', '--sarif-category', 'x/'], /--sarif-category needs --sarif/],
     [['scan', '--sarif', '--sarif-category', 'bad category!'], /--sarif-category must match/],
     [['scan', '--sarif', '--dir', path.join(os.tmpdir(), 'glance-sarif-does-not-exist')], /error/i],

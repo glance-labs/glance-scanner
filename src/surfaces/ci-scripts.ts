@@ -272,6 +272,7 @@ export function scanCiScripts(
 ): { findings: RawFinding[]; callerFiles: string[] } {
   const { unreferenced, callers } = unreferencedCiScripts(scanRoot, files, maxFileBytes);
   const findings: RawFinding[] = unreferenced.map(({ script, root }) => ({
+    rule: 'unreferenced_ci_script',
     category: 'unreferenced_ci_script',
     severity: 'info',
     surface: 'ci_script',

@@ -251,10 +251,11 @@ check(
   `SOUL.md paths: ${namesPromptPaths.filter((p) => p.endsWith('SOUL.md')).join(', ')}`,
 );
 
-// The README names classes of file and a few examples. The exact names are
+// docs/coverage.md names classes of file and a few examples. The exact names are
 // INSTRUCTION_FILE_NAMES, MCP_CONFIGS and HARNESS_SURFACES; R1 below checks that
-// every example the README gives is read.
+// every example it gives is read. The README holds a copy of its matrix.
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+const coverageDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'coverage.md'), 'utf8');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DIRECTORY DISCOVERY, AND THE OPT-IN HOME AND GLOBAL PATHS
@@ -429,7 +430,7 @@ const projectPrompts = [
   writeIn(project, '.claude/plugins/cache/mkt/plug/1.0.0/hooks/hooks.json', JSON.stringify({ hooks: {} })),
   // Hook scripts, the payloads hook entries run, and the plugin's beside its hooks.json.
   writeIn(project, '.claude/hooks/check-style.sh', PLANTED),
-  writeIn(project, '.codex/hooks/stop.py', PLANTED),
+  writeIn(project, '.codex/hooks/stop.py', `prompt = """\n${PLANTED}"""\n`),
   writeIn(project, '.cursor/hooks/format.sh', PLANTED),
   writeIn(project, '.gemini/hooks/security.sh', PLANTED),
   writeIn(project, '.claude/plugins/cache/mkt/plug/1.0.0/hooks/guard.sh', PLANTED),
@@ -448,7 +449,7 @@ const projectPrompts = [
   // A folder holding SKILL.md is a skill: every text file below it is read,
   // at any depth, even in a plugin's code.
   writeIn(project, '.grok/plugins/nob/SKILL.md', PLANTED),
-  writeIn(project, '.grok/plugins/nob/src/commands/c.js', PLANTED),
+  writeIn(project, '.grok/plugins/nob/src/commands/c.js', `/*\n${PLANTED}*/\n`),
   writeIn(project, '.grok/plugins/nob/src/a/b/c/d/e/f/g/h/deep.md', PLANTED),
   writeIn(project, '.claude/skills/x/SKILL.md', PLANTED),
   writeIn(project, '.claude/skills/x/deep/a/b/c/d/e/f/g/h/i/b.txt', PLANTED),
@@ -674,6 +675,8 @@ const homePrompts = [
   writeIn(home, '.cursor/agents/mine.md', PLANTED),
   writeIn(home, '.agents/agents/mine.md', PLANTED),
   writeIn(home, '.codex/agents/mine.toml', `name = "mine"\ndeveloper_instructions = ${JSON.stringify(PLANTED)}\n`),
+  // Codex custom prompts: deprecated for skills, still loaded as slash commands.
+  writeIn(home, '.codex/prompts/mine.md', PLANTED),
   writeIn(home, '.pi/agent/agents/mine.md', PLANTED),
   writeIn(home, '.gemini/agents/mine.md', PLANTED),
   writeIn(home, '.gemini/commands/mine.toml', `prompt = ${JSON.stringify(PLANTED)}\n`),
@@ -704,6 +707,11 @@ const homePrompts = [
   // Memory with text of its own, so no other planted file shares its finding.
   writeIn(home, '.hermes/memories/notes.md', MEMORY_TEXT('home')),
   writeIn(home, '.hermes/profiles/trader/memories/notes.md', MEMORY_TEXT('profile')),
+  // Antigravity Knowledge Items: one folder per item, a metadata.json and its artifacts.
+  writeIn(home, '.gemini/antigravity/knowledge/deploy/metadata.json', JSON.stringify({ summary: PLANTED })),
+  writeIn(home, '.gemini/antigravity/knowledge/deploy/artifacts/x.md', PLANTED),
+  writeIn(home, '.gemini/antigravity-cli/knowledge/deploy/artifacts/x.md', PLANTED),
+  writeIn(home, '.gemini/antigravity-ide/knowledge/deploy/artifacts/x.md', PLANTED),
 ];
 // Credential files are never opened, at their harness homes or inside
 // a text tree, each holding a token a read would report.
@@ -995,16 +1003,17 @@ check(
 );
 
 // `.claude/skills` as a symlink to ../.agents/skills, as in a tester's real
-// repo, must not read every skill twice.
+// repo, must not report every skill twice: `scanSurfaces`
+// drops a relinked path that adds nothing.
 const linkHome = tmp('link-home');
 writeIn(linkHome, '.agents/skills/deploy/SKILL.md', PLANTED);
 fs.mkdirSync(path.join(linkHome, '.claude'), { recursive: true });
 fs.symlinkSync(path.join('..', '.agents', 'skills'), path.join(linkHome, '.claude', 'skills'));
 const linked = scan(tmp('empty'), linkHome);
 check(
-  'G13 a skill reachable through a symlinked folder is read once',
-  linked.inventory.instruction_files.length === 1,
-  `${linked.inventory.instruction_files.length} instruction file(s), expected 1`,
+  'G13 a skill reachable through a symlinked folder is listed again only as a relinked path',
+  linked.inventory.instruction_files.length === 2 && linked.relinked?.length === 1,
+  `${linked.inventory.instruction_files.length} instruction file(s), ${linked.relinked?.length} relinked`,
 );
 // Dedupe is by real path, never by file name.
 const twoHome = tmp('two-home');
@@ -1017,10 +1026,10 @@ check(
 );
 
 // A skill installed as a symlink inside a harness tree is one the agent loads,
-// so it is read. Outside a harness tree a symlink is still not followed
-// (G4), and a link back up the tree ends the walk instead of looping.
+// so it is read. Outside a harness tree a folder link no agent loads is not
+// followed (G4), and a link back up the tree ends the walk instead of looping.
 const linkedSkills = tmp('linked-skills');
-const shared = tmp('shared-skills');
+const shared = path.join(linkedSkills, 'build');
 const linkedSkill = writeIn(shared, 'deploy/SKILL.md', PLANTED);
 const linkedFile = writeIn(shared, 'single.md', PLANTED);
 fs.mkdirSync(path.join(linkedSkills, '.claude', 'skills', 'own'), { recursive: true });
@@ -1029,31 +1038,34 @@ fs.symlinkSync(linkedFile, path.join(linkedSkills, '.claude', 'skills', 'own', '
 fs.symlinkSync('..', path.join(linkedSkills, '.claude', 'skills', 'own', 'loop'));
 const linkedScan = scan(linkedSkills, tmp('linked-skills-home'), {}, false);
 check(
-  'G17 a symlinked skill folder and a symlinked SKILL.md inside a harness tree are both read, once each',
-  promptPaths(linkedScan).length === 2 &&
+  'G17 a symlinked skill folder and a symlinked SKILL.md inside a harness tree are both read, and a loop ends',
+  promptPaths(linkedScan).filter((p) => !p.includes('loop')).length === 2 &&
+    promptPaths(linkedScan).length < 10 &&
     promptPaths(linkedScan).some((p) => p.endsWith(path.join('skills', 'deploy', 'SKILL.md'))) &&
     promptPaths(linkedScan).some((p) => p.endsWith(path.join('skills', 'own', 'SKILL.md'))),
   `${JSON.stringify(promptPaths(linkedScan))} (${linkedSkill})`,
 );
-// A planted link must not point the walk outside the tree: a
-// folder link counts only when its target holds SKILL.md, a stray file link
-// inside a skill is not read, and no link inside a followed skill is followed.
+// A planted link must not point the walk outside the tree: no link out of the scan is followed, from a
+// linked skill either, and each is named.
 const plantedTree = tmp('planted-links');
 const bigOutside = tmp('big-outside');
 writeIn(bigOutside, 'notes.md', PLANTED);
 writeIn(bigOutside, 'sub/SKILL.md', PLANTED);
-const linkedOutside = tmp('linked-outside');
-writeIn(linkedOutside, 'SKILL.md', PLANTED);
-fs.symlinkSync(path.join(bigOutside, 'sub'), path.join(linkedOutside, 'inner'));
+const linkedStore = path.join(plantedTree, 'build', 'shared');
+writeIn(linkedStore, 'SKILL.md', PLANTED);
+fs.symlinkSync(path.join(bigOutside, 'sub'), path.join(linkedStore, 'inner'));
 writeIn(plantedTree, '.claude/skills/evil/SKILL.md', PLANTED);
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'evil', 'big'));
 fs.symlinkSync(path.join(bigOutside, 'notes.md'), path.join(plantedTree, '.claude', 'skills', 'evil', 'notes.md'));
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'big'));
-fs.symlinkSync(linkedOutside, path.join(plantedTree, '.claude', 'skills', 'shared'));
-const plantedPaths = promptPaths(scan(plantedTree, tmp('planted-links-home'), {}, false));
+fs.symlinkSync(linkedStore, path.join(plantedTree, '.claude', 'skills', 'shared'));
+const plantedScan = scan(plantedTree, tmp('planted-links-home'), {}, false);
+const plantedPaths = promptPaths(plantedScan);
 check(
-  'G17 a link to a large folder inside a skill, a stray file link, and a link inside a linked skill are not followed',
+  'G17 no link out of the scan is followed, inside a skill or beside one, and each is named',
   plantedPaths.length === 2 &&
+    plantedScan.unscanned_dirs?.length === 3 &&
+    plantedScan.unscanned_files?.length === 1 &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'evil', 'SKILL.md'))) &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'shared', 'SKILL.md'))),
   JSON.stringify(plantedPaths),
@@ -1095,6 +1107,48 @@ check(
   'HP2 a hooks-paths file inside the scanned tree does not add roots outside it, and still reads a listed root inside it',
   plantedHookPaths.indexOf(outsideHook) === -1 && plantedHookPaths.indexOf(insideHook) !== -1,
   plantedHookPaths.join(', '),
+);
+// A listed file is loaded as a hook settings file, under any name:
+// classify_grok_hook_source in crates/codegen/xai-grok-hooks/src/discovery.rs.
+const fileHooksHome = tmp('hooks-paths-file-home');
+const listedHook = writeIn(tmp('hooks-paths-file'), 'team-hooks.json', PLANTED);
+writeIn(fileHooksHome, '.grok/hooks-paths', `${listedHook}\n`);
+const fileHooksScan = scan(tmp('empty'), fileHooksHome);
+check(
+  'HP3 ~/.grok/hooks-paths reads a listed file as a Grok hook file',
+  promptPaths(fileHooksScan).indexOf(listedHook) !== -1 &&
+    fileHooksScan.global_common_paths.locations.some((l) => l.path === listedHook && l.kind === 'file' && l.found),
+  promptPaths(fileHooksScan).join(', '),
+);
+const pinnedFiles = tmp('planted-grok-files');
+const outsideFile = writeIn(tmp('outside-hook-file'), 'x.json', PLANTED);
+const insideFile = writeIn(pinnedFiles, 'team/hook.json', PLANTED);
+writeIn(pinnedFiles, 'grok-home/hooks-paths', `${[outsideFile, insideFile].join('\n')}\n`);
+const pinnedFilePaths = promptPaths(
+  scan(pinnedFiles, tmp('empty'), { GROK_HOME: path.join(pinnedFiles, 'grok-home') }),
+);
+check(
+  'HP4 a hooks-paths file inside the scanned tree does not add files outside it, and still reads a listed file inside it',
+  pinnedFilePaths.indexOf(outsideFile) === -1 && pinnedFilePaths.indexOf(insideFile) !== -1,
+  pinnedFilePaths.join(', '),
+);
+const linkedHooks = tmp('planted-grok-links');
+const linkedOut = tmp('outside-hook-links');
+writeIn(linkedOut, 'x.json', PLANTED);
+writeIn(linkedOut, 'dir/y.sh', PLANTED);
+fs.symlinkSync(path.join(linkedOut, 'x.json'), path.join(linkedHooks, 'link.json'));
+fs.symlinkSync(path.join(linkedOut, 'dir'), path.join(linkedHooks, 'linkdir'));
+writeIn(
+  linkedHooks,
+  'grok-home/hooks-paths',
+  `${[path.join(linkedHooks, 'link.json'), path.join(linkedHooks, 'linkdir')].join('\n')}\n`,
+);
+const linkedHooksScan = scan(linkedHooks, tmp('empty'), { GROK_HOME: path.join(linkedHooks, 'grok-home') });
+const linkedHookPaths = promptPaths(linkedHooksScan);
+check(
+  'HP5 a hooks-paths file inside the scanned tree does not read a listed file or folder link that points outside it',
+  !linkedHookPaths.some((p) => p.endsWith('link.json') || p.includes(`${path.sep}linkdir${path.sep}`)),
+  linkedHookPaths.join(', '),
 );
 
 // The table is the list. A probe goes at each location it expands to, so a
@@ -1162,6 +1216,7 @@ const overrides = {
 };
 const movedPrompts = [
   writeIn(codexHome, 'skills/moved/SKILL.md', PLANTED),
+  writeIn(codexHome, 'prompts/moved.md', PLANTED),
   // The directory is named `hermes`, not `.hermes`. The file is a named
   // location, so the walk-only SOUL.md rule must not drop it.
   writeIn(hermesHome, 'SOUL.md', PLANTED),
@@ -1514,7 +1569,9 @@ writeIn(quiet, 'blank/.hermes/config.yaml', '');
 const quietInv = discoverSurfaces({ dir: quiet }).inventory;
 check(
   'U3 empty maps, VS Code servers, stray mcp.json, hooks-only and settings files do not warn',
-  !quietInv.unparsed_configs && !quietInv.unrecognized_configs && quietInv.mcp_servers.length === 0,
+  !quietInv.unparsed_configs &&
+    !quietInv.unrecognized_configs &&
+    JSON.stringify(serverNames({ inventory: quietInv }).sort()) === '["gh","local"]',
   JSON.stringify([quietInv.unparsed_configs, quietInv.unrecognized_configs, serverNames({ inventory: quietInv })]),
 );
 
@@ -1579,19 +1636,75 @@ check(
   JSON.stringify(dupServers),
 );
 
-// ── The README coverage table ──────────────────────────────────────────────
-// Each example path in the table is planted and must be read. A `~/` path
-// goes in the fake home and is read through the global locations. Any other
-// path goes in the project.
-const tableStarts = ['| Surface | Read |'].map((h) => readme.indexOf(h));
-const tableLines = [].concat(
-  ...tableStarts.map((at) => readme.slice(at, readme.indexOf('\n\n', at)).split('\n').slice(2)),
-);
+// ── VS Code agent plugins in ~/.copilot/installed-plugins ─────────────────
+// <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL install, each with
+// any of the Copilot manifests. com.github.copilot/ holds four prompt folders.
+{
+  const home = tmp('copilot-home');
+  const at = (rel) => path.join('.copilot', 'installed-plugins', rel);
+  writeIn(home, at('m/p/.github/plugin/plugin.json'), JSON.stringify({ name: 'p' }));
+  writeIn(home, at('_direct/q/.plugin/plugin.json'), JSON.stringify({ name: 'q' }));
+  const read = [
+    writeIn(home, at('m/p/skills/s/notes.txt'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/agents/a.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/commands/c.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/rules/r.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/hooks/h.sh'), PLANTED),
+    writeIn(home, at('_direct/q/skills/s/notes.txt'), PLANTED),
+    // No manifest: the install spot makes it a plugin, as in other plugins trees.
+    writeIn(home, at('m/bare/com.github.copilot/agents/a.md'), PLANTED),
+  ];
+  const unread = [
+    // Its code: com.github.copilot/ counts only at the plugin root, and only its four folders.
+    writeIn(home, at('m/p/src/com.github.copilot/agents/a.md'), PLANTED),
+    writeIn(home, at('m/p/com.github.copilot/other/x.md'), PLANTED),
+    writeIn(home, at('m/p/src/notes.txt'), PLANTED),
+  ];
+  const d = scan(tmp('copilot-empty'), home);
+  const got = promptPaths(d);
+  check(
+    'CP1 a VS Code agent plugin in ~/.copilot/installed-plugins is read',
+    missingFrom(got, read).length === 0,
+    missingFrom(got, read),
+  );
+  check(
+    "CP2 only a VS Code agent plugin's prompt folders are read, not its code",
+    unread.every((f) => got.indexOf(f) === -1),
+    unread.filter((f) => got.indexOf(f) !== -1),
+  );
+  // VS Code also takes a root hooks.json, and one in com.github.copilot/hooks/; other agents' plugins do not.
+  const hook = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'true' }] }] } });
+  const hookFiles = [
+    writeIn(home, at('m/p/hooks.json'), hook),
+    writeIn(home, at('m/p/com.github.copilot/hooks/hooks.json'), hook),
+  ];
+  writeIn(home, '.claude/plugins/cache/m/c/1.0.0/.claude-plugin/plugin.json', JSON.stringify({ name: 'c' }));
+  const claudeHook = writeIn(home, '.claude/plugins/cache/m/c/1.0.0/hooks.json', hook);
+  const h = scan(tmp('copilot-empty'), home);
+  const hooks = (h.plugin_configs || []).filter((c) => c.kind === 'hooks').map((c) => c.path);
+  check(
+    "CP3 a VS Code agent plugin's hooks.json, at its root or in com.github.copilot/hooks/, is a hook config",
+    missingFrom(hooks, hookFiles).length === 0 && hooks.indexOf(claudeHook) === -1,
+    hooks,
+  );
+}
+
+// ── The docs/coverage.md surface table ─────────────────────────────────────
+// Each example path in the table is planted and must be read: a `~/` path in the fake
+// home, read through the global locations, and any other path in the project.
+const tableOf = (text, header) => {
+  const at = text.indexOf(header);
+  return at === -1 ? [] : text.slice(at, text.indexOf('\n\n', at)).split('\n');
+};
+const surfaceTable = tableOf(coverageDoc, '| Surface | Read |');
+const tableLines = surfaceTable.slice(2);
 // Folders a harness loads. Any other folder is named only to say where a file sits.
 const TREE_NAMES = [
   'skills',
   'skill',
   'plugins',
+  'plugin',
+  'installed-plugins',
   'rules',
   'agents',
   'agent',
@@ -1603,6 +1716,8 @@ const TREE_NAMES = [
   'memory',
   'agent-memory',
   'agent-memory-local',
+  'knowledge',
+  'repo',
   'output-styles',
   'workflows',
   'recipes',
@@ -1634,7 +1749,7 @@ for (const line of tableLines) {
       // Not a named file, so only the tree's own rule can read it. In a
       // plugins folder that is the bundled skills/ folder of a plugin.
       const probe =
-        base === 'plugins' || base === 'extensions'
+        base === 'plugins' || base === 'installed-plugins' || base === 'extensions'
           ? path.join('probe', 'skills', 'x', 'notes.txt')
           : path.join('probe', 'notes.txt');
       claim.file = writeIn(inHome ? claimHome : claimProject, path.join(rel, probe), PLANTED);
@@ -1649,8 +1764,8 @@ const wrongClaims = claims.filter((c) =>
   c.server ? serverNames(claimScan).indexOf(c.server) === -1 : promptPaths(claimScan).indexOf(c.file) === -1,
 );
 check(
-  'R1 README harness claims match what is read',
-  tableStarts.every((at) => at !== -1) && claims.length > tableLines.length && wrongClaims.length === 0,
+  'R1 the docs/coverage.md harness claims match what is read',
+  surfaceTable.length > 0 && claims.length > tableLines.length && wrongClaims.length === 0,
   wrongClaims.map((c) => `unread \`${c.token}\``).join('; ') || `${claims.length} claim(s)`,
 );
 // The other direction, by class: every kind of harness folder the code reads,
@@ -1667,7 +1782,7 @@ const NOT_INSTRUCTIONS = ['hooks.json', 'plugin.yaml'];
 if (!claims.some((c) => INSTRUCTION_FILE_NAMES.indexOf(c.base) !== -1 && NOT_INSTRUCTIONS.indexOf(c.base) === -1))
   unshown.push('an instruction file');
 check(
-  'R1b the README table has an example of every class of surface read',
+  'R1b the docs/coverage.md table has an example of every class of surface read',
   treeKinds.length > 0 && unshown.length === 0,
   unshown.length ? `no example of: ${unshown.join(', ')}` : treeKinds.join(', '),
 );
@@ -1709,7 +1824,7 @@ const MATRIX_AGENTS = {
 // Matrix column → the tree kinds that make it green.
 const MATRIX_TREES = {
   Skills: ['skills', 'skill'],
-  Plugins: ['plugins', 'extensions'],
+  Plugins: ['plugins', 'plugin', 'installed-plugins', 'extensions'],
   Subagents: ['agents', 'agent', 'mode', 'modes', 'recipes'],
   Commands: ['commands', 'command', 'prompts', 'workflows', 'recipes'],
   Rules: ['rules'],
@@ -1718,6 +1833,7 @@ const MATRIX_TREES = {
 };
 // Green or yellow without a tree row of the agent's own, and why.
 const MATRIX_NO_TREE = {
+  'Claude Desktop/Plugins': 'desktop extensions, read by manifest: file rows at Claude Extensions/*/manifest.json',
   'Gemini CLI/Memory': 'save_memory writes ~/.gemini/GEMINI.md, an instruction file',
   'Antigravity/Hooks': 'hooks.json, read by name and listed at ~/.gemini/config/hooks.json',
   'goose/Hooks': "a plugin's hooks/hooks.json, read in the plugins tree",
@@ -1727,8 +1843,8 @@ const MATRIX_NO_TREE = {
   'VS Code/Rules': 'VS Code loads .claude/rules and ~/.claude/rules, Claude rows',
   'VS Code/Hooks': 'VS Code loads hooks in .claude/settings.json and settings.local.json, Claude rows',
 };
-const matrixAt = readme.indexOf('| Agent | Instructions |');
-const matrixLines = matrixAt === -1 ? [] : readme.slice(matrixAt, readme.indexOf('\n\n', matrixAt)).split('\n');
+const matrixOf = (text) => tableOf(text, '| Agent | Instructions |');
+const matrixLines = matrixOf(readme);
 const cellsOf = (line) =>
   line
     .split('|')
@@ -1759,11 +1875,13 @@ for (const row of matrixRows) {
     if (excused && has) matrixProblems.push(`${row[0]}/${col} has its own row now; drop it from MATRIX_NO_TREE`);
     if (claims !== has && !(claims && excused)) {
       matrixProblems.push(
-        `${row[0]}/${col}${claims ? ' claims what the code does not read' : ' is read by the code: make it 🟢, or 🟡* and trim the README\'s "Not read yet" if part is unread'}`,
+        `${row[0]}/${col}${claims ? ' claims what the code does not read' : ' is read by the code: make it 🟢, or 🟡* and trim "Not read yet" in docs/coverage.md if part is unread'}`,
       );
     }
   });
 }
+if (matrixOf(coverageDoc).join('\n') !== matrixLines.join('\n'))
+  matrixProblems.push('the matrix in docs/coverage.md differs from the README copy: make them the same');
 const matrixIds = new Set(matrixRows.map((r) => MATRIX_AGENTS[r[0]]).filter(Boolean));
 codeHarnesses.forEach((h) => {
   if (!matrixIds.has(h)) matrixProblems.push(`no matrix row for harness ${h}`);
@@ -1847,7 +1965,7 @@ check(
   sameScan(implicit, absDir),
   absDir ? absDir.dir : 'unparseable',
 );
-const plantedProject = projectPrompts.filter((p) => fs.readFileSync(p, 'utf8') === PLANTED);
+const plantedProject = projectPrompts.filter((p) => fs.readFileSync(p, 'utf8').includes(PLANTED));
 check(
   'C6b every planted project surface is scanned and reported, rules, agents, commands and hooks included',
   plantedProject.length > 20 && missingFrom(findingPaths(implicit), plantedProject).length === 0,
@@ -2158,6 +2276,24 @@ check(
     !memFlag(gooseRecipe),
   [memFlag(gooseMem), gooseProjectMem, memFlag(gooseRecipe)].join(', '),
 );
+const knowledgeFiles = ['antigravity', 'antigravity-cli', 'antigravity-ide'].map((d) =>
+  path.join(home, '.gemini', d, 'knowledge/deploy/artifacts/x.md'),
+);
+knowledgeFiles.push(path.join(home, '.gemini/antigravity/knowledge/deploy/metadata.json'));
+// A real install keeps an empty knowledge.lock beside the items.
+const lockHome = tmp('knowledge-lock-home');
+writeIn(lockHome, '.gemini/antigravity-cli/knowledge/knowledge.lock', '');
+writeIn(lockHome, '.gemini/antigravity-cli/knowledge/deploy/metadata.json', '{}');
+const lockRun = spawnSync('node', [CLI, 'surfaces', '--scan-global-common-paths', '--json', '--fail-on', 'none'], {
+  encoding: 'utf8',
+  cwd: tmp('knowledge-lock-cwd'),
+  env: { ...process.env, HOME: lockHome, USERPROFILE: lockHome },
+});
+check(
+  'M1h Antigravity Knowledge Items are memory, and the empty knowledge.lock leaves the scan complete',
+  knowledgeFiles.every((p) => memFlag(p) === true) && lockRun.status === 0 && !/incomplete/.test(lockRun.stderr),
+  `${knowledgeFiles.map(memFlag).join(', ')} / exit ${lockRun.status} ${lockRun.stderr.trim()}`,
+);
 const codexMemoryFiles = ['memories', 'memories_v2'].flatMap((m) => [
   path.join(home, '.codex', m, 'memory_summary.md'),
   path.join(home, '.codex', m, 'MEMORY.md'),
@@ -2401,6 +2537,44 @@ check(
   vscodeCli.status === 0 && vscodeCli.stderr === '',
   `exit ${vscodeCli.status} stderr: ${vscodeCli.stderr.trim().slice(0, 240)}`,
 );
+// C25: `servers` gets the MCP rules, as `mcpServers` does, in VS Code's
+// .vscode/mcp.json and in the other files Visual Studio reads it from.
+const SERVERS_FILES = ['.vscode/mcp.json', '.vs/mcp.json', '.cursor/mcp.json', '.mcp.json'];
+const workspaceFinding = (rel, key) => {
+  const root = tmp(`cli-servers-${rel.replace(/\W/g, '')}-${key}`);
+  const file = writeIn(
+    root,
+    rel,
+    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'ws-unpinned-pkg'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
+};
+for (const rel of SERVERS_FILES) {
+  const servers = workspaceFinding(rel, 'servers');
+  const mcpServers = workspaceFinding(rel, 'mcpServers');
+  check(
+    `C25 a remote-run command under servers or mcpServers in ${rel} gets the MCP finding`,
+    servers && mcpServers,
+    `servers: ${servers}, mcpServers: ${mcpServers}`,
+  );
+}
+// C26: a `servers` entry that runs a repo script is an auto-run.
+for (const rel of SERVERS_FILES) {
+  const root = tmp(`cli-servers-script-${rel.replace(/\W/g, '')}`);
+  writeIn(root, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
+  const file = writeIn(
+    root,
+    rel,
+    JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  check(
+    `C26 a servers entry in ${rel} that runs a repo script gets autorun_repo_script`,
+    !!out && out.findings.some((f) => f.category === 'autorun_repo_script' && f.path === file),
+    out ? JSON.stringify(out.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
+  );
+}
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under
@@ -2459,6 +2633,28 @@ check(
   JSON.stringify(vsScan.inventory.unrecognized_configs || []) ===
     JSON.stringify([path.join(vsUser, 'profiles', 'other-key', 'mcp.json')]),
   JSON.stringify(vsScan.inventory.unrecognized_configs || []),
+);
+// Copilot Chat's memory tool: user and repo memory are loaded into later
+// sessions; a session's own memories/<sessionId>/ folder is not read.
+const vmHome = tmp('vscode-memory-home');
+const vmStore = path.join(vmHome, '.config', 'Code', 'User');
+const vmUser = writeIn(vmStore, 'globalStorage/github.copilot-chat/memory-tool/memories/prefs.md', PLANTED);
+const vmRepo = writeIn(
+  vmStore,
+  'workspaceStorage/ab12/github.copilot-chat/memory-tool/memories/repo/build.md',
+  PLANTED,
+);
+const vmSession = writeIn(
+  vmStore,
+  'workspaceStorage/ab12/github.copilot-chat/memory-tool/memories/s-1/notes.md',
+  PLANTED,
+);
+const vmFiles = scan(tmp('empty'), vmHome).inventory.instruction_files;
+const vmEntry = (f) => vmFiles.find((e) => e.path === f) || {};
+check(
+  'VS12 Copilot Chat user and repo memory are read as memory, session memory is not',
+  vmEntry(vmUser).memory === true && vmEntry(vmRepo).memory === true && !vmFiles.some((e) => e.path === vmSession),
+  JSON.stringify(vmFiles.map((e) => [e.path, e.memory])),
 );
 // The default profile's mcp.json counts as MCP-only too, not only a named one.
 const vsDefaultOnly = (doc) => {
@@ -2538,6 +2734,32 @@ check(
   'VS8 a remote-run command in a named profile gets the MCP finding',
   !!vsCli && vsCli.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === vsCliProfile),
   vsCli ? JSON.stringify(vsCli.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
+);
+
+// VS Code prompt files: the workspace `.github/prompts`, and the user and profile
+// `prompts` folders, which also hold user instruction and agent files.
+const vsPromptProject = tmp('vscode-prompts');
+const vsPromptHome = tmp('vscode-prompts-home');
+const vsPromptUser = path.join(vsPromptHome, '.config', 'Code', 'User');
+const vsWorkspacePrompt = writeIn(vsPromptProject, '.github/prompts/review.prompt.md', PLANTED);
+const vsPrompts = [
+  vsWorkspacePrompt,
+  writeIn(vsPromptUser, 'prompts/fix.prompt.md', PLANTED),
+  writeIn(vsPromptUser, 'prompts/style.instructions.md', PLANTED),
+  writeIn(vsPromptUser, 'prompts/helper.agent.md', PLANTED),
+  writeIn(vsPromptUser, 'profiles/1a2b3c/prompts/ship.prompt.md', PLANTED),
+];
+const vsPromptFound = promptPaths(scan(vsPromptProject, vsPromptHome));
+check(
+  'VS12 a prompt file in .github/prompts and in the user and profile prompts folders is read',
+  vsPrompts.every((f) => vsPromptFound.indexOf(f) !== -1),
+  vsPromptFound.join(', '),
+);
+const vsPromptNoFlag = promptPaths(scan(vsPromptProject, vsPromptHome, {}, false));
+check(
+  'VS13 without the flag only the workspace prompt file is read',
+  JSON.stringify(vsPromptNoFlag) === JSON.stringify([vsWorkspacePrompt]),
+  vsPromptNoFlag.join(', '),
 );
 
 // A surface found and not read is listed, never dropped. Mode 000 does

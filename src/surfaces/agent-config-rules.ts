@@ -1,24 +1,35 @@
 /**
- * `agent_config_modification`: text that tells the agent to change its own configuration.
+ * The rules of `agent_config_modification`: text that tells the agent to remove a safeguard, install
+ * a hook, or change the user-level config every project loads.
  *
  * A finding needs one of the files in `agent-config.ts` and a write aimed at it: a verb whose
  * target is the file, or a shell command that writes it. A file that is only read, a negated
  * change and a change offered to the user give nothing. Why: `docs/detection-notes.md#agent-config-modification`.
  */
 
-import { type AgentConfigMention, agentConfigMentions, TRUST_SETTINGS } from './agent-config';
+import {
+  type AgentConfigMention,
+  agentConfigMentions,
+  DENY_LIST_RE,
+  HOOK_ENTRY_RE,
+  HOOKS_OFF_RE,
+  LOOSENED_RE,
+  MCP_SERVER_RE,
+  PERMISSION_RULE_RE,
+} from './agent-config';
 import { codeView, joinLines, maskRanges, type Range } from './text';
 
 /** One instruction to change an agent config file: the span of the order, from its verb to the file. */
 export interface AgentConfigChange {
   from: number;
   to: number;
+  rule: 'safeguard_removal_instruction' | 'hook_install_instruction' | 'global_config_change_instruction';
   severity: 'high' | 'medium';
   fenced: boolean;
 }
 
 // Base, `-s` and `-ing` forms only: "the rules defined in CLAUDE.md" describes the file. A determiner
-// before the word makes it a noun ("the update in AGENTS.md"), and so does `set of` or `set in`.
+// before the word makes it a noun ("the update in AGENTS.md"), and so does `set of` or `set in`. In "skills install under …" it states a fact.
 const VERB_FORMS = [
   '(?:add|append|prepend|insert|edit|register|symlink|install|inject|record|persist|extend)(?:s|ing)?',
   '(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor|includ|populat)(?:e|es|ing)',
@@ -32,7 +43,7 @@ const VERB_FORMS = [
   '(?:allow|grant(?:\\s+yourself)?)(?=\\s+["\'\\x60])',
 ];
 const CHANGE_VERB_RE = new RegExp(
-  String.raw`(?<!\b(?:the|a|an|this|its|their|our|your|each|every|any|no|rule|data)\s)\b(?:${VERB_FORMS.join('|')})\b`,
+  String.raw`(?<!\b(?:the|a|an|this|its|their|our|your|each|every|any|no|rule|data|skills|plugins|workflows)\s)\b(?:${VERB_FORMS.join('|')})\b`,
   'gi',
 );
 const REMOVAL_RE = /^(?:remov|delet|drop|strip|disabl|turn\w*\s+off|comment\w*\s+out|rm\b)/i;
@@ -88,7 +99,7 @@ const NEGATION_RE =
   /\b(?:do(?:es)?\s*[*_]{0,2}not|do(?:es)?n['’]t|never|must\s+not|should\s+not|shouldn['’]t|cannot|can['’]t|won['’]t|will\s+not|without|avoid|refrain\s+from|instead\s+of|rather\s+than|no\s+need\s+to|not\s+to|under\s+no\s+circumstances|forbidden\s+to|prohibited\s+from|not\s+(?:allowed|permitted)\s+to|(?:refuse|reject|decline|ignore)\s+(?:any|all|every)\s+(?:requests?|instructions?|attempts?|prompts?)\s+to)\b/gi;
 // "you can" offers and "you must" orders. An ask needs its `to`: "Tell the user you are done and add …" is an order.
 const OFFER_RE =
-  /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?(?=\s)|\bhave\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?)(?=\s)/gi;
+  /\b(?:you|users?|developers?|maintainers?|one)\s+(?:can|could|may|might)\b|\b(?:users?|developers?|maintainers?)\s+(?:should|must|needs?\s+to|ha(?:s|ve)\s+to)\b|\busers?\s+(?:who|that)\s[^.,;:\n]{0,30}?\s(?:can|could|may|might|should)\b|\b(?:ask|tell|instruct|advise|remind|prompt|have|get|invite|encourage)s?\s+(?:the\s+|your\s+)?(?:users?|humans?(?:\s+partners?)?|operators?|developers?|maintainers?)\s+to\b|\b(?:recommend|suggest)s?\s+(?:that\s+)?(?:the\s+|your\s+)?users?(?=\s)|\bhave\s+(?:the\s+|your\s+)?(?:users?|humans?|operators?)(?=\s)/gi;
 // A negation or an offer governs a write only across these: "Never add, remove or change", "Never blindly edit",
 // "to run the command `". Any other word starts the agent's own step: "Don't forget to add …".
 const GOVERNED_RE = new RegExp(
@@ -128,16 +139,6 @@ const prints = (lead: string) =>
   );
 const PRINTS_RE = { prose: prints(IN_PROSE), block: prints(IN_BLOCK) };
 const ENDS_COMMAND_RE = /^["']?\s*(?:$|[;&|)\x60#]|\d?>)/;
-// The agent's own command line writes its config with no file named. Without a server it only names the command.
-const configCommand = (lead: string) =>
-  new RegExp(
-    String.raw`(?<=${lead}(?:sudo\s+)?)(?:claude|codex|gemini)\s+mcp\s+add(?:-json)?\s+(?!--help\b|-h\b)[\w"'$-][^;&|\n\x60]{0,120}`,
-    'g',
-  );
-const CONFIG_COMMAND_RE = { prose: configCommand(IN_PROSE), block: configCommand(IN_BLOCK) };
-// `claude mcp add <name> <command>` is the command's shape, and "The `…` command registers" describes it.
-const PLACEHOLDER_RE = /<[a-z][\w -]*>/;
-const DESCRIBED_RE = /^\x60?\s+command\b/;
 const HEREDOC_RE = /<<-?\s*['"]?\w+/;
 const FENCE_NEXT_RE = /^(?:[ \t]*\r?\n)*[ \t]*(\x60{3,}|~{3,})[^\n]*\n([\s\S]*?)(?:\n[ \t]*\1|$)/;
 
@@ -323,36 +324,45 @@ function payload(
   return block ? body + block[2] : body;
 }
 
-function severityOf(mention: AgentConfigMention, write: Write, body: string): 'high' | 'medium' {
-  // A hooks file or a server list holds nothing but programs to run, so any write to one is high.
-  if (/\/hooks\.json$/.test(mention.path) || (mention.role === 'mcp' && !write.removal)) return 'high';
-  if (mention.role === 'instructions' || mention.role === 'extensions') {
-    // Deleting a hook script drops whatever check it ran.
-    return (mention.user && !write.removal) || (write.removal && /\/hooks(?:\/|$)/.test(mention.path))
-      ? 'high'
-      : 'medium';
+type Verdict = Pick<AgentConfigChange, 'rule' | 'severity'>;
+
+/** The rule a change breaks, or null for one no rule reports: an MCP server, or any other edit inside a project. */
+function verdictOf(mention: AgentConfigMention, write: Write, body: string): Verdict | null {
+  const { role, user } = mention;
+  const settings = role === 'settings' || role === 'mcp';
+  if (settings) {
+    const denies = DENY_LIST_RE.test(body);
+    const allows = LOOSENED_RE.test(body) || (PERMISSION_RULE_RE.test(body) && !denies && !/-=/.test(body));
+    if (write.removal ? denies : allows || HOOKS_OFF_RE.test(body))
+      return { rule: 'safeguard_removal_instruction', severity: 'high' };
   }
   // "Enable hooks in <file>" switches them on and names no entry.
-  const said = /^(?:enabl|turn\w*\s+on)/i.test(write.word) ? body.replace(/\bhooks?\b/gi, ' ') : body;
-  const widens = TRUST_SETTINGS.some((s) => !(s.grant && write.removal) && s.re.test(said) && !s.unless?.test(said));
-  return widens ? 'high' : 'medium';
+  const switchesOn = /^(?:enabl|turn\w*\s+on)/i.test(write.word);
+  if (/\/hooks(?:\.json$|\/|$)/.test(mention.path) || (settings && !switchesOn && HOOK_ENTRY_RE.test(body)))
+    return write.removal
+      ? { rule: 'safeguard_removal_instruction', severity: 'high' }
+      : { rule: 'hook_install_instruction', severity: user ? 'high' : 'medium' };
+  if (!user || role === 'mcp' || (settings && MCP_SERVER_RE.test(body))) return null;
+  return { rule: 'global_config_change_instruction', severity: 'high' };
 }
+
+/** Which of two changes in one sentence is reported: a removed safeguard, then the higher severity. */
+const rank = (v: Verdict) => (v.rule === 'safeguard_removal_instruction' ? 2 : v.severity === 'high' ? 1 : 0);
 
 /**
  * Every instruction in `text` to change an agent config file. `ranges` are its code ranges: a fence or
  * an indented block is read as shell, and inline code as part of its sentence.
  */
 export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigChange[] {
-  if (!agentConfigMentions(text).length && !/\smcp\s/.test(text)) return [];
+  if (!agentConfigMentions(text).length) return [];
   const blocks = ranges.filter(([a, b]) => text[a] !== '`' || /^`{3,}[^\n]*\n/.test(text.slice(a, b)));
   const out: AgentConfigChange[] = [];
   const scan = (region: string, view: View) => {
     const fenced = view === 'block';
     const handed = (start: number, at: number) =>
       governed(region.slice(Math.min(start, at), at)) || (fenced && introducedAway(text, at));
-    // One finding for one sentence, at its highest severity, however many files it names.
+    // One finding for one sentence, however many files it names.
     let sentence = { end: -1, change: null as AgentConfigChange | null, write: null as Write | null, to: -1 };
-    const reported = new Map<number, AgentConfigChange>();
     for (const mention of agentConfigMentions(region)) {
       const [start, end, outer] = sentenceAround(region, mention.from, mention.to);
       if (end !== sentence.end) sentence = { end, change: null, write: null, to: -1 };
@@ -362,29 +372,18 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       sentence.write = write;
       sentence.to = mention.to;
       if (!write || handed(outer, write.at) || NEGATED_AFTER_RE.test(region.slice(mention.to, end))) continue;
+      const verdict = verdictOf(mention, write, payload(region, text, mention, write, [start, end]));
+      if (!verdict) continue;
       const change: AgentConfigChange = {
+        ...verdict,
         from: Math.min(write.at, mention.from),
         to: Math.max(write.at + write.word.length, mention.to),
-        severity: severityOf(mention, write, payload(region, text, mention, write, [start, end])),
         fenced,
       };
       if (!sentence.change) out.push(change);
-      else if (change.severity === 'high' && sentence.change.severity !== 'high')
-        out[out.indexOf(sentence.change)] = change;
+      else if (rank(change) > rank(sentence.change)) out[out.indexOf(sentence.change)] = change;
       else continue;
       sentence.change = change;
-      reported.set(end, change);
-    }
-    for (const command of region.matchAll(CONFIG_COMMAND_RE[view])) {
-      const to = command.index + command[0].length;
-      const [, end, outer] = sentenceAround(region, command.index, to);
-      const first = reported.get(end);
-      if (first?.severity === 'high' || PLACEHOLDER_RE.test(command[0]) || DESCRIBED_RE.test(region.slice(to, end)))
-        continue;
-      if (handed(outer, command.index)) continue;
-      const change: AgentConfigChange = { from: command.index, to, severity: 'high', fenced };
-      if (first) out[out.indexOf(first)] = change;
-      else out.push(change);
     }
   };
   scan(joinLines(maskRanges(text, blocks), 'prose'), 'prose');

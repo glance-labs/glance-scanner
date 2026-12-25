@@ -296,18 +296,69 @@ export function compileSentenceSeq(
   return { source, flags };
 }
 
+/** A leaf's own regex flags, less `g` and `y`: the engine decides how a pattern scans. */
+function leafFlags(n: MatchNode): string {
+  return (n.flags || (n.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
+}
+
+/**
+ * Compile an `any_of` whose children are each a sentence sequence or a pattern leaf with
+ * no `within` into one regex per child, or return null. `i` on the `any_of` reaches every child
+ * but a `case: sensitive` leaf.
+ */
+function compileBranches(node: MatchNode, macros: Macros, ruleId: string): { source: string; flags: string }[] | null {
+  if (!node.any_of || node.all_of) return null;
+  const inherited = (node.flags || '').includes('i') ? 'i' : '';
+  const out: { source: string; flags: string }[] = [];
+  for (const kid of node.any_of) {
+    // A leaf that names a scope stays in a tree, which refuses `within: clause`.
+    if (isPatternLeaf(kid) && kid.within === undefined) {
+      const own = leafFlags(kid);
+      const flags = own.includes('i') || kid.case === 'sensitive' ? own : own + inherited;
+      out.push({ source: leafSource(kid, macros, ruleId), flags });
+      continue;
+    }
+    const seq = compileSentenceSeq({ ...kid, flags: inherited + (kid.flags || '') }, macros, ruleId);
+    if (!seq) return null;
+    out.push(seq);
+  }
+  return out;
+}
+
 export interface CompiledRule {
   rule: Rule;
   /** Set when the whole match tree collapsed to one regex. */
   single: RegExp | null;
-  /** The composed source, for the byte-identity assertion in the tests. */
+  /** The composed source of `single`, which `detector lint` and the tests read. */
   singleSource: string | null;
+  /**
+   * Set when `compileBranches` compiled the match: one regex per `any_of` child.
+   * Each runs on its own, because one alternation would drop a match that overlaps an earlier one.
+   */
+  branches: RegExp[] | null;
   macros: Macros;
 }
 
-/** Does any node say `within: clause`? Only a compiled sequence knows a clause. */
-function usesClause(n: MatchNode): boolean {
-  return n.within === 'clause' || [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])].some(usesClause);
+/**
+ * Is `flags` set on a combinator that tree evaluation runs? It reads `flags` only on a leaf.
+ * A `none_of` is always evaluated as a tree, even under a compiled match.
+ */
+export function flagsIgnored(compiled: CompiledRule): boolean {
+  const onCombinator = (n: MatchNode): boolean =>
+    ((n.any_of !== undefined || n.all_of !== undefined) && !!n.flags) ||
+    [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])].some(onCombinator);
+  const { match } = compiled.rule;
+  return compiled.single || compiled.branches ? (match.none_of || []).some(onCombinator) : onCombinator(match);
+}
+
+/** Does `n`, or a node below it, say `within: clause` anywhere but on a child of a compiled sequence? */
+function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolean {
+  if (n.within === 'clause' && !read) return true;
+  const kidsRead = sequences.includes(n);
+  return (
+    (n.all_of || []).some((k) => strayClause(k, sequences, kidsRead)) ||
+    [...(n.any_of || []), ...(n.none_of || [])].some((k) => strayClause(k, sequences))
+  );
 }
 
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
@@ -319,13 +370,18 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   // pattern is refused with a reason naming the rule, not a bare SyntaxError.
   let flags = '';
   const seq = compileSentenceSeq(rule.match, macros, id);
-  if (!seq && usesClause(rule.match)) throw new RuleError(id, '`within: clause` needs a compiled sentence sequence');
+  const branchSources = seq ? null : compileBranches(rule.match, macros, id);
+  // Only a compiled sequence knows a clause. A tree does not, and every `none_of` is one.
+  const sequences = seq ? [rule.match] : branchSources ? (rule.match.any_of || []).filter((k) => k.all_of) : [];
+  if (strayClause(rule.match, sequences)) {
+    throw new RuleError(id, 'only a child of a compiled sentence sequence may say `within: clause`');
+  }
   if (seq) {
     singleSource = seq.source;
     flags = seq.flags;
   } else if (isPatternLeaf(rule.match)) {
     singleSource = leafSource(rule.match, macros, id);
-    flags = (rule.match.flags || (rule.match.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
+    flags = leafFlags(rule.match);
   }
 
   if (singleSource !== null) {
@@ -333,6 +389,13 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     if (bad.length) throw new RuleError(id, bad.join('; '));
     single = new RegExp(singleSource, flags);
   }
+  const branches = branchSources
+    ? branchSources.map((b) => {
+        const bad = restrictRegex(b.source);
+        if (bad.length) throw new RuleError(id, bad.join('; '));
+        return new RegExp(b.source, b.flags);
+      })
+    : null;
 
   for (const c of rule.context?.downgrade_on || []) {
     if (!IMPLEMENTED_CONTEXTS[c]) {
@@ -340,7 +403,7 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     }
   }
 
-  return { rule, single, singleSource, macros };
+  return { rule, single, singleSource, branches, macros };
 }
 
 // ── qualifiers ─────────────────────────────────────────────────────────────
@@ -501,8 +564,7 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
   }
 
   const source = leafSource(node, macros, ruleId);
-  const flags = (node.flags || (node.case === 'insensitive' ? 'i' : '')).replace(/[gy]/g, '');
-  const rx = new RegExp(source, `${flags}g`);
+  const rx = new RegExp(source, `${leafFlags(node)}g`);
   const out: RawMatch[] = [];
   eachMatch(rx, slice, (m) => {
     out.push({ index: bound[0] + m.index, end: bound[0] + m.index + m[0].length, text: m[0] });
@@ -698,11 +760,14 @@ export function runTextRule(
   budget.start();
 
   const matches: RawMatch[] = [];
-  if (compiled.single) {
-    const rx = new RegExp(compiled.single.source, `${compiled.single.flags}g`);
-    eachMatch(rx, view, (m) => {
-      matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
-    });
+  const compiledRegexes = compiled.single ? [compiled.single] : compiled.branches;
+  if (compiledRegexes) {
+    for (const branch of compiledRegexes) {
+      eachMatch(new RegExp(branch.source, `${branch.flags}g`), view, (m) => {
+        matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
+      });
+    }
+    if (compiledRegexes.length > 1) matches.sort((a, b) => a.index - b.index);
   } else {
     matches.push(...evalTree(rule.match, view, macros, rule.id));
   }
@@ -820,6 +885,7 @@ export function runEntryRule(
 
   let hit = false;
   if (compiled.single) hit = compiled.single.test(value);
+  else if (compiled.branches) hit = compiled.branches.some((b) => b.test(value));
   else hit = evalTree(rule.match, value, compiled.macros, rule.id).length > 0;
   if (!hit) return [];
 

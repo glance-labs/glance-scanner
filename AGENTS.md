@@ -1,6 +1,6 @@
 # glance-scanner
 
-The `glance-scanner` CLI. Public and MIT licensed.
+The `glance-scanner` CLI. Public and Apache 2.0 licensed.
 
 ## Which repository this is
 
@@ -10,7 +10,7 @@ branch in the first line of every report. See `docs/agents/issue-tracker.md`.
 
 ## The boundary
 
-Three repos, separate on purpose: this one (public, MIT scanner),
+Three repos, separate on purpose: this one (public, Apache 2.0 scanner),
 `glance-guard-private` and `glance-site`. Guard source, internal documents, the site,
 diagnostic HTTP endpoints and build output must never be committed here.
 Platform adapters are not in this repository; they were extracted. An adapter
@@ -25,6 +25,15 @@ reach. A value with no known renderer is escaped for all of them.** Use
 `src/render-safe.ts`; never a second copy inline. Enforced by
 `tools/render-safety.js` in `npm test`. See `docs/agents/rendering.md` for why,
 and for what the escape does not cover.
+
+## Detection changes
+
+Detection is approximate and stays that way. Coming up with new attack shapes
+and false positives is good. Before one changes detection code, weigh it
+against what the change does to the code: a real case from an issue or a real
+scan outweighs a synthetic one. When review cycles start going in circles, stop
+inventing false positives. Read
+`docs/adr/0024-detection-is-approximate-and-real-cases-outweigh-invented-ones.md`.
 
 ## Comments
 

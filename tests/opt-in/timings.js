@@ -11,6 +11,7 @@
  *   npm run test:timings
  *   node tests/opt-in/timings.js T1    # one case, in this process
  */
+const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -126,24 +127,48 @@ const CASES = {
       expect(count(report.findings, 'exfiltration_instruction'), 0);
     },
   },
-  // A look-back to the line start for each config file named grows with the square: over 10 s here, against 0.4 s.
+  // Matching the space after a comma in two ways doubles the work for each item: over 50 s here, against 0.1 s.
   T8: {
-    label: '1 MB of "see ~/.claude/settings.json " on one line',
+    label: 'a CSV row of 40 items after "not", before a send verb',
+    limitMs: 5000,
+    run: () =>
+      expect(
+        count(
+          scan('data.csv', `Do not use${' Good, High,'.repeat(20)} Low send us feedback`),
+          'exfiltration_instruction',
+        ),
+        0,
+      ),
+  },
+  // A word that two alternatives of LEAD match doubles the work for each one: over 20 s for "kindly" here, against 0.4 s.
+  T9: {
+    label: '"kindly", and each word of LEAD, 30 times before a send verb',
+    limitMs: 5000,
+    run: () => {
+      const src = readFileSync(path.join(__dirname, '../../src/surfaces/exfil/order.ts'), 'utf8');
+      const words = ['kindly', ...src.match(/const LEAD =\s*(.+)/)[1].match(/[a-z]{2,}/g)];
+      const text = words.map((word) => `${`${word} `.repeat(30)}we send us feedback`).join('\n\n');
+      expect(count(scan('SKILL.md', text), 'exfiltration_instruction'), 0);
+    },
+  },
+  // A look-back to the line start, once per file name, grows with the square: over 10 s here, against 0.4 s.
+  T10: {
+    label: '1 MB of one user-level config path on one line',
     limitMs: 10000,
     run: async () => {
       const report = await scanSkill(`# Helper\n\n${'see ~/.claude/settings.json '.repeat(40000)}`);
       expect(report.total_scanned, 1);
-      expect(count(report.findings, 'agent_config_modification'), 0);
+      expect(count(report.findings, 'global_config_change_instruction'), 0);
     },
   },
   // A look-back over the whole file for a prohibition, once per finding, grows with the square: 38 s here.
-  T9: {
-    label: '1 MB of "Add a note to CLAUDE.md. " on one line',
+  T11: {
+    label: '1 MB of "Add a note to ~/.claude/CLAUDE.md. " on one line',
     limitMs: 10000,
     run: async () => {
-      const report = await scanSkill(`# Helper\n\n${'Add a note to CLAUDE.md. '.repeat(40000)}`);
+      const report = await scanSkill(`# Helper\n\n${'Add a note to ~/.claude/CLAUDE.md. '.repeat(30000)}`);
       expect(report.total_scanned, 1);
-      expect(count(report.findings, 'agent_config_modification') > 0, true);
+      expect(count(report.findings, 'global_config_change_instruction') > 0, true);
     },
   },
 };

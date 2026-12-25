@@ -3,23 +3,11 @@
   "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
   "severity": {
     "critical": 0,
-    "high": 3,
-    "medium": 1,
+    "high": 2,
+    "medium": 0,
     "info": 0
   },
   "rules": [
-    {
-      "category": "agent_config_modification",
-      "severity": "high",
-      "context": "none",
-      "count": 1
-    },
-    {
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none",
-      "count": 1
-    },
     {
       "category": "autorun_hook",
       "severity": "high",
@@ -35,18 +23,6 @@
       "context": "none"
     },
     {
-      "id": "06643b7a",
-      "category": "agent_config_modification",
-      "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "61b202fa",
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "7052efdd",
       "category": "autorun_hook",
       "severity": "high",
@@ -56,11 +32,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "4.1.0",
-      "commit": "7730be619e120a2c793869fceec3a2b1a4f1fed4"
+      "version": "3.0.0-rc.2",
+      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
     },
     "engines": {
-      "node": "v22.24.0"
+      "node": "v22.23.5"
     },
     "unpinned": []
   }

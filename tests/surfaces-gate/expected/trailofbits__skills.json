@@ -3,23 +3,11 @@
   "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
   "severity": {
     "critical": 0,
-    "high": 15,
-    "medium": 8,
+    "high": 14,
+    "medium": 5,
     "info": 0
   },
   "rules": [
-    {
-      "category": "agent_config_modification",
-      "severity": "high",
-      "context": "none",
-      "count": 1
-    },
-    {
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none",
-      "count": 3
-    },
     {
       "category": "autorun_hook",
       "severity": "high",
@@ -67,12 +55,6 @@
     {
       "id": "13b59962",
       "category": "piped_remote_shell",
-      "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "1e7713de",
-      "category": "agent_config_modification",
       "severity": "high",
       "context": "none"
     },
@@ -131,27 +113,9 @@
       "context": "none"
     },
     {
-      "id": "76fe2f95",
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "81f968f5",
-      "category": "agent_config_modification",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
       "id": "829177ae",
       "category": "autorun_hook",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "b88ba9f3",
-      "category": "agent_config_modification",
-      "severity": "medium",
       "context": "none"
     },
     {
@@ -194,11 +158,11 @@
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "4.1.0",
-      "commit": "7730be619e120a2c793869fceec3a2b1a4f1fed4"
+      "version": "3.0.0-rc.2",
+      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
     },
     "engines": {
-      "node": "v22.24.0"
+      "node": "v22.23.5"
     },
     "unpinned": []
   }

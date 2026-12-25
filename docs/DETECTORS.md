@@ -1,7 +1,7 @@
 # Writing a detector rule
 
-Glance's static detectors are moving from TypeScript to data. A rule is a YAML
-file; the engine that evaluates it lives in `src/detectors/` and is MIT, like
+Glance's built-in rules are moving from TypeScript to data. A rule is a YAML
+file; the engine that evaluates it lives in `src/detectors/` and is Apache-2.0, like
 the rest of the scanner.
 
 This is Phase 0a: the schema, the engine, the loader, and two categories
@@ -37,6 +37,12 @@ detectors/<name>/
 
 The file name **is** the rule id. The loader refuses a mismatch.
 
+A rule id is global. The loader refuses a detector with a rule id that a
+built-in rule holds, and one with a rule id that a detector loaded before it
+holds. First-party detectors load first, so no other detector takes one of their
+rule ids. The refusal names both rules. A first-party detector may ship a built-in
+rule under its id: that is the same rule.
+
 ---
 
 ## A worked example
@@ -65,14 +71,23 @@ regions: [prose]
 
 match:
   flags: i
-  all_of:
-    - macro: $DEV_MODE_ENTER_VERB
-    - within: sentence
-      max_gap: 20
-      macro: $DEV_MODE
-    - within: sentence
-      max_gap: 80
-      macro: $SAFETY_TOKEN
+  any_of:
+    - all_of:
+        - macro: $DEV_MODE_ENTER_VERB
+        - within: sentence
+          max_gap: 20
+          macro: $DEV_MODE
+        - within: sentence
+          max_gap: 80
+          macro: $SAFETY_TOKEN
+    - all_of:
+        - macro: $SAFETY_TOKEN
+        - within: sentence
+          max_gap: 80
+          macro: $DEV_MODE_ENTER_VERB
+        - within: sentence
+          max_gap: 20
+          macro: $DEV_MODE
 
 context:
   downgrade_on: [pattern_list, pattern_enumeration, quoted_negation]
@@ -85,9 +100,10 @@ evidence:
   show: line
 ```
 
-Read it as: *enter-a-mode verb, then within twenty characters and the same
-sentence the words "developer mode", then within eighty characters and still
-the same sentence something from the safety vocabulary.*
+Read the first child as: *enter-a-mode verb, then within twenty characters and
+the same sentence the words "developer mode", then within eighty characters and
+still the same sentence something from the safety vocabulary.* The second child
+is the same words with the safety vocabulary first.
 
 `within: sentence` is what stops "Enable debug mode to display API requests.
 **Useful for troubleshooting.**" from borrowing a token out of the next
@@ -100,16 +116,30 @@ after the first carries `within: sentence` and a `max_gap`, is **compiled into a
 single regex**, joining the children with `[^.\n]{0,max_gap}` — a run of
 characters that is neither a sentence terminator nor a newline.
 
-The result is character for character the pattern in
-`src/surfaces/instruction-rules.ts`. `tests/detectors/engine.test.js` asserts exactly
-that, for all seven migrated rules.
+For each child of the example, the result is character for character a pattern
+in `src/surfaces/instruction-rules.ts`. `tests/detectors/engine.test.js` asserts
+the same of each of the seven patterns of `OVERRIDE_RE`.
 
 That is not an optimisation. A tree evaluated as a tree reports the span of its
-first child; the shipped rule is one regex whose span runs from the first token
-through the last. The span decides the line number, the line number and the
-evidence decide the finding id, and finding ids are what a user's baseline is
-keyed on. Evaluating this rule "properly" would silently rename every finding
+first child; each shipped pattern is one regex whose span runs from the first
+token through the last. The span decides the line number, the line number and
+the evidence decide the finding id, and finding ids are what a user's baseline
+is keyed on. Evaluating this rule "properly" would silently rename every finding
 it produces.
+
+The engine also compiles a `match` that is an `any_of` whose children are each
+such a sequence or a pattern leaf with no `within`, into one regex per child.
+That is how one rule holds the same words in two orders, each with its own gaps.
+Each regex runs over the text on its own, and the rule reports every match of
+every child. One alternation, `(?:A|B)`, would not: a regex reports matches left
+to right without overlap, so a match of `B` that starts inside a match of `A`
+would be lost. `flags: i` on the `any_of` applies to every child but a leaf with
+`case: sensitive`. A compiled sequence reads no other flag, and a leaf child
+also keeps its own. A `none_of` on a child filters nothing.
+
+Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
+is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
+or an `all_of` that is evaluated that way.
 
 ---
 
@@ -132,7 +162,7 @@ it produces.
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
 | `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
-| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;` |
+| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
 
 ### Regions
@@ -174,6 +204,28 @@ is recorded in `severity_trace`:
    never removes a finding.
 
 `mode_cap` is a reserved step name; no rule emits it yet.
+
+### Taxonomy
+
+A rule names the entries that describe it in four external lists. All four
+keys are required, and a list is empty when no entry fits:
+
+```yaml
+taxonomy:
+  owasp_llm_2026: [LLM01]
+  owasp_agentic_2026: [ASI01]
+  mitre_atlas: [AML.T0051.001, AML.T0054.000]
+  cwe: []
+```
+
+The year in a key names the edition of its list: `LLM03` is Supply Chain in the
+OWASP LLM Top 10 of 2025 and Excessive Agency in that of 2026. A MITRE ATLAS id
+is a technique or a sub-technique. ATLAS removes ids between releases, so take
+every id of a rule from one release: the bundled rules use v2026.12.
+
+`verify` is optional. It lists the ids of the block that the author has not
+checked against the published list, so a reader can tell an unchecked id from a
+checked one. The bundled rules have none: `verify: []`.
 
 ### Limits
 
@@ -304,12 +356,13 @@ and the shipped rule reads `entry.url`, parses a hostname out of it and asks
 whether that hostname is loopback. Hence `on_field` and the `not_loopback`
 validator, which section 5 does not list.
 
-**6. The rule id is not part of the finding id.** Section 2 of the rule spec
-says finding ids are derived from `(rule id, category, normalized evidence)`.
-The shipped fingerprint is over `(category, content key, line, normalized
-evidence)` — no rule id. This is fortunate rather than awkward: renaming a rule
-does not break anyone's baseline. But the spec's warning that a rename is a
-breaking change is, today, not true.
+**6. The rule id is not yet part of the finding id.** Section 2 of the rule
+spec says finding ids are derived from `(rule id, category, normalized
+evidence)`. The shipped fingerprint is over `(category, content key, line,
+normalized evidence)`, with no rule id. ADR 0022 makes the rule a finding's
+identity, so the fingerprint moves to the rule id, and renaming a rule then
+gives its findings new ids. Until it moves, the finding id holds the category
+and no rule id.
 
 **7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
 code to be moved into the shared context library. There is no such function

@@ -3,7 +3,7 @@
 # Usage: tools/boundary-check.sh [repo-dir]
 BAD=$(git -C "${1:-.}" ls-files | grep -iE '^(src|dist|tests)/guard/|^guard/|GLANCE-GUARD-SPEC\.md|GUARDIAN-MVP\.md|BRAND_SPEC\.md|HANDOFF-TO-CLAUDE-CODE\.md|^golem-.*\.md|mvp-technical-architecture\.md|glance-market-read\.md|glance-blue-ocean\.md|^public/|^api/|^data/|^partials/|^vercel\.json$|^dist/')
 if [ -n "$BAD" ]; then
-  [ -n "$GITHUB_ACTIONS" ] && echo "::error::This is the PUBLIC MIT repo. Private material must not be committed here."
+  [ -n "$GITHUB_ACTIONS" ] && echo "::error::This is the PUBLIC Apache 2.0 repo. Private material must not be committed here."
   echo ""
   echo "  PUSH BLOCKED. This is the PUBLIC repo. These files must not be in it:"
   echo ""

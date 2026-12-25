@@ -6,7 +6,7 @@ else rather than copying it.
 | Home | Holds | Changes |
 |---|---|---|
 | `README.md` | What a user needs to install, run and trust the scanner | With the product |
-| `docs/claims.md` | Each factual README claim and the test that proves it | With the README |
+| `docs/claims.md` | The README's main promises and the test that proves each | When a pull request adds, changes or drops a promise, on purpose |
 | `docs/guides/` | One way to run the scanner, end to end, for a user the README sends there: a page each, such as `docker.md` | With the product |
 | `CONTRIBUTING.md` | How to build, test and send a change | With the tooling |
 | `docs/DETECTORS.md` | How to write a detector rule | With the rule format |
@@ -16,6 +16,7 @@ else rather than copying it.
 | `docs/agents/` | How an agent works in this repo | When the workflow does |
 | `docs/gates/` | How the regression gates are run, read and labelled | With the gate tooling |
 | `docs/benchmarks/` | How each benchmark is run, and one dated directory of results per run | The method with the scanner; a merged run never |
+| `docs/statecharts/` | The TLA+ model of how `scan` reaches its exit code, and the chart `CONTRIBUTING.md` shows | With the exit codes |
 | `skills/<name>/SKILL.md` | A skill a user's agent runs on the scanner's output, installed with `npx skills add` | With the report format |
 | `CHANGELOG.md` | What a release changes for users. See [The changelog](#the-changelog) | `## Unreleased`: with each change a user notices. A released section: never |
 | Issue | The problem, acceptance, and the investigation behind it | Yes |
@@ -23,7 +24,8 @@ else rather than copying it.
 | Code comment | The local why, beside the code it explains. See `docs/agents/comments.md` | With the code |
 
 - **The README is public prose for users:** it never links an ADR or a
-  `docs/agents/` page. A claim added there gets its row in `docs/claims.md`.
+  `docs/agents/` page. Editing it needs no row in `docs/claims.md`; add one
+  only for a new promise a user relies on to trust the scanner.
 - **A README section that outgrows a screen becomes a guide:** move it to
   `docs/guides/` and leave the README a sentence and a link.
 - **A detail that only explains code goes in a comment beside it:** not in an

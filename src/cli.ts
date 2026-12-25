@@ -47,6 +47,7 @@ interface SarifFlags {
   evidence?: boolean;
   includeMemoryEvidence?: boolean;
   listCategories?: boolean;
+  listRules?: boolean;
 }
 
 /**
@@ -63,6 +64,7 @@ function sarifCategoryFor(command: 'surfaces' | 'ai_analyze', options: SarifFlag
   }
   if (options.listCategories)
     throw new Error('--list-categories has its own JSON output; it cannot be combined with --sarif');
+  if (options.listRules) throw new Error('--list-rules has its own JSON output; it cannot be combined with --sarif');
   // The default is a public contract (ADR 0013): GitHub replaces an upload with the same category.
   const category = options.sarifCategory ?? `glance-scanner/${command}/`;
   if (!SARIF_CATEGORY_RE.test(category)) throw new Error(`--sarif-category must match ${SARIF_CATEGORY_RE.source}`);
@@ -161,7 +163,7 @@ const scan = program
   .description('Scan agent surfaces: MCP server configs, skills and other instruction files')
   .option(
     '--inventory <path>',
-    'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo or --scan-global-common-paths',
+    'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo, --scan-global-common-paths or --follow-outside-symlinks',
   )
   .option(
     '--dir <dir>',
@@ -181,6 +183,10 @@ const scan = program
     '--scan-global-common-paths',
     'Also check the named home and global agent locations (~/.claude.json, ~/.claude/skills, Claude Desktop config, ...). Never walks the home directory',
   )
+  .option(
+    '--follow-outside-symlinks',
+    'Read what a symlink an agent loads leads to outside the scanned directory, instead of naming it and exiting 2. Never a credential or agent session file. Not with --repo or --inventory',
+  )
   .option('--json', 'Emit the report as JSON')
   .option('--sarif', SARIF_HELP)
   .option('--sarif-category <id>', sarifCategoryHelp('surfaces'))
@@ -193,6 +199,7 @@ const scan = program
     '--list-categories',
     'Print the categories this engine can emit, as JSON, and exit. Consumers build their maps from this rather than keeping a copy that drifts.',
   )
+  .option('--list-rules', 'Print every rule this engine has, grouped by category, as JSON, and exit.')
   .option(
     '--policy <level>',
     'balanced (default) downgrades a directive quoted inside a code fence to fenced_directive/medium; strict reports it as written. There is no "off" level.',
@@ -233,12 +240,19 @@ const scan = program
         unparsedConfigKind,
         loadBaseline,
         CATEGORIES,
+        rulesByCategory,
       } = require('./surfaces');
 
       // Answered before any input is required: a consumer asking what this
       // engine can emit should not have to have something to scan.
+      if (options.listRules) {
+        console.log(JSON.stringify({ schema: 1, categories: rulesByCategory() }, null, 2));
+        process.exitCode = 0;
+        return;
+      }
       if (options.listCategories) {
         console.log(JSON.stringify({ schema: 1, categories: CATEGORIES }, null, 2));
+        console.error('note: --list-rules prints every rule, grouped by category');
         process.exitCode = 0;
         return;
       }
@@ -257,6 +271,7 @@ const scan = program
         for (const [flag, set] of [
           ['--dir', dirFlag],
           ['--inventory', options.inventory],
+          ['--follow-outside-symlinks', options.followOutsideSymlinks],
         ]) {
           if (set !== undefined) throw new Error(`--repo walks its clone; it cannot be combined with ${flag}`);
         }
@@ -285,9 +300,9 @@ const scan = program
       if (options.inventory !== undefined) {
         // The adapter that wrote the inventory did the discovery. Mixing in a
         // walk or the global locations would scan things it chose to leave out.
-        if (dirFlag !== undefined || options.scanGlobalCommonPaths) {
+        if (dirFlag !== undefined || options.scanGlobalCommonPaths || options.followOutsideSymlinks) {
           throw new Error(
-            '--inventory replaces discovery; it cannot be combined with --dir or --scan-global-common-paths',
+            '--inventory replaces discovery; it cannot be combined with --dir, --scan-global-common-paths or --follow-outside-symlinks',
           );
         }
         inv = readInventory(options.inventory);
@@ -295,6 +310,8 @@ const scan = program
         discovery = discoverSurfaces({
           dir: walkDir ?? process.cwd(),
           scanGlobalCommonPaths: !!options.scanGlobalCommonPaths,
+          followOutsideSymlinks: !!options.followOutsideSymlinks,
+          cloned: !!clone,
           listing,
         }) as Discovery;
         inv = discovery.inventory;
@@ -318,12 +335,18 @@ const scan = program
         autorunPlugins: discovery?.plugin_configs,
         bundleRoots: discovery?.bundle_roots,
         scanGlobalCommonPaths: !!discovery?.global_common_paths.checked,
+        followOutsideSymlinks: !!options.followOutsideSymlinks,
+        followedOutside: discovery?.followed_outside,
+        unscannedDirs: discovery?.unscanned_dirs,
+        cloned: !!clone,
         maxFileBytes,
         baseline,
         treeConfig,
         onVerbose: verboseLog,
         listing,
         unlisted: unlistedInto(unlistedDirs),
+        unscannedFiles: discovery?.unscanned_files,
+        relinked: discovery?.relinked,
       });
       if (discovery && unlistedDirs.size) discovery.unscanned_dirs = [...unlistedDirs].sort();
       // An inventory may list source files; the scan never reads
@@ -405,6 +428,8 @@ const scan = program
                     inventory: undefined,
                     plugin_configs: undefined,
                     bundle_roots: undefined,
+                    followed_outside: undefined,
+                    relinked: undefined,
                     // Only the locations that were found: which paths we try is ours.
                     global_common_paths: discovery.global_common_paths.checked
                       ? {

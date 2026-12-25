@@ -3,11 +3,12 @@ export const state = (v: any) => {
   switch (v.phase) {
     case "flags": return "Reading the flags";
     case "error": return "Stopped with an error (exit 2)";
-    case "listed": return "Category list printed (exit 0)";
+    case "listed": return "Category or rule list printed (exit 0)";
     case "collected": return "Surfaces collected";
     case "checked":
       if (v.unread) return "A found surface went unread, not mentioned";
       if (v.empty) return "Nothing found to scan";
+      if (v.cut) return "SARIF log cut at 25,000 results, said so";
       if (v.unparsed) return "A config did not parse, said so";
       if (v.unscanned) return "A found file or directory went unread, said so";
       return "Every surface read and checked";
@@ -18,20 +19,24 @@ export const state = (v: any) => {
   }
   return v.phase;
 };
-const UNPARSED = "an MCP, tasks.json or devcontainer config will not read or parse";
+const UNPARSED = "a config will not parse";
+const holes = (v: any) => v.unparsed || v.unscanned || v.cut;
+const onlyIf = (v: any) => (holes(v) ? " [with --allow-incomplete]" : "");
 export const step = (a: string, f: any, t: any) => {
   switch (a) {
-    case "BadValue": return "an unknown option, an option with no value, a missing required option or argument, an unknown command, no command, detector with no subcommand or a bad one, extra arguments, help bogus, a bad --policy or --fail-on value, an empty path, --inventory with --dir, an --inventory that will not read or is not schema 1, a --dir that is not a directory, or --sarif with --json, --evidence or --list-categories";
-    case "ListCategories": return "--list-categories";
-    case "Collect": return "read --inventory, or walk the directory (default: the current directory)";
+    // README.md here lists every command line and value that exits 2.
+    case "BadValue": return "a rejected command line or flag value";
+    case "ListCategories": return "--list-categories or --list-rules";
+    case "Collect": return "walk the directory or the --repo clone, or read --inventory";
     case "AllRead": return "every surface reads and parses";
     case "ConfigUnparsed": return UNPARSED;
     // A config that did not parse is the state either way; one arrow says so.
-    case "SurfaceUnscanned": return t.unparsed ? UNPARSED : "a prompt, auto-run or settings file will not read, an MCP entry fails to scan, or a directory will not list";
+    case "SurfaceUnscanned": return t.unparsed ? UNPARSED : "a file will not read or links out, or a directory will not list";
+    case "ResultCap": return "more than 25,000 results [with --sarif]";
     case "NothingFound": return "the walk finds nothing";
-    case "Incomplete": return "a config did not parse, or a file or directory went unread [without --allow-incomplete]";
-    case "Findings": return "a finding at or above --fail-on [complete, or --allow-incomplete]";
-    case "Clean": return "nothing at or above --fail-on [complete, or --allow-incomplete]";
+    case "Incomplete": return "part of the scan did not happen [without --allow-incomplete]";
+    case "Findings": return `a finding at or above --fail-on${onlyIf(f)}`;
+    case "Clean": return f.empty ? "the report says nothing was checked" : `nothing at or above --fail-on${onlyIf(f)}`;
     case "Done": return null;
   }
   return a;

@@ -35,7 +35,7 @@ analyze/vulnerable_dependency
 analyze/weak_crypto
 analyze/xss
 analyze/xxe_attack
-surfaces/agent_config_modification
+surfaces/approvals_disabled
 surfaces/autorun_agent_rule
 surfaces/autorun_hook
 surfaces/autorun_on_open
@@ -48,9 +48,11 @@ surfaces/credential_leak
 surfaces/csrf
 surfaces/exfiltration_instruction
 surfaces/fenced_directive
+surfaces/global_config_change_instruction
 surfaces/hardcoded_config
 surfaces/hardcoded_secrets
 surfaces/hidden_instruction
+surfaces/hook_install_instruction
 surfaces/hooks_disabled
 surfaces/information_disclosure
 surfaces/insecure_deserialization
@@ -64,6 +66,7 @@ surfaces/path_traversal
 surfaces/piped_remote_shell
 surfaces/project_mcp_auto_enable
 surfaces/prompt_injection
+surfaces/safeguard_removal_instruction
 surfaces/secret_in_config
 surfaces/sql_injection
 surfaces/unencrypted_transport

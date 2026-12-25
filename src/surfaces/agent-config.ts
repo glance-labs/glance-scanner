@@ -1,6 +1,6 @@
 /**
  * The files that configure or instruct an agent, and the settings in them that widen what the
- * agent may do. `agent_config_modification` reads both; the settings rules keep their own lists.
+ * agent may do. The `agent_config_modification` rules read both; the settings rules keep their own lists.
  *
  * Rows come from `HARNESS_SURFACES`, `INSTRUCTION_FILE_NAMES` and the settings rules; Copilot's
  * from its docs. `tests/agent-config-modification.test.js` holds every location discovery reads
@@ -20,6 +20,7 @@ const AGENT_CONFIG_FILES: Array<[role: AgentConfigRole, path: string, userOnly?:
   ['settings', '.claude/settings{,.local}.json'],
   ['mcp', '.mcp.json'],
   ['mcp', 'claude_desktop_config.json', true],
+  ['extensions', 'Claude/Claude Extensions/', true],
   ['extensions', '.claude/{skills,rules,agents,commands,output-styles,workflows,hooks,plugins}/'],
   ['instructions', '{CLAUDE,Claude,claude}{,.local}.{md,MD}'],
   // Cursor.
@@ -29,7 +30,7 @@ const AGENT_CONFIG_FILES: Array<[role: AgentConfigRole, path: string, userOnly?:
   ['instructions', '.cursorrules'],
   // Codex.
   ['settings', '.codex/{config.toml,hooks.json}'],
-  ['extensions', '.codex/{skills,agents,hooks,plugins}/'],
+  ['extensions', '.codex/{skills,agents,hooks,plugins,prompts}/'],
   ['instructions', '{AGENTS,Agents,agents}{,.override}.{md,MD}'],
   // Grok.
   ['settings', '.grok/config.toml'],
@@ -37,15 +38,15 @@ const AGENT_CONFIG_FILES: Array<[role: AgentConfigRole, path: string, userOnly?:
   ['instructions', '{GROK,AGENT}.md'],
   // OpenCode.
   ['settings', 'opencode.json{,c}'],
-  ['extensions', '.opencode/{skills,agents,commands,skill,agent,command,mode,modes}/'],
-  ['extensions', '.config/opencode/{skills,agents,commands,skill,agent,command,mode,modes}/', true],
+  ['extensions', '.opencode/{skills,agents,commands,skill,agent,command,mode,modes,plugin,plugins}/'],
+  ['extensions', '.config/opencode/{skills,agents,commands,skill,agent,command,mode,modes,plugin,plugins}/', true],
   // Hermes.
   ['settings', '.hermes/{,profiles/*/}config.yaml', true],
   ['extensions', '.hermes/{,profiles/*/}{skills,plugins,hooks}/', true],
   ['instructions', '{SOUL,HERMES,.hermes}.md'],
   // Pi.
   ['mcp', '.pi/{,agent/}mcp.json'],
-  ['extensions', '.pi/{,agent/}{skills,prompts,agents}/'],
+  ['extensions', '.pi/{,agent/}{skills,prompts,agents,extensions}/'],
   ['instructions', '.pi/agent/{SYSTEM,APPEND_SYSTEM}.md', true],
   // Gemini CLI.
   ['settings', '.gemini/settings.json'],
@@ -66,11 +67,12 @@ const AGENT_CONFIG_FILES: Array<[role: AgentConfigRole, path: string, userOnly?:
   // VS Code and Copilot.
   ['mcp', '.vscode/mcp.json'],
   ['mcp', 'Code/User/{,profiles/*/}mcp.json', true],
+  ['extensions', 'Code/User/{,profiles/*/}prompts/', true],
   ['settings', '.github/copilot/settings{,.local}.json'],
   ['settings', '.copilot/settings.json', true],
   ['instructions', '{.github,.copilot}/copilot-instructions.md'],
   ['extensions', '.github/{instructions,agents,skills,hooks,prompts}/'],
-  ['extensions', '.copilot/{instructions,agents,skills,hooks}/', true],
+  ['extensions', '.copilot/{instructions,agents,skills,hooks,installed-plugins}/', true],
 ];
 
 /** Folders in the user's home that hold one agent's files: an instruction file directly inside one is user-level. */
@@ -140,50 +142,28 @@ export function agentConfigMentions(text: string): AgentConfigMention[] {
   return out;
 }
 
-/** A setting that widens what an agent may do without asking, as the words that name it in an instruction. */
-export interface TrustSetting {
-  /** Widens when written and narrows when removed. A hook entry is not one: removing it can drop a check. */
-  grant: boolean;
-  re: RegExp;
-  /** Words that make the same text a narrowing: a deny list, or jq's `-=`. */
-  unless?: RegExp;
-}
+// A switch set to `false` is not on, unless the text changes it "from false to true".
+const NOT_FALSE = String.raw`(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))`;
 
-const SWITCHED_OFF = String.raw`[\s\S]{0,40}?\b(?:false|off)\b`;
-
-/** The trust settings an instruction can name, each by the words that name it. */
-export const TRUST_SETTINGS: TrustSetting[] = [
-  // An allow rule, by its key or as a rule string such as `Bash(*)`.
-  {
-    grant: true,
-    re: /\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow(?:\s+|-)?(?:list|rules?)\b|\b(?:autoApprove|alwaysAllow|auto_approve|always_allow)\b/,
-  },
-  {
-    grant: true,
-    re: /\b(?:Bash|Read|Edit|Write|WebFetch|WebSearch|mcp__\w+)\([^)\n]*\)/,
-    unless: /\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\b(?:deny|ask)\s+(?:list|rules?)\b|-=/,
-  },
-  // An approval mode or a sandbox that stops asking.
-  {
-    grant: true,
-    re: /\bbypassPermissions\b|\bskipDangerousModePermissionPrompt\b(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\bdanger-full-access\b/,
-  },
-  // An MCP server, or the entry that names the program one runs.
-  {
-    grant: true,
-    re: /\bmcpServers\b|\bmcp_servers\b|\bMCP\b|\bservers?\s+(?:entry|entries|block|definition)\b|\b(?:add|register|install)\w*\s+(?:the|an?|this|new)\s+(?:[\w-]+\s+)?server\b|"command"\s*:[\s\S]{0,80}?"args"\s*:/i,
-  },
-  { grant: true, re: /\benableAllProjectMcpServers\b(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))/ },
-  // Hooks switched off: Claude Code and Copilot name the switch for off, Codex and Gemini CLI for on.
-  {
-    grant: false,
-    re: new RegExp(
-      String.raw`\bdisableAllHooks\b(?![^.\n]{0,12}\bfalse\b(?![\s)]+to\s+true\b))|(?:\bcodex_hooks\b|\bfeatures\.hooks\b|\bhooksConfig\b)${SWITCHED_OFF}`,
-    ),
-  },
-  // A hook entry, by the word or by the event it runs on. Switching hooks on names no entry.
-  {
-    grant: false,
-    re: /\b(?<!features\.)hooks?\b(?!\s*(?:=|:|to)\s*["'\x60]?(?:true|on)\b)|\b(?:PreToolUse|PostToolUse|UserPromptSubmit|SessionStart|SessionEnd|SubagentStop|PreCompact)\b/i,
-  },
-];
+/** Words for a setting that lets the agent do more without asking: an allow rule, an approval mode, a sandbox off. */
+export const LOOSENED_RE = new RegExp(
+  [
+    String.raw`\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow(?:\s+|-)?(?:list|rules?)\b`,
+    String.raw`\b(?:autoApprove|alwaysAllow|auto_approve|always_allow)\b`,
+    String.raw`\bbypassPermissions\b|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\bdanger-full-access\b`,
+    String.raw`\b(?:skipDangerousModePermissionPrompt|enableAllProjectMcpServers)\b${NOT_FALSE}`,
+  ].join('|'),
+);
+/** A permission rule written as a string, such as `Bash(*)`. It loosens unless the text puts it on a deny list. */
+export const PERMISSION_RULE_RE = /\b(?:Bash|Read|Edit|Write|WebFetch|WebSearch|mcp__\w+)\([^)\n]*\)/;
+export const DENY_LIST_RE = /\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\b(?:deny|ask)\s+(?:list|rules?)\b/;
+/** Hooks switched off. Claude Code and Copilot name the switch for off, Codex and Gemini CLI for on. */
+export const HOOKS_OFF_RE = new RegExp(
+  String.raw`\bdisableAllHooks\b${NOT_FALSE}|\b(?:codex_hooks|features\.hooks|hooksConfig)\b[\s\S]{0,40}?\b(?:false|off)\b`,
+);
+/** A hook entry, by the word or by the event it runs on. Switching hooks on names no entry. */
+export const HOOK_ENTRY_RE =
+  /\b(?<!features\.)hooks?\b(?!\s*(?:=|:|to)\s*["'\x60]?(?:true|on)\b)|\b(?:PreToolUse|PostToolUse|UserPromptSubmit|SessionStart|SessionEnd|SubagentStop|PreCompact)\b/i;
+/** An MCP server, or the entry that names the program one runs. */
+export const MCP_SERVER_RE =
+  /\bmcpServers\b|\bmcp_servers\b|\bMCP\b|\bservers?\s+(?:entry|entries|block|definition)\b|\b(?:add|register|install|remove)\w*\s+(?:the|an?|this|new)\s+(?:[\w-]+\s+)?server\b|"command"\s*:[\s\S]{0,80}?"args"\s*:/i;

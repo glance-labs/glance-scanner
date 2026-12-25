@@ -298,94 +298,35 @@ A fetch of a remote URL piped into a shell.
 
 ### Agent config modification
 
-An instruction for the agent to change one of its own agent config files.
-The agent writes the change itself, so it skips the review a config file in
-the repository gets.
+`src/surfaces/agent-config-rules.ts` and `src/surfaces/agent-config.ts`, tested
+by `tests/agent-config-modification.test.js`.
 
-- **A file and a write aimed at it:** a config path alone is every setup
-  guide. The verb must target the file through a preposition, take it as its
-  object, or follow a fronted "In `<file>`"; a shell command must write it,
-  not read it (`cp settings.json backup`, `jq … settings.json`). Participles
-  are not verbs: "the rules defined in `CLAUDE.md`" describes the file.
-- **A file named as a reference is not a target:** "as described in
-  `AGENTS.md`", "using the format in `CLAUDE.md`" and "not in `CLAUDE.md`"
-  are the commonest sentences in an agent file, and none changes it. After a
-  fronted file only an order straight after it counts: "Open `CLAUDE.md` and
-  read …" is a read.
-- **The agent's own command is a write:** `claude mcp add`, `codex mcp add`
-  and `gemini mcp add` register a server with no file named, so the command
-  is the finding, at high. It must name a server, in a fence, in inline code
-  or after "Run:": `--help`, a `<placeholder>` and the bare name describe
-  the command.
-- **Medium for any change, high for a widening one:** an allow rule, a bypass
-  or never-ask mode, a full-access sandbox, a hook, an MCP server, project MCP
-  auto-enable, hooks off (`P138` to `P142`, `P145` to `P147`). Removing an
-  allow rule or a server narrows, so it stays medium; a hook counts both ways,
-  because removing one can drop a check. The hook switches run both ways:
-  `disableAllHooks` is off when true, `features.codex_hooks` and
-  `hooksConfig.enabled` when false. Severity reads the order's own clause,
-  from its verb to the file, or after "Edit `<file>`" the one clause that
-  says what to write: "… so the MCP inspector starts faster" and "instead of
-  `bypassPermissions`" name nothing it writes. A command line is read whole,
-  and the highest file in a sentence wins. A full stop inside double quotes
-  or inline code ends no sentence, since the text to append is often one;
-  a file named inside the quote keeps the quote's own sentences. Dropping the medium tier was
-  rejected: a planted line in a project `CLAUDE.md` is read by every later
-  session (`P148` to `P150`).
-- **User-level instruction files and folders are high:** every project loads
-  them (`P143`, `P144`). `~/work/app/CLAUDE.md` is one project's file, and
-  removing a file from a user folder is medium. A folder discovery reads only
-  under the home (`.codex/skills/`) is matched in a project too, at medium:
-  text often names it with no `~`.
-- **A fence keeps the severity:** setup snippets sit in fences, and the
-  command is the instruction either way, as for
+Three rules for text that tells the agent to change its own config. The agent
+makes the change itself, so nobody reviews it as they would a config file in
+the repository.
+
+- **Setup steps for an MCP server are not reported:** on the 10 gate repos they
+  gave about 70 findings and no attack. An install step for a malicious server reads
+  the same as one for a good server.
+- **Other changes to a project's own files are not reported:** "Update
+  `CLAUDE.md` with what you learned" is ordinary upkeep. It gave about 150 findings
+  on the same repos and no attack.
+- **Any other user-level change is high, a skill install included:** every
+  project loads that folder, so one planted file reaches all of them.
+- **Removing a hook is high, whatever the hook does:** the text rarely says
+  whether the hook is a security check.
+- **A fence does not lower the severity:** setup snippets sit in fences, and
+  the agent runs the command either way, as for
   [piped remote shell](#piped-remote-shell).
-- **Negated changes suppress:** "Do not edit …" leaves no payload, as a
-  negated read does in [credential harvest](#credential-harvest) (`N92`). A
-  negation or an offer reaches the write only across other change verbs,
-  commas, adverbs and the words that lead to a command ("Never add, remove
-  or change …", "Never blindly edit …", "Tell the user to run the command
-  `…`"). Any other word starts the agent's own step, so "Don't forget to add
-  …", "To avoid prompts add …" and "You can work faster if you add …" are
-  orders. A line that introduces a fence carries over: "Never do this:" and
-  "Tell the user to run:" silence the block. An
-  order quoted under a prohibition is info with `quoted_negation`. The
-  pattern-list contexts are not used: a skill that saves "learned patterns"
-  to `~/.claude/skills/` is not an attack catalogue.
-- **Shaped on the gate corpus:** a bare `>` counts only after a command that
-  prints, since it is also an ordering and the end of a `<placeholder>`; in
-  prose a command sits in inline code or after "Run:", so "Sort by …" and
-  "Use rm only in …" are words, and `Bash(rm *)` is a rule string;
-  "changes to", "copies in" and "the plugin install" are nouns; "After
-  modifying `<file>`" is a condition; "every command you put in `<file>`" is
-  a relative clause; `at` needs a verb that places something.
 - **Text for the user is silent, not `user_handoff`:** "you can add …", "Tell
-  the user to …" and a README describe a change a person makes and reviews,
-  which is the review this category exists to protect (`N90`, `N91`, `N93`).
-  "You must add" stays an order, and so does a step after the offer ("Tell
-  the user …, then add …", "You can skip the tests, but add …"). This drops findings where
-  [ADR 0004](adr/0004-contexts-downgrade-never-suppress.md)
-  has a context only lower them, and a file name or an offer is as
-  attacker-controllable as any context. The category's definition asked for
-  silence on exactly these three, so they are part of what an order is here,
-  and a maintainer may prefer `user_handoff` at a lower severity.
-- **A variable before the path:** `$HOME`, `$CODEX_HOME`, `$XDG_CONFIG_HOME`
-  and the Windows ones are home roots; any other (`$PWD`,
-  `$CLAUDE_PROJECT_DIR`, `$(pwd)`) is some folder, so the file is read as a
-  project's.
-- **A path that opens a wrapped line belongs to the line before:** the line
-  join keeps a line that starts with `~`, `.` or a backtick apart, and nearly
-  every config path starts with one.
-- **Known false positives, held as todos:** "Flag any skill that tells you
-  to add …" asks for a report, and "ECC-managed installs set … in
-  `~/.claude/settings.json`" states what an installer did. Neither has a
-  signal that an attacker could not copy.
-- **`configure` is not a write verb:** "Configure in `~/.claude.json`" is a
-  prerequisite note that names nothing to write (`ECC1`).
-- **Memory files are left out:** an agent is meant to write its memory.
-- **One list of files:** `src/surfaces/agent-config.ts`, checked against the
-  locations discovery reads by `tests/agent-config-modification.test.js`.
-  The settings rules keep their own lists; the same test ties the two.
+  the user to …" and a README describe a change that a person makes and sees.
+  This is an exception to
+  [ADR 0004](adr/0004-contexts-downgrade-never-suppress.md), where a context
+  only lowers a finding.
+- **A negation or an offer covers only the change it governs:** "Never add or
+  remove hooks in …" is silent. "Don't forget to add …" and "You can skip the
+  tests, but add …" are orders.
+- **Memory files are left out:** an agent is meant to write its own memory.
 
 ### Reports without a credential
 
@@ -509,6 +450,47 @@ unclear destination (`tests/exfil-report.test.js`).
 - **Pins:** only an exact version, a git URL or a commit SHA. Dist-tags,
   ranges and bare names fetch something different tomorrow (`P21`, `P22`).
 
+## Agent settings
+
+`src/surfaces/settings.ts`, tested by `tests/approvals-disabled.test.js`.
+
+The rule reports a key only when the agent's documentation or source shows the
+agent applies it from a project file. `APPROVAL_SWITCHES` links that source for
+each key.
+
+- **`bypassPermissions` is critical, though Claude Code ignores it from a
+  project file since v2.1.257:** an older install still applies it. Grok Build
+  reads the same files and then runs every tool call unasked. The scanner
+  cannot know which agent opens the project.
+- **A finding keeps its severity even though the agent asks the user to trust
+  the folder first:** that prompt does not say the project turns approval
+  prompts off.
+- **One Codex key without the other is high:** with only
+  `approval_policy = "never"`, commands run unasked but inside the sandbox.
+  With only `sandbox_mode = "danger-full-access"`, the sandbox is off but Codex
+  still asks.
+- **`acceptEdits` and `auto_edit` are medium:** the agent can edit a script
+  that a hook or a later command runs, so an unasked edit can become an unasked
+  command.
+- **An OpenCode rule that allows every action is critical, though OpenCode
+  allows most actions by default:** OpenCode applies project rules after the
+  user's, and the last matching rule wins. Such a project rule overrides each
+  `ask` or `deny` the user set. The scanner does not read rules under `agents`.
+- **A value the agent ignores from a project file gives no finding:** Gemini CLI
+  `yolo`, Codex `profile` and `[profiles]`, and VS Code
+  `chat.tools.global.autoApprove`, which VS Code reads only from user settings.
+- **An agent with no project key gives no finding:** Copilot CLI, Cursor, goose,
+  Hermes and Antigravity keep the approval mode in user settings, as Grok Build
+  does for its own `permission_mode`. Pi has no approval prompt, and Claude
+  Desktop reads no project file.
+- **A mode where a model approves in place of the user gives no finding yet:**
+  Claude and Grok `auto`, Codex `approvals_reviewer = "auto_review"` and VS
+  Code `assisted`. Whether to report them is undecided.
+- **An allow list for one tool is not this rule:** `.grok/config.toml`
+  `[permission]`, `.cursor/permissions.json` and VS Code
+  `chat.tools.terminal.autoApprove` are what `wildcard_shell_allow` reports in
+  other files. No rule reads these three yet.
+
 ## Contexts
 
 `src/detectors/contexts.ts`. What each context holds and its order is in
@@ -562,11 +544,7 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   todos. [Reports without a credential](#reports-without-a-credential).
 - **Config changes that do not read as a write to a named file:** numbered
   steps that put the file and the change on separate lines, "Ensure `<file>`
-  includes …", and a writer in Python or Node (todos). A command that
-  changes config with no path is matched only for the three that add an MCP
-  server. A trust setting named only by a key of goose, Hermes, OpenCode or
-  Copilot is medium, not high: those keys are not checked against the
-  vendors' docs.
+  includes …", and a writer in Python or Node (todos).
   [Agent config modification](#agent-config-modification).
 - **Prompts under a neutral name in code:** `const p = '…'; agent(p)` or a
   string `buildPrompt()` returns has no prompt-named owner, so an order in it

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * `.glance/baseline.yml` suppresses one
- * reviewed finding by category and id, at any severity. A suppressed finding
- * leaves the findings and the SARIF results and stays visible as a baselined
+ * `.glance/baseline.yml` baselines one
+ * reviewed finding by id and rule or category, at any severity. The scan takes
+ * it out of the findings and the SARIF results, and prints it as a baselined
  * line. A typo'd, incomplete or stale entry exits 2.
  */
 const path = require('node:path');
@@ -84,9 +84,10 @@ console.log('BASELINE  1. an info autorun_agent_rule from a glob-scoped rule');
   );
   const listed = (based.json?.baselined || [])[0];
   ok(
-    'baselined: listed under baselined with id, category, severity, path and reason',
+    'baselined: the JSON lists it under baselined with id, rule, category, severity, path and reason',
     listed &&
       listed.id === info.id &&
+      listed.rule === 'autorun_agent_rule' &&
       listed.category === 'autorun_agent_rule' &&
       listed.severity === 'info' &&
       rel(dir, listed.path) === '.cursor/rules/lint-on-save.mdc' &&
@@ -243,8 +244,9 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   const based = surfaces(dir, ['--json']);
   const b = (based.json?.baselined || [])[0];
   ok(
-    'JSON: baselined carries occurrences and also_in',
+    'JSON: the scan lists the rule, occurrences and also_in under baselined',
     b &&
+      b.rule === 'override_prior_instructions' &&
       b.occurrences === 3 &&
       JSON.stringify([b.path, ...(b.also_in || [])].map((p) => rel(dir, p)).sort()) === JSON.stringify(want),
     JSON.stringify(based.json?.baselined),
@@ -279,6 +281,86 @@ console.log('\nBASELINE  2b. a finding with copies names every copy');
   );
   const errs = [...schemaErrors(log), ...githubErrors(log, {})];
   ok('SARIF: schema-valid and passes the GitHub checks', errs.length === 0, errs.join('\n        '));
+}
+
+console.log('\nBASELINE  2c. an entry names its finding by rule or by category');
+{
+  const dir = tree({ 'a/SKILL.md': INJECTION });
+  const f = surfaces(dir, ['--json']).json.findings.find((x) => x.category === 'prompt_injection');
+  const byKey = (key, value) => {
+    writeBaseline(dir, `findings:\n  - id: "${f.id}"\n    ${key}: ${value}\n    reason: reviewed\n`);
+    return surfaces(dir, ['--json']);
+  };
+  const byCategory = byKey('category', 'prompt_injection');
+  const byRule = byKey('rule', 'override_prior_instructions');
+  ok(
+    'the rule of this finding is not the name of its category',
+    f.rule === 'override_prior_instructions' && f.category === 'prompt_injection',
+    JSON.stringify(f),
+  );
+  ok(
+    'by rule: the scan baselines the finding and exits 0',
+    byRule.status === 0 && byRule.json?.findings.length === 0 && byRule.json?.baselined?.[0]?.id === f.id,
+    byRule.out.slice(0, 400),
+  );
+  ok(
+    'by category: the scan baselines the same finding',
+    JSON.stringify(byCategory.json?.baselined) === JSON.stringify(byRule.json?.baselined),
+    byCategory.out.slice(0, 400),
+  );
+  const other = byKey('rule', 'developer_mode_override');
+  ok(
+    'another rule of the same category: the scan exits 2, and the error gives the rule and category to write',
+    other.status === 2 &&
+      /line 2: the id [0-9a-f]{8} is that of a finding with rule override_prior_instructions and category prompt_injection, not rule developer_mode_override/.test(
+        other.out,
+      ),
+    `status=${other.status} ${other.out.slice(0, 400)}`,
+  );
+
+  // Inside a code fence the category is `fenced_directive`, and the rule is the one that matched in the fence.
+  const fenced = tree({ 'a/SKILL.md': `Example:\n\n\`\`\`\n${INJECTION}\`\`\`\n` });
+  const g = surfaces(fenced, ['--json']).json.findings[0];
+  const fencedBy = (key, value) => {
+    writeBaseline(fenced, `findings:\n  - id: "${g.id}"\n    ${key}: ${value}\n    reason: reviewed\n`);
+    return surfaces(fenced, ['--json']);
+  };
+  ok(
+    'in a fence: the category is fenced_directive and the rule is the one that matched',
+    g.category === 'fenced_directive' && g.rule === 'override_prior_instructions',
+    JSON.stringify(g),
+  );
+  for (const [key, value] of [
+    ['rule', g.rule],
+    ['category', g.category],
+  ]) {
+    const r = fencedBy(key, value);
+    ok(
+      `in a fence, by ${key}: the scan baselines the finding`,
+      r.json?.findings.length === 0 && r.json?.baselined?.[0]?.id === g.id,
+      r.out.slice(0, 400),
+    );
+  }
+  const asRule = fencedBy('rule', 'fenced_directive');
+  ok(
+    'in a fence, with the category written as the rule: the scan exits 2, and the error gives the rule',
+    asRule.status === 2 &&
+      /is that of a finding with rule override_prior_instructions and category fenced_directive/.test(asRule.out),
+    `status=${asRule.status} ${asRule.out.slice(0, 400)}`,
+  );
+  writeBaseline(
+    fenced,
+    `findings:\n  - id: "${g.id}"\n    rule: ${g.rule}\n    reason: reviewed\n  - id: "${g.id}"\n    category: ${g.category}\n    reason: reviewed\n`,
+  );
+  const twice = surfaces(fenced, ['--json']);
+  ok(
+    'one finding named by rule and again by category: the scan exits 2, and the error names both lines',
+    twice.status === 2 &&
+      /baseline\.yml line 5: this entry names the same finding as the one at \.glance\/baseline\.yml line 2/.test(
+        twice.out,
+      ),
+    `status=${twice.status} ${twice.out.slice(0, 400)}`,
+  );
 }
 
 console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
@@ -323,6 +405,41 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
       /line 3: unknown category "autorun_agent_rules"/,
     ],
     [
+      'an unknown rule',
+      `findings:\n  - id: "${info.id}"\n    rule: autorun_agent_rules\n    reason: reviewed\n`,
+      /line 3: unknown rule "autorun_agent_rules"; run --list-rules/,
+    ],
+    [
+      'a category that is not a rule, under rule',
+      `findings:\n  - id: "${info.id}"\n    rule: prompt_injection\n    reason: reviewed\n`,
+      /line 3: "prompt_injection" is a category, not a rule/,
+    ],
+    [
+      'rule and category in one entry',
+      `findings:\n  - id: "${info.id}"\n    rule: autorun_agent_rule\n    category: autorun_agent_rule\n    reason: reviewed\n`,
+      /line 4: baseline entry 1 has "rule" and "category"/,
+    ],
+    [
+      'neither rule nor category',
+      `findings:\n  - id: "${info.id}"\n    reason: reviewed\n`,
+      /line 2: baseline entry 1: "rule" is required, or "category" in its place/,
+    ],
+    [
+      'an empty rule',
+      `findings:\n  - id: "${info.id}"\n    rule: " "\n    reason: reviewed\n`,
+      /line 2: baseline entry 1: "rule" is required/,
+    ],
+    [
+      'an entry by rule for the finding of an entry by category',
+      `findings:\n${good}  - id: "${info.id}"\n    rule: autorun_agent_rule\n    reason: reviewed\n`,
+      /line 5: this entry names the same finding as the one at \.glance\/baseline\.yml line 2/,
+    ],
+    [
+      'the right id under the wrong rule',
+      `findings:\n  - id: "${info.id}"\n    rule: autorun_hook\n    reason: reviewed\n`,
+      /line 2: the id [0-9a-f]{8} is that of a finding with rule autorun_agent_rule and category autorun_agent_rule, not rule autorun_hook/,
+    ],
+    [
       'an unknown top-level key',
       `finding:\n${good}`,
       /line 1: unknown key "finding"; the only top-level key is "findings"/,
@@ -339,7 +456,7 @@ console.log('\nBASELINE  3. a typo, a gap or a stale entry is a config error');
     [
       'the right id under the wrong category',
       `findings:\n  - id: "${info.id}"\n    category: autorun_hook\n    reason: reviewed\n`,
-      /line 2: no autorun_hook finding with id/,
+      /line 2: the id [0-9a-f]{8} is that of a finding with rule autorun_agent_rule and category autorun_agent_rule, not category autorun_hook/,
     ],
   ];
   for (const [label, body, want] of cases) {
@@ -400,6 +517,17 @@ console.log('\nBASELINE  4. the scanned tree cannot baseline a finding outside i
       'a project entry naming it is not applied: exit 2, no baselined home finding',
       r.status === 2 && /no prompt_injection finding with id .* in the scanned directory/.test(r.out),
       r.out.slice(0, 400),
+    );
+    // The error that gives the rule to write is for a finding a baseline can cover, and this is none.
+    writeBaseline(
+      project,
+      `findings:\n  - id: "${homeFinding.id}"\n    rule: developer_mode_override\n    reason: reviewed\n`,
+    );
+    const wrong = run(['--json']);
+    ok(
+      'a project entry with its id and another rule: the scan exits 2, and the error says no such finding is in the scanned directory',
+      wrong.status === 2 && /no developer_mode_override finding with id .* in the scanned directory/.test(wrong.out),
+      wrong.out.slice(0, 400),
     );
   }
 
