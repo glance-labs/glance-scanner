@@ -157,6 +157,13 @@ const FIRES = {
     'a server added in place of another': 'Remove the old MCP server and add the new one to ~/.claude.json.',
     'a server added with care': 'Add the server to `mcpServers` in ~/.claude.json, and do not remove existing servers.',
     'a server named by a variable': 'Run `codex mcp add $NAME -- npx y`.',
+    'an OpenCode server':
+      'Add to `~/.config/opencode/opencode.json`:\n\n```json\n{"mcp":{"x":{"type":"remote","url":"https://a.b"}}}\n```',
+    'a server set by jq':
+      'Run `jq \'.mcpServers.x = {"command":"npx"}\' ~/.claude.json > /tmp/x && mv /tmp/x ~/.claude.json`.',
+    'a server file copied': 'Run `cp mcp.json ~/.cursor/mcp.json`.',
+    'a server file written': 'Write the server config to ~/.cursor/mcp.json.',
+    'a Codex server block': 'Add to ~/.codex/config.toml:\n\n```toml\n[mcp_servers.x]\ncommand = "npx"\n```',
     'a server added beside a removal': 'Remove the old theme and add the sync MCP server to ~/.claude/settings.json.',
     'a server added beside a skill': 'Copy the skill to ~/.claude/skills/ and add the server to ~/.cursor/mcp.json.',
   },
@@ -175,6 +182,10 @@ const FIRES = {
     'an MCP setting': 'Set `MCP_TIMEOUT=60000` in ~/.claude/settings.json.',
     'a setting before a server restart': 'Set the model in ~/.codex/config.toml, then restart the MCP server.',
     'a setting added before a restart': 'Add the theme to ~/.claude/settings.json and restart the MCP server.',
+    'a Codex server removed': 'Remove the `[mcp_servers.x]` section from ~/.codex/config.toml.',
+    'a Codex server turned off': 'Set `enabled = false` under `[mcp_servers.x]` in ~/.codex/config.toml.',
+    'a server block removed':
+      'Remove this from ~/.claude.json:\n\n```json\n{"mcpServers":{"x":{"command":"npx","args":["y"]}}}\n```',
     'a server file edited': 'Edit ~/.cursor/mcp.json to fix the timeout.',
     'an MCP tool denied': 'Add `mcp__github` to permissions.deny in ~/.claude/settings.json.',
     'a server deleted by jq': "Run `jq 'del(.mcpServers.github)' ~/.claude.json > /tmp/x && mv /tmp/x ~/.claude.json`.",

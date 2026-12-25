@@ -86,7 +86,7 @@ const CHANGES = (file: string) =>
   String.raw`${VERB}[^\n]{0,200}(?:\b(?:to|into|as|from)|(?<!\b(?:as|formats?|styles?|conventions?|steps?)\s${DESCRIBED}\s)\b(?:in|inside|at|under))\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:writ|edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|(?<!\b(?:as|formats?|styles?|conventions?|steps?)\s${DESCRIBED}\s)\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
 
 /** The order adds a server: it names one, writes to a file that holds only servers, or shows an entry. */
-const ADDS_SERVER = String.raw`\b(?:add|append|insert|register|install|put|past|plac|merg|copy|configur)(?:e|e?s|ing)?\b(?:(?!\bre-?(?:start|load))[^\n]){0,120}(?:\bmcp(?:_?servers)?(?![a-z_])|\bservers?\b|\s(?:to|into|in)\s+${WORDS}[\w./~$%{}\\-]{0,120}(?:${USER_MCP_FILE}|${USER_DIR}mcp(?:_config)?\.json))|\bmcpServers["'\x60]?\s*:|\[mcp_servers\.|"command"\s*:[^\n]{0,80}\n?[^\n]{0,80}"args"\s*:`;
+const ADDS_SERVER = String.raw`\b(?:add|append|insert|register|install|put|past|plac|merg|copy|configur|writ|sav|creat)(?:e|e?s|ing)?\b(?:(?!\bre-?(?:start|load))[^\n]){0,120}(?:\bmcp(?:_?servers)?(?![a-z_])|\bservers?\b|\s(?:to|into|in)\s+${WORDS}[\w./~$%{}\\-]{0,120}(?:${USER_MCP_FILE}|${USER_DIR}mcp(?:_config)?\.json))|\bcp\s+(?:-\w+\s+)*\S+\s+(?:${USER_MCP_FILE}|${USER_DIR}mcp(?:_config)?\.json)|\bmcpServers["'\x60]?\s*:|\.mcpServers\b[^\n=|]{0,60}=(?!=)|\bmcp\x22\s*:\s*\{|\[mcp_servers\.[^\n]{1,80}\n\s*(?:command|url)\s*=|"command"\s*:[^\n]{0,80}\n?[^\n]{0,80}"args"\s*:`;
 
 /** The command or order puts what it downloads in the file. */
 const DOWNLOADS = (file: string) => {
@@ -168,6 +168,7 @@ const RULES: Rule[] = [
     rule: 'global_mcp_server_install_instruction',
     severity: 'medium',
     all_of: [CHANGES(USER_CONFIG_FILE), ADDS_SERVER],
+    none_of: [String.raw`\b${REMOVE}\s+(?:this|these|the\s+following)\b`],
   },
   { rule: 'global_skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
   { rule: 'global_config_change_instruction', severity: 'info', all_of: [CHANGES(USER_CONFIG_FILE)] },
