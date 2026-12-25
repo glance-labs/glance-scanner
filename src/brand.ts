@@ -6,6 +6,3 @@
 
 /** The mark. U+1F440, Emoji_Presentation, no variation selector wanted. */
 export const MARK = '\u{1F440}';
-
-/** Deny tier. Unused here; kept so the two copies match. */
-export const MARK_DENY = '\u{1F440}\u{1F534}';
