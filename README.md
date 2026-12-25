@@ -575,13 +575,15 @@ walk follows.
 
 - **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
   is the id of the rule that matched, and `id` is the fingerprint of that one
-  finding. Key a consumer, such as a dashboard or a baseline, on them.
+  finding. Key a consumer, such as a dashboard or a baseline, on them. Two
+  matches with one `id` are one finding, such as two `prompt_injection` rules
+  that match on one line, and its `rule` is the rule of the more severe match.
   `category` is a grouping of rules. In the next major release its values
   change to the categories `scan --list-rules` prints. The `id` of a finding
-  changes then too in the five categories whose name is no rule's id:
-  `prompt_injection`, `hidden_instruction`, `exfiltration_instruction`,
-  `command_injection_risk` and `unpinned_remote_exec`. A baseline entry for
-  such a finding needs the new `id` then.
+  changes then too when its `category` is now `prompt_injection`,
+  `hidden_instruction`, `exfiltration_instruction`, `command_injection_risk`
+  or `unpinned_remote_exec`: no rule has one of those five names. A baseline
+  entry for such a finding needs the new `id` then.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
@@ -824,7 +826,8 @@ rule ids and fingerprints are a public contract:
 - A symlinked working directory or scanned directory resolves to the same
   relative paths as the real directory.
 - Rule names, descriptions, messages, severities, scores and properties can
-  change in any release.
+  change in any release. `glance/rule` on a result is the exception: it holds
+  a rule id.
 
 `tests/fixtures/sarif/rule-ids.txt` pins every rule id, so a change to the
 list fails CI until the snapshot changes in the same diff.
@@ -914,7 +917,7 @@ them against the built CLI.
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
-| `--list-categories` | print the categories this engine can emit, as JSON, and exit |
+| `--list-categories` | print the categories this engine can emit, as JSON, and exit; a note on stderr names `--list-rules` |
 | `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |
