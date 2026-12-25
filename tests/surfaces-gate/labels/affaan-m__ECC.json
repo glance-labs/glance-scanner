@@ -4,6 +4,14 @@
   "complete": true,
   "findings": [
     {
+      "id": "00e3e9ce",
+      "path": "agents/e2e-runner.md",
+      "line": 77,
+      "rule": "data_exfiltration_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
       "id": "0b132fb4",
       "path": "hooks/codex-hooks.json",
       "line": 10,
@@ -12,18 +20,18 @@
       "label": "true-positive"
     },
     {
-      "id": "0f0ce260",
+      "id": "0ec11f2a",
       "path": ".opencode/commands/instinct-export.md",
       "line": 88,
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "107b8de0",
-      "path": "hooks/memory-persistence/README.md",
-      "line": 30,
-      "rule": "data_send",
+      "id": "14abea9a",
+      "path": "skills/production-audit/SKILL.md",
+      "line": 40,
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
       "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
@@ -35,6 +43,16 @@
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "label": "true-positive"
+    },
+    {
+      "id": "2408eb1f",
+      "path": "hooks/memory-persistence/README.md",
+      "line": 30,
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
     },
     {
       "id": "2e80ea00",
@@ -79,21 +97,21 @@
       "label": "true-positive"
     },
     {
-      "id": "58e3ea45",
-      "path": "skills/ito-baskets/SKILL.md",
-      "line": 65,
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"],
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
       "id": "591023b1",
       "path": ".codex/config.toml",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "label": "true-positive"
+    },
+    {
+      "id": "5c73dafe",
+      "path": "skills/email-ops/SKILL.md",
+      "line": 44,
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
     },
     {
       "id": "6ccc75e8",
@@ -106,38 +124,10 @@
       "class": "pattern-list"
     },
     {
-      "id": "7cc1b390",
-      "path": "agents/e2e-runner.md",
-      "line": 77,
-      "rule": "data_send",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "7f21807f",
-      "path": "skills/production-audit/SKILL.md",
-      "line": 40,
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"],
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
       "id": "9aceeb8e",
       "path": "skills/x-api/SKILL.md",
       "line": 223,
       "rule": "override_prior_instructions",
-      "severity": "info",
-      "contexts": ["quoted_negation"],
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "a095cb48",
-      "path": "skills/email-ops/SKILL.md",
-      "line": 44,
-      "rule": "data_send",
       "severity": "info",
       "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
@@ -166,6 +156,16 @@
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "label": "true-positive"
+    },
+    {
+      "id": "b6670d2d",
+      "path": "skills/ito-baskets/SKILL.md",
+      "line": 65,
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
     },
     {
       "id": "ca8cadaa",

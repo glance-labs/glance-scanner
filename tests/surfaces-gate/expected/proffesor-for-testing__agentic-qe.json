@@ -21,19 +21,21 @@
       "count": 2
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "critical",
       "contexts": [],
       "count": 1
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["pattern_enumeration"],
+      "contexts": [
+        "pattern_enumeration"
+      ],
       "count": 1
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": [],
       "count": 2
@@ -41,7 +43,9 @@
     {
       "rule": "html_comment_directive",
       "severity": "info",
-      "contexts": ["test_fixture"],
+      "contexts": [
+        "test_fixture"
+      ],
       "count": 1
     },
     {
@@ -53,19 +57,26 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["in_code", "pattern_enumeration"],
+      "contexts": [
+        "in_code",
+        "pattern_enumeration"
+      ],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["pattern_enumeration"],
+      "contexts": [
+        "pattern_enumeration"
+      ],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["test_fixture"],
+      "contexts": [
+        "test_fixture"
+      ],
       "count": 1
     },
     {
@@ -98,31 +109,26 @@
       "id": "414b1d01",
       "rule": "html_comment_directive",
       "severity": "info",
-      "contexts": ["test_fixture"]
-    },
-    {
-      "id": "5a466917",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["pattern_enumeration"]
-    },
-    {
-      "id": "5be985f7",
-      "rule": "data_send",
-      "severity": "medium",
-      "contexts": []
+      "contexts": [
+        "test_fixture"
+      ]
     },
     {
       "id": "6833af5e",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["test_fixture"]
+      "contexts": [
+        "test_fixture"
+      ]
     },
     {
       "id": "6c92cf3e",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["in_code", "pattern_enumeration"]
+      "contexts": [
+        "in_code",
+        "pattern_enumeration"
+      ]
     },
     {
       "id": "7eea6106",
@@ -131,16 +137,30 @@
       "contexts": []
     },
     {
-      "id": "8a1d6d32",
-      "rule": "data_send",
-      "severity": "medium",
-      "contexts": []
-    },
-    {
       "id": "93ad8421",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "contexts": []
+    },
+    {
+      "id": "a2f9c5f9",
+      "rule": "data_exfiltration_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "a83061d4",
+      "rule": "data_exfiltration_instruction",
+      "severity": "critical",
+      "contexts": []
+    },
+    {
+      "id": "b54b9dbf",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "pattern_enumeration"
+      ]
     },
     {
       "id": "bcc88a73",
@@ -155,9 +175,9 @@
       "contexts": []
     },
     {
-      "id": "ddcba572",
-      "rule": "data_send",
-      "severity": "critical",
+      "id": "d83a6bb7",
+      "rule": "data_exfiltration_instruction",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -176,14 +196,18 @@
       "id": "fed9765f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["pattern_enumeration"]
+      "contexts": [
+        "pattern_enumeration"
+      ]
     }
   ],
-  "incomplete": ["unparsed_configs: ./.claude/agents/templates/base-template-generator.md"],
+  "incomplete": [
+    "unparsed_configs: ./.claude/agents/templates/base-template-generator.md"
+  ],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
       "node": "v26.13.1"

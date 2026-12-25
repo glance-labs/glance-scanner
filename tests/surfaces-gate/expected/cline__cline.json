@@ -39,7 +39,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
       "node": "v26.13.1"

@@ -15,15 +15,19 @@
       "count": 7
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["pattern_enumeration"],
+      "contexts": [
+        "pattern_enumeration"
+      ],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"],
+      "contexts": [
+        "quoted_negation"
+      ],
       "count": 2
     },
     {
@@ -57,12 +61,6 @@
       "rule": "autorun_hook",
       "severity": "high",
       "contexts": []
-    },
-    {
-      "id": "28978d4d",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "3e402c7a",
@@ -104,7 +102,9 @@
       "id": "7780b858",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "c48be580",
@@ -119,6 +119,14 @@
       "contexts": []
     },
     {
+      "id": "d4dca779",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "pattern_enumeration"
+      ]
+    },
+    {
       "id": "e6a58ca4",
       "rule": "autorun_hook",
       "severity": "high",
@@ -128,14 +136,16 @@
       "id": "e8cd9d2a",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
       "node": "v26.13.1"

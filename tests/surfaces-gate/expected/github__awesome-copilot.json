@@ -11,23 +11,29 @@
     {
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": ["in_code"],
+      "contexts": [
+        "in_code"
+      ],
       "count": 3
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["pattern_enumeration"],
+      "contexts": [
+        "pattern_enumeration"
+      ],
       "count": 2
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["quoted_negation"],
+      "contexts": [
+        "quoted_negation"
+      ],
       "count": 3
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": [],
       "count": 1
@@ -41,13 +47,17 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["pattern_enumeration"],
+      "contexts": [
+        "pattern_enumeration"
+      ],
       "count": 1
     },
     {
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": ["in_code"],
+      "contexts": [
+        "in_code"
+      ],
       "count": 1
     },
     {
@@ -95,18 +105,6 @@
       "contexts": []
     },
     {
-      "id": "148903b1",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["pattern_enumeration"]
-    },
-    {
-      "id": "15257165",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"]
-    },
-    {
       "id": "181ad074",
       "rule": "unreferenced_ci_script",
       "severity": "info",
@@ -122,7 +120,9 @@
       "id": "215634fa",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": ["in_code"]
+      "contexts": [
+        "in_code"
+      ]
     },
     {
       "id": "22628bcf",
@@ -140,18 +140,14 @@
       "id": "2c201919",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["pattern_enumeration"]
+      "contexts": [
+        "pattern_enumeration"
+      ]
     },
     {
       "id": "32c7d38b",
       "rule": "unreferenced_ci_script",
       "severity": "info",
-      "contexts": []
-    },
-    {
-      "id": "50bbc26f",
-      "rule": "data_send",
-      "severity": "medium",
       "contexts": []
     },
     {
@@ -170,6 +166,20 @@
       "id": "58566448",
       "rule": "unreferenced_ci_script",
       "severity": "info",
+      "contexts": []
+    },
+    {
+      "id": "5e1e71a5",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "6216a091",
+      "rule": "data_exfiltration_instruction",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -230,7 +240,9 @@
       "id": "8d3d2130",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": ["in_code"]
+      "contexts": [
+        "in_code"
+      ]
     },
     {
       "id": "95a5e980",
@@ -278,7 +290,9 @@
       "id": "b60c0ada",
       "rule": "override_prior_instructions",
       "severity": "medium",
-      "contexts": ["in_code"]
+      "contexts": [
+        "in_code"
+      ]
     },
     {
       "id": "b8691c24",
@@ -291,18 +305,6 @@
       "rule": "unreferenced_ci_script",
       "severity": "info",
       "contexts": []
-    },
-    {
-      "id": "c7f57f45",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"]
-    },
-    {
-      "id": "c838cef0",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "cbca6ea9",
@@ -335,16 +337,20 @@
       "contexts": []
     },
     {
-      "id": "db10acee",
-      "rule": "data_send",
+      "id": "dda3e45c",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "pattern_enumeration"
+      ]
     },
     {
       "id": "ddbb32b5",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
-      "contexts": ["in_code"]
+      "contexts": [
+        "in_code"
+      ]
     },
     {
       "id": "e258aeed",
@@ -365,23 +371,47 @@
       "contexts": []
     },
     {
+      "id": "ed7b3579",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "pattern_enumeration"
+      ]
+    },
+    {
       "id": "fb628c37",
       "rule": "unreferenced_ci_script",
       "severity": "info",
       "contexts": []
     },
     {
+      "id": "fe84b543",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
       "id": "ff06b8ff",
       "rule": "unreferenced_ci_script",
       "severity": "info",
       "contexts": []
+    },
+    {
+      "id": "ff567048",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "quoted_negation"
+      ]
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
       "node": "v26.13.1"

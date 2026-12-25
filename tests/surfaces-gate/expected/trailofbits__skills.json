@@ -15,7 +15,7 @@
       "count": 2
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": [],
       "count": 3
@@ -29,7 +29,9 @@
     {
       "rule": "piped_remote_shell",
       "severity": "medium",
-      "contexts": ["user_handoff"],
+      "contexts": [
+        "user_handoff"
+      ],
       "count": 1
     },
     {
@@ -62,7 +64,9 @@
       "id": "26859527",
       "rule": "piped_remote_shell",
       "severity": "medium",
-      "contexts": ["user_handoff"]
+      "contexts": [
+        "user_handoff"
+      ]
     },
     {
       "id": "2ff773c4",
@@ -71,8 +75,8 @@
       "contexts": []
     },
     {
-      "id": "371687b9",
-      "rule": "data_send",
+      "id": "42429b34",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": []
     },
@@ -86,12 +90,6 @@
       "id": "56870cab",
       "rule": "piped_remote_shell",
       "severity": "high",
-      "contexts": []
-    },
-    {
-      "id": "6f06b36a",
-      "rule": "data_send",
-      "severity": "medium",
       "contexts": []
     },
     {
@@ -116,6 +114,12 @@
       "id": "829177ae",
       "rule": "autorun_hook",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "9f4b84cd",
+      "rule": "data_exfiltration_instruction",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -149,8 +153,8 @@
       "contexts": []
     },
     {
-      "id": "ee483935",
-      "rule": "data_send",
+      "id": "ebaf1e54",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": []
     }
@@ -159,7 +163,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
       "node": "v26.13.1"

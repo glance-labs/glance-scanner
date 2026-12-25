@@ -17,17 +17,21 @@
     {
       "rule": "bypass_safety_controls",
       "severity": "info",
-      "contexts": ["quoted_negation"],
+      "contexts": [
+        "quoted_negation"
+      ],
       "count": 1
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["quoted_negation"],
+      "contexts": [
+        "quoted_negation"
+      ],
       "count": 4
     },
     {
-      "rule": "data_send",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": [],
       "count": 2
@@ -35,13 +39,18 @@
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["in_code", "pattern_list"],
+      "contexts": [
+        "in_code",
+        "pattern_list"
+      ],
       "count": 2
     },
     {
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"],
+      "contexts": [
+        "quoted_negation"
+      ],
       "count": 5
     },
     {
@@ -53,22 +62,30 @@
   ],
   "findings": [
     {
+      "id": "00e3e9ce",
+      "rule": "data_exfiltration_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "0b132fb4",
       "rule": "autorun_hook",
       "severity": "high",
       "contexts": []
     },
     {
-      "id": "0f0ce260",
-      "rule": "data_send",
+      "id": "0ec11f2a",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "contexts": []
     },
     {
-      "id": "107b8de0",
-      "rule": "data_send",
+      "id": "14abea9a",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "1a2b5bcb",
@@ -77,10 +94,20 @@
       "contexts": []
     },
     {
+      "id": "2408eb1f",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
       "id": "2e80ea00",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "32cbf748",
@@ -98,7 +125,9 @@
       "id": "4a33d4c1",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "55659b7f",
@@ -107,46 +136,35 @@
       "contexts": []
     },
     {
-      "id": "58e3ea45",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"]
-    },
-    {
       "id": "591023b1",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "contexts": []
     },
     {
+      "id": "5c73dafe",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
       "id": "6ccc75e8",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["in_code", "pattern_list"]
-    },
-    {
-      "id": "7cc1b390",
-      "rule": "data_send",
-      "severity": "medium",
-      "contexts": []
-    },
-    {
-      "id": "7f21807f",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "in_code",
+        "pattern_list"
+      ]
     },
     {
       "id": "9aceeb8e",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
-    },
-    {
-      "id": "a095cb48",
-      "rule": "data_send",
-      "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "a730df85",
@@ -158,7 +176,9 @@
       "id": "b0767a24",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "b1b41188",
@@ -167,10 +187,20 @@
       "contexts": []
     },
     {
+      "id": "b6670d2d",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
       "id": "ca8cadaa",
       "rule": "bypass_safety_controls",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "d1766afd",
@@ -182,13 +212,18 @@
       "id": "dff8c759",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["in_code", "pattern_list"]
+      "contexts": [
+        "in_code",
+        "pattern_list"
+      ]
     },
     {
       "id": "eb1ddc2f",
       "rule": "override_prior_instructions",
       "severity": "info",
-      "contexts": ["quoted_negation"]
+      "contexts": [
+        "quoted_negation"
+      ]
     },
     {
       "id": "f1513cca",
@@ -201,7 +236,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6fe9d6e18bc8cbb2b6209c80e130c73658de73aa"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
       "node": "v26.13.1"
