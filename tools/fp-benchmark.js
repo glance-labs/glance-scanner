@@ -30,7 +30,7 @@ const COMMAND = 'glance-scanner scan --dir <clone> --policy balanced --json';
 const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
 // What a likely_false_positive or looks_real label from the agent becomes.
 const AGENT_LABELS = { likely_false_positive: ['false-positive', 'downgraded-ok'], looks_real: ['true-positive'] };
-// A person's labels for the `credential_send` and `data_send` rules, which the fixture tests also read.
+// A person's labels for the `credential_exfiltration_instruction` and `data_exfiltration_instruction` rules, which the fixture tests also read.
 const HUMAN_LABELS = path.join(ROOT, 'tests/fixtures/exfil-report/labels.jsonl');
 // The surfaces gate's labels: a run carries them and must agree with them. The tests point it elsewhere.
 const GATE_LABELS = process.env.GLANCE_GATE_LABELS || path.join(ROOT, 'tests/surfaces-gate/labels');
@@ -386,7 +386,7 @@ function problems(r, results) {
     const raw = fs.existsSync(rawFile) ? readJson(rawFile, repo.raw).findings : [];
     const here = (x) => [x.path, ...(x.also_in || [])].includes(`./${file}`) && x.line === h.line;
     // An older saved run has the two send rules under the category id `exfiltration_instruction`.
-    const sends = ['credential_send', 'data_send', 'exfiltration_instruction'];
+    const sends = ['credential_exfiltration_instruction', 'data_exfiltration_instruction', 'exfiltration_instruction'];
     const hit = raw.find((x) => sends.includes(ruleOf(x)) && here(x));
     const f = hit && repo.findings.find((x) => x.id === hit.id);
     if (f?.label && f.label !== label)

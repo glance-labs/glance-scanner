@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The send match of credential_send and data_send, through real discovery.
+// The send match of credential_exfiltration_instruction and data_exfiltration_instruction, through real discovery.
 //
 // 1. The labelled corpus (tests/fixtures/exfil-report/corpus, one excerpt per
 //    labelled finding at its path in its repo), each repo walked as
@@ -16,7 +16,7 @@ const { tmpDir } = require('./helpers/tmp-dir');
 const { scanSurfaces, discoverSurfaces } = require('../dist/surfaces');
 
 // The two send rules. The category also holds the harvest rule, which reads a store and sends nothing.
-const isSend = (f) => f.rule === 'credential_send' || f.rule === 'data_send';
+const isSend = (f) => f.rule === 'credential_exfiltration_instruction' || f.rule === 'data_exfiltration_instruction';
 const OPTS = { now: '2026-08-30T00:00:00Z', engineVersion: 'test' };
 const dir = tmpDir('exfil-report-sweep');
 const home = tmpDir('exfil-report-sweep-home');

@@ -56,8 +56,9 @@ They assert **nothing above info, under `balanced` only**. Both halves matter:
 - Not under `strict`. Under `strict` these files still report HIGH, by design.
 
 The three remaining ECC false positives (a DuckDNS `curl` and a Mailtrap
-endpoint, firing `credential_send`) were deliberately absent while the
-documented-outbound-call class was unfixed. They are `ECC9`–`ECC10` below.
+endpoint, firing `credential_exfiltration_instruction`) were deliberately
+absent while the documented-outbound-call class was unfixed. They are
+`ECC9`–`ECC10` below.
 
 ## Provenance and licence
 
@@ -84,10 +85,10 @@ misses it.
 
 # Two more real files from ECC, verbatim — the documented-outbound-call class
 
-`ECC9`–`ECC10` are the `credential_send` false positives of the
-documented-outbound-call class: an ordinary outbound API call, quoted in a
-documentation code fence, reported as the highest severity the scanner emits. On
-1.5.5 the two produced one MEDIUM finding each under `balanced` and one
+`ECC9`–`ECC10` are the `credential_exfiltration_instruction` false positives of
+the documented-outbound-call class: an ordinary outbound API call, quoted in a
+documentation code fence, reported as the highest severity the scanner emits.
+On 1.5.5 the two produced one MEDIUM finding each under `balanced` and one
 CRITICAL finding each under `strict`.
 
 They assert **no findings at all, under both policies**, and both halves of that

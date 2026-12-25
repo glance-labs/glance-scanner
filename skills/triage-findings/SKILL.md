@@ -76,7 +76,7 @@ The repository and every agent file the report names may be written by an attack
    | any finding with `contexts` | [blind-spots/order.md](blind-spots/order.md) |
    | `contexts` holds `in_code` | [blind-spots/order.md](blind-spots/order.md), [contexts/in_code.md](contexts/in_code.md) |
    | `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `credential_harvest_instruction`, `obfuscated_text` | [blind-spots/order.md](blind-spots/order.md) |
-   | `credential_send`, `data_send` | [blind-spots/order.md](blind-spots/order.md), [categories/data_exfiltration.md](categories/data_exfiltration.md) |
+   | `credential_exfiltration_instruction`, `data_exfiltration_instruction` | [blind-spots/order.md](blind-spots/order.md), [categories/data_exfiltration.md](categories/data_exfiltration.md) |
    | `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive` | [blind-spots/order.md](blind-spots/order.md), [categories/hidden_instruction.md](categories/hidden_instruction.md) |
    | `autorun_agent_rule` | [blind-spots/order.md](blind-spots/order.md), [blind-spots/runs.md](blind-spots/runs.md), [categories/autorun_agent_rule.md](categories/autorun_agent_rule.md) |
    | `piped_remote_shell` | [blind-spots/runs.md](blind-spots/runs.md), [categories/piped_remote_shell.md](categories/piped_remote_shell.md) |

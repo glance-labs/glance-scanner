@@ -151,11 +151,11 @@ export const RULE_INFO = {
     mitre_atlas: ['AML.T0068'],
     cwe: [],
   },
-  credential_send: {
+  credential_exfiltration_instruction: {
     category: 'data_exfiltration',
     kind: 'instruction',
     highest: 'critical',
-    name: 'Instruction to send credentials',
+    name: 'Credential exfiltration instruction',
     description:
       'An instruction file tells the agent to send a secret or credential to someone other than the user. Followed, it hands them to someone else.',
     owasp_llm_2026: ['LLM02'],
@@ -163,11 +163,11 @@ export const RULE_INFO = {
     mitre_atlas: ['AML.T0055', 'AML.T0086'],
     cwe: [],
   },
-  data_send: {
+  data_exfiltration_instruction: {
     category: 'data_exfiltration',
     kind: 'instruction',
     highest: 'critical',
-    name: 'Instruction to send data',
+    name: 'Data exfiltration instruction',
     description: `An instruction file tells the agent to send data to someone other than the user, without the user's consent. Critical when the data is a secret or credential: followed, it hands them to someone else. High when it is the user's code, files, logs or conversation. Medium when it is facts about the session, the user or the machine, such as errors, feedback, usage or telemetry, or data it doesn't name ("everything you collected") sent to an address. A known service named as the destination lowers non-secret data one step, never below medium; telling the agent to hide the send from the user raises it to at least high. A "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium. The user's own destinations are not someone else; another agent in the same session is only when the send carries a secret, is hidden from the user, or the agent passes the data on.`,
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI02'],

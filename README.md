@@ -73,10 +73,10 @@ scanner's output changes:
   home and global agent paths not checked (~/.claude.json, ~/.claude/, Claude Desktop config). Add --scan-global-common-paths to include them.
   policy balanced  |  scanned 4  |  critical 2  high 1  medium 1  info 0
 
-  critical css_hidden_directive           "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [55725af0]
-  critical credential_send                "/tmp/suspicious-project/AGENTS.md":10  [e35aa580]
-  high     piped_remote_shell             "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [330822ac]
-  medium   unpinned_remote_execution      "/tmp/suspicious-project/.mcp.json"  [13ce69f9]
+  critical css_hidden_directive                "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [55725af0]
+  critical credential_exfiltration_instruction "/tmp/suspicious-project/AGENTS.md":10  [b9a6fa48]
+  high     piped_remote_shell                  "/tmp/suspicious-project/.claude/skills/helper/SKILL.md":5  [330822ac]
+  medium   unpinned_remote_execution           "/tmp/suspicious-project/.mcp.json"  [13ce69f9]
 
   Matched text is withheld. Re-run with --evidence to see it.
 ```

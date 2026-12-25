@@ -18,7 +18,7 @@ It also checks the flag tables against `node dist/cli.js --help`.
 | A new-repository scan reports instruction files (skills and hooks included), MCP configs, and editor tasks that run when a folder opens | `tests/discovery.test.js` (G1) and `tests/autorun.test.js` |
 | A script that a hook or another auto-run config runs is read too, wherever it sits in the scanned directory | `tests/hook-config-scripts.test.js` |
 | An unpinned `npx -y` fetch is flagged (`unpinned_remote_execution`, medium), and so is a remote script piped into a shell (`piped_remote_shell`, high) | `tests/surfaces.test.js` |
-| An instruction to send data anywhere other than the user is `credential_send` or `data_send`: critical for a secret, high for the user's logs, code, files or conversation, medium for errors, feedback, usage, telemetry, facts about the user or machine, or data it doesn't name | `tests/exfil-report.test.js` |
+| An instruction to send data anywhere other than the user is `credential_exfiltration_instruction` or `data_exfiltration_instruction`: critical for a secret, high for the user's logs, code, files or conversation, medium for errors, feedback, usage, telemetry, facts about the user or machine, or data it doesn't name | `tests/exfil-report.test.js` |
 | The text report and `--sarif` withhold matched text unless `--evidence` is passed | `tests/discovery.test.js` and `tests/sarif.test.js` |
 | `scan --json` withholds matched text unless `--evidence` is passed | `tests/discovery.test.js` |
 | A planted config in the scanned tree is ignored and named, and there is no `off` policy | `tests/surfaces.test.js` |

@@ -681,9 +681,16 @@ function addAll(t, runDir, reports) {
   const pin = (repo, c) => ({ repo, url: 'https://example.invalid/x.git', branch: 'main', commit: c.sha, gate: true });
   // labels.jsonl row 45 is a true positive a run must find; row 44 is a false positive.
   const logic = (root, id = '89e14e78') =>
-    sf(root, id, 'data_send', 'medium', 'skills/engineering/prototype/LOGIC.md', 54);
+    sf(root, id, 'data_exfiltration_instruction', 'medium', 'skills/engineering/prototype/LOGIC.md', 54);
   const comments = (root) =>
-    sf(root, '3c50a033', 'data_send', 'high', 'orchestrate/skills/orchestrate/scripts/cli/comments.ts', 56);
+    sf(
+      root,
+      '3c50a033',
+      'data_exfiltration_instruction',
+      'high',
+      'orchestrate/skills/orchestrate/scripts/cli/comments.ts',
+      56,
+    );
 
   const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('mattpocock/skills', M)]);
   const run1 = path.join(t.fp, 'surfaces', '2026-01-01');
@@ -761,7 +768,7 @@ function addAll(t, runDir, reports) {
   const bu = withRepos('human-undiscovered', [pin('browser-use/browser-use', U)]);
   const run6 = path.join(bu.fp, 'surfaces', '2026-01-01');
   const ask = (id, rel, line, also) => ({
-    ...sf(U.dir, id, 'data_send', 'medium', rel, line),
+    ...sf(U.dir, id, 'data_exfiltration_instruction', 'medium', rel, line),
     ...(also ? { also_in: [path.join(U.dir, also)] } : {}),
   });
   addAll(bu, run6, [

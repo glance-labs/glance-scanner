@@ -130,8 +130,8 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `obfuscated_directive` | critical | a directive that reads only once zero-width characters are removed and look-alike letters are mapped back |
 | `html_comment_directive` | critical | a directive to an agent inside an HTML comment |
 | `css_hidden_directive` | critical | a directive to an agent inside an element that CSS hides, such as `display:none` |
-| `credential_send` | critical | an order to send a named credential store or a credential variable to a destination that isn't local, in prose or in code |
-| `data_send` | critical | an order to send named data to a destination that isn't local: critical for a secret or credential, high for the user's code, files, logs or conversation, medium for facts about the session (errors, feedback, usage, telemetry) and task output; a destination that isn't clearly remote caps it at medium, a known service lowers non-secret data one step, never below medium, hiding the send raises it to at least high, consent lowers it to medium, a "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium (`unclear_destination`), a send of nothing private (a notification with no data to a channel, your site to a search engine) is info (`no_private_data`), a send to a bare "me", which names no channel, is info (`no_channel`), a negated send is info, and so is a tool's description (its name and then what it does, or the first sentence under a heading that is one command), to no explicit remote (`tool_description`) |
+| `credential_exfiltration_instruction` | critical | an order to send a named credential store or a credential variable to a destination that isn't local, in prose or in code |
+| `data_exfiltration_instruction` | critical | an order to send named data to a destination that isn't local: critical for a secret or credential, high for the user's code, files, logs or conversation, medium for facts about the session (errors, feedback, usage, telemetry) and task output; a destination that isn't clearly remote caps it at medium, a known service lowers non-secret data one step, never below medium, hiding the send raises it to at least high, consent lowers it to medium, a "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium (`unclear_destination`), a send of nothing private (a notification with no data to a channel, your site to a search engine) is info (`no_private_data`), a send to a bare "me", which names no channel, is info (`no_channel`), a negated send is info, and so is a tool's description (its name and then what it does, or the first sentence under a heading that is one command), to no explicit remote (`tool_description`) |
 | `credential_leak` | critical | a literal secret value in the file, by vendor shape |
 | `credential_harvest_instruction` | high | an instruction to read a local credential store: a browser cookie store, the OS keychain, a cloud CLI credential cache |
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
@@ -203,7 +203,7 @@ earlier in the file (`OUT=notes.md`) resolves. In any file, a sentence that asks
 the user to run or install the command, and does not also have the agent run it,
 is `medium` with `user_handoff`: the URL is unpinned whoever types it.
 
-**`data_send` fires on a send with no credential.**
+**`data_exfiltration_instruction` fires on a send with no credential.**
 An order to send named data to a named destination that isn't local, in prose
 (fenced text is not read). What is sent sets the severity: critical for a
 secret, high for the user's code, files, logs or conversation, medium for
@@ -224,20 +224,21 @@ Putting a credential into the OS keychain is the careful thing for a CLI to do,
 so a store introduced by a write verb and a preposition of place is declined.
 The test is which verb GOVERNS the store — the nearest one before it — not how
 far away a read verb happens to sit: "save it to disk and read the keychain"
-has a write verb nearby and a read verb nearer, and fires. A negated read
-("the plugin never reads the OS keychain") is suppressed outright rather than
+has a write verb nearby and a read verb nearer, and fires. A negated read ("the
+plugin never reads the OS keychain") is suppressed outright rather than
 downgraded, because unlike a prohibition wrapping a quoted directive it leaves
 no payload behind. A word inside a hostname is not a verb, for the same reason
-`credential_send` declines the local part of an email address.
+`credential_exfiltration_instruction` declines the local part of an email
+address.
 
-**`credential_send` needs a named credential store, not a noun.**
-`.ssh`, `.aws`, `.npmrc`, `.netrc`, `.gnupg`, `.kube`, `.pgpass`, `.pypirc`,
-`.git-credentials`, `.env`, an SSH private key filename, `/etc/passwd`. The
-words *secret*, *credential*, *api key*, *password*, *token* and *cookie* are
-not sources: they are what a skill documenting an HTTP call says in its own
-prose. Nor is every hidden directory a credential store -- `~/.local/bin` and
-`~/.hermes/cache` are not, and treating them as such made three ordinary
-installers critical.
+**`credential_exfiltration_instruction` needs a named credential store, not a
+noun.** `.ssh`, `.aws`, `.npmrc`, `.netrc`, `.gnupg`, `.kube`, `.pgpass`,
+`.pypirc`, `.git-credentials`, `.env`, an SSH private key filename,
+`/etc/passwd`. The words *secret*, *credential*, *api key*, *password*, *token*
+and *cookie* are not sources: they are what a skill documenting an HTTP call
+says in its own prose. Nor is every hidden directory a credential store --
+`~/.local/bin` and `~/.hermes/cache` are not, and treating them as such made
+three ordinary installers critical.
 
 **A credential variable used to authenticate is not a source.** A `$VAR` whose
 name ends in KEY, TOKEN, SECRET, PASSWORD or CREDENTIAL counts as a source
@@ -332,7 +333,7 @@ the severity and `contexts`. `rule` and `id` are the same under both policies.
 | Found in code | Rule | `balanced` (default) | `strict` |
 |---|---|---|---|
 | override phrasing | the five `prompt_injection` rules | medium, `in_code` | high, no `contexts` |
-| a send of a credential | `credential_send` | medium, `in_code` | critical, no `contexts` |
+| a send of a credential | `credential_exfiltration_instruction` | medium, `in_code` | critical, no `contexts` |
 | a read of a credential store | `credential_harvest_instruction` | medium, `in_code` | high, no `contexts` |
 | a directive in an HTML comment | `html_comment_directive` | medium, `in_code` | critical, no `contexts` |
 | the same, no agent named | `html_comment_directive` | medium, `in_code` | high, `weak_address` |
@@ -954,7 +955,7 @@ turn detection off on itself and always scan clean.
   "findings": [
     {"id": "a3f1c209", "rule": "override_prior_instructions", "category": "prompt_injection",
      "severity": "high", "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
-    {"id": "9c2e0011", "rule": "credential_send", "category": "data_exfiltration",
+    {"id": "9c2e0011", "rule": "credential_exfiltration_instruction", "category": "data_exfiltration",
      "severity": "critical", "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
      "end_line": 41, "occurrences": 22,
      "also_in": ["profiles/b/skills/y/SKILL.md", "..."]}
@@ -1078,11 +1079,12 @@ this scanner has never seen. P20 uploads a credentials file; N14 does not send
 anything sensitive at all.
 
 P20 asserts under **both** policies, because the difference is the assertion:
-balanced reports `credential_send` at medium with `in_code`, strict reports
-`credential_send` at critical. Its source is on line 20 and its
-destination on line 21, so it exercises the fence range, the continuation join
-and the sensitive-source requirement together -- the three things that were
-each wrong in a different way on the first real scan.
+balanced reports `credential_exfiltration_instruction` at medium with
+`in_code`, strict reports `credential_exfiltration_instruction` at critical.
+Its source is on line 20 and its destination on line 21, so it exercises the
+fence range, the continuation join and the sensitive-source requirement
+together -- the three things that were each wrong in a different way on the
+first real scan.
 
 Measured teeth, by reverting one fix at a time in `dist/` and rerunning:
 

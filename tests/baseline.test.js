@@ -175,7 +175,7 @@ console.log('\nBASELINE  2. critical, high and medium, one finding at a time');
   const all = bare.json?.findings || [];
   // `name` is a rule or a category.
   const pick = (name, file) => all.find((f) => (f.rule === name || f.category === name) && rel(dir, f.path) === file);
-  const critical = pick('credential_send', 'skills/a/SKILL.md');
+  const critical = pick('credential_exfiltration_instruction', 'skills/a/SKILL.md');
   const hook = pick('autorun_hook', '.claude/settings.json');
   const injectionB = pick('prompt_injection', 'skills/b/SKILL.md');
   const injectionC = pick('prompt_injection', 'skills/c/SKILL.md');

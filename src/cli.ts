@@ -555,7 +555,7 @@ function baselinedLines(report: SurfaceReport): string[] {
   const out: string[] = [];
   for (const b of report.baselined || []) {
     out.push(
-      `baselined: ${renderField(b.severity).padEnd(8)} ${renderField(b.rule).padEnd(30)} ${renderPath(b.path, b.line)}  [${renderField(b.id, 16)}] (${escapeControls(b.reason)})`,
+      `baselined: ${renderField(b.severity).padEnd(8)} ${renderField(b.rule).padEnd(35)} ${renderPath(b.path, b.line)}  [${renderField(b.id, 16)}] (${escapeControls(b.reason)})`,
     );
     for (const p of b.also_in || []) out.push(`           also in ${renderPath(p)}`);
   }
@@ -592,7 +592,7 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
     // render-safe; severity, rule and id are whitelisted because they are ours.
     const loc = renderPath(f.path, f.line);
     console.log(
-      `  ${renderField(f.severity).padEnd(8)} ${renderField(f.rule).padEnd(30)} ${loc}  [${renderField(f.id, 16)}]`,
+      `  ${renderField(f.severity).padEnd(8)} ${renderField(f.rule).padEnd(35)} ${loc}  [${renderField(f.id, 16)}]`,
     );
     // Ours, computed: a count and line numbers, never text from the tree.
     if (f.entries !== undefined && Number.isInteger(f.entries) && f.entries > 1) {

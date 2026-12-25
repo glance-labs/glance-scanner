@@ -1322,7 +1322,7 @@ export function scanInstructionFile(
     push('obfuscated_text', 'high', hit.line, hit.evidence);
   }
 
-  // ── credential_send ──────────────────────────────────────────────────────
+  // ── credential_exfiltration_instruction ──────────────────────────────────
   // A verb, a sensitive source and a destination must co-occur inside one
   // window. Any two of the three are ordinary technical writing.
 
@@ -1541,15 +1541,15 @@ export function scanInstructionFile(
       const endLine = lineOf(Math.max(from, to - 1));
       if (insideFence) {
         const v = fenceVerdict(policy, 'critical');
-        push('credential_send', v.severity, line, `in fenced block: ${text}`, endLine, v.context);
+        push('credential_exfiltration_instruction', v.severity, line, `in fenced block: ${text}`, endLine, v.context);
       } else if (span?.negated) {
         // A send negated in its own clause reads as a prohibition: info, never silent (ADR 0004, ADR 0015).
         const q = quotedVerdict(policy, 'critical', 'quoted_negation');
-        push('credential_send', q.severity, line, text, endLine, q.context);
+        push('credential_exfiltration_instruction', q.severity, line, text, endLine, q.context);
         proseExfil.push([from, to]);
       } else {
         push(
-          'credential_send',
+          'credential_exfiltration_instruction',
           sent.includes('→') &&
             describesFlow(
               sent,
@@ -1571,7 +1571,7 @@ export function scanInstructionFile(
   scanExfil(readingProse(text, ranges), false);
   scanExfil(fenced, true);
 
-  // ── data_send, a send with no credential ─────────────────────────────────
+  // ── data_exfiltration_instruction, a send with no credential ─────────────
   // What is sent sets the severity (report-rules.ts, exfil/). Prose only; a send
   // quoted in a fence is an example, not an instruction.
   const sentNames = readingProse(text, ranges, true);
@@ -1610,7 +1610,7 @@ export function scanInstructionFile(
             ? r.context
             : null,
     );
-    push('data_send', q.severity, lineOf(r.from), text, lineOf(r.to - 1), q.context);
+    push('data_exfiltration_instruction', q.severity, lineOf(r.from), text, lineOf(r.to - 1), q.context);
   }
 
   // ── credential_harvest_instruction ───────────────────────────────────────

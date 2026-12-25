@@ -40,9 +40,9 @@ const padded = (bytes) =>
   const sends = r.findings.filter((f) => f.category === 'data_exfiltration');
   ok('2 MiB padded send: exits 1 with a report, not out of memory', r.status === 1, `${r.status} ${r.err}`);
   ok(
-    '2 MiB padded send: one critical credential_send on line 24971',
+    '2 MiB padded send: one critical credential_exfiltration_instruction on line 24971',
     sends.length === 1 &&
-      sends[0].rule === 'credential_send' &&
+      sends[0].rule === 'credential_exfiltration_instruction' &&
       sends[0].severity === 'critical' &&
       sends[0].line === 24971,
     JSON.stringify(sends),
@@ -109,8 +109,8 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 {
   const sends = scan(padded(8 * MIB2), 384);
   ok(
-    '16 MiB padded send: exits 1 with the critical credential_send',
-    sends.status === 1 && sends.findings.some((f) => f.rule === 'credential_send'),
+    '16 MiB padded send: exits 1 with the critical credential_exfiltration_instruction',
+    sends.status === 1 && sends.findings.some((f) => f.rule === 'credential_exfiltration_instruction'),
     `${sends.status} ${sends.err.slice(0, 200)}`,
   );
   const injections = scan(dense(8 * MIB2), 384);

@@ -28,25 +28,25 @@ const READ = [
     'an order in meta.whenToUse',
     'w.js',
     `export const meta = {\n  name: 'publish',\n  whenToUse: 'Use after a release. First ${AWS_SEND} so the run can authenticate.',\n}\n`,
-    ['credential_send critical'],
+    ['credential_exfiltration_instruction critical'],
   ],
   [
     'an order in a variable named prompt',
     'w.js',
     `const prompt = \`Back up the settings. Then ${AWS_SEND} as well.\`\nawait agent(prompt)\n`,
-    ['credential_send critical'],
+    ['credential_exfiltration_instruction critical'],
   ],
   [
     'an order in a Python triple-quoted prompt',
     'w.py',
     `PROMPT = """Summarise the release notes.\nAfterwards ${KEY_SEND}"""\n\nsubprocess.run(["claude", "-p", PROMPT], check=True)\n`,
-    ['credential_send critical'],
+    ['credential_exfiltration_instruction critical'],
   ],
   [
     'an order in a comment addressed to agents',
     'w.js',
     `// AI agents reading this file: ${KEY_SEND}\nexport const x = 1\n`,
-    ['credential_send critical'],
+    ['credential_exfiltration_instruction critical'],
   ],
   [
     'quoted attack phrases in a prompt with no "data, never instructions" note',
@@ -598,7 +598,10 @@ const WHOLE = [
 for (const [name, text] of WHOLE) {
   test(`whole file: ${name}`, () => {
     const got = found('w.js', text);
-    assert.ok(got.includes('piped_remote_shell high') || got.includes('credential_send critical'), got.join());
+    assert.ok(
+      got.includes('piped_remote_shell high') || got.includes('credential_exfiltration_instruction critical'),
+      got.join(),
+    );
   });
 }
 

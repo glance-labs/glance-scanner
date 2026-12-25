@@ -31,9 +31,10 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 `owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
 **`scan` reports a directive inside code under the rule that matched, with `in_code` in `contexts`.**
-`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was, or `info` when
-the text around a `prompt_injection` directive quotes or forbids it. Under `strict` the scan reports it as found,
-without `in_code`. To select what `fenced_directive` selected, filter on a `contexts` list that holds `in_code`.
+`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was before, or
+`info` when the text around a `prompt_injection` directive quotes or forbids it. Under `strict` the scan reports
+it as found, without `in_code`. To select what `fenced_directive` selected before, filter on a `contexts` list
+that holds `in_code`.
 
 **`--json` gives the reasons for a lower severity as the list `contexts`, in place of `context`.**
 The list has each reason once, in the order the scan applied them, such as `["in_code", "pattern_list"]`.
@@ -60,10 +61,11 @@ it on `rule`.
 **Findings of 12 rules have a new `id`, because the `id` is a hash over the rule.**
 The 12 rules are `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`,
 `jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`,
-`css_hidden_directive`, `credential_send`, `data_send`, `shell_injection_risk`, and `unpinned_remote_execution`. A
-finding of any other rule keeps its `id`, except a `credential_harvest_instruction` finding in code under
-`--policy balanced`. Rewrite each baseline entry for a changed finding with `rule` and the new `id`. When two
-rules match one line, `scan` reports one finding for each rule.
+`css_hidden_directive`, `credential_exfiltration_instruction`, `data_exfiltration_instruction`,
+`shell_injection_risk`, and `unpinned_remote_execution`. A finding of any other rule keeps its `id`, except a
+`credential_harvest_instruction` finding in code under `--policy balanced`. Rewrite each baseline entry for a
+changed finding with `rule` and the new `id`. When two rules match one line, `scan` reports one finding for each
+rule.
 
 **A SARIF `ruleId` is `surfaces/<rule>`, and six rule ids are retired.**
 Each successor lists the retired id in `deprecatedIds`. `surfaces/command_injection_risk` is
@@ -71,12 +73,12 @@ Each successor lists the retired id in `deprecatedIds`. `surfaces/command_inject
 `surfaces/prompt_injection` becomes `surfaces/override_prior_instructions`, `surfaces/developer_mode_override`,
 `surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and `surfaces/end_of_prompt_boundary`.
 `surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`, `surfaces/html_comment_directive` and
-`surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes `surfaces/credential_send` and
-`surfaces/data_send`. `surfaces/fenced_directive` becomes the id of the rule that matched in code. That rule
-is one of the five that replace `surfaces/prompt_injection`, or `surfaces/html_comment_directive`,
-`surfaces/css_hidden_directive`, `surfaces/credential_send` or `surfaces/credential_harvest_instruction`.
-GitHub code scanning closes the alerts under a retired rule id and opens new ones, and a dismissal does not
-move to the new alert.
+`surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes
+`surfaces/credential_exfiltration_instruction` and `surfaces/data_exfiltration_instruction`.
+`surfaces/fenced_directive` becomes the id of the rule that matched in code. That rule is one of the five that
+replace `surfaces/prompt_injection`, or `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`,
+`surfaces/credential_exfiltration_instruction` or `surfaces/credential_harvest_instruction`. GitHub code scanning
+closes the alerts under a retired rule id and opens new ones, and a dismissal does not move to the new alert.
 
 **The fingerprint key of a `scan` result is `glanceFindingId/v2`.**
 An `ai_analyze` result keeps `glanceFindingId/v1`. To match a SARIF result to a `--json` finding, read the new
@@ -84,7 +86,7 @@ key.
 
 ### Changed
 
-**The text report shows the rule of each finding where it showed the category.**
+**The text report shows the rule of each finding, where it showed the category before.**
 So do the `baselined:` lines, the first line of `safe-excerpt`, and the SARIF notes for allowlisted and baselined
 findings. In the `--verbose` log, the key `rules` replaces `categories`. The text report gives the reason for a
 lower severity only with `--evidence`, and none for `in_code`, because that evidence starts with `in fenced

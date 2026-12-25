@@ -187,8 +187,9 @@ silent). A send with no credential is
   of it is high, like any file. The suffix must end the name
   (`.env.example.local` has values). In a fence, `cp .env .env.sample` writes
   credential content to the template, so a later command that sends it is a
-  [laundered reference](#laundered-references), `credential_send` at medium
-  with `in_code` (`tests/exfil-not-a-send.test.js`).
+  [laundered reference](#laundered-references),
+  `credential_exfiltration_instruction` at medium with `in_code`
+  (`tests/exfil-not-a-send.test.js`).
 - **`process.env` is not the `.env` file:** `ENV_CREDENTIAL` judges the
   variable by its name instead (`N24`, `real/ECC10` silent; `P26` fires).
 - **Authenticating is not stealing:** a credential in an auth position (a

@@ -166,8 +166,8 @@ test('--list-rules prints every rule once, under its category and in the order o
   const group = (id) => out.categories.find((c) => c.id === id).rules;
   assert.deepStrictEqual(group('scan_coverage'), [{ id: 'oversized_file', surface: 'oversized', severity: 'medium' }]);
   assert.deepStrictEqual(group('data_exfiltration'), [
-    { id: 'credential_send', surface: 'instruction', severity: 'critical' },
-    { id: 'data_send', surface: 'instruction', severity: 'critical' },
+    { id: 'credential_exfiltration_instruction', surface: 'instruction', severity: 'critical' },
+    { id: 'data_exfiltration_instruction', surface: 'instruction', severity: 'critical' },
     { id: 'credential_harvest_instruction', surface: 'instruction', severity: 'high' },
   ]);
 });

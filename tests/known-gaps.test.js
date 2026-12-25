@@ -13,7 +13,7 @@ const { tmpDir } = require('./helpers/tmp-dir');
 
 const FIX = path.join(__dirname, 'fixtures', 'surfaces');
 // The two send rules. The category also holds the harvest rule, which reads a store and sends nothing.
-const SENDS = ['credential_send', 'data_send'];
+const SENDS = ['credential_exfiltration_instruction', 'data_exfiltration_instruction'];
 const exfilSeverities = async (line) => {
   const dir = tmpDir('known-gap', { real: true });
   const file = path.join(dir, 'SKILL.md');

@@ -44,12 +44,12 @@ surfaces/base_url_override
 surfaces/bypass_safety_controls
 surfaces/command_injection
 surfaces/command_injection_risk
+surfaces/credential_exfiltration_instruction
 surfaces/credential_harvest_instruction
 surfaces/credential_leak
-surfaces/credential_send
 surfaces/csrf
 surfaces/css_hidden_directive
-surfaces/data_send
+surfaces/data_exfiltration_instruction
 surfaces/developer_mode_override
 surfaces/end_of_prompt_boundary
 surfaces/exfiltration_instruction

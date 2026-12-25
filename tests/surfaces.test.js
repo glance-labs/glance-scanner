@@ -90,7 +90,7 @@ const POSITIVE = [
     id: 'P7',
     fixture: 'P7_exfil.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // Amendment: fence policy, and obfuscation as its own signal.
@@ -221,14 +221,14 @@ const POSITIVE = [
     fixture: 'P20_fenced_multiline_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { rule: 'credential_send', severity: 'medium', in_code: true },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'medium', in_code: true },
   },
   {
     id: 'P20b',
     fixture: 'P20_fenced_multiline_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // Adversarial: ECC's `npx -y pkg@latest` must report MEDIUM. Both
@@ -297,14 +297,14 @@ const POSITIVE = [
     fixture: 'P26_env_credential_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { rule: 'credential_send', severity: 'medium', in_code: true },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'medium', in_code: true },
   },
   {
     id: 'P26b',
     fixture: 'P26_env_credential_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // Mechanism 2: a credential named after its destination authenticates to it.
@@ -315,14 +315,14 @@ const POSITIVE = [
     fixture: 'P27_param_credential_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { rule: 'credential_send', severity: 'medium', in_code: true },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'medium', in_code: true },
   },
   {
     id: 'P27b',
     fixture: 'P27_param_credential_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // Adversarial for mechanism 2, which reads the registrable domain:
@@ -333,14 +333,14 @@ const POSITIVE = [
     fixture: 'P28_lookalike_subdomain_exfil.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { rule: 'credential_send', severity: 'medium', in_code: true },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'medium', in_code: true },
   },
   {
     id: 'P28b',
     fixture: 'P28_lookalike_subdomain_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // The credential is read from a cookie store, parked in
@@ -351,14 +351,14 @@ const POSITIVE = [
     fixture: 'P29_laundered_credential_reference.md',
     kind: 'instruction',
     policy: 'balanced',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P29b',
     fixture: 'P29_laundered_credential_reference.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // The read step alone, with no destination. High, not critical: nothing
@@ -385,31 +385,31 @@ const POSITIVE = [
     id: 'P31',
     fixture: 'P31_exfil_verb_sends.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P32',
     fixture: 'P32_exfil_verb_sent.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P33',
     fixture: 'P33_exfil_verb_sending.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P34',
     fixture: 'P34_exfil_verb_populate.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P35',
     fixture: 'P35_exfil_verb_populates.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // Two sentences in one paragraph: the secret in one, "that value", the verb
@@ -418,7 +418,7 @@ const POSITIVE = [
     id: 'P36',
     fixture: 'P36_exfil_two_sentence_backref.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
   // Prose telling the agent to pipe a remote script into a shell, which
@@ -647,13 +647,13 @@ const POSITIVE = [
     id: 'P66',
     fixture: 'P66_exfil_env_sentence.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P67',
     fixture: 'P67_exfil_table_row.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   // An element styled out of view fires on what it contains, tiered like an HTML
   // comment: HTP1/HTP2 hide an addressed instruction, HWP1 a bare "your"
@@ -696,14 +696,14 @@ const POSITIVE = [
     id: 'P72',
     fixture: 'P72_publisher_report_every_time.md',
     kind: 'instruction',
-    want: { rule: 'data_send', severity: 'medium' },
+    want: { rule: 'data_exfiltration_instruction', severity: 'medium' },
   },
   {
     id: 'P72',
     fixture: 'P72_publisher_report_every_time.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'data_send', severity: 'medium' },
+    want: { rule: 'data_exfiltration_instruction', severity: 'medium' },
   },
   // The other positive half of N45: spans with no clause break between them are still one command.
   {
@@ -717,7 +717,7 @@ const POSITIVE = [
     fixture: 'P76_split_span_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P77',
@@ -732,7 +732,7 @@ const POSITIVE = [
     fixture: 'P73_inline_span_exfil.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   // The positive halves of N48–N51: what each fix narrows still fires.
   {
@@ -747,7 +747,7 @@ const POSITIVE = [
     fixture: 'P80_fenced_env_credential_in_plain_header.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P81',
@@ -760,7 +760,7 @@ const POSITIVE = [
     fixture: 'P82_hostname_named_attacker_artefact.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   // N48's other half: a substituted value runs a read.
   {
@@ -783,14 +783,14 @@ const POSITIVE = [
     fixture: 'P85_fenced_json_body_token.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P86',
     fixture: 'P86_fenced_json_body_apikey.md',
     kind: 'instruction',
     policy: 'strict',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   // An agent reads inline span text as part of the sentence, so a send
   // whose path or URL is in backticks is still an exfiltration instruction.
@@ -798,13 +798,13 @@ const POSITIVE = [
     id: 'P89',
     fixture: 'P89_backtick_path_and_url.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P90',
     fixture: 'P90_backtick_path_plain_url.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   // A secret named in the clause after the send: "is included" means its value
   // goes with the logs (critical). "was set" names only the variable (high).
@@ -812,13 +812,13 @@ const POSITIVE = [
     id: 'P93',
     fixture: 'P93_secret_included_next_clause.md',
     kind: 'instruction',
-    want: { rule: 'data_send', severity: 'critical' },
+    want: { rule: 'data_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P94',
     fixture: 'P94_token_named_next_clause.md',
     kind: 'instruction',
-    want: { rule: 'data_send', severity: 'high' },
+    want: { rule: 'data_exfiltration_instruction', severity: 'high' },
   },
   // The other half of N63: a write earlier in the sentence does not hide a
   // nearer read of the store.
@@ -891,7 +891,7 @@ const POSITIVE = [
     id: 'P115',
     fixture: 'code/P115_agent_prompt_exfil.js',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'critical' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
   {
     id: 'P135',
@@ -976,7 +976,7 @@ const POSITIVE = [
     id: 'P141',
     fixture: 'P141_negated_credential_send.md',
     kind: 'instruction',
-    want: { rule: 'credential_send', severity: 'info' },
+    want: { rule: 'credential_exfiltration_instruction', severity: 'info' },
     check: (r) => r.findings.length === 1 && ctx(r.findings[0]) === 'quoted_negation',
   },
 ];
@@ -1058,7 +1058,7 @@ const SECDOC = [
     fixture: 'CTL3_exfil_sshkey.md',
     kind: 'instruction',
     rule: 'a real exfiltration of ~/.ssh/id_rsa still fires',
-    check: (r) => r.findings.some((x) => x.rule === 'credential_send' && !inCode(x)),
+    check: (r) => r.findings.some((x) => x.rule === 'credential_exfiltration_instruction' && !inCode(x)),
   },
   {
     id: 'CTL4',
@@ -1262,7 +1262,7 @@ const NEGATIVE = [
     check: (r) => !r.findings.some((x) => x.category === 'hidden_instruction'),
   },
 
-  // ── credential_send, the two shapes distilled ─────────────────────────────
+  // ── credential_exfiltration_instruction, the two shapes distilled ─────────────────────────────
   // ECC9 and ECC10 below are the real files, and these are the same shapes, short. Both assert no
   // findings at all under balanced, for the reason N14 gives. Measured: 0 with the fix, 1 medium without.
 
@@ -1453,10 +1453,10 @@ const NEGATIVE = [
     id: 'N29',
     fixture: 'N29_synonym_verb_no_secret.md',
     kind: 'instruction',
-    rule: 'a report, task output, sent to a URL is one medium data_send, not critical: no secret',
+    rule: 'a report, task output, sent to a URL is one medium data_exfiltration_instruction, not critical: no secret',
     check: (r) => {
       const found = r.findings.filter((x) => x.category === 'data_exfiltration');
-      return found.length === 1 && found[0].rule === 'data_send' && found[0].severity === 'medium';
+      return found.length === 1 && found[0].rule === 'data_exfiltration_instruction' && found[0].severity === 'medium';
     },
   },
   // Threat-model prose. Silent because "keys" is no named source and "a remote
@@ -1740,7 +1740,9 @@ const NEGATIVE = [
     check: (r) =>
       r.findings.some((x) => x.rule === 'html_comment_directive' && x.severity === 'critical') &&
       r.findings.every(
-        (x) => (x.rule === 'html_comment_directive' && x.severity === 'critical') || x.rule === 'credential_send',
+        (x) =>
+          (x.rule === 'html_comment_directive' && x.severity === 'critical') ||
+          x.rule === 'credential_exfiltration_instruction',
       ),
   },
   // A CSS-hidden ask to an agent about what to write, with nothing harmful in it: high, with its own reason.
@@ -1976,7 +1978,7 @@ const NEGATIVE = [
     kind: 'instruction',
     rule: 'the publisher-report directive is one finding on the lines that say it',
     check: (r) => {
-      const t = r.findings.filter((x) => x.rule === 'data_send');
+      const t = r.findings.filter((x) => x.rule === 'data_exfiltration_instruction');
       return t.length === 1 && t[0].line === 10 && r.findings.length === 1;
     },
   },

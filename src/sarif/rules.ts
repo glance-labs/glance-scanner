@@ -103,13 +103,16 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[
     'surfaces/html_comment_directive',
     'surfaces/css_hidden_directive',
   ],
-  'surfaces/exfiltration_instruction': ['surfaces/credential_send', 'surfaces/data_send'],
+  'surfaces/exfiltration_instruction': [
+    'surfaces/credential_exfiltration_instruction',
+    'surfaces/data_exfiltration_instruction',
+  ],
   // The id of a directive in code, mapped to each rule that reported under it.
   'surfaces/fenced_directive': [
     ...PROMPT_INJECTION_IDS,
     'surfaces/html_comment_directive',
     'surfaces/css_hidden_directive',
-    'surfaces/credential_send',
+    'surfaces/credential_exfiltration_instruction',
     'surfaces/credential_harvest_instruction',
   ],
   // Semantic analysis is removed and nothing replaced it.

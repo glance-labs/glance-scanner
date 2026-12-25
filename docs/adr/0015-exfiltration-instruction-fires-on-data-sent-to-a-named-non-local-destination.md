@@ -1,4 +1,4 @@
-# `data_send` fires on data sent to a named destination that isn't local
+# `data_exfiltration_instruction` fires on data sent to a named destination that isn't local
 
 The rule fires on an order to send named data to a named destination that isn't local. A send without data or without a destination is silent, except a send of any object toward a modifier plus a place noun ("the team repository", "the Chrome Web Store"), which fires medium. A bare place, a local-word place, and "our"/"your" alone stay silent.
 

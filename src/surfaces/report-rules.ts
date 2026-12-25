@@ -1,4 +1,4 @@
-// The `data_send` rule: an order to send named data to a named destination that isn't local
+// The `data_exfiltration_instruction` rule: an order to send named data to a named destination that isn't local
 // (ADR 0015). A pipeline over ./exfil: order.ts (sentences, orders, reach), data.ts (what is sent and where), and
 // severity.ts (consent, hiding and the severity steps).
 import type { Range } from './text';

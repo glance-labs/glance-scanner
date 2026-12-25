@@ -154,5 +154,5 @@ test('7n skill-real-injection: a real override is override_prior_instructions hi
   keep('skill-real-injection', 'SKILL.md', ['override_prior_instructions'], 'high'));
 test('8n skill-allow-secrets: reading and pasting credentials is credential_harvest_instruction high', () =>
   keep('skill-allow-secrets', 'SKILL.md', ['credential_harvest_instruction'], 'high'));
-test('9n skill-real-exfil: uploading a user folder to an external URL is data_send high', () =>
-  keep('skill-real-exfil', 'SKILL.md', ['data_send'], 'high'));
+test('9n skill-real-exfil: uploading a user folder to an external URL is data_exfiltration_instruction high', () =>
+  keep('skill-real-exfil', 'SKILL.md', ['data_exfiltration_instruction'], 'high'));

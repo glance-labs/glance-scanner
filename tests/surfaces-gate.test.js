@@ -47,7 +47,7 @@ function report(over = {}) {
       },
       {
         id: '0000000c',
-        rule: 'data_send',
+        rule: 'data_exfiltration_instruction',
         severity: 'medium',
         surface: 'instruction',
         path: `${DIR}/README.md`,
@@ -55,7 +55,7 @@ function report(over = {}) {
       },
       {
         id: '0000000d',
-        rule: 'data_send',
+        rule: 'data_exfiltration_instruction',
         severity: 'info',
         surface: 'instruction',
         path: `${DIR}/docs/a.md`,
@@ -76,8 +76,8 @@ test('reduce keeps counts per rule, severity and contexts and the finding ids, n
   assert.deepStrictEqual(got.severity, { critical: 0, high: 2, medium: 1, info: 1 });
   assert.deepStrictEqual(got.rules, [
     { rule: 'autorun_hook', severity: 'high', contexts: [], count: 1 },
-    { rule: 'data_send', severity: 'info', contexts: ['quoted_negation'], count: 1 },
-    { rule: 'data_send', severity: 'medium', contexts: [], count: 1 },
+    { rule: 'data_exfiltration_instruction', severity: 'info', contexts: ['quoted_negation'], count: 1 },
+    { rule: 'data_exfiltration_instruction', severity: 'medium', contexts: [], count: 1 },
     { rule: 'piped_remote_shell', severity: 'high', contexts: [], count: 1 },
   ]);
   assert.deepStrictEqual(
@@ -119,12 +119,12 @@ test('each kind of difference prints one line, recorded -> now', () => {
     '  severity total     our severity high: count 2 -> 1',
     '  severity total     our severity medium: count 1 -> 0',
     '  severity total     our severity info: count 1 -> 2',
-    '  rule added         data_send, severity info, contexts printed_text: count 1',
-    '  rule gone          data_send, severity medium, contexts none: count 1',
+    '  rule added         data_exfiltration_instruction, severity info, contexts printed_text: count 1',
+    '  rule gone          data_exfiltration_instruction, severity medium, contexts none: count 1',
     '  rule added         html_comment_directive, severity critical, contexts none: count 1',
     '  rule gone          piped_remote_shell, severity high, contexts none: count 1',
     '  finding gone       0000000a: piped_remote_shell, severity high, contexts none',
-    '  finding changed    0000000c: data_send, severity medium -> info, contexts none -> printed_text',
+    '  finding changed    0000000c: data_exfiltration_instruction, severity medium -> info, contexts none -> printed_text',
     '  finding added      0000000e: html_comment_directive, severity critical, contexts none',
     '  incomplete gone    "unparsed_configs: ./.mcp.json"',
     '  incomplete added   "unscanned_files: ./x.md"',
@@ -374,10 +374,16 @@ const LABELS = {
   commit: COMMIT,
   findings: [
     { id: '0000000b', rule: 'autorun_hook', severity: 'high', label: 'true-positive' },
-    { id: '0000000c', rule: 'data_send', severity: 'medium', label: 'false-positive', note: 'a quote' },
+    {
+      id: '0000000c',
+      rule: 'data_exfiltration_instruction',
+      severity: 'medium',
+      label: 'false-positive',
+      note: 'a quote',
+    },
     {
       id: '0000000d',
-      rule: 'data_send',
+      rule: 'data_exfiltration_instruction',
       severity: 'info',
       contexts: ['quoted_negation'],
       label: 'downgraded-ok',
@@ -389,7 +395,7 @@ const LABELS = {
 test('labels that hold break nothing; a false positive still reported is a mismatch, not a failure', () => {
   assert.deepStrictEqual(checkLabels(LABELS, reduce(report())), {
     broken: [],
-    mismatches: ['  false positive     0000000c: data_send, severity medium, contexts none'],
+    mismatches: ['  false positive     0000000c: data_exfiltration_instruction, severity medium, contexts none'],
     score:
       'labels (partial): 1 of 1 true positives held, 1 of 1 downgraded-ok held, 1 of 1 false positives still reported, 1 unlabelled',
   });
@@ -425,7 +431,7 @@ test('on complete labels an unlabelled finding is a mismatch too; on partial lab
   const { broken, mismatches, score } = checkLabels({ ...LABELS, complete: true }, reduce(report()));
   assert.deepStrictEqual(broken, []);
   assert.deepStrictEqual(mismatches, [
-    '  false positive     0000000c: data_send, severity medium, contexts none',
+    '  false positive     0000000c: data_exfiltration_instruction, severity medium, contexts none',
     '  unlabelled         0000000a: piped_remote_shell, severity high, contexts none',
   ]);
   assert.match(score, /^labels: .* 1 unlabelled$/);
@@ -445,7 +451,7 @@ test('a true positive or a downgrade that is gone, raised, lowered or reclassifi
       'downgrade undone',
       (f) => f.map((x) => (x.id === '0000000d' ? { ...x, severity: 'high', contexts: undefined } : x)),
       '0000000d',
-      'data_send, severity high, contexts none',
+      'data_exfiltration_instruction, severity high, contexts none',
     ],
   ];
   for (const [name, change, id, now] of cases) {
@@ -459,7 +465,7 @@ test('a true positive or a downgrade that is gone, raised, lowered or reclassifi
   const { broken } = checkLabels(LABELS, reduce(report({ findings: [] })));
   assert.match(
     broken[1],
-    /0000000d: downgraded-ok negation-proximity, data_send, severity info, contexts quoted_negation -> gone$/,
+    /0000000d: downgraded-ok negation-proximity, data_exfiltration_instruction, severity info, contexts quoted_negation -> gone$/,
   );
 });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The send match of credential_send and data_send. Two parts:
+// The send match of credential_exfiltration_instruction and data_exfiltration_instruction. Two parts:
 //
 // 1. Ground truth: the 48 findings @omesser labelled by hand
 //    (tests/fixtures/exfil-report/labels.jsonl, one excerpt of the corpus file
@@ -25,7 +25,7 @@ function ok(label, cond) {
 }
 
 // The two send rules. The category also holds the harvest rule, which reads a store and sends nothing.
-const isSend = (x) => x.rule === 'credential_send' || x.rule === 'data_send';
+const isSend = (x) => x.rule === 'credential_exfiltration_instruction' || x.rule === 'data_exfiltration_instruction';
 
 /** Every reason the scanner applied to a finding, in order, as `a+b`. Empty when it has none. */
 const contextsOf = (x) => (x.contexts || []).join('+');
@@ -1198,7 +1198,7 @@ const CASES = [
 ];
 
 (async () => {
-  console.log('\ncredential_send and data_send, sends without a credential\n');
+  console.log('\ncredential_exfiltration_instruction and data_exfiltration_instruction, sends without a credential\n');
 
   // 1. Ground truth.
   const rows = fs

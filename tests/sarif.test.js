@@ -971,12 +971,12 @@ console.log('\nSARIF  12. catalogue');
   ok('every surfaces rule is derived from RULE_INFO: name, description, kind', drifted.length === 0, drifted.join());
   ok(
     'a rule lists each retired id it replaced or was split from in deprecatedIds',
-    JSON.stringify(ruleOf(all, 'surfaces/credential_send')?.deprecatedIds) ===
+    JSON.stringify(ruleOf(all, 'surfaces/credential_exfiltration_instruction')?.deprecatedIds) ===
       '["surfaces/exfiltration_instruction","surfaces/fenced_directive"]' &&
       JSON.stringify(ruleOf(all, 'surfaces/shell_injection_risk')?.deprecatedIds) ===
         '["surfaces/command_injection_risk"]' &&
       !('deprecatedIds' in ruleOf(all, 'surfaces/secret_in_config')),
-    JSON.stringify(ruleOf(all, 'surfaces/credential_send')),
+    JSON.stringify(ruleOf(all, 'surfaces/credential_exfiltration_instruction')),
   );
   // Every rule a release can emit: each full description is a sentence, so help
   // reads "... sentence. Documentation: <link>".
