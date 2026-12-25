@@ -959,12 +959,12 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
 
-`rule` and `id` are a finding's identity. `category` is a grouping of rules,
-and its values change in the next major release, to the categories
-`--list-rules` prints. The `id` of a finding changes then too when its
-`category` is now `prompt_injection`, `hidden_instruction`,
-`exfiltration_instruction`, `command_injection_risk` or `unpinned_remote_exec`:
-no rule has one of those five names. `rule` is the id of the rule that matched.
+`rule` and `id` identify a finding. `category` groups rules. The next major
+release changes the `category` values to the categories that `--list-rules`
+prints. The same release changes the `id` of every finding in five categories:
+`prompt_injection`, `hidden_instruction`, `exfiltration_instruction`,
+`command_injection_risk`, and `unpinned_remote_exec`. No rule has one of those
+names. `rule` is the id of the rule that matched.
 `CATEGORY_RULES` in `types.ts` lists the rules of each category. A rule id and a category id are separate names, and
 many are equal, such as `credential_leak`. Three categories hold several rules:
 `prompt_injection`, `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`

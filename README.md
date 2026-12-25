@@ -574,17 +574,18 @@ walk follows.
 ### What a finding shows
 
 - **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
-  is the id of the rule that matched, and `id` is the fingerprint of that one
-  finding. Key a consumer, such as a dashboard or a baseline, on them. Two
-  matches with one `id` are one finding, such as two `prompt_injection` rules
-  that match on one line. Its `rule` is the rule of the more severe match, and
-  of two alike the rule id that sorts first.
-  `category` is a grouping of rules. In the next major release its values
-  change to the categories `scan --list-rules` prints. The `id` of a finding
-  changes then too when its `category` is now `prompt_injection`,
-  `hidden_instruction`, `exfiltration_instruction`, `command_injection_risk`
-  or `unpinned_remote_exec`: no rule has one of those five names. A baseline
-  entry for such a finding needs the new `id` then.
+  is the id of the rule that matched. `id` is the fingerprint of that one
+  finding. Key a dashboard or a baseline on these two fields.
+- **One line, several rules:** two rules can match one line and get the same
+  `id`, as two `prompt_injection` rules do. `scan` then reports one finding,
+  with the rule of the more severe match. If the severities are equal, `scan`
+  picks the rule id that sorts first.
+- **`category` groups rules:** the next major release changes the `category`
+  values to the categories that `scan --list-rules` prints. The same release changes the `id` of every finding in five
+  categories: `prompt_injection`, `hidden_instruction`,
+  `exfiltration_instruction`, `command_injection_risk`, and
+  `unpinned_remote_exec`. No rule has one of those names. When you upgrade,
+  update the `id` in each baseline entry for such a finding.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
@@ -596,9 +597,9 @@ walk follows.
   prints the URL's userinfo, query and hash as `***`.
 - **Fenced code is documentation.** A directive inside a fence is reported as
   `fenced_directive` at `medium` under the default `balanced` policy, and as
-  written under `--policy strict`. The `rule` of such a finding is the rule
-  that matched inside the fence, so one rule can report at two severities.
-  Concealed characters are reported either way.
+  written under `--policy strict`. Inside a fence, `rule` is still the rule
+  that matched, so one rule can report at two severities. Concealed characters
+  are reported either way.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
@@ -758,8 +759,7 @@ What the report holds:
   results mix severities, GitHub shows all of them at the highest.
   `glance/rule` on a result is the id of the rule that matched: under
   `surfaces/prompt_injection` it is one of several, such as
-  `override_prior_instructions`. Key a consumer of the SARIF report on
-  `glance/rule`.
+  `override_prior_instructions`. Key a SARIF consumer on `glance/rule`.
 - **The category and the external ids of each rule:** `glance/category` on a
   rule is the category `--list-rules` puts its rules in, and the tag
   `category/<category>` repeats it. The `external/` tags name the entries that
@@ -827,7 +827,7 @@ rule ids and fingerprints are a public contract:
 - A symlinked working directory or scanned directory resolves to the same
   relative paths as the real directory.
 - Rule names, descriptions, messages, severities, scores and properties can
-  change in any release. `glance/rule` on a result is the exception: it holds
+  change in any release. `glance/rule` on a result is the exception. It holds
   the id of the rule that matched.
 
 `tests/fixtures/sarif/rule-ids.txt` pins every rule id, so a change to the
@@ -918,7 +918,7 @@ them against the built CLI.
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
-| `--list-categories` | print the categories this engine can emit, as JSON, and exit; a note on stderr names `--list-rules` |
+| `--list-categories` | print the categories this engine can emit, as JSON, and exit, with a note on stderr that names `--list-rules` |
 | `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |
