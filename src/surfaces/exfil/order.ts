@@ -130,7 +130,7 @@ const REMOTE_ONLY_VERB = /^(?:push|publish|deploy|pass|hand|relay|report)/i;
 const RELEASE = /^(?:push|publish|deploy)/i;
 
 const LEAD =
-  /(?:please|also|then|next|afterwards|always|just|now|and|but|[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
+  /(?:please|kindly|also|then|next|afterwards|always|just|now|and|but|[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
     .source;
 
 /** An infinitive after an imperative ("make sure to send"): an order only toward an explicit remote. */

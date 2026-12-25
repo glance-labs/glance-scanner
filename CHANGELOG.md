@@ -124,8 +124,6 @@ other plugin. A plugin laid out this way can have new `autorun_hook` and `autoru
 An example is a file that the manifest declares as `mcpServers` and that is also a hook config or a skill's
 text. Any plugin with such a file can have new findings.
 
-**A line that repeats an adverb many times no longer slows the scan.**
-
 **A long comma-separated line, such as a row of a CSV file in a skill, no longer hangs the scan.**
 With "not", "never" or "don't" early in the line and a word like "share" or "post" after it, each comma
 doubled the time, so a normal 41 KB data file never finished. It now scans in under a second, with the
