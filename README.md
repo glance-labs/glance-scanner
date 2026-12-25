@@ -473,7 +473,9 @@ change between releases; don't parse them.
     that holds both the link and its target, or pass `--allow-incomplete`.
   - **Links out of the directory, on purpose:** `--follow-outside-symlinks` reads what
     such a link leads to, as if it were inside. Use it on a project you trust. A
-    credential or session file stays unopened.
+    credential or session file stays unopened. Session files are known by their real
+    path, so they are not recognised when their folder, such as `~/.codex`, is itself
+    a symlink.
   - **Home and global folders:** with `--scan-global-common-paths`, their links may
     lead out of the folder, as dotfiles often do, but not to a credential or
     session file.

@@ -36,7 +36,6 @@ import {
   HARNESS_WALK_DEPTH,
   NEVER_ENTER,
   PROJECT_SKIP,
-  SESSION_STORES,
   sessionStoreOf,
   skipsDir,
   WALK_DEPTH,
@@ -1557,116 +1556,29 @@ function assertDirectory(dir: string): void {
   if (!stat.isDirectory()) throw new Error(`Path exists but is not a directory: ${dir}`);
 }
 
-/**
- * The directory walk, plus the global locations when asked. The globals add to
- * the walk and never replace it, and a file both reach is listed once. A home
- * directory named as `dir` is walked like any other; `dir_is_home` says so.
- * Throws when `dir` is missing or is not a directory.
- */
-/** For a real home, each part of a session store's path that is a link, such as a dotfiles `~/.codex`: its target and names. */
-const linkedStores = new Map<string, Array<{ real: string; names: string[] }>>();
-
-/** Fills `linkedStores` for a scan. Below an agent's folder `list` says what is a link: a session file is not stat-ed. */
-function findLinkedStores(realHome: string, list: TreeListing): Array<{ real: string; names: string[] }> {
-  const parts = new Map<string, string[]>();
-  for (const store of SESSION_STORES) {
-    const fixed = store.findIndex((name) => typeof name !== 'string' || name === '*');
-    const names = (fixed === -1 ? store : store.slice(0, fixed)) as string[];
-    for (let n = 1; n <= names.length; n++) parts.set(names.slice(0, n).join('/'), names.slice(0, n));
-  }
-  const isLink = (names: string[]) => {
-    if (names.length === 1) return true;
-    try {
-      const above = list(path.join(realHome, ...names.slice(0, -1)));
-      return above.some((e) => e.name === names[names.length - 1] && e.isSymbolicLink());
-    } catch {
-      return false;
-    }
-  };
-  const links = [...parts.values()]
-    .filter(isLink)
-    .map((names) => ({ real: realPath(path.join(realHome, ...names)), names }))
-    .filter((l) => l.real !== path.join(realHome, ...l.names));
-  linkedStores.set(realHome, links);
-  return links;
-}
-
-/** The session store or history file a real path is in, also when a folder of the store's own path is a link. */
-export function sessionStoreAt(real: string, realHome: string): string | undefined {
-  const found = sessionStoreOf(posixRelative(realHome, real).split('/'));
-  if (found) return found;
-  for (const link of linkedStores.get(realHome) || findLinkedStores(realHome, createTreeListing())) {
-    if (!pathIsInside(link.real, real)) continue;
-    const store = sessionStoreOf([...link.names, ...posixRelative(link.real, real).split('/').filter(Boolean)]);
-    if (store) return store;
-  }
-  return undefined;
-}
-
-/** The scanned folder and the home folder, as given and by real path. `forms` keeps what `formsOf` found. */
+/** The scanned folder, also by its real path, and the real home folder. */
 export interface ScanPlace {
   dir: string;
-  home: string;
   realDir: string;
   realHome: string;
-  forms: Map<string, string[]>;
 }
 
 export const scanPlace = (dir: string, home: string): ScanPlace => ({
   dir,
-  home,
   realDir: realPath(dir),
   realHome: realPath(home),
-  forms: new Map(),
 });
 
-/** More links than any system follows to open one path. */
-const MAX_LINKS = 64;
-
 /**
- * `p` as written, then as each link on the way to its target spells it. It stops at a session store, so a link
- * into a store shows even when a folder in the store is a link out of it. The store the scan is in does not stop it.
+ * Whether `link` leads to an agent session file: any one outside the scanned folder, or one in another store than
+ * the link. A project kept in a store is a project. Only the final target counts, so a store that is a link is missed.
  */
-function formsOf(p: string, place: ScanPlace): string[] {
-  const known = place.forms.get(p);
-  if (known) return known;
-  // For a link that leads back to itself.
-  place.forms.set(p, [p]);
-  const above = path.dirname(p);
-  const forms = above === p ? [p] : formsOf(above, place).map((f) => path.join(f, path.basename(p)));
-  const own = sessionStoreAt(place.realDir, place.realHome);
-  const inStore = (f: string) => ![undefined, own].includes(sessionStoreAt(f, place.realHome));
-  if (forms.length <= MAX_LINKS && !forms.some(inStore)) {
-    const last = forms[forms.length - 1];
-    try {
-      forms.push(...formsOf(path.resolve(path.dirname(last), fs.readlinkSync(last)), place));
-    } catch {
-      // Not a link.
-    }
-  }
-  const found = [...new Set(forms)].slice(0, MAX_LINKS + 1);
-  place.forms.set(p, found);
-  return found;
-}
-
-/**
- * Whether `link` leads to an agent session file. Any one outside the scanned folder counts. One inside it counts
- * when the path as written is not in the same store: a project kept in a store is a project.
- */
-export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
-  const { dir, home, realDir, realHome } = place;
-  const inDir = pathIsInside(dir, link);
-  const inHome = !!home && pathIsInside(home, link);
-  const written = inDir
-    ? path.join(realDir, path.relative(dir, link))
-    : inHome
-      ? path.join(realHome, path.relative(home, link))
-      : link;
-  const own = sessionStoreAt(written, realHome);
-  return [real, ...formsOf(written, place)].some((p) => {
-    const store = sessionStoreAt(p, realHome);
-    return !!store && ((inDir && !pathIsInside(realDir, p)) || store !== own);
-  });
+export function linksToSession(link: string, real: string, { dir, realDir, realHome }: ScanPlace): boolean {
+  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
+  const store = storeOf(real);
+  if (!store) return false;
+  if (pathIsInside(dir, link) && !pathIsInside(realDir, real)) return true;
+  return store !== storeOf(path.join(realPath(path.dirname(link)), path.basename(link)));
 }
 
 /** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above the scan does not count. */
@@ -1690,6 +1602,12 @@ export function unlistedInto(dirs: Set<string>): (dir: string, error: unknown) =
   };
 }
 
+/**
+ * The directory walk, plus the global locations when asked. The globals add to
+ * the walk and never replace it, and a file both reach is listed once. A home
+ * directory named as `dir` is walked like any other; `dir_is_home` says so.
+ * Throws when `dir` is missing or is not a directory.
+ */
 export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const dir = path.resolve(opts.dir);
   assertDirectory(dir);
@@ -1747,7 +1665,6 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     pathIsInside(pathIsInside(dir, full) ? realDir : realRepo, real) ||
     realGlobals.some((g) => pathIsInside(g, real));
   const place = scanPlace(dir, opts.home || os.homedir());
-  findLinkedStores(place.realHome, list);
   const isSession = (full: string, real: string): boolean => linksToSession(full, real, place);
   // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
   const globalFolders = new Map<string, boolean>();
@@ -1962,7 +1879,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // A session file below a followed folder is left out.
     const listed: TreeListing = (d) => {
       const at = realPath(d);
-      return below(d).filter((e) => !isSession(path.join(d, e.name), path.join(at, e.name)));
+      return below(d).filter((e) => !isSession(full, path.join(at, e.name)));
     };
     walk(full, walked, treeAt, visit, unlisted, listed, depth);
     up = above;

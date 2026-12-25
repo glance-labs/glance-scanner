@@ -131,14 +131,8 @@ for (const [place, target, beside, category] of CASES) {
 }
 
 // Behind a folder linked to a session store, and from a project kept in one, no session file is opened.
-for (const dotfiles of [false, true]) {
+{
   const at = tmp('follow-sessions-home');
-  // `~/.codex` can itself be a link, as a dotfiles setup makes it.
-  if (dotfiles) {
-    writeTree(at, { 'dot/codex/config.toml': '' });
-    link(path.join(at, '.codex'), 'dot/codex');
-  }
-  const home = dotfiles ? ', with a linked ~/.codex,' : '';
   const envs = { env: { HOME: at, USERPROFILE: at } };
   const secret = { 'run.sh': FETCH, 's.md': BAD, 'proj/ok.md': 'x\n' };
   writeTree(at, Object.fromEntries(Object.entries(secret).map(([f, t]) => [`.codex/sessions/${f}`, t])));
@@ -175,68 +169,14 @@ for (const dotfiles of [false, true]) {
     const dir = tmp('follow-sessions');
     make(dir);
     const r = spiedSurfaces(['--dir', dir, '--json', FLAG], envs);
-    ok(`${label} in a session store${home} is named and not opened`, r.status === 2 && !opened(r).length, r.out);
+    ok(`${label} in a session store is named and not opened`, r.status === 2 && !opened(r).length, r.out);
   }
   const proj = path.join(store, 'proj');
   link(path.join(proj, 'AGENTS.md'), '../s.md');
   link(path.join(proj, 'CLAUDE.md'), 'ok.md');
   const r = spiedSurfaces(['--dir', proj, '--json', FLAG], envs);
   const named = (r.report?.unscanned_files || []).map((p) => path.basename(p)).join();
-  ok(
-    `a project kept in a session store${home} reads only its own files`,
-    named === 'AGENTS.md' && !opened(r).length,
-    r.out,
-  );
-}
-
-// A folder in a session store can be a link too, at any level.
-{
-  const at = tmp('follow-store-links');
-  const disk = tmp('follow-store-disk');
-  writeTree(disk, { 'w/sessions/s.md': BAD, 'p/s.md': BAD, 'd/s.md': BAD });
-  link(path.join(at, '.hermes/profiles/work'), path.join(disk, 'w'));
-  link(path.join(at, '.claude/projects/-p'), path.join(disk, 'p'));
-  link(path.join(at, '.codex/sessions/2026'), path.join(disk, 'd'));
-  const dir = tmp('follow-store-project');
-  const names = {
-    'a.md': '.hermes/profiles/work/sessions/s.md',
-    'b.md': '.claude/projects/-p/s.md',
-    'c.md': '.codex/sessions/2026/s.md',
-  };
-  for (const [name, target] of Object.entries(names))
-    link(path.join(dir, '.claude/commands', name), path.join(at, target));
-  link(path.join(dir, '.claude/commands/chain.md'), path.join(dir, '.claude/commands/a.md'));
-  writeTree(dir, { '.claude/skills/s/SKILL.md': '# s\n' });
-  link(path.join(dir, '.claude/skills/s/home'), at);
-  const r = spiedSurfaces(['--dir', dir, '--json', FLAG], { env: { HOME: at, USERPROFILE: at } });
-  const named = (r.report?.unscanned_files || []).map((p) => path.basename(p)).sort();
-  const opened = r.calls.filter((c) => /^(open|read)/.test(c[0]) && /s\.md$/.test(c[1] || ''));
-  ok(
-    'a link through a linked session folder is named',
-    named.join() === 'a.md,b.md,c.md,chain.md' && r.status === 2,
-    r.out,
-  );
-  ok('and nothing behind it is opened', !opened.length, JSON.stringify(opened));
-}
-
-// So can a folder next to a project that is itself kept in a store.
-for (const [store, moved] of [
-  ['.codex/sessions', '2026'],
-  ['.claude/projects', '-p'],
-]) {
-  const at = tmp('follow-store-own');
-  const disk = tmp('follow-store-own-disk');
-  writeTree(disk, { 's.md': BAD });
-  link(path.join(at, store, moved), disk);
-  const dir = path.join(at, store, 'proj');
-  link(path.join(dir, 'AGENTS.md'), path.join(at, store, moved, 's.md'));
-  const r = spiedSurfaces(['--dir', dir, '--json', FLAG], { env: { HOME: at, USERPROFILE: at } });
-  const opened = r.calls.filter((c) => /^(open|read)/.test(c[0]) && /(s|AGENTS)\.md$/.test(c[1] || ''));
-  ok(
-    `a project in ${store} does not open a session file next to it`,
-    r.status === 2 && !opened.length && (r.report?.unscanned_files || []).some((p) => p.endsWith('AGENTS.md')),
-    r.out + JSON.stringify(opened),
-  );
+  ok('a project kept in a session store reads only its own files', named === 'AGENTS.md' && !opened(r).length, r.out);
 }
 
 // A file that another link reads as text first is still checked as a native file.

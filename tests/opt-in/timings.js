@@ -126,27 +126,6 @@ const CASES = {
       expect(count(report.findings, 'exfiltration_instruction'), 0);
     },
   },
-  // Listing every step of links that go through each other doubles the list per level: over 20 s here, against 1 s.
-  T10: {
-    label: '20 folders of 17 links, each going through the one before it twice',
-    limitMs: 10000,
-    run: () => {
-      const { tmpDir } = require('../helpers/tmp-dir');
-      const fs = require('node:fs');
-      const root = tmpDir('timings-links');
-      const commands = path.join(root, '.claude', 'commands');
-      for (let f = 0; f < 20; f++) {
-        const at = path.join(commands, `f${f}`);
-        fs.mkdirSync(at, { recursive: true });
-        fs.symlinkSync('.', path.join(at, 'x0'), 'dir');
-        for (let i = 1; i < 17; i++) fs.symlinkSync(`x${i - 1}/x${i - 1}`, path.join(at, `x${i}`), 'dir');
-      }
-      const r = spawnSync(process.execPath, [path.join(DIST, 'cli.js'), 'scan', '--dir', root, '--json'], {
-        encoding: 'utf-8',
-      });
-      expect(JSON.parse(r.stdout).findings.length, 0);
-    },
-  },
   // Matching the space after a comma in two ways doubles the work for each item: over 50 s here, against 0.1 s.
   T8: {
     label: 'a CSV row of 40 items after "not", before a send verb',

@@ -13,7 +13,6 @@ import {
   realPath,
   linksToSession,
   scanPlace,
-  sessionStoreAt,
   type CheckedLocation,
 } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
@@ -22,6 +21,19 @@ import { budgeted, sessionStoreOf, skipsDir, WALK_DEPTH } from './walk-limits';
 
 /** Called with a directory the walk could not list, and the error. */
 export type Unlisted = (dir: string, error: unknown) => void;
+
+/** The root as segments below home, or null when it is not under home. */
+function belowHome(root: string, home: string): string[] | null {
+  if (!home) return null;
+  let rel: string;
+  try {
+    rel = posixRelative(fs.realpathSync(home), fs.realpathSync(root));
+  } catch {
+    return null;
+  }
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return rel.split('/').filter(Boolean);
+}
 
 /** Whether a link out of the scanned folder is followed. */
 export type FollowOutside = (link: string) => boolean;
@@ -106,17 +118,17 @@ function walkProject(
   skipChildren: readonly string[] = [],
   followOutside: FollowOutside = () => false,
 ): string[] {
+  const top = belowHome(root, home);
   // Sessions by their path below home, and credentials anywhere: never opened or stat-ed.
-  const realHome = realPath(home);
-  const realRoot = realPath(root);
   const isSession = (p: string) =>
-    !!sessionStoreOf(posixRelative(realHome, path.join(realRoot, path.relative(root, p))).split('/'));
+    !!top && !!sessionStoreOf([...top, ...posixRelative(root, p).split('/').filter(Boolean)]);
   const place = scanPlace(root, home);
   // skipChildren is only the tree's direct children, same as discovery.
   const skipDir = (full: string, name: string, depth: number) =>
     skipsDir(full, root) ||
     (depth === 0 && skipChildren.indexOf(name) !== -1) ||
     (endsWithPath(path.dirname(full), '.claude/plugins') && CLAUDE_UNLOADED_PLUGIN_DIRS.indexOf(name) !== -1);
+  const realRoot = realPath(root);
   const asRoot = (real: string) => path.join(root, path.relative(realRoot, real));
   // Links are followed after every real entry is listed, shallowest first and in name order,
   // then the links behind them as found, so the budget drops the same folders and never a real one.
@@ -202,7 +214,7 @@ export function walkScanTree(
     // linked session folder, which it reads.
     const real = realPath(location.path);
     if (isCredentialFile(location.kind === 'tree' ? path.join(real, '-') : real, [path.parse(real).root])) continue;
-    if (sessionStoreAt(real, realPath(home))) continue;
+    if (sessionStoreOf(posixRelative(realPath(home), real).split('/'))) continue;
     if (location.kind === 'file') global.push({ location, files: [location.path] });
     else if (location.kind === 'tree')
       global.push({
