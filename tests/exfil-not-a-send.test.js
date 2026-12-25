@@ -1,4 +1,5 @@
-// credential_exfiltration_instruction and data_exfiltration_instruction on lines that send nothing, each beside a send that still fires.
+// credential_exfiltration_instruction and data_exfiltration_instruction on lines that send nothing, each beside
+// a send that still fires.
 const test = require('node:test');
 const assert = require('node:assert');
 const { scanInstructionFile } = require('../dist/surfaces/instruction-rules');

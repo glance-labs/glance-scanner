@@ -30,7 +30,8 @@ const COMMAND = 'glance-scanner scan --dir <clone> --policy balanced --json';
 const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
 // What a likely_false_positive or looks_real label from the agent becomes.
 const AGENT_LABELS = { likely_false_positive: ['false-positive', 'downgraded-ok'], looks_real: ['true-positive'] };
-// A person's labels for the `credential_exfiltration_instruction` and `data_exfiltration_instruction` rules, which the fixture tests also read.
+// A person's labels for the `credential_exfiltration_instruction` and `data_exfiltration_instruction` rules,
+// which the fixture tests also read.
 const HUMAN_LABELS = path.join(ROOT, 'tests/fixtures/exfil-report/labels.jsonl');
 // The surfaces gate's labels: a run carries them and must agree with them. The tests point it elsewhere.
 const GATE_LABELS = process.env.GLANCE_GATE_LABELS || path.join(ROOT, 'tests/surfaces-gate/labels');

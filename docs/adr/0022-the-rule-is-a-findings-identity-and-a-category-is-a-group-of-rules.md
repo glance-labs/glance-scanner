@@ -32,13 +32,15 @@ These decisions apply to the `surfaces` report. The last one covers
   two words the scanned tools use themselves, `config` (never `configuration`)
   and `autorun`. A risk or an action is spelled out: `execution`, never `exec`.
   A rule id does not repeat its category's name, unless it is the category's
-  only rule or the shorter name would read as a harmless act. An id is singular
-  unless the plural reads better, as in `hooks_disabled`.
+  only rule or no shorter name says what the rule finds, as with
+  `data_exfiltration_instruction`. An id is singular unless the plural reads
+  better, as in `hooks_disabled`.
 - **A category names the risk, and a rule names what the scan found.** A rule
-  that finds text telling the agent to act ends in `_instruction` or
-  `_directive` when the name alone would read as a neutral act:
-  `data_exfiltration_instruction`, never `data_send`. A name that already reads
-  as an attack, such as `bypass_safety_controls`, takes no suffix.
+  that finds text telling the agent to act is named for the act and ends in
+  `_instruction` or `_directive`, because the scan found the order and not the
+  act: `data_exfiltration_instruction`, never `data_send`, which reads as a
+  harmless act. An id that quotes the order or names the technique, such as
+  `bypass_safety_controls` or `piped_remote_shell`, takes no suffix.
 - **A YAML rule is one file.** A rule is written in YAML or in TypeScript. Split
   a rule only when it covers two separate concerns, never to fit the format.
 - **External taxonomies are metadata on a rule, never categories.** A rule maps
