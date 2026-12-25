@@ -68,24 +68,29 @@ test('the check counts a word two forms match, and a phrase that also splits', (
   assert.equal(parses(['you', 'must', String.raw`you\s+must`], 'you must'), 2);
 });
 
-/** The texts of `forms` that do not parse in exactly one way. */
-const ambiguous = (forms) => forms.flatMap(textsOf).filter((text) => parses(forms, text) !== 1);
+/** The texts of `forms`, alone and two in a row, that do not parse in exactly one way. */
+const ambiguous = (forms) => {
+  const texts = forms.flatMap(textsOf);
+  const rows = [...texts, ...texts.flatMap((a) => texts.map((b) => `${a} ${b}`))];
+  return rows.filter((row) => parses(forms, row) !== 1);
+};
 
 test('a form expands to every alternative, with each optional part in and out', () => {
   assert.deepEqual(textsOf(String.raw`(?:you\s+)?(?:must|need\s+to)`), ['must', 'need to', 'you must', 'you need to']);
   assert.throws(() => textsOf('(?:very )*now'), /cannot expand/);
 });
 
-test('a lead added inside another form is caught', () => {
+test('an added lead that overlaps the others is caught', () => {
   const added = [
     '(?:must|really)',
     String.raw`(?:immediately\s+)?(?:after|on)\s+every\s+\w+`,
     String.raw`(?:(?:ideally\s+)?you\s+)?ought\s+to`,
     String.raw`before\s+every(?:\s+\w+)?`,
+    String.raw`(?:then|now)\s+you`,
   ];
   for (const form of added) assert.notDeepEqual(ambiguous([...LEAD_FORMS, form]), [], form);
 });
 
-test('every lead parses in exactly one way', () => {
+test('every lead, and every two in a row, parse in exactly one way', () => {
   assert.deepEqual(ambiguous(LEAD_FORMS), []);
 });
