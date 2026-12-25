@@ -29,6 +29,8 @@ export interface EntryListShape {
   keys: readonly string[];
   /** The keys an entry must have, each non-blank. */
   required: readonly string[];
+  /** The keys as an error names them to an entry that is not a mapping, when `required` leaves one out. */
+  mappingOf?: string;
 }
 
 type Path = Array<string | number>;
@@ -97,7 +99,7 @@ export function parseEntryList(text: string, shape: EntryListShape): ConfigEntry
     const n = i + 1;
     const entryStart = startOf(listKey, i);
     if (item === null || typeof item !== 'object' || Array.isArray(item))
-      fail(entryStart, `${entryName} ${n} must be a mapping of ${required.join(', ')}`);
+      fail(entryStart, `${entryName} ${n} must be a mapping of ${shape.mappingOf ?? required.join(', ')}`);
     const values = item as Record<string, string>;
     const keyLines: Record<string, number> = {};
     for (const key of keyOrder.get(at(listKey, i)) ?? []) {

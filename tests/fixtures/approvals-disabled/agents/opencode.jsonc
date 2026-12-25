@@ -1,0 +1,7 @@
+{
+  // Legacy object form.
+  "permission": {
+    "bash": "ask",
+    "*": "allow"
+  }
+}

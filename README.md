@@ -346,7 +346,7 @@ is what happens when the code behind the finding changes.
   script, and always-applied Cursor rules. You name the exact command and can
   pin the script's `sha256`. If the script changes, the finding comes back.
 - **Baseline, `.glance/baseline.yml`:** for any other finding. You name the
-  finding by its `id`. The baseline doesn't read the script a hook runs, so it
+  finding by its `id` and `rule`. The baseline doesn't read the script a hook runs, so it
   won't notice if that script changes. Put hooks in the allowlist.
 
 ```yaml
@@ -360,10 +360,10 @@ autorun:
 ```
 
 ```yaml
-# .glance/baseline.yml: the id from the [id] column or --json
+# .glance/baseline.yml: the id and the rule from --json
 findings:
   - id: "678da8ef"
-    category: native_binary_in_skill
+    rule: native_binary_in_skill
     reason: Our own server binary. Reviewed by @you
 ```
 
@@ -636,6 +636,7 @@ A settings file is checked whether or not it lists a server:
 | `base_url_override` | an `env` name ending in `_BASE_URL` points off loopback | high |
 | `hooks_disabled` | an agent settings file turns that agent's hooks off, wholly or by name, such as `disableAllHooks` true in `.claude/settings.json`. Exact files and keys: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
 | `wildcard_tool_approval` | an MCP entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or true | high |
+| `approvals_disabled` | an agent settings file turns off the prompt that asks you to approve a tool call, such as `permissions.defaultMode` set to `bypassPermissions` in `.claude/settings.json`. Exact files, keys and severities: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
 
 `Bash(git status)`, a wildcard in `permissions.deny`, a loopback base URL and
 a list of named tools stay quiet.
@@ -1005,7 +1006,7 @@ Default lookup path: `.glance/baseline.yml`, in the scanned directory.
 ```yaml
 findings:
   - id: "678da8ef"                     # from --json, or the [id] column
-    category: autorun_agent_rule       # exact; see --list-categories
+    rule: autorun_agent_rule           # from --json; see --list-rules
     reason: Lint rule for edited files; runs scripts/lint.js. Reviewed by @you
 ```
 
@@ -1013,8 +1014,10 @@ findings:
   you name none or use `--inventory`.
 - `--baseline <path>` reads another file instead. A relative path is read from
   the current directory, not from the scanned directory. A missing file exits 2.
-- Each entry matches exactly one finding, by `category` and `id`, at any
-  severity. You cannot baseline a whole category.
+- Each entry matches exactly one finding, by `rule` and `id`, at any
+  severity. You cannot baseline a whole rule or category.
+- An entry may name the finding's `category` in place of its `rule`, and not
+  both.
 - A baselined finding is removed from `findings` and the counts, and does not
   affect the exit code. It is not a SARIF result: GitHub code scanning opens no
   alert for it and closes an open one as fixed on the next upload with the same
@@ -1026,10 +1029,11 @@ findings:
   finding stays baselined when its script changes. To pin the script, use the
   allowlist with `sha256`.
 - These exit 2 with the file and line: an unknown or missing key, a malformed
-  id, an unknown category, a repeated entry, an entry that matches no finding,
-  and YAML features the file may not use: anchors, aliases, tags or a second
-  document. So does an entry whose finding also has a copy outside the scanned
-  directory, such as a home copy under `--scan-global-common-paths`.
+  id, an unknown rule or category, an entry with both, two entries for one
+  finding, an entry that matches no finding, and YAML features the file may
+  not use: anchors, aliases, tags or a second document. So does an entry whose
+  finding also has a copy outside the scanned directory, such as a home copy
+  under `--scan-global-common-paths`.
 - An edit can give a finding a new id. Its entry then exits 2 until you review
   the finding and update the entry.
 
