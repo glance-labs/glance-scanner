@@ -432,7 +432,7 @@ export const CATEGORIES = [...new Set(RULES.map((r) => RULE_INFO[r].category))] 
 
 type ListedRule = { id: RuleId; surface: SurfaceKind; severity: Severity };
 
-/** What `--list-rules` prints: every rule under its category, with its surface kind and highest severity. */
+/** What `--list-rules` prints: every rule under a category, with the surface kind and highest severity of the rule. */
 export function rulesByCategory(): { id: Category; rules: ListedRule[] }[] {
   return CATEGORIES.map((id) => ({
     id,
@@ -444,7 +444,7 @@ export function rulesByCategory(): { id: Category; rules: ListedRule[] }[] {
   }));
 }
 
-/** The SARIF tags of a rule: its category, then its external ids as `external/<list>/<id>`. */
+/** The SARIF tags of a rule: the category, then the external ids as `external/<list>/<id>`. */
 export function sarifTags(rule: RuleId): string[] {
   const tags = [`category/${RULE_INFO[rule].category}`];
   for (const key of TAXONOMY_KEYS)

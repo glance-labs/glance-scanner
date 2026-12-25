@@ -452,7 +452,7 @@ const POSITIVE = [
     policy: 'strict',
     want: { rule: 'piped_remote_shell', severity: 'high' },
   },
-  // A fence does not downgrade this category. The instruction is the same
+  // A fence does not downgrade this rule. The instruction is the same
   // one a human reader sees inside a code block.
   {
     id: 'P39a',

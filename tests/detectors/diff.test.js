@@ -7,7 +7,7 @@
  * paths; the finding sets must match in ids, rules, categories, severities, lines,
  * evidence and contexts. Every rule is compared, not only migrated ones.
  *
- * The control: each migrated category must produce a non-zero count on each
+ * The control: each entry of `MIGRATED` must produce a non-zero count on each
  * side, or deleting every rule in both packages would pass.
  * `GLANCE_DIFF_INJECT_DRIFT=1` drops one modular finding; the run must then
  * fail and name it, which proves the comparison sees something.
@@ -143,7 +143,7 @@ async function bothPaths(inv, policy) {
 function compare(_label, legacy, modular) {
   let mod = modular;
 
-  // The control on the control. Drop one finding of a migrated category from
+  // The control on the control. Drop one finding of a migrated package from
   // the modular side; the comparison below must notice.
   if (process.env.GLANCE_DIFF_INJECT_DRIFT === '1') {
     const victim = mod.findIndex(migrated);

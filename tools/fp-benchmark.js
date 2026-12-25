@@ -210,7 +210,7 @@ function carryGate(entry) {
 /** The gate's label for a finding the scanner still reports as labelled; a changed one needs a fresh label. */
 function sameGateLabel(labels, f) {
   const l = labels.get(f.id);
-  if (!l || l.severity !== f.severity || l.rule !== f.rule) return null;
+  if (!l || l.severity !== f.severity || ruleOf(l) !== ruleOf(f)) return null;
   return contextsOf(l) === contextsOf(f) ? l : null;
 }
 
