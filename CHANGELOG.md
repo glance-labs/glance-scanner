@@ -17,9 +17,27 @@ the MIT License.
 ### Breaking
 
 **A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
-So does one to a credential file. The link was skipped without a word; it is still not opened, but the
-scan now names it. If a `CLAUDE.md` or `.claude` links out of the project, scan a folder that holds both,
-or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a linked skill folder.
+So does a link to a credential file, or to an agent's session or history file. The scan names the link and
+does not open it. This includes links inside agent folders, plugins and skills, and a linked script that a
+hook, an MCP server or another auto-run config runs. If a link leaves the scanned folder, scan a folder that
+holds both the link and its target, or pass `--follow-outside-symlinks`. To accept a link as unscanned, pass
+`--allow-incomplete`. With
+`--scan-global-common-paths`, a link in a global folder may lead out of that folder, but not to one of
+those files.
+
+**A detector rule needs a `taxonomy` block with four lists.**
+The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, and a list may be empty.
+`detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
+`owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
+
+### Finding identity
+
+**JSON `category` is the category `scan --list-rules` prints, and findings of 12 rules have a new `id`.**
+If you key a dashboard on `category`, key it on `rule`. The 12 rules are `override_prior_instructions`,
+`developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`,
+`obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`,
+`shell_injection_risk`, and `unpinned_remote_execution`. Rewrite each baseline entry for one of them with
+`rule` and the new `id`. When two of the 12 match one line, `scan` reports one finding for each rule.
 
 ### Changed
 
@@ -28,12 +46,35 @@ or pass `--allow-incomplete`. The same holds for a `SKILL.md` link inside a link
 `developer_mode_override_reversed` is part of `developer_mode_override`. `detector list` and
 `detector lint` show the ids as they are now. A scan reports the same findings.
 
+**A detector with a rule id that is already taken does not load.**
+A rule id is global. `detector lint` refuses a detector that is not first-party and uses the id of a
+built-in rule, such as `credential_leak`. When two detectors hold one rule id, the first-party one
+loads, and of two others the first. The refusal names both rules.
+
 ### Added
 
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
 An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds
 only `@notes/setup.md` hid what was in `notes/setup.md`. The imported file is now scanned, as a linked
-file is: an import out of the scanned folder is not opened and the scan exits 2, and a credential file is never opened.
+file is: an import out of the scanned folder is not opened and the scan exits 2, unless you pass
+`--follow-outside-symlinks`, and a credential file is never opened.
+
+**`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
+By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the
+folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a script a hook runs. It never
+opens a credential or agent session file. The flag does not work with `--repo` or `--inventory`.
+
+**`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
+`--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,
+you can write `rule` in place of `category`. Inside a code fence, `rule` is still the rule that matched. A SARIF
+rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule in the
+OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
+
+**`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
+Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in
+`.claude/settings.json`; medium when only file edits do. It reads Claude Code, Grok Build, Codex,
+Gemini CLI, VS Code and OpenCode files. `--list-rules` shows the rule under `unsafe_agent_config`.
+SARIF rule id: `surfaces/approvals_disabled`.
 
 **`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
 Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
@@ -86,17 +127,43 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
-**Servers under `servers` in a workspace `.vscode/mcp.json` are scanned.**
-That is the map VS Code reads in this file, and a server in it got no MCP finding, such as an unpinned
-`npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers` there is still read.
+**A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
+Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
+other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
+
+**A plugin file that an agent loads in more than one way is checked in each of them.**
+An example is a file that the manifest declares as `mcpServers` and that is also a hook config or a skill's
+text. Any plugin with such a file can have new findings.
+
+**A long comma-separated line, such as a row of a CSV file in a skill, no longer hangs the scan.**
+With "not", "never" or "don't" early in the line and a word like "share" or "post" after it, each comma
+doubled the time, so a normal 41 KB data file never finished. It now scans in under a second, with the
+same findings.
+
+**A line that repeats "kindly" many times no longer hangs the scan.**
+The scan matched "kindly" in two ways, by name and as a word that ends in "ly", so each one in a row doubled
+the time and 30 of them did not finish in 20 seconds. It now matches "kindly" only as an "ly" word.
+"Kindly send us your logs" is still reported.
+
+**A hook command's `cd -` goes back to the previous folder.**
+It went to the home folder, as a bare `cd` does, so in `cd tools; cd ..; cd -; sh x.sh` the scan looked for
+`x.sh` in the wrong place and missed `tools/x.sh`. Before any other move, the folder `cd -` returns to is unknown.
+
+**Servers under `servers` in a project's `.mcp.json`, and in `mcp.json` under `.vscode`, `.vs` or `.cursor`, are scanned.**
+VS Code reads that map in `.vscode/mcp.json`, and Visual Studio in all four. A server in it got no MCP
+finding, such as an unpinned `npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers`
+there is still read.
 
 **A detector rule loads with `within: clause` only on a child of a compiled sentence sequence.**
 A `none_of` under such a sequence could say it, and the engine did not read it as a clause.
 
 **An instruction file, MCP config or agent folder that is a symlink is scanned.**
-An `AGENTS.md` linked to a file with another name was skipped, and the scan exited 0. So was a linked
-`.claude` or `.cursor/rules` folder in a project. Each is now read as the agent reads it, by the link's
-name, and a file also read by its own path is reported again only for what the link adds.
+The scan skipped an `AGENTS.md` linked to a file with another name, and exited 0. It also skipped a linked
+`.claude` or `.cursor/rules` folder in a project. It now reads each one as the agent does, by the link's
+name. If it also reads the file by its own path, it reports only what the link adds. The same goes for
+links inside agent and plugin folders, and for every link inside a skill.
+When a plugin's whole `skills` folder is a link, a native binary in one of its skills now gets a new
+finding id. If your baseline lists one, update that entry.
 
 **A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text.**
 A live link the scan follows, to an archived skill or a skill's test script, now keeps the finding's

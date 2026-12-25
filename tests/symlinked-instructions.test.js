@@ -574,7 +574,11 @@ for (const [test, live] of [
   const { status, report } = scan(dir);
   ok(
     'a live path to a SKILL.md that leads to a credential file exits 2, though an archived one does too',
-    status === 2 && same(report.unscanned_files, [path.join(dir, '.pi/skills/x/SKILL.md')]),
+    status === 2 &&
+      same(
+        report.unscanned_files,
+        ['.hermes/skills/.archive/s', '.pi/skills/x'].map((s) => path.join(dir, s, 'SKILL.md')),
+      ),
     report,
   );
 }

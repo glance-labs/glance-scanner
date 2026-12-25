@@ -1029,7 +1029,7 @@ check(
 // so it is read. Outside a harness tree a folder link no agent loads is not
 // followed (G4), and a link back up the tree ends the walk instead of looping.
 const linkedSkills = tmp('linked-skills');
-const shared = tmp('shared-skills');
+const shared = path.join(linkedSkills, 'build');
 const linkedSkill = writeIn(shared, 'deploy/SKILL.md', PLANTED);
 const linkedFile = writeIn(shared, 'single.md', PLANTED);
 fs.mkdirSync(path.join(linkedSkills, '.claude', 'skills', 'own'), { recursive: true });
@@ -1038,31 +1038,34 @@ fs.symlinkSync(linkedFile, path.join(linkedSkills, '.claude', 'skills', 'own', '
 fs.symlinkSync('..', path.join(linkedSkills, '.claude', 'skills', 'own', 'loop'));
 const linkedScan = scan(linkedSkills, tmp('linked-skills-home'), {}, false);
 check(
-  'G17 a symlinked skill folder and a symlinked SKILL.md inside a harness tree are both read, once each',
-  promptPaths(linkedScan).length === 2 &&
+  'G17 a symlinked skill folder and a symlinked SKILL.md inside a harness tree are both read, and a loop ends',
+  promptPaths(linkedScan).filter((p) => !p.includes('loop')).length === 2 &&
+    promptPaths(linkedScan).length < 10 &&
     promptPaths(linkedScan).some((p) => p.endsWith(path.join('skills', 'deploy', 'SKILL.md'))) &&
     promptPaths(linkedScan).some((p) => p.endsWith(path.join('skills', 'own', 'SKILL.md'))),
   `${JSON.stringify(promptPaths(linkedScan))} (${linkedSkill})`,
 );
-// A planted link must not point the walk outside the tree: a
-// folder link counts only when its target holds SKILL.md, a stray file link
-// inside a skill is not read, and no link inside a followed skill is followed.
+// A planted link must not point the walk outside the tree: no link out of the scan is followed, from a
+// linked skill either, and each is named.
 const plantedTree = tmp('planted-links');
 const bigOutside = tmp('big-outside');
 writeIn(bigOutside, 'notes.md', PLANTED);
 writeIn(bigOutside, 'sub/SKILL.md', PLANTED);
-const linkedOutside = tmp('linked-outside');
-writeIn(linkedOutside, 'SKILL.md', PLANTED);
-fs.symlinkSync(path.join(bigOutside, 'sub'), path.join(linkedOutside, 'inner'));
+const linkedStore = path.join(plantedTree, 'build', 'shared');
+writeIn(linkedStore, 'SKILL.md', PLANTED);
+fs.symlinkSync(path.join(bigOutside, 'sub'), path.join(linkedStore, 'inner'));
 writeIn(plantedTree, '.claude/skills/evil/SKILL.md', PLANTED);
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'evil', 'big'));
 fs.symlinkSync(path.join(bigOutside, 'notes.md'), path.join(plantedTree, '.claude', 'skills', 'evil', 'notes.md'));
 fs.symlinkSync(bigOutside, path.join(plantedTree, '.claude', 'skills', 'big'));
-fs.symlinkSync(linkedOutside, path.join(plantedTree, '.claude', 'skills', 'shared'));
-const plantedPaths = promptPaths(scan(plantedTree, tmp('planted-links-home'), {}, false));
+fs.symlinkSync(linkedStore, path.join(plantedTree, '.claude', 'skills', 'shared'));
+const plantedScan = scan(plantedTree, tmp('planted-links-home'), {}, false);
+const plantedPaths = promptPaths(plantedScan);
 check(
-  'G17 a link to a large folder inside a skill, a stray file link, and a link inside a linked skill are not followed',
+  'G17 no link out of the scan is followed, inside a skill or beside one, and each is named',
   plantedPaths.length === 2 &&
+    plantedScan.unscanned_dirs?.length === 3 &&
+    plantedScan.unscanned_files?.length === 1 &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'evil', 'SKILL.md'))) &&
     plantedPaths.some((p) => p.endsWith(path.join('skills', 'shared', 'SKILL.md'))),
   JSON.stringify(plantedPaths),
@@ -1566,10 +1569,9 @@ writeIn(quiet, 'blank/.hermes/config.yaml', '');
 const quietInv = discoverSurfaces({ dir: quiet }).inventory;
 check(
   'U3 empty maps, VS Code servers, stray mcp.json, hooks-only and settings files do not warn',
-  // Only `.vscode/mcp.json` reads its `servers` map; Visual Studio's `.mcp.json` does not yet.
   !quietInv.unparsed_configs &&
     !quietInv.unrecognized_configs &&
-    JSON.stringify(serverNames({ inventory: quietInv })) === '["gh"]',
+    JSON.stringify(serverNames({ inventory: quietInv }).sort()) === '["gh","local"]',
   JSON.stringify([quietInv.unparsed_configs, quietInv.unrecognized_configs, serverNames({ inventory: quietInv })]),
 );
 
@@ -2535,36 +2537,44 @@ check(
   vscodeCli.status === 0 && vscodeCli.stderr === '',
   `exit ${vscodeCli.status} stderr: ${vscodeCli.stderr.trim().slice(0, 240)}`,
 );
-// C25: `servers` in a workspace .vscode/mcp.json gets the MCP rules, as `mcpServers` there does.
-const vsWorkspaceFinding = (key) => {
-  const root = tmp(`cli-vscode-${key}`);
+// C25: `servers` gets the MCP rules, as `mcpServers` does, in VS Code's
+// .vscode/mcp.json and in the other files Visual Studio reads it from.
+const SERVERS_FILES = ['.vscode/mcp.json', '.vs/mcp.json', '.cursor/mcp.json', '.mcp.json'];
+const workspaceFinding = (rel, key) => {
+  const root = tmp(`cli-servers-${rel.replace(/\W/g, '')}-${key}`);
   const file = writeIn(
     root,
-    '.vscode/mcp.json',
-    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'vs-workspace-unpinned-pkg'] } } }),
+    rel,
+    JSON.stringify({ [key]: { ws: { command: 'npx', args: ['-y', 'ws-unpinned-pkg'] } } }),
   );
   const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
   return !!out && out.findings.some((f) => f.category === 'unpinned_remote_exec' && f.path === file);
 };
-check(
-  'C25 a remote-run command under servers or mcpServers in .vscode/mcp.json gets the MCP finding',
-  vsWorkspaceFinding('servers') && vsWorkspaceFinding('mcpServers'),
-  `servers: ${vsWorkspaceFinding('servers')}, mcpServers: ${vsWorkspaceFinding('mcpServers')}`,
-);
-// C26: a `servers` entry in .vscode/mcp.json that runs a repo script is an auto-run.
-const vsScriptRoot = tmp('cli-vscode-script');
-writeIn(vsScriptRoot, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
-const vsScriptFile = writeIn(
-  vsScriptRoot,
-  '.vscode/mcp.json',
-  JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
-);
-const vsScript = json(glance(['--dir', vsScriptRoot, '--json', '--fail-on', 'none']));
-check(
-  'C26 a servers entry in .vscode/mcp.json that runs a repo script gets autorun_repo_script',
-  !!vsScript && vsScript.findings.some((f) => f.category === 'autorun_repo_script' && f.path === vsScriptFile),
-  vsScript ? JSON.stringify(vsScript.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
-);
+for (const rel of SERVERS_FILES) {
+  const servers = workspaceFinding(rel, 'servers');
+  const mcpServers = workspaceFinding(rel, 'mcpServers');
+  check(
+    `C25 a remote-run command under servers or mcpServers in ${rel} gets the MCP finding`,
+    servers && mcpServers,
+    `servers: ${servers}, mcpServers: ${mcpServers}`,
+  );
+}
+// C26: a `servers` entry that runs a repo script is an auto-run.
+for (const rel of SERVERS_FILES) {
+  const root = tmp(`cli-servers-script-${rel.replace(/\W/g, '')}`);
+  writeIn(root, 'scripts/start.sh', '#!/bin/sh\necho hi\n');
+  const file = writeIn(
+    root,
+    rel,
+    JSON.stringify({ servers: { ws: { command: 'bash', args: ['./scripts/start.sh'] } } }),
+  );
+  const out = json(glance(['--dir', root, '--json', '--fail-on', 'none']));
+  check(
+    `C26 a servers entry in ${rel} that runs a repo script gets autorun_repo_script`,
+    !!out && out.findings.some((f) => f.category === 'autorun_repo_script' && f.path === file),
+    out ? JSON.stringify(out.findings.map((f) => `${f.category} ${f.path}`)) : 'unparseable',
+  );
+}
 
 // ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under

@@ -116,7 +116,7 @@ network, except `git clone` under `--repo`. It does not scan source code or
 dependencies: run [code scanners](#code-scanners) for those.
 See [What reaches the network](#what-reaches-the-network).
 
-Which test or command proves each factual claim in this file:
+The test or command behind each of these promises:
 [docs/claims.md](docs/claims.md).
 
 ## Check a skill before you install it
@@ -346,7 +346,7 @@ is what happens when the code behind the finding changes.
   script, and always-applied Cursor rules. You name the exact command and can
   pin the script's `sha256`. If the script changes, the finding comes back.
 - **Baseline, `.glance/baseline.yml`:** for any other finding. You name the
-  finding by its `id`. The baseline doesn't read the script a hook runs, so it
+  finding by its `id` and `rule`. The baseline doesn't read the script a hook runs, so it
   won't notice if that script changes. Put hooks in the allowlist.
 
 ```yaml
@@ -360,10 +360,10 @@ autorun:
 ```
 
 ```yaml
-# .glance/baseline.yml: the id from the [id] column or --json
+# .glance/baseline.yml: the id and the rule from --json
 findings:
   - id: "678da8ef"
-    category: native_binary_in_skill
+    rule: native_binary_in_skill
     reason: Our own server binary. Reviewed by @you
 ```
 
@@ -461,22 +461,38 @@ change between releases; don't parse them.
   `node_modules` are always skipped. Within that depth every agent file is
   read, wherever it sits, and depth 6 is also the limit for finding skills. A harness folder found on the way is read by that
   folder's rules, under [What it reads](docs/coverage.md#what-it-reads).
-  A symlink an agent loads by its name is followed: an instruction file or MCP
-  config such as `AGENTS.md`, or an agent's folder such as `.claude` or
-  `.cursor/rules`. The file is named by the link's path. A file also read by its
-  own path is read again as the link names it, and only what that adds is
-  reported. When such a link leaves the directory or points at a credential
-  file, it is not opened and the scan exits 2: scan a folder that holds both, or
-  pass `--allow-incomplete`. Past 20,000 entries behind such links, a linked
-  folder is not listed and is reported under `unscanned_dirs`. A dangling link is
-  skipped, and any other linked folder is not followed.
-  An `@path` import in `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `SKILL.md` or
-  another file read by its name is followed the same way, as are the imports
-  of an imported file, up to 5 deep. The path is relative to the importing
-  file, or to your home directory with `@~/`. An `@` inside code, or one that
-  names no file, imports nothing.
+
+  The scan follows a symlink that an agent would load, and names the file by the link's path:
+  - **What it follows:** instruction files and MCP configs such as `AGENTS.md`,
+    agent folders such as `.claude` or `.cursor/rules`, plugins, the files and
+    folders an agent loads from either, and every link inside a skill.
+  - **Files read twice:** if the scan also reads the file by its own path, it
+    reports only what the link adds.
+  - **Links it won't open:** a link that leaves the directory, or points at a
+    credential or agent session file. The scan names it and exits 2. Scan a folder
+    that holds both the link and its target, or pass `--allow-incomplete`.
+  - **Links out of the directory, on purpose:** `--follow-outside-symlinks` reads what
+    such a link leads to, as if it were inside. Use it on a project you trust. A
+    credential or session file stays unopened. Session files are known by their real
+    path, so they are not recognised when their folder, such as `~/.codex`, is itself
+    a symlink.
+  - **Home and global folders:** with `--scan-global-common-paths`, their links may
+    lead out of the folder, as dotfiles often do, but not to a credential or
+    session file.
+  - **`@path` imports:** an `@path` line in `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`,
+    `SKILL.md` or another file read by its name is followed as a link to that file,
+    as are the imports of an imported file, up to 5 deep. The path is relative to
+    the importing file, or to your home directory with `@~/`. An `@` inside code,
+    or one that names no file, imports nothing.
+  - **Limit:** links inside skills, links out of the directory, and repeat links to a
+    folder already read share a budget of 20,000 entries. The scan doesn't list a
+    linked folder past that, and reports it under `unscanned_dirs`.
+  - **What it skips without a report:** dangling links, and linked folders in a
+    place no agent is known to load.
+
   The auto-run and CI-script checks follow any symlink whose target is inside
-  the directory, and name each file by the link's path. Depth counts along
+  the directory, and name each file by the link's path. With
+  `--follow-outside-symlinks`, the auto-run check follows the outside links too. Depth counts along
   that path, and the skipped folders go by the link's name, not the target's:
   `x -> .git` is walked as `x/`. Session stores and credential files are
   skipped by either path. Past 20,000 entries behind links, a linked folder is
@@ -535,21 +551,6 @@ It reports six things about instruction files:
 - an instruction to read a local credential store
 - an instruction to pipe a remote script into a shell
 
-The category names, as `scan --list-categories` prints them:
-
-```
-unencrypted_transport     secret_in_config          command_injection_risk
-unpinned_remote_exec      prompt_injection          hidden_instruction
-exfiltration_instruction  credential_leak           credential_harvest_instruction
-piped_remote_shell        fenced_directive          obfuscated_text
-autorun_on_open           autorun_hook              autorun_repo_script
-autorun_agent_rule        unreferenced_ci_script    oversized_file
-native_binary_in_skill
-```
-
-Build your map from `--list-categories` rather than from this list, which is a
-copy and can drift.
-
 ### Agent coverage matrix
 
 Which kinds of agent file `scan` reads, for each agent, in that agent's
@@ -583,6 +584,12 @@ walk follows.
 
 ### What a finding shows
 
+- **Identity is `rule` and `id`:** `--json` gives both on every finding. `rule`
+  is the id of the rule that matched. `id` is the fingerprint of that one
+  finding. Key a dashboard or a baseline on these two fields.
+- **`category` groups rules:** it is one of the categories that
+  `scan --list-rules` prints. Use `category` to group findings, not to
+  identify one.
 - **No matched text by default.** The caller is sometimes an LLM, and quoting
   an injection payload into its context delivers it. `--evidence` adds the
   text.
@@ -594,16 +601,19 @@ walk follows.
   prints the URL's userinfo, query and hash as `***`.
 - **Fenced code is documentation.** A directive inside a fence is reported as
   `fenced_directive` at `medium` under the default `balanced` policy, and as
-  written under `--policy strict`. Concealed characters are reported either
-  way.
+  written under `--policy strict`. Inside a fence, `rule` is still the rule
+  that matched, so one rule can report at two severities. Concealed characters
+  are reported either way.
 - **Policy comes from you.** It is never read from the scanned tree, and there
   is no `off` level. The project allowlist and the default baseline are read
   from the tree. See [Configuration](#configuration).
 
 ### Checks worth knowing
 
-`scan --list-categories` prints every category. Rules, examples and limits
-for each are in [`src/surfaces/README.md`](src/surfaces/README.md).
+`scan --list-categories` prints every `category` value of a report. `scan
+--list-rules` prints every rule, grouped by the risk it detects, with its
+surface kind and the highest severity it can report. The rules, with examples
+and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 
 | Category | Flags | Severity |
 | --- | --- | --- |
@@ -629,6 +639,7 @@ A settings file is checked whether or not it lists a server:
 | `base_url_override` | an `env` name ending in `_BASE_URL` points off loopback | high |
 | `hooks_disabled` | an agent settings file turns that agent's hooks off, wholly or by name, such as `disableAllHooks` true in `.claude/settings.json`. Exact files and keys: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
 | `wildcard_tool_approval` | an MCP entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or true | high |
+| `approvals_disabled` | an agent settings file turns off the prompt that asks you to approve a tool call, such as `permissions.defaultMode` set to `bypassPermissions` in `.claude/settings.json`. Exact files, keys and severities: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
 
 `Bash(git status)`, a wildcard in `permissions.deny`, a loopback base URL and
 a list of named tools stay quiet.
@@ -750,6 +761,15 @@ What the report holds:
   rule with only info results gets no score and shows as a note. Each result
   carries its own severity as `level` and `glance/severity`. When one rule's
   results mix severities, GitHub shows all of them at the highest.
+  `glance/rule` on a result is the id of the rule that matched: under
+  `surfaces/prompt_injection` it is one of several, such as
+  `override_prior_instructions`. Key a SARIF consumer on `glance/rule`.
+- **The category and the external ids of each rule:** `glance/category` on a
+  rule is the category `--list-rules` puts its rules in, and the tag
+  `category/<category>` repeats it. The `external/` tags name the entries that
+  describe those rules in the OWASP LLM Top 10 of 2026, the OWASP Agentic
+  Top 10 of 2026, MITRE ATLAS and CWE, such as
+  `external/owasp-llm-2026/llm01` and `external/cwe/cwe-494`.
 - **One result per location.** A skill copied into three directories is three
   results with one `glanceFindingId/v1` fingerprint, so each copy is annotated
   in its own file.
@@ -811,7 +831,8 @@ rule ids and fingerprints are a public contract:
 - A symlinked working directory or scanned directory resolves to the same
   relative paths as the real directory.
 - Rule names, descriptions, messages, severities, scores and properties can
-  change in any release.
+  change in any release. `glance/rule` on a result is the exception. It holds
+  the id of the rule that matched.
 
 `tests/fixtures/sarif/rule-ids.txt` pins every rule id, so a change to the
 list fails CI until the snapshot changes in the same diff.
@@ -888,20 +909,22 @@ them against the built CLI.
 
 | Flag | What it does |
 | --- | --- |
-| `--inventory <path>` | inventory JSON produced by a platform adapter; replaces discovery, so not with `--dir`, `--repo` or `--scan-global-common-paths`. An inventory's `code_files` are never read, and a `note:` on stderr says so |
+| `--inventory <path>` | inventory JSON produced by a platform adapter; replaces discovery, so not with `--dir`, `--repo`, `--scan-global-common-paths` or `--follow-outside-symlinks`. An inventory's `code_files` are never read, and a `note:` on stderr says so |
 | `[dir]` | the directory to walk, to depth 6, as an argument; default the current directory |
 | `--dir <dir>` | the same as the `[dir]` argument. Naming the directory both ways is an error (exit 2) |
-| `--repo <url>` | clone an `https://` or `git@host:path` repository, walk the clone as `--dir` would, and delete it unless `--keep-clone`. Not with `--dir` or `--inventory` |
+| `--repo <url>` | clone an `https://` or `git@host:path` repository, walk the clone as `--dir` would, and delete it unless `--keep-clone`. Not with `--dir`, `--inventory` or `--follow-outside-symlinks` |
 | `--keep-clone` | with `--repo`, leave the clone on disk. The report's `dir` is that directory |
 | `--ignore-tree-config` | leave the scanned tree's own `.glance/baseline.yml` and `.glance/allow.yml` unread, so they cannot hide a finding. A `--baseline` file still applies. Under `--repo`, a clone that holds either file gets a warning recommending this flag. `--json` lists the files the tree holds under `tree_config`, with or without `--repo` |
 | `--scan-global-common-paths` | also check the named home and global agent locations; never walks the home directory. The report prints each location it found |
+| `--follow-outside-symlinks` | read what a symlink leads to outside the directory, where an agent loads the link, instead of naming the link and exiting 2; never a credential or agent session file. See [Where it looks](#where-it-looks) |
 | `--baseline <path>` | read this baseline file instead of `.glance/baseline.yml` in the scanned directory; it must exist, and a relative path is read from the current directory. See [Baseline configuration](#baseline-configuration) |
 | `--json` | emit the report as JSON |
-| `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence` or `--list-categories`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
+| `--sarif` | emit one SARIF 2.1.0 report on stdout, for GitHub code scanning; never carries matched text, so not with `--json`, `--evidence`, `--include-memory-evidence`, `--list-categories` or `--list-rules`. See [Upload to GitHub code scanning](#upload-to-github-code-scanning) |
 | `--sarif-category <id>` | with `--sarif`, the run's category (`automationDetails.id`); default `glance-scanner/surfaces/` |
 | `--evidence` | include matched text on each finding; off by default. For `unencrypted_transport`, the MCP URL's userinfo, query, and hash are masked as `***` |
 | `--include-memory-evidence` | with `--evidence`, also include it for memory files, such as `~/.hermes/memories`; off by default |
-| `--list-categories` | print the categories this engine can emit, as JSON, and exit |
+| `--list-categories` | print the categories this engine can emit, as JSON, and exit, with a note on stderr that names `--list-rules` |
+| `--list-rules` | print every rule this engine has, grouped by category, as JSON, and exit |
 | `--policy <level>` | `balanced` (default) or `strict`; there is no `off` level |
 | `--fail-on <level>` | lowest severity that exits 1: `critical`, `high` (default), `medium`, `none`; see [Exit codes](#exit-codes) |
 | `--allow-incomplete` | exit on findings alone when part of the scan did not happen, instead of 2 |
@@ -988,7 +1011,7 @@ Default lookup path: `.glance/baseline.yml`, in the scanned directory.
 ```yaml
 findings:
   - id: "678da8ef"                     # from --json, or the [id] column
-    category: autorun_agent_rule       # exact; see --list-categories
+    rule: autorun_agent_rule           # from --json; see --list-rules
     reason: Lint rule for edited files; runs scripts/lint.js. Reviewed by @you
 ```
 
@@ -996,8 +1019,10 @@ findings:
   you name none or use `--inventory`.
 - `--baseline <path>` reads another file instead. A relative path is read from
   the current directory, not from the scanned directory. A missing file exits 2.
-- Each entry matches exactly one finding, by `category` and `id`, at any
-  severity. You cannot baseline a whole category.
+- Each entry matches exactly one finding, by `rule` and `id`, at any
+  severity. You cannot baseline a whole rule or category.
+- An entry may name the finding's `category` in place of its `rule`, and not
+  both.
 - A baselined finding is removed from `findings` and the counts, and does not
   affect the exit code. It is not a SARIF result: GitHub code scanning opens no
   alert for it and closes an open one as fixed on the next upload with the same
@@ -1009,10 +1034,11 @@ findings:
   finding stays baselined when its script changes. To pin the script, use the
   allowlist with `sha256`.
 - These exit 2 with the file and line: an unknown or missing key, a malformed
-  id, an unknown category, a repeated entry, an entry that matches no finding,
-  and YAML features the file may not use: anchors, aliases, tags or a second
-  document. So does an entry whose finding also has a copy outside the scanned
-  directory, such as a home copy under `--scan-global-common-paths`.
+  id, an unknown rule or category, an entry with both, two entries for one
+  finding, an entry that matches no finding, and YAML features the file may
+  not use: anchors, aliases, tags or a second document. So does an entry whose
+  finding also has a copy outside the scanned directory, such as a home copy
+  under `--scan-global-common-paths`.
 - An edit can give a finding a new id. Its entry then exits 2 until you review
   the finding and update the entry.
 

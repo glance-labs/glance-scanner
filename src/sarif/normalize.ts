@@ -84,6 +84,7 @@ export function surfaceRow(f: SurfaceFinding): Row {
     message: parts.join(' '),
     properties: {
       'glance/id': renderField(f.id, 64),
+      'glance/rule': renderField(f.rule, 200),
       'glance/severity': f.severity,
       'glance/surface': f.surface,
       ...(f.context ? { 'glance/context': f.context } : {}),

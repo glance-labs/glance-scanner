@@ -3,7 +3,7 @@ export const state = (v: any) => {
   switch (v.phase) {
     case "flags": return "Reading the flags";
     case "error": return "Stopped with an error (exit 2)";
-    case "listed": return "Category list printed (exit 0)";
+    case "listed": return "Category or rule list printed (exit 0)";
     case "collected": return "Surfaces collected";
     case "checked":
       if (v.unread) return "A found surface went unread, not mentioned";
@@ -26,7 +26,7 @@ export const step = (a: string, f: any, t: any) => {
   switch (a) {
     // README.md here lists every command line and value that exits 2.
     case "BadValue": return "a rejected command line or flag value";
-    case "ListCategories": return "--list-categories";
+    case "ListCategories": return "--list-categories or --list-rules";
     case "Collect": return "walk the directory or the --repo clone, or read --inventory";
     case "AllRead": return "every surface reads and parses";
     case "ConfigUnparsed": return UNPARSED;

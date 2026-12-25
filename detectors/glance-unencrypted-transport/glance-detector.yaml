@@ -58,7 +58,7 @@ emits:
 
 taxonomy:
   glance: [unencrypted_transport]
-  owasp_llm_2025: []
+  owasp_llm_2026: []
   cwe: [CWE-319]
   haddix_step: [2]
   kill_chain: [collection]

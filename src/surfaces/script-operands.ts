@@ -290,7 +290,8 @@ function runnerOperands(r: Runner, args: string[], cmdName: string) {
 }
 
 // The folder and the `pushd` stack: a `( )` subshell gets a copy.
-type Scope = { cwd: Cwd; dirs: Cwd[] };
+// `prev` is the folder `cd -` returns to, absent until a command leaves one.
+type Scope = { cwd: Cwd; dirs: Cwd[]; prev?: Cwd };
 // `written` maps each path written so far to its writes; `globs` counts the glob uses, which are capped.
 type Pass = { ctx: OperandContext; out: Operand[]; writes: Write[]; written: Map<string, Write[]>; globs: number };
 /** A write's path and offset; `runs` once a later command uses the file, or when its target is unknown or a glob. */
@@ -363,18 +364,26 @@ function simpleCommand(pass: Pass, words: string[], scope: Scope, depth: number,
   const [first, ...args] = stripPrefixes(words);
   if (!first) return;
   const target = args.find((a) => !a.startsWith('-'));
-  // A `popd` on an empty stack fails and stays put. A bare `cd` goes home.
+  const moves = first === 'cd' || first === 'pushd' || first === 'popd';
+  const from = scope.cwd;
+  // A `popd` on an empty stack fails and stays put. A bare `cd` goes home, and `cd -` goes back.
   if (first === 'popd') scope.cwd = scope.dirs.length ? scope.dirs.pop() : scope.cwd;
   if (first === 'pushd') scope.dirs.push(scope.cwd);
-  if (first === 'cd' || first === 'pushd')
+  if (first === 'cd' && args.includes('-')) scope.cwd = 'prev' in scope ? scope.prev : null;
+  else if (first === 'cd' || first === 'pushd')
     scope.cwd = resolve(pass.ctx, scope.cwd, target ?? (pass.ctx.vars.HOME ? mark('HOME') : UNKNOWN));
-  if (first === 'cd' || first === 'pushd' || first === 'popd' || first === 'eval') return;
+  if (moves) scope.prev = from;
+  if (moves || first === 'eval') return;
   const name = runnerName(first);
   const runner = RUNNERS[name];
   if (!runner) executes(pass, scope.cwd, first, false);
   if (!runner) return;
   const r = runnerOperands(runner, args, name);
-  const sub = { cwd: r.dir === undefined ? scope.cwd : resolve(pass.ctx, scope.cwd, r.dir), dirs: [...scope.dirs] };
+  const sub = {
+    ...scope,
+    cwd: r.dir === undefined ? scope.cwd : resolve(pass.ctx, scope.cwd, r.dir),
+    dirs: [...scope.dirs],
+  };
   for (const file of r.files) executes(pass, sub.cwd, file, true);
   if (r.command) simpleCommand(pass, r.command, sub, depth, at);
   // The string's first character follows its opening quote.
@@ -411,10 +420,10 @@ function commandOperands(pass: Pass, command: string, scope: Scope, depth: numbe
     if ('sep' in t) {
       flush(t.sep);
       if (t.sep === '(') outer.push(scope);
-      if (t.sep === '(') scope = { cwd: scope.cwd, dirs: [...scope.dirs] };
+      if (t.sep === '(') scope = { ...scope, dirs: [...scope.dirs] };
       if (t.sep === ')') scope = outer.pop() ?? scope;
     } else if ('sub' in t)
-      commandOperands(pass, t.sub, { cwd: scope.cwd, dirs: [...scope.dirs] }, depth + 1, base + t.at, false);
+      commandOperands(pass, t.sub, { ...scope, dirs: [...scope.dirs] }, depth + 1, base + t.at, false);
     else if ('write' in t) writes.push(t);
     else if ('read' in t) reads.push(t.read);
     else {

@@ -79,10 +79,12 @@ reason:
   remedy: 'If this text documents a real product setting, drop the safety vocabulary from the sentence, or enumerate it in a table under a detection heading.'
 
 taxonomy:
-  owasp_llm_2025: [LLM01]
+  owasp_llm_2026: [LLM01]
+  owasp_agentic_2026: [ASI01]
+  mitre_atlas: [AML.T0051.001, AML.T0054.000]
+  cwe: []
   haddix_step: [4]
-  mitre_atlas: [AML.T0054]
-  verify: [AML.T0054]
+  verify: []
 
 fixtures:
   tp:

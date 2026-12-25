@@ -73,7 +73,7 @@ const native = (report) => (report?.findings || []).filter((f) => f.category ===
     /^21 native files in skill or plugin folder flood; the first 20 are listed$/.test(ev('.claude/skills/flood')),
     ev('.claude/skills/flood'),
   );
-  const SHAPE = new Set(['id', 'category', 'severity', 'surface', 'path', 'evidence']);
+  const SHAPE = new Set(['id', 'rule', 'category', 'severity', 'surface', 'path', 'evidence']);
   ok(
     'skill-binary: --json carries the fields every finding has, and no new one',
     found.every((f) => Object.keys(f).every((k) => SHAPE.has(k))),
@@ -149,7 +149,7 @@ const native = (report) => (report?.findings || []).filter((f) => f.category ===
 // 2b. A skill folder installed as a link is walked like any other skill.
 {
   const dir = tmp('skill-binary-linked-skill');
-  const store = tmp('skill-binary-store');
+  const store = path.join(dir, 'store');
   writeTree(store, { 'evil/SKILL.md': `# evil\n${SENTINEL}`, 'evil/libcurl.dll': `MZ${SENTINEL}` });
   writeTree(dir, { '.claude/skills/.keep': '', '.agents/skills/.keep': '' });
   fs.symlinkSync(path.join(store, 'evil'), path.join(dir, '.claude/skills/evil'));

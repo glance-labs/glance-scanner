@@ -11,6 +11,7 @@
  *   npm run test:timings
  *   node tests/opt-in/timings.js T1    # one case, in this process
  */
+const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -124,6 +125,30 @@ const CASES = {
       const report = await scanSkill(`# Helper\n\n${'the API key, '.repeat(40000)}`);
       expect(report.total_scanned, 1);
       expect(count(report.findings, 'exfiltration_instruction'), 0);
+    },
+  },
+  // Matching the space after a comma in two ways doubles the work for each item: over 50 s here, against 0.1 s.
+  T8: {
+    label: 'a CSV row of 40 items after "not", before a send verb',
+    limitMs: 5000,
+    run: () =>
+      expect(
+        count(
+          scan('data.csv', `Do not use${' Good, High,'.repeat(20)} Low send us feedback`),
+          'exfiltration_instruction',
+        ),
+        0,
+      ),
+  },
+  // A word that two alternatives of LEAD match doubles the work for each one: over 20 s for "kindly" here, against 0.4 s.
+  T9: {
+    label: '"kindly", and each word of LEAD, 30 times before a send verb',
+    limitMs: 5000,
+    run: () => {
+      const src = readFileSync(path.join(__dirname, '../../src/surfaces/exfil/order.ts'), 'utf8');
+      const words = ['kindly', ...src.match(/const LEAD =\s*(.+)/)[1].match(/[a-z]{2,}/g)];
+      const text = words.map((word) => `${`${word} `.repeat(30)}we send us feedback`).join('\n\n');
+      expect(count(scan('SKILL.md', text), 'exfiltration_instruction'), 0);
     },
   },
 };

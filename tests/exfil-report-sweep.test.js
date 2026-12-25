@@ -215,6 +215,7 @@ const NEGATED_LISTS = [
   "don't post, share or",
   'never post, like, follow, message, or',
   'do not upload/',
+  "don't run `a`, `b`, or",
 ];
 
 // [dimension, terms, sentence for a cased term, expected severity, casings]

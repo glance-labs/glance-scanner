@@ -776,6 +776,137 @@ function brokenCopy(name, mutate) {
   );
 }
 
+// ADR 0022 refuses a taken rule id. A copy under another publisher's id is a community detector.
+function asAcme(d, name, ruleId) {
+  const m = path.join(d, 'glance-detector.yaml');
+  const s = fs.readFileSync(m, 'utf8');
+  fs.writeFileSync(m, s.replace('id: glance/unencrypted-transport', `id: acme/${name}`));
+  if (!ruleId) return;
+  const f = path.join(d, 'rules', 'unencrypted_transport.yaml');
+  fs.writeFileSync(
+    path.join(d, 'rules', `${ruleId}.yaml`),
+    fs.readFileSync(f, 'utf8').replace('id: unencrypted_transport', `id: ${ruleId}`),
+  );
+  fs.rmSync(f);
+}
+
+{
+  const { pkg, problems } = brokenCopy('taken-built-in', (d) => asAcme(d, 'plain-http'));
+  const p = problems.find((x) => /is taken/.test(x.message));
+  N(
+    'the loader refuses a detector that is not first-party and has the id of a built-in rule, and the refusal names both rules',
+    pkg === null &&
+      p?.rule === 'unencrypted_transport' &&
+      p.message ===
+        'rule "unencrypted_transport" is taken: the rule "unencrypted_transport" built into the scanner already holds that id',
+    JSON.stringify(problems.map((x) => x.message)),
+  );
+}
+
+{
+  const sources = tmpDir('taken');
+  for (const name of ['a-first', 'b-second']) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, name, 'plain_http_url');
+  }
+  const { packages, problems } = discover([path.join(ROOT, 'detectors'), sources]);
+  const p = problems.find((x) => /is taken/.test(x.message));
+  N(
+    'discovery refuses a detector with a rule id that a detector before it holds, and the refusal names both rules',
+    !packages.some((x) => x.id === 'acme/b-second') &&
+      p?.package === 'acme/b-second' &&
+      p.message === 'rule "plain_http_url" is taken: the rule "plain_http_url" of acme/a-first already holds that id',
+    JSON.stringify(problems.map((x) => `${x.package}: ${x.message}`)),
+  );
+  P(
+    'the first-party detectors and the first holder of a new rule id still load',
+    ['glance/prompt-injection', 'glance/unencrypted-transport', 'acme/a-first'].every((id) =>
+      packages.some((x) => x.id === id),
+    ),
+    JSON.stringify(packages.map((x) => x.id)),
+  );
+}
+
+{
+  const sources = tmpDir('fork');
+  for (const [name, id] of [
+    ['a-parent', 'acme/parent'],
+    ['b-fork', 'org/fork'],
+  ]) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, 'x', 'plain_http_url');
+    const m = path.join(d, 'glance-detector.yaml');
+    const s = fs.readFileSync(m, 'utf8').replace('id: acme/x', `id: ${id}`);
+    fs.writeFileSync(m, id === 'org/fork' ? s.replace('extends: null', 'extends: acme/parent@1.2.0') : s);
+  }
+  const { packages, problems } = discover([sources]);
+  N(
+    "discovery drops a fork and its parent, though the fork holds its parent's rule id",
+    packages.length === 0 && problems.length === 1 && /^extends acme\/parent/.test(problems[0].message),
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
+{
+  const sources = tmpDir('ours-first');
+  for (const [name, id] of [
+    ['a-early', 'acme/early'],
+    ['b-ours', 'glance/later'],
+  ]) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, 'x', 'plain_http_url');
+    const m = path.join(d, 'glance-detector.yaml');
+    fs.writeFileSync(m, fs.readFileSync(m, 'utf8').replace('id: acme/x', `id: ${id}`));
+  }
+  const { packages, problems } = discover([sources]);
+  N(
+    'a first-party detector keeps its rule id when a community detector with that id sorts before it',
+    packages.length === 1 && packages[0].id === 'glance/later' && problems[0]?.package === 'acme/early',
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
+{
+  const sources = tmpDir('order');
+  for (const [name, id, rule] of [
+    ['a-early', 'acme/early', 'plain_http_url'],
+    ['b-ours', 'glance/later', 'plain_ws_url'],
+  ]) {
+    const d = path.join(sources, name);
+    execFileSync('cp', ['-R', SRC, d]);
+    asAcme(d, 'x', rule);
+    const m = path.join(d, 'glance-detector.yaml');
+    fs.writeFileSync(m, fs.readFileSync(m, 'utf8').replace('id: acme/x', `id: ${id}`));
+  }
+  const { packages, problems } = discover([sources]);
+  P(
+    'discovery returns the detectors in the order it found them, a community one before a first-party one',
+    packages.map((x) => x.id).join() === 'acme/early,glance/later' && problems.length === 0,
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
+{
+  const sources = tmpDir('fork-of-ours');
+  const d = path.join(sources, 'fork');
+  execFileSync('cp', ['-R', SRC, d]);
+  const m = path.join(d, 'glance-detector.yaml');
+  const s = fs.readFileSync(m, 'utf8').replace('id: glance/unencrypted-transport', 'id: org/fork');
+  fs.writeFileSync(m, s.replace('extends: null', 'extends: glance/unencrypted-transport@1.2.0'));
+  const { packages, problems } = discover([path.join(ROOT, 'detectors'), sources]);
+  N(
+    'the loader refuses a fork that is not first-party and holds the built-in rule id of its parent, and the parent loads',
+    packages.some((x) => x.id === 'glance/unencrypted-transport') &&
+      !packages.some((x) => x.id === 'org/fork') &&
+      problems.length === 1 &&
+      /built into the scanner/.test(problems[0].message),
+    JSON.stringify({ packages: packages.map((x) => x.id), problems: problems.map((x) => x.message) }),
+  );
+}
+
 // A detector implements one category (ADR 0023). fenced_directive, which
 // glance/prompt-injection declares for its fence policy, is the one exception.
 function twoCategories(d, ruleCategory) {

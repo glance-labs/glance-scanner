@@ -32,7 +32,15 @@ import {
   couldNotList,
   couldNotScan,
 } from './types';
-import { budgeted, HARNESS_WALK_DEPTH, NEVER_ENTER, PROJECT_SKIP, skipsDir, WALK_DEPTH } from './walk-limits';
+import {
+  budgeted,
+  HARNESS_WALK_DEPTH,
+  NEVER_ENTER,
+  PROJECT_SKIP,
+  sessionStoreOf,
+  skipsDir,
+  WALK_DEPTH,
+} from './walk-limits';
 
 export const INSTRUCTION_FILE_NAMES = [
   'SKILL.md',
@@ -150,9 +158,17 @@ function contentKeys(doc: Record<string, unknown>): string[] {
   return Object.keys(doc).filter((k) => k !== '$schema');
 }
 
-/** A workspace `.vscode/mcp.json`: VS Code's `servers` map is read there beside `mcpServers`. */
-export function isWorkspaceVscodeMcp(file: string): boolean {
-  return path.basename(file) === 'mcp.json' && path.basename(path.dirname(file)) === '.vscode';
+/**
+ * The `servers` map, beside `mcpServers`, that VS Code reads in `.vscode/mcp.json`
+ * and Visual Studio also in `.vs/`, `.cursor/` and `.mcp.json`. Null when absent.
+ */
+export function workspaceServersOf(file: string, doc: Record<string, unknown>): Record<string, unknown> | null {
+  const base = path.basename(file);
+  const ide = base === 'mcp.json' && ['.vscode', '.vs', '.cursor'].includes(path.basename(path.dirname(file)));
+  if (!ide && base !== '.mcp.json') return null;
+  // A flat `.mcp.json` may name one server `servers`: that is a server, not a map.
+  if (looksLikeServer(doc.servers)) return null;
+  return asObject(doc.servers);
 }
 
 /** A server entry as a flat `.mcp.json` holds it: a command or an endpoint. */
@@ -305,7 +321,7 @@ function parseMcpConfig(
 
   let out: McpServerEntry[] = [];
   const map = dialect === 'mcpb' ? extensionServers(file, doc) : serverMapOf(file, doc, dialect);
-  const maps = isWorkspaceVscodeMcp(file) && dialect === 'mcpServers' ? [map, serverMapOf(file, doc, 'vscode')] : [map];
+  const maps = dialect === 'mcpServers' ? [map, workspaceServersOf(file, doc)] : [map];
   for (const m of maps) {
     if (Array.isArray(m)) {
       for (const v of m) out.push(asEntry((asObject(v)?.name || '(unnamed)') as string, v));
@@ -329,7 +345,7 @@ function parseMcpConfig(
   // Claude and Gemini settings, and Codex config.toml, carry hook entries.
   const hooks = !!doc.hooks && typeof doc.hooks === 'object' && Object.keys(doc.hooks).length > 0;
   // VS Code's and Visual Studio's `servers` map is known. It is read in VS
-  // Code's user folder and `.vscode/mcp.json`, and not yet elsewhere.
+  // Code's user folder and in the files `workspaceServersOf` names.
   const vscodeServers = !!asObject(doc.servers);
   const recognized = !mcpOnly || !!map || hooks || vscodeServers || contentKeys(doc).length === 0;
   return { entries: out, state: recognized ? 'read' : 'unrecognized', hooks };
@@ -354,7 +370,7 @@ interface Walked {
   mcp?: McpDialect;
   /** Inside a folder in the row's `archivedChildren`. */
   archived?: boolean;
-  /** The folder holding the `SKILL.md` that made this a skill. */
+  /** The folder holding the `SKILL.md` that made this a skill, unless that file is a link. */
   skillRoot?: string;
 }
 
@@ -432,10 +448,11 @@ export function isAgentHookConfig(doc: unknown): boolean {
   return events.every(Array.isArray) && events.some((e) => (e as unknown[]).some(isHookEntry));
 }
 
-function holdsAgentHooks(dir: string): boolean {
+function holdsAgentHooks(dir: string, refuses: Visit['refuses']): boolean {
   const file = path.join(dir, 'hooks', 'hooks.json');
   try {
-    return fs.lstatSync(file).isFile() && isAgentHookConfig(parseDocument(file, fs.readFileSync(file, 'utf8')));
+    if (!fs.statSync(file).isFile()) return false;
+    return !refuses(file) && isAgentHookConfig(parseDocument(file, fs.readFileSync(file, 'utf8')));
   } catch {
     return false;
   }
@@ -447,21 +464,23 @@ const PLUGIN_SCHEMAS = ['https://agent-plugins.org/schemas/', 'https://antigravi
 /** The directory walk reads a plugin it finds as a plugins folder that holds only that plugin. */
 const CLONED_PLUGIN: HarnessSurface = { harness: 'plugin', root: 'project', rel: [], kind: 'tree' };
 
-function isClonedPlugin(dir: string, entries: fs.Dirent[]): boolean {
+function isClonedPlugin(dir: string, entries: fs.Dirent[], refuses: Visit['refuses']): boolean {
+  if (AGENT_HOMES.has(path.basename(dir).toLowerCase())) return false;
   // The listing picks the candidates and a stat decides, so case follows the disk.
   const names = new Set(entries.map((e) => e.name.toLowerCase()));
   const has = (m: string[]) => names.has(m[0].toLowerCase()) && holdsAny(dir, [m]);
   // Hermes needs plugin.yaml and the __init__.py that registers it. Helm has no __init__.py.
   const hermes = has(['plugin.yaml']) && has(['__init__.py']);
-  // The walk follows no link, so a linked plugin.json is not opened either.
-  const manifest = entries.some((e) => e.isFile() && e.name.toLowerCase() === 'plugin.json');
-  const hooks = names.has('hooks') && holdsAgentHooks(dir);
-  return CLONED_PLUGIN_MARKERS.some(has) || hermes || hooks || (manifest && hasPluginSchema(dir));
+  const hooks = names.has('hooks') && holdsAgentHooks(dir, refuses);
+  return CLONED_PLUGIN_MARKERS.some(has) || hermes || hooks || (has(['plugin.json']) && hasPluginSchema(dir, refuses));
 }
 
-function hasPluginSchema(dir: string): boolean {
+function hasPluginSchema(dir: string, refuses: Visit['refuses']): boolean {
+  const file = path.join(dir, 'plugin.json');
   try {
-    const schema = asObject(JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8')))?.$schema;
+    // Many tools have a `plugin.json`, so one linked out of the scan is not known to be an agent's.
+    if (refuses(file, true)) return false;
+    const schema = asObject(JSON.parse(fs.readFileSync(file, 'utf8')))?.$schema;
     return typeof schema === 'string' && PLUGIN_SCHEMAS.some((p) => schema.startsWith(p));
   } catch {
     return false;
@@ -478,14 +497,14 @@ function hasPluginSchema(dir: string): boolean {
 function installSpot(dir: string, walked: Walked): 'none' | 'spot' | 'version' {
   const relative = path.relative(walked.root, dir);
   if (walked.row === CLONED_PLUGIN) return relative ? 'none' : 'spot';
-  if (!relative) return 'none';
+  if (!walked.row || !relative) return 'none';
   const rel = relative.split(path.sep);
   const matches = (spot: string[]) => spot.length === rel.length && spot.every((t, i) => t === '*' || t === rel[i]);
-  if (walked.row && (walked.row.root === 'claude-plugins' || walked.row.harness === 'codex')) {
+  if (walked.row.root === 'claude-plugins' || walked.row.harness === 'codex') {
     if (matches(['cache', '*', '*', '*'])) return 'version';
     return matches(['*']) ? 'spot' : 'none';
   }
-  if (walked.row?.harness === 'vscode' && matches(['*', '*'])) return 'spot';
+  if (walked.row.harness === 'vscode' && matches(['*', '*'])) return 'spot';
   return matches(['*']) || matches(['marketplaces', '*', '*']) ? 'spot' : 'none';
 }
 
@@ -500,20 +519,25 @@ function holdsAny(dir: string, files: string[][]): boolean {
 }
 
 /**
- * Whether `dir` is a plugin root, and whether it holds a plugin. An install spot
- * can be a container (Claude's `cache/`, a `local/` folder) with no plugin of its
- * own, and a loose README or LICENSE does not make it one. A root `SKILL.md` makes
- * the folder a skill; a Claude cache `<version>/` always holds a plugin.
+ * Whether `dir` is a plugin root, and whether it holds a plugin, which can be a skill too. An install spot can be
+ * a container (Claude's `cache/`, a `local/` folder) with no plugin of its own, and a loose README or LICENSE does
+ * not make it one. A Claude cache `<version>/` always holds a plugin.
  */
-function pluginRootAt(dir: string, walked: Walked, entries: fs.Dirent[]): { root: boolean; plugin: boolean } {
+function pluginRootAt(
+  dir: string,
+  walked: Walked,
+  entries: fs.Dirent[],
+  leadsToFolder: Visit['leadsToFolder'],
+): { root: boolean; plugin: boolean; inPlugin: boolean } {
   const manifest = holdsAny(dir, PLUGIN_MANIFESTS);
   const marker = !walked.inPlugin && holdsAny(dir, PLUGIN_ROOT_MARKERS);
   const spot = installSpot(dir, walked);
   const root = manifest || marker || spot !== 'none';
-  const holds = entries.some(
-    (e) => e.isDirectory() && (PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1 || e.name === COPILOT_DIR),
-  );
-  return { root, plugin: root && (manifest || marker || spot === 'version' || holds) };
+  const bundled = entries.filter((e) => PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1 || e.name === COPILOT_DIR);
+  const own = root && (manifest || marker || spot === 'version' || bundled.some((e) => e.isDirectory()));
+  // A link alone does not make what is below part of this plugin, so a plugin inside it is still found.
+  const plugin = own || (root && bundled.some((e) => leadsToFolder(path.join(dir, e.name))));
+  return { root, plugin, inPlugin: own || !!walked.inPlugin };
 }
 
 const CREDENTIAL_NAMES = ['auth.json', '.credentials.json', '.env'];
@@ -528,22 +552,22 @@ const CREDENTIAL_PREFIXES = ['.env.'];
 const CREDENTIAL_DIRS = ['.ssh'];
 // Folders whose files are credentials wherever they sit: a Claude Desktop
 // extension's settings hold the keys typed into its `userConfig`.
-const CREDENTIAL_PARENTS = [EXTENSION_SETTINGS_DIR];
+const CREDENTIAL_PARENTS = [EXTENSION_SETTINGS_DIR.toLowerCase()];
 
 // Credential files are never opened: a finding on one fires on every machine.
-// A `.ssh` folder counts only below one of `roots`.
+// A `.ssh` folder counts only below one of `roots`. In any case: a disk may ignore it.
 export function isCredentialFile(file: string, roots: readonly string[] = []): boolean {
-  const base = path.basename(file);
+  const base = path.basename(file).toLowerCase();
   if (CREDENTIAL_NAMES.includes(base) || SSH_KEY_NAMES.includes(base)) return true;
   if (CREDENTIAL_PREFIXES.some((p) => base.startsWith(p))) return true;
-  if (CREDENTIAL_PARENTS.includes(path.basename(path.dirname(file)))) return true;
+  if (CREDENTIAL_PARENTS.includes(path.basename(path.dirname(file)).toLowerCase())) return true;
   for (const root of roots) {
     const rel = root ? path.relative(root, file) : '';
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) continue;
     return path
       .dirname(rel)
       .split(/[\\/]/)
-      .some((part) => CREDENTIAL_DIRS.includes(part));
+      .some((part) => CREDENTIAL_DIRS.includes(part.toLowerCase()));
   }
   return false;
 }
@@ -628,6 +652,8 @@ export interface Discovery {
   plugin_configs?: PluginConfig[];
   /** Skill folders and plugin roots the walk entered, sorted. */
   bundle_roots?: string[];
+  /** With `followOutsideSymlinks`, each path read that leads out of `dir`. */
+  followed_outside?: string[];
 }
 
 /** A plugin's `SKILL.md`, or a command file under its `commands/`: both take a skill's frontmatter. */
@@ -649,6 +675,10 @@ export interface DiscoveryOptions {
   dir: string;
   /** Also check the home and global locations in `HARNESS_SURFACES`. */
   scanGlobalCommonPaths?: boolean;
+  /** Read what a project link leads to outside `dir`, where an agent loads the link. */
+  followOutsideSymlinks?: boolean;
+  /** `dir` is a clone, whose links out of it can only lead to this machine's files. */
+  cloned?: boolean;
   home?: string;
   /** Where a relative home override resolves from. Defaults to the working directory. */
   cwd?: string;
@@ -1079,12 +1109,17 @@ const PLUGIN_DIRS = HARNESS_TREES.filter((t) => isPluginTree(t.row)).map((t) => 
 type RowLookup = (p: string) => HarnessSurface | undefined;
 
 /** Called with each file, the walk it is in, and what auto-runs it when it is a plugin's own. */
-// `bundle` hears each skill folder and plugin root entered, for the native-binary check.
-// `link` hears each project link the walk did not follow, and a linked `SKILL.md` in a linked folder, with
-// the depth of the folder holding it.
 type Visit = ((file: string, walked: Walked, config?: PluginConfig['kind']) => void) & {
-  bundle?: (dir: string) => void;
-  link?: (full: string, walked: Walked, depth: number) => void;
+  /** Hears each skill folder and plugin root entered, for the native-binary check. */
+  bundle: (dir: string) => void;
+  /** Hears every path reached through a link, with the walk and the depth it would be read at. */
+  link: (full: string, walked: Walked, depth: number, config?: PluginConfig['kind']) => void;
+  /** Whether a file must not be opened, for where it really leads. It is named, unless `unsure` and out of the scan. */
+  refuses: (file: string, unsure?: boolean) => boolean;
+  /** Whether a link is a virtual environment's own link to an interpreter outside the scan. */
+  isInterpreter: (link: string) => boolean;
+  /** Whether a path is a folder the scan may look in, for where it really leads. */
+  leadsToFolder: (full: string) => boolean;
 };
 
 /** What a manifest may point at instead of the default folder, and how each is read. */
@@ -1098,13 +1133,13 @@ const DECLARED_PATHS = {
 } as const;
 
 /** The paths a plugin's JSON manifests declare, inside the plugin only. Inline objects are skipped. */
-function declaredPaths(dir: string): Array<[keyof typeof DECLARED_PATHS, string]> {
+function declaredPaths(dir: string, refuses: Visit['refuses']): Array<[keyof typeof DECLARED_PATHS, string]> {
   const out: Array<[keyof typeof DECLARED_PATHS, string]> = [];
   for (const m of PLUGIN_MANIFESTS.filter((m) => m[m.length - 1].endsWith('.json'))) {
     const file = path.join(dir, ...m);
     let doc: unknown;
     try {
-      if (!fs.lstatSync(file).isFile()) continue;
+      if (!fs.statSync(file).isFile() || refuses(file)) continue;
       doc = parseDocument(file, fs.readFileSync(file, 'utf8'));
     } catch {
       continue;
@@ -1114,54 +1149,47 @@ function declaredPaths(dir: string): Array<[keyof typeof DECLARED_PATHS, string]
       for (const p of Array.isArray(v) ? v : [v]) {
         if (typeof p !== 'string') continue;
         const target = path.resolve(dir, p);
-        if (target !== path.resolve(dir) && pathIsInside(realPath(dir), realPath(target))) out.push([key, target]);
+        if (target !== path.resolve(dir) && pathIsInside(dir, target)) out.push([key, target]);
       }
     }
   }
   return out;
 }
 
-/**
- * A plugin's own auto-run files and declared paths, read at its root. A declared
- * folder is walked by `walkDir`; nothing a link points at is read.
- */
-function pluginOwnFiles(dir: string, below: Walked, visit: Visit, walkDir: (d: string, w: Walked) => void): void {
-  const isFile = (f: string) => {
-    try {
-      return fs.lstatSync(f).isFile();
-    } catch {
-      return false;
-    }
-  };
-  const text: Walked = { ...below, text: true };
-  for (const name of ['.mcp.json', 'mcp.json'])
-    if (isFile(path.join(dir, name))) visit(path.join(dir, name), below, 'mcp');
-  const hookFiles = [['hooks', 'hooks.json']];
-  // VS Code also loads these; elsewhere a root hooks.json is no plugin's hook config.
-  if (below.row?.harness === 'vscode') hookFiles.push(['hooks.json'], [COPILOT_DIR, 'hooks', 'hooks.json']);
-  for (const f of hookFiles) if (isFile(path.join(dir, ...f))) visit(path.join(dir, ...f), text, 'hooks');
-  for (const name of COPILOT_TEXT_DIRS) {
-    const sub = path.join(dir, COPILOT_DIR, name);
-    try {
-      if (fs.lstatSync(sub).isDirectory()) walkDir(sub, text);
-    } catch {
-      // absent
-    }
-  }
-  for (const [key, target] of declaredPaths(dir)) {
-    const kind = DECLARED_PATHS[key];
-    const rule = kind === 'rules' && !!below.cursor;
+/** A plugin's own auto-run files and declared paths, read at its root. A folder is walked by `walkDir`. */
+function pluginOwnFiles(
+  dir: string,
+  below: Walked,
+  visit: Visit,
+  depth: number,
+  walkDir: (d: string, w: Walked) => void,
+): void {
+  const realDir = realPath(dir);
+  const read = (rel: string[], walked: Walked, config?: PluginConfig['kind']) => {
+    const full = path.join(dir, ...rel);
     let stat: fs.Stats;
     try {
-      stat = fs.lstatSync(target);
+      stat = fs.statSync(full);
     } catch {
-      continue;
+      return;
     }
-    if (stat.isDirectory() && (kind === 'text' || kind === 'rules')) walkDir(target, { ...text, rules: rule });
-    if (!stat.isFile()) continue;
-    if (kind === 'hooks') visit(target, text, 'hooks');
-    else if (kind === 'mcp') visit(target, { ...below, mcp: 'mcpServers' }, 'mcp');
-    else visit(target, text, rule && /\.mdc$/i.test(target) ? 'rule' : undefined);
+    if (realPath(full) !== path.join(realDir, ...rel)) visit.link(full, walked, depth, config);
+    else if (stat.isFile()) visit(full, walked, config);
+    else if (stat.isDirectory() && !config) walkDir(full, walked);
+  };
+  const text: Walked = { ...below, text: true };
+  for (const name of ['.mcp.json', 'mcp.json']) read([name], below, 'mcp');
+  read(['hooks', 'hooks.json'], text, 'hooks');
+  // VS Code also loads these; elsewhere a root hooks.json is no plugin's hook config.
+  if (below.row?.harness === 'vscode')
+    for (const rel of [['hooks.json'], [COPILOT_DIR, 'hooks', 'hooks.json']]) read(rel, text, 'hooks');
+  for (const name of COPILOT_TEXT_DIRS) read([COPILOT_DIR, name], text);
+  for (const [key, target] of declaredPaths(dir, visit.refuses)) {
+    const kind = DECLARED_PATHS[key];
+    const rel = [path.relative(dir, target)];
+    if (kind === 'mcp') read(rel, { ...below, mcp: 'mcpServers' }, kind);
+    else if (kind === 'hooks') read(rel, text, kind);
+    else read(rel, { ...text, rules: kind === 'rules' && !!below.cursor });
   }
 }
 
@@ -1218,6 +1246,7 @@ function harnessFileAt(file: string): HarnessSurface | undefined {
 // a skill is often named `build` or `vendor` (walk-limits.ts).
 const DIRECTORY_WALK = { depth: WALK_DEPTH, skip: PROJECT_SKIP };
 const HARNESS_TREE_WALK = { depth: HARNESS_WALK_DEPTH, skip: NEVER_ENTER };
+const limitsOf = (walked: Walked) => (walked.row ? HARNESS_TREE_WALK : DIRECTORY_WALK);
 
 /** The linked folders a walk has met, and the budgeted listing for meeting one again. */
 interface LinkedFolders {
@@ -1227,19 +1256,25 @@ interface LinkedFolders {
 
 /**
  * The listing to walk a linked folder with. Every link to a folder is walked, because what a file means
- * depends on the path to it. Only the first is free, so many links to one folder stay bounded.
+ * depends on the path to it. Only the first is free, so many links to one folder stay bounded. A link inside a skill
+ * never is: a skill is read at any depth, so one link could read a whole repository. Nor is one out of the scan.
  */
-function listLinked(link: string, list: TreeListing, linked: LinkedFolders): TreeListing {
+function listLinked(
+  link: string,
+  walked: Walked,
+  list: TreeListing,
+  linked: LinkedFolders,
+  outside: boolean,
+): TreeListing {
   const real = realPath(link);
-  if (linked.met.has(real)) return linked.again;
+  if (linked.met.has(real) || walked.skill || outside) return linked.again;
   linked.met.add(real);
   return list;
 }
 
 /**
  * Calls `visit` with each file under `dir`, and `unlisted` with each folder it cannot list.
- * In a harness tree it follows a link only to what the agent loads (`linkedKind`), and no links below that.
- * `visit.link` gets the links a project or cloned plugin skips, and any `SKILL.md` link below a followed one.
+ * It follows no link: `visit.link` gets each one, and `discoverSurfaces` decides.
  */
 function walk(
   dir: string,
@@ -1249,10 +1284,8 @@ function walk(
   unlisted: (dir: string, error: unknown) => void,
   list: TreeListing,
   depth = 0,
-  linked: LinkedFolders = { met: new Set(), again: budgeted(list) },
-  viaLink = false,
 ): void {
-  let limits = walked.row ? HARNESS_TREE_WALK : DIRECTORY_WALK;
+  let limits = limitsOf(walked);
   if (depth > limits.depth && !walked.skill) return;
   let entries: fs.Dirent[];
   try {
@@ -1261,98 +1294,83 @@ function walk(
     unlisted(dir, e);
     return;
   }
-  if (!walked.row && !AGENT_HOMES.has(path.basename(dir).toLowerCase()) && isClonedPlugin(dir, entries)) {
+  if (!walked.row && isClonedPlugin(dir, entries, visit.refuses)) {
     walked = enterTree(dir, CLONED_PLUGIN);
     limits = HARNESS_TREE_WALK;
     depth = 0;
   }
-  const skillFile = walked.row && !walked.skill ? entries.find((e) => e.name === 'SKILL.md') : undefined;
-  if (skillFile?.isFile()) {
-    walked = { ...walked, text: true, skill: true, skillRoot: dir };
-    visit.bundle?.(dir);
-  }
   // Only a plugins tree reads by name; every other harness tree is text.
-  const plugin = walked.row && !walked.text ? pluginRootAt(dir, walked, entries) : { root: false, plugin: false };
-  // Beside a linked `SKILL.md` too, all the text is a skill's. It may be a plugin root as well, whose hooks still run.
-  if (skillFile?.isSymbolicLink() && !walked.text && holdsAny(dir, [['SKILL.md']])) {
-    walked = { ...walked, text: true };
-    visit.bundle?.(dir);
+  const plugin = walked.row && !walked.text ? pluginRootAt(dir, walked, entries, visit.leadsToFolder) : undefined;
+  const skillFile = walked.row && !walked.skillRoot ? entries.find((e) => e.name === 'SKILL.md') : undefined;
+  const plainSkill = !!skillFile?.isFile();
+  if (skillFile && holdsAny(dir, [['SKILL.md']])) {
+    walked = {
+      ...walked,
+      text: true,
+      skill: true,
+      skillRoot: plainSkill ? dir : undefined,
+    };
+    visit.bundle(dir);
   }
   let below = walked;
-  if (plugin.plugin) {
+  if (plugin?.plugin) {
     // Rules are a Cursor Plugins component, which needs this manifest.
     const cursor = holdsAny(dir, [['.cursor-plugin', 'plugin.json']]);
-    below = { ...walked, inPlugin: true, plugin: dir, cursor };
-    visit.bundle?.(dir);
-    pluginOwnFiles(dir, below, visit, (d, w) => walk(d, w, treeAt, visit, unlisted, list, depth + 1, linked, viaLink));
+    below = { ...walked, inPlugin: plugin.inPlugin, plugin: dir, cursor };
+    visit.bundle(dir);
+    pluginOwnFiles(dir, below, visit, depth + 1, (d, w) => walk(d, w, treeAt, visit, unlisted, list, depth + 1));
   }
   for (const e of entries) {
     const full = path.join(dir, e.name);
-    const link = e.isSymbolicLink();
-    const kind = !link ? e : walked.row && !viaLink ? linkedKind(full, walked) : NEITHER;
-    if (kind.isFile()) {
-      visit(full, walked, walked.rules && /\.mdc$/i.test(e.name) ? 'rule' : undefined);
+    if (e.isFile()) {
+      visit(full, below);
       continue;
     }
-    const project = !walked.row || walked.row === CLONED_PLUGIN;
-    if (kind === NEITHER && (viaLink ? link && e.name === 'SKILL.md' : project)) visit.link?.(full, below, depth);
-    if (!kind.isDirectory() || skipsDir(full, walked.root, limits.skip)) continue;
-    if (depth === 0 && walked.row && (walked.row.skipChildren || []).indexOf(e.name) !== -1) continue;
-    const listBelow = link ? listLinked(full, list, linked) : list;
+    if (depth === 0 && walked.row?.skipChildren?.includes(e.name)) continue;
     // A plugin the directory walk found is still a project, with its own agent folders.
-    const row = project ? treeAt(full) : undefined;
-    if (row) {
-      walk(full, enterTree(full, row), treeAt, visit, unlisted, listBelow, 0, linked, viaLink);
-      continue;
-    }
-    const bundled = plugin.root && PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1;
+    const row = inProject(walked) ? treeAt(full) : undefined;
+    const bundled = plugin?.root && PLUGIN_TEXT_DIRS.indexOf(e.name) !== -1;
     const archived = depth === 0 && !!walked.row?.archivedChildren?.includes(e.name);
-    walk(
-      full,
-      bundled
-        ? { ...below, text: true, rules: e.name === 'rules' && below.cursor }
+    const next = row
+      ? enterTree(full, row)
+      : bundled
+        ? {
+            ...below,
+            text: true,
+            rules: e.name === 'rules' && below.cursor,
+          }
         : archived
           ? { ...below, archived }
-          : below,
-      treeAt,
-      visit,
-      unlisted,
-      listBelow,
-      depth + 1,
-      linked,
-      viaLink || link,
-    );
+          : below;
+    const nextDepth = row ? 0 : depth + 1;
+    if (e.isSymbolicLink()) {
+      if (!visit.isInterpreter(full)) visit.link(full, next, nextDepth);
+    } else if (e.isDirectory() && !skipsDir(full, walked.root, limits.skip))
+      walk(full, next, treeAt, visit, unlisted, list, nextDepth);
   }
 }
 
-const NEITHER = { isFile: () => false, isDirectory: () => false };
+const REFUSED_SESSION =
+  'it links to an agent session file, which is never read through a link; remove the link, or pass --allow-incomplete';
+const OUT_OF_SCAN =
+  'it links out of the scanned folder and was not opened; scan a folder that holds both, or pass --allow-incomplete';
+const OUT_OF_SCAN_OR_FOLLOW =
+  'it links out of the scanned folder and was not opened; scan a folder that holds both, ' +
+  'or pass --follow-outside-symlinks to read it, or --allow-incomplete';
+
+/** `python`, `python3`, `python3.12`, `python3.13t`, and the name Python 3.14 adds to an environment. */
+const INTERPRETER_RE = /^(python(\d+(\.\d+)*t?)?(\.exe)?|\u{1d70b}thon)$/u;
+
+/** Outside every agent's own folder. A plugin the directory walk found is still a project. */
+const inProject = (walked: Walked): boolean => !walked.row || walked.row === CLONED_PLUGIN;
 
 /**
- * What a symlink in a harness tree points at, if the agent loads it. A folder
- * link counts only when its target holds `SKILL.md` directly: a skill installed
- * as a link. A file link counts only for a file loaded by its name, or one in a
- * rules, agents or commands style folder that loads every file, never a stray
- * file inside a skill. Anything else and a dangling link read as neither, so a
- * planted link cannot point the walk at `/` or `$HOME`.
+ * Whether an agent loads a link for where it sits. In a folder read whole it does, a skill too: the text of
+ * a skill can send the agent to any file beside it.
  */
-function linkedKind(link: string, walked: Walked): { isFile(): boolean; isDirectory(): boolean } {
-  let stat: fs.Stats;
-  try {
-    stat = fs.statSync(link);
-  } catch {
-    return NEITHER;
-  }
-  if (stat.isFile()) {
-    const base = path.basename(link);
-    const loaded =
-      base === 'SKILL.md' ||
-      !!MCP_CONFIGS[base] ||
-      !!harnessFileAt(link) ||
-      instructionAllowed(link, walked) ||
-      (!!walked.text && !walked.skill);
-    return loaded ? stat : NEITHER;
-  }
-  return stat.isDirectory() && holdsAny(link, [['SKILL.md']]) ? stat : NEITHER;
+function loadedByPlace(link: string, walked: Walked): boolean {
+  if (walked.text || walked.root === link || (inProject(walked) && harnessFolderAt(link))) return true;
+  return installSpot(link, walked) !== 'none';
 }
 
 /** Whether `file` is in a test folder of its skill, or named like test code, measured from the skill's folder. */
@@ -1423,6 +1441,9 @@ function globalLocations(opts: DiscoveryOptions, list: TreeListing): GlobalLocat
  */
 function extraGrokHookRoots(grokHome: string, scannedDir: string): Array<{ path: string; kind: 'file' | 'tree' }> {
   const registry = path.join(grokHome, 'hooks-paths');
+  // Listed as a file location, so the global scan refuses it by the rule for every other file there.
+  const target = realPath(registry);
+  if (isCredentialFile(target, [path.parse(target).root])) return [{ path: registry, kind: 'file' }];
   let content: string;
   try {
     content = fs.readFileSync(registry, 'utf8');
@@ -1570,12 +1591,44 @@ function assertDirectory(dir: string): void {
   if (!stat.isDirectory()) throw new Error(`Path exists but is not a directory: ${dir}`);
 }
 
+/** The scanned folder and the home folder, as given and by real path. */
+export interface ScanPlace {
+  dir: string;
+  home: string;
+  realDir: string;
+  realHome: string;
+}
+
+export const scanPlace = (dir: string, home: string): ScanPlace => ({
+  dir,
+  home,
+  realDir: realPath(dir),
+  realHome: realPath(home),
+});
+
 /**
- * The directory walk, plus the global locations when asked. The globals add to
- * the walk and never replace it, and a file both reach is listed once. A home
- * directory named as `dir` is walked like any other; `dir_is_home` says so.
- * Throws when `dir` is missing or is not a directory.
+ * Whether `link` leads to an agent session file: any one outside the scanned folder, or one in another store than
+ * the link. A project kept in a store is a project. Only the final target counts, so a store that is a link is missed.
  */
+export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
+  const { dir, home, realDir, realHome } = place;
+  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
+  const store = storeOf(real);
+  if (!store) return false;
+  const inDir = pathIsInside(dir, link);
+  if (inDir && !pathIsInside(realDir, real)) return true;
+  // By the link's path as written: below a link to a store, the real path is in the store too.
+  const written = inDir ? path.join(realDir, path.relative(dir, link)) : path.join(realHome, path.relative(home, link));
+  return store !== storeOf(written);
+}
+
+/** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above the scan does not count. */
+export function linksToSecret(link: string, place: ScanPlace): boolean {
+  const real = realPath(link);
+  const root = pathIsInside(place.realDir, real) ? place.realDir : path.parse(real).root;
+  return isCredentialFile(real, [root]) || linksToSession(link, real, place);
+}
+
 /**
  * Records a directory a walk could not list in `dirs`, the set `unscanned_dirs`
  * comes from, and names it on stderr with the reason the way a file that will not
@@ -1590,6 +1643,12 @@ export function unlistedInto(dirs: Set<string>): (dir: string, error: unknown) =
   };
 }
 
+/**
+ * The directory walk, plus the global locations when asked. The globals add to
+ * the walk and never replace it, and a file both reach is listed once. A home
+ * directory named as `dir` is walked like any other; `dir_is_home` says so.
+ * Throws when `dir` is missing or is not a directory.
+ */
 export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const dir = path.resolve(opts.dir);
   assertDirectory(dir);
@@ -1635,33 +1694,81 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const seen = new Set<string>();
   const unscannedFiles = new Set<string>();
   const realDir = realPath(dir);
-  // A link is not opened when it names a credential file, or leaves the scanned folder from inside it. A
-  // global folder may link out of itself, as dotfiles do.
-  const offLimits = (real: string, fromGlobal = false): string | undefined => {
-    if (!fromGlobal && !pathIsInside(realDir, real))
-      return 'it links out of the scanned folder and was not opened; scan a folder that holds both, or pass --allow-incomplete';
-    if (isCredentialFile(real, [fromGlobal ? path.parse(real).root : realDir]))
+  // The files read before any linked file is: what a link may lead to does not depend on which link came first.
+  let readBeforeLinks: ReadonlySet<string> = new Set();
+  const parents = parentDirs(dir);
+  const realRepo = realPath(parents[parents.length - 1] || dir);
+  const globals = opts.scanGlobalCommonPaths ? locations : [];
+  const realGlobals = globals.map((l) => realPath(l.path));
+  const inScan = (full: string, real: string) =>
+    readBeforeLinks.has(real) ||
+    // A parent folder's own file is read up to the repository root.
+    pathIsInside(pathIsInside(dir, full) ? realDir : realRepo, real) ||
+    realGlobals.some((g) => pathIsInside(g, real));
+  const place = scanPlace(dir, opts.home || os.homedir());
+  const isSession = (full: string, real: string): boolean => linksToSession(full, real, place);
+  // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
+  const globalFolders = new Map<string, boolean>();
+  const inGlobal = (folder: string): boolean => {
+    let known = globalFolders.get(folder);
+    if (known === undefined) {
+      const above = path.dirname(folder);
+      known = (above !== folder && inGlobal(above)) || realGlobals.some((g) => pathIsInside(g, realPath(folder)));
+      globalFolders.set(folder, known);
+    }
+    return known;
+  };
+  // Why what `full` leads to must not be opened. A global folder may link out of itself: dotfiles are often kept
+  // elsewhere. Nothing else may leave the scan, and no link may lead to a credential or session file.
+  // Judged by the folders above it, so a project link into a global folder keeps that folder's own links.
+  const leavesScan = (full: string, real: string) => !inGlobal(path.dirname(full)) && !inScan(full, real);
+  const outOfScan = opts.cloned ? OUT_OF_SCAN : OUT_OF_SCAN_OR_FOLLOW;
+  // Each path that leaves the scan and is read, for the auto-run and native-binary checks.
+  const followedOutside = new Set<string>();
+  const offLimits = (full: string, real: string, isFolder = false): string | undefined => {
+    // `-` stands for any file in a folder: all of them are credentials in a `.ssh` folder.
+    const credential = isCredentialFile(isFolder ? path.join(real, '-') : real, [realDir, path.parse(real).root]);
+    if (!opts.followOutsideSymlinks && leavesScan(full, real))
+      return credential || isSession(full, real) ? OUT_OF_SCAN : outOfScan;
+    if (credential)
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
-    return undefined;
+    return isSession(full, real) ? REFUSED_SESSION : undefined;
+  };
+  const refuses = (file: string, kind: 'mcp' | 'instruction' = 'instruction', unsure = false): boolean => {
+    const reason = offLimits(file, realPath(file));
+    if (reason && !(unsure && (reason === OUT_OF_SCAN || reason === outOfScan)) && !unscannedFiles.has(file)) {
+      unscannedFiles.add(file);
+      // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+      console.error(`scan incomplete: ${couldNotScan(kind, file, reason)}`);
+    }
+    return !!reason;
+  };
+  const isVenv = (d: string): boolean => fs.existsSync(path.join(d, 'pyvenv.cfg'));
+  // Skipped without a word, so it must be exactly that: both names an interpreter's, the place it has in an environment,
+  // and a target outside the repository too, which holds no interpreter of its own.
+  const isInterpreter = (link: string): boolean => {
+    const bin = path.dirname(link);
+    if (!INTERPRETER_RE.test(path.basename(link)) || !/^(bin|Scripts)$/.test(path.basename(bin))) return false;
+    if (!isVenv(path.dirname(bin))) return false;
+    const real = realPath(link);
+    if (!INTERPRETER_RE.test(path.basename(real)) || pathIsInside(realRepo, real)) return false;
+    if (isCredentialFile(real, [path.parse(real).root]) || isSession(link, real)) return false;
+    // `lstat`: `real` is the link itself when it could not be resolved.
+    return leavesScan(link, real) && !!fs.lstatSync(real, { throwIfNoEntry: false })?.isFile();
   };
   // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So every path
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
+  const firstPaths = new Map<string, string>();
   const readServers = new Set<string>();
   const unrecognizedReals = new Set<string>();
-  // The files read before any linked file is: what a link may lead to does not depend on which link came first.
-  let readBeforeLinks: ReadonlySet<string> = new Set();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
+  const configPaths = new Set<string>();
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
-  const classify = (
-    file: string,
-    walked?: Walked,
-    config?: PluginConfig['kind'],
-    from?: 'project' | 'global',
-  ): void => {
+  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind']): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
     // A disabled extension does not run and its prose reaches no model.
@@ -1669,26 +1776,32 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
-    const again = seen.has(real);
-    if (readPaths.has(file)) return;
-    // What another path already read may be outside the folder, but a credential file is refused by every path.
-    const refused = from && offLimits(real, readBeforeLinks.has(real) || from === 'global');
-    if (refused) {
-      unscannedFiles.add(file);
-      // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
-      console.error(`scan incomplete: ${couldNotScan(dialect ? 'mcp' : 'instruction', file, refused)}`);
-      return;
+    if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
+    // Not `leavesScan`, which lets in a file another path read first.
+    if (opts.followOutsideSymlinks && !inGlobal(path.dirname(file)) && !pathIsInside(realDir, real))
+      followedOutside.add(file);
+    // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
+    const root = walked?.plugin;
+    if (root) {
+      const rule = walked.rules && /\.mdc$/i.test(file);
+      const kind = config || (rule ? 'rule' : isPluginFrontmatterFile(file, root) ? 'skill' : undefined);
+      if (kind && !configPaths.has(`${kind}:${file}`)) {
+        configPaths.add(`${kind}:${file}`);
+        plugin_configs.push({ path: file, kind, root });
+      }
     }
+    // A manifest can declare a skill's own text file as its MCP config: it is read as both.
+    const declared = !!walked?.mcp && !row?.mcp && !MCP_CONFIGS[path.basename(file)];
+    const readAs = declared ? `mcp:${file}` : file;
+    if (readPaths.has(readAs)) return;
     // After the refusal: `isTextFile` opens the file.
     const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
     if (!dialect && !isInstruction) return;
+    // The first path to a file is never marked, however many times it is read.
+    if ((firstPaths.get(real) ?? file) !== file) relinked.add(file);
+    else firstPaths.set(real, file);
     seen.add(real);
-    readPaths.add(file);
-    if (again) relinked.add(file);
-    if (config && walked?.plugin) plugin_configs.push({ path: file, kind: config, root: walked.plugin });
-    // A plugin skill's or command file's frontmatter hooks resolve `${CLAUDE_PLUGIN_ROOT}` from the plugin.
-    else if (walked?.plugin && isPluginFrontmatterFile(file, walked.plugin))
-      plugin_configs.push({ path: file, kind: 'skill', root: walked.plugin });
+    readPaths.add(readAs);
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
@@ -1702,7 +1815,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       }
       // A settings file with no servers still parsed. The settings checks
       // read it from here, because it is on neither list below.
-      if (parsed.state === 'read') config_files.push(file);
+      // One that a manifest also declares can hold no server map and still be a settings file.
+      if (parsed.state === 'read' || (parsed.state === 'unrecognized' && walked?.mcp && !declared))
+        config_files.push(file);
       hooks = parsed.hooks;
     }
     if (!isInstruction && !hooks) return;
@@ -1714,20 +1829,105 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   };
 
   // `up` holds the linked folders above the link, so a loop ends.
-  const links: Array<{ full: string; walked: Walked; depth: number; up: string[] }> = [];
+  type Link = { full: string; walked: Walked; depth: number; config?: PluginConfig['kind']; up: string[] };
+  const links: Link[] = [];
+  const linkedFiles: Link[] = [];
   let up: string[] = [];
+  const linked: LinkedFolders = { met: new Set(), again: budgeted(list) };
+  const leadsToFolder = (full: string): boolean => {
+    try {
+      return fs.statSync(full).isDirectory() && !offLimits(full, realPath(full), true);
+    } catch {
+      return false;
+    }
+  };
   const visit: Visit = Object.assign((f: string, w: Walked, c?: PluginConfig['kind']) => classify(f, w, c), {
-    link: (full: string, walked: Walked, depth: number) => {
-      links.push({ full, walked, depth, up });
+    refuses: (file: string, unsure?: boolean) => refuses(file, 'instruction', unsure),
+    isInterpreter,
+    leadsToFolder,
+    link: (full: string, walked: Walked, depth: number, config?: PluginConfig['kind']) => {
+      const item = { full, walked, depth, config, up };
+      // A skill linked in an agent folder is followed where it is met: the first path to a skill names its findings.
+      if (holdsAny(full, [['SKILL.md']])) follow(item);
+      else links.push(item);
     },
     bundle: (d: string) => {
       const real = realPath(d);
       if (!bundles.has(real)) bundles.set(real, d);
     },
   });
+  // A plugin, or the `plugins` folder of a marketplace, which holds them.
+  const isPlugin = (d: string, nested = false): boolean => {
+    if (!leadsToFolder(d)) return false;
+    try {
+      const entries = list(d);
+      if (isClonedPlugin(d, entries, visit.refuses)) return true;
+      if (nested || path.basename(d).toLowerCase() !== 'plugins') return false;
+      return entries.some((e) => !e.isFile() && isPlugin(path.join(d, e.name), true));
+    } catch {
+      return false;
+    }
+  };
+  const readGlobally = globals.filter((l) => l.row.kind === 'tree');
+  // Judges a link by where it sits and where it leads, and only then looks behind it.
+  const follow = (item: Link): void => {
+    const { full, walked, depth } = item;
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(full);
+    } catch (e) {
+      // Dangling, or a loop: an agent loads nothing from it. Any other error is named where an agent loads the link.
+      if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes((e as NodeJS.ErrnoException).code || '')) return;
+      if (loadedByPlace(full, walked)) unlisted(full, e);
+      else linkedFiles.push(item);
+      return;
+    }
+    if (stat.isFile()) linkedFiles.push(item);
+    // Neither a file nor a folder, such as `/dev/null`, holds nothing.
+    if (!stat.isDirectory() || skipsDir(full, walked.root, limitsOf(walked).skip)) return;
+    const real = realPath(full);
+    // A virtual environment's `lib64` is its own `lib`, read already: a second walk of its packages can spend the budget.
+    const top = path.dirname(full);
+    if (path.basename(full) === 'lib64' && real === realPath(path.join(top, 'lib')) && isVenv(top)) return;
+    // An agent folder's link to a skill counts wherever it sits. That looks only for a `SKILL.md`.
+    const placed = loadedByPlace(full, walked) || (!!walked.row && holdsAny(full, [['SKILL.md']]));
+    const refused = offLimits(full, real, true);
+    if (refused) {
+      // A link above global locations, such as `~/.claude`: the global scan read what an agent loads there.
+      if (placed && !readGlobally.some((l) => isInside(full, l.path))) unlisted(full, refused);
+      return;
+    }
+    const outside = leavesScan(full, real);
+    if (!placed && (outside || !isPlugin(full))) return;
+    // A plain folder linked out of a global one stays unread: how far to follow it is undecided (#89).
+    if (!outside && !inScan(full, real) && !holdsAny(real, [['SKILL.md']])) return;
+    if (outside) followedOutside.add(full);
+    // Inside itself, a folder is walked again only as something else, such as another plugin's rules: the key holds
+    // what the walk below reads from `walked`. Under a `skills` folder, `skipsDir` leaves out less. The skill is not
+    // in it: further inside one, nothing is more exposed.
+    const context = {
+      ...walked,
+      root: /(^|\/)skills?\//i.test(posixRelative(path.dirname(walked.root), full)),
+      spot: installSpot(full, walked),
+      plugin: walked.plugin && realPath(walked.plugin),
+      skillRoot: undefined,
+    };
+    const key = JSON.stringify([real, inProject(walked) && harnessFolderAt(full), context]);
+    if (item.up.includes(key)) return;
+    const above = up;
+    up = [...item.up, key];
+    const below = listLinked(full, walked, list, linked, outside);
+    // A session file below a followed folder is left out.
+    const listed: TreeListing = (d) => {
+      const at = realPath(d);
+      return below(d).filter((e) => !isSession(full, path.join(at, e.name)));
+    };
+    walk(full, walked, treeAt, visit, unlisted, listed, depth);
+    up = above;
+  };
   const dirTree = treeAt(dir);
   walk(dir, dirTree ? enterTree(dir, dirTree) : { root: dir }, treeAt, visit, unlisted, list);
-  for (const parent of parentDirs(dir)) {
+  for (const parent of parents) {
     for (const name of PARENT_INSTRUCTION_NAMES) {
       const file = path.join(parent, name);
       if (fs.existsSync(file) && fs.statSync(file).isFile()) classify(file);
@@ -1758,52 +1958,9 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
 
   // Last, so a file keeps the path it is read by without a link. Following a folder can add links. Every link is
   // followed, whichever came first, except back into a folder it is already inside.
-  const behindLinks = budgeted(list);
-  const met: LinkedFolders = { met: new Set(), again: budgeted(list) };
-  const linkedFiles: typeof links = [];
-  const readGlobally = opts.scanGlobalCommonPaths ? locations.filter((l) => l.row.kind === 'tree') : [];
-  const realGlobals = readGlobally.map((l) => realPath(l.path));
-  for (const item of links) {
-    const { full, walked, depth } = item;
-    let stat: fs.Stats | undefined;
-    try {
-      stat = fs.statSync(full);
-    } catch (e) {
-      // Dangling, or a loop: an agent loads nothing from it. Any other error fails the read, which names it.
-      if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes((e as NodeJS.ErrnoException).code || '')) continue;
-    }
-    if ((!stat || stat.isFile()) && (!walked.row || path.basename(full) === 'SKILL.md')) linkedFiles.push(item);
-    const folder = !stat || stat.isDirectory() ? harnessFolderAt(full) : undefined;
-    if (!folder || skipsDir(full, walked.root)) continue;
-    const real = realPath(full);
-    // The global scan walked this very path.
-    if (stat && readGlobally.some((l) => l.path === full)) continue;
-    // `-` stands for any file in it: all of them are credentials in a `.ssh` folder.
-    const refused = !realGlobals.some((g) => pathIsInside(g, real)) && offLimits(path.join(real, '-'));
-    if (refused) {
-      // A link above global locations, such as `~/.claude`: the global scan read what an agent loads there.
-      if (!readGlobally.some((l) => isInside(full, l.path))) unlisted(full, refused);
-      continue;
-    }
-    const row = treeAt(full);
-    const from = row ? 0 : depth + 1;
-    // Inside itself, a folder is walked again only as something else, such as another plugin's rules: the key holds
-    // what the walk below reads from `walked`. Under a `skills` folder, `skipsDir` leaves out less.
-    const context = {
-      ...walked,
-      row: !!walked.row,
-      root: /(^|\/)skills?\//i.test(posixRelative(path.dirname(walked.root), full)),
-      plugin: walked.plugin && realPath(walked.plugin),
-      skillRoot: undefined,
-    };
-    const key = JSON.stringify([real, folder, context, inSkillTests(path.join(full, '-'), walked)]);
-    if (item.up.includes(key)) continue;
-    up = [...item.up, key];
-    walk(full, row ? enterTree(full, row) : walked, treeAt, visit, unlisted, listLinked(full, behindLinks, met), from);
-  }
+  for (const item of links) follow(item);
   readBeforeLinks = new Set(seen);
-  for (const { full, walked } of linkedFiles)
-    classify(full, walked, undefined, readGlobally.some((l) => isInside(l.path, full)) ? 'global' : 'project');
+  for (const { full, walked, config } of linkedFiles) classify(full, walked, config);
 
   // `@path` imports load the target into the importer, so each is read the way a link to it is.
   const home = opts.home || os.homedir();
@@ -1813,12 +1970,11 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const imported = new Set(importers.map((i) => realPath(i.file)));
   for (const { file, depth } of importers) {
     if (depth >= IMPORT_DEPTH) continue;
-    const from = pathIsInside(realDir, realPath(file)) ? 'project' : 'global';
     for (const target of importsOf(file, home)) {
       const real = realPath(target);
       if (imported.has(real)) continue;
       imported.add(real);
-      classify(target, { root: path.dirname(target), text: true }, undefined, from);
+      classify(target, { root: path.dirname(target), text: true });
       if (seen.has(real)) importers.push({ file: target, depth: depth + 1 });
     }
   }
@@ -1838,6 +1994,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     ...(unscannedDirs.size ? { unscanned_dirs: [...unscannedDirs].sort() } : {}),
     ...(unscannedFiles.size ? { unscanned_files: [...unscannedFiles].sort() } : {}),
     ...(relinked.size ? { relinked: [...relinked] } : {}),
+    ...(followedOutside.size ? { followed_outside: [...followedOutside] } : {}),
     ...(plugin_configs.length ? { plugin_configs } : {}),
     ...(bundles.size ? { bundle_roots: [...bundles.values()].sort() } : {}),
   };

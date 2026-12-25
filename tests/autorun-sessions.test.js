@@ -107,7 +107,7 @@ const crypto = require('node:crypto');
 // is skipped from any --dir between $HOME and the store, including a parent of a nested store
 // (--dir ~/.pi/agent, ~/.grok/memory). Its transcripts are never stat-ed, opened or resolved.
 {
-  const { SESSION_STORES } = require(path.join(__dirname, '..', 'dist', 'surfaces', 'tree-walk.js'));
+  const { SESSION_STORES } = require(path.join(__dirname, '..', 'dist', 'surfaces', 'walk-limits.js'));
   const home = tmp('symmetry-home');
   const big = 'x'.repeat(1024 * 1024 + 10);
   // One concrete folder for each store: `*` is any folder, a pattern is a Claude project folder.

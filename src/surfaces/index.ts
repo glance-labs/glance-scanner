@@ -27,7 +27,7 @@ import { scanSettingsText } from './settings';
 import { scanInstructionFile } from './instruction-rules';
 import { canonical } from './text';
 import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
-import { scanAutorun } from './autorun';
+import { holdsAutorun, scanAutorun } from './autorun';
 import { scanCiScripts } from './ci-scripts';
 import { type Unlisted, walkScanTree } from './tree-walk';
 import { createTreeListing, type TreeListing } from './listing';
@@ -50,6 +50,13 @@ export * from './config';
 export { findObfuscation } from './obfuscation';
 export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
 export { DEFAULT_MAX_FILE_BYTES } from './oversized';
+
+const REFUSED_SECRET_SCRIPT =
+  'a config runs it, and it links to a credential or agent session file, so it was not opened; ' +
+  'remove the link, or pass --allow-incomplete';
+const refusedScript = (cloned: boolean) =>
+  'a config runs it, and it links out of the scanned folder, so it was not opened; scan a folder that holds both, ' +
+  (cloned ? 'or pass --allow-incomplete' : 'or pass --follow-outside-symlinks to read it, or --allow-incomplete');
 
 /**
  * Stable fingerprint over category, path, line and normalized evidence.
@@ -154,6 +161,14 @@ export interface ScanOptions {
   bundleRoots?: string[];
   /** Commands that run a file under the home directory are in scope. */
   scanGlobalCommonPaths?: boolean;
+  /** Follow a link out of the scanned directory where an agent loads it. */
+  followOutsideSymlinks?: boolean;
+  /** The outside paths discovery read, with `followOutsideSymlinks`. */
+  followedOutside?: string[];
+  /** The folders discovery named as not listed. */
+  unscannedDirs?: string[];
+  /** The scanned directory is a clone. */
+  cloned?: boolean;
   /** Surface files over this many bytes are reported. */
   maxFileBytes?: number;
   /** The baseline configuration to apply, already read. */
@@ -195,14 +210,24 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     listing,
   );
   const warnings: Warning[] = (opts.warnings || []).concat(plantedConfigWarnings(planted));
+  const followed = new Set(opts.followedOutside || []);
+  const followOutside = opts.followOutsideSymlinks
+    ? (link: string) => followed.has(link) || holdsAutorun(link)
+    : undefined;
   // One walk feeds both checks, on its own terms, through the listing discovery walked.
   const tree = opts.autorunDir
-    ? walkScanTree(opts.autorunDir, { globalLocations: opts.autorunGlobalLocations, listing, unlisted: opts.unlisted })
+    ? walkScanTree(opts.autorunDir, {
+        globalLocations: opts.autorunGlobalLocations,
+        listing,
+        unlisted: opts.unlisted,
+        followOutside,
+      })
     : null;
   const autorun =
     opts.autorunDir && tree
       ? scanAutorun(opts.autorunDir, tree, {
           scanGlobalCommonPaths: opts.scanGlobalCommonPaths,
+          followOutsideSymlinks: opts.followOutsideSymlinks,
           onVerbose: opts.onVerbose,
           plugins: opts.autorunPlugins,
           treeConfig: opts.treeConfig,
@@ -215,13 +240,17 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   let prompts = listed
     .map((p) => (configRuns.has(fileKey(p.path)) ? { ...p, archived: undefined, test_fixture: undefined } : p))
     .concat((autorun?.scripts || []).filter((file) => !listedKeys.has(fileKey(file))).map((file) => ({ path: file })));
+  // First paths first: a link is dropped only when a path read before it gave the same findings.
+  const relinkedKeys = new Set((opts.relinked || []).map(fileKey));
+  prompts = prompts
+    .filter((p) => !relinkedKeys.has(fileKey(p.path)))
+    .concat(prompts.filter((p) => relinkedKeys.has(fileKey(p.path))));
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
   const ci = opts.autorunDir && tree ? scanCiScripts(opts.autorunDir, tree.files, maxFileBytes) : null;
   const ciScripts = ci?.findings || [];
   // The size check reads each file a surface reads once, by its first path, and a config that did not
   // parse. Of the CI-script check's reads, only its callers: an oversized one is read as empty. Its
   // other .github/ files would bring back images.
-  const relinkedKeys = new Set((opts.relinked || []).map(fileKey));
   const oversized = scanOversized(
     surfaceFiles([
       autorun?.checkedFiles || [],
@@ -234,7 +263,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     ]).filter((file) => !relinkedKeys.has(fileKey(file))),
     maxFileBytes,
   );
-  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir);
+  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir, {
+    home: tree?.home,
+    followed,
+    unscannedDirs: new Set(opts.unscannedDirs || []),
+  });
   raws.push(...(autorun?.findings || []), ...ciScripts, ...oversized, ...binaries);
   if (autorun) {
     warnings.push(...autorun.warnings);
@@ -249,6 +282,15 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // entries and instruction files among them, which total_scanned leaves out.
   const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
+  // A script a config runs through a link that is not followed. Discovery read or named the ones it lists.
+  for (const { script: file, outside } of autorun?.refused || []) {
+    if (listedKeys.has(fileKey(file)) || unscanned.includes(file)) continue;
+    unscanned.push(file);
+    // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
+    console.error(
+      `scan incomplete: ${couldNotScan('autorun', file, outside ? refusedScript(!!opts.cloned) : REFUSED_SECRET_SCRIPT)}`,
+    );
+  }
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
 
@@ -448,6 +490,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
         r.line,
         r.evidence,
       ),
+      rule: r.rule,
       category: r.category,
       severity: r.severity,
       surface: r.surface,
@@ -489,9 +532,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     if (locations[f.id].indexOf(f.path) === -1) locations[f.id].push(f.path);
     // The same send twice on a line is one finding at its higher severity, not whichever came first.
     // The higher copy replaces the kept one whole, so its context comes with it.
-    if (severityRank(f.severity) > severityRank(byId[f.id].severity)) {
+    const higher = severityRank(f.severity) - severityRank(byId[f.id].severity);
+    if (higher > 0) {
       byId[f.id] = f;
       unique[slot[f.id]] = f;
+    } else if (higher === 0 && f.rule < byId[f.id].rule) {
+      // Two rules of one category give one finding id: of two copies alike, the rule id that sorts first stays.
+      byId[f.id].rule = f.rule;
     }
   }
   // A finding at any memory location is that memory's text, even when the

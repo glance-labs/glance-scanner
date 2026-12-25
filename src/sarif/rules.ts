@@ -1,11 +1,11 @@
-import { CATEGORIES, CATEGORY_INFO, type Category } from '../surfaces/types';
+import { CATEGORIES, CATEGORY_INFO, CATEGORY_RULES, type Category, RULE_INFO, sarifTags } from '../surfaces/types';
 import { AI_ANALYZE_CATEGORIES } from '../ai-analyze-categories';
 import type { Command } from './normalize';
 
 /**
  * What a SARIF `reportingDescriptor` is built from. The name and description
  * are the category's own (`CATEGORY_INFO`, `AI_ANALYZE_CATEGORIES`); this file
- * adds the tag and the doc link, which the emitter pins to the released tag.
+ * adds the tags, the `glance/category` value and the doc link, which the emitter pins to the released tag.
  */
 export interface RuleDoc {
   name: string;
@@ -13,6 +13,10 @@ export interface RuleDoc {
   /** Third `properties.tags` entry: the surface kind, or `experimental`. */
   tag: string;
   doc: string;
+  /** The category of the rules behind a surfaces descriptor: `properties["glance/category"]`. */
+  category?: string;
+  /** The tags after `tag`: the category, then the external ids. GitHub keeps 10 tags on a rule. */
+  moreTags?: string[];
 }
 
 /**
@@ -37,7 +41,17 @@ const own = (o: object, k: string) => Object.hasOwn(o, k);
 export function surfacesRule(category: string): RuleDoc | undefined {
   if (!own(CATEGORY_INFO, category)) return undefined;
   const c = CATEGORY_INFO[category as Category];
-  return { name: c.name, description: c.description, tag: c.kind, doc: SURFACE_DOC[c.kind] };
+  // shortcut: a SARIF rule is still a category, so it takes its first rule's category and all its rules' ids
+  // together; glance-labs/glance-scanner#236 makes each rule a SARIF rule.
+  const rules = CATEGORY_RULES[category as Category];
+  return {
+    name: c.name,
+    description: c.description,
+    tag: c.kind,
+    doc: SURFACE_DOC[c.kind],
+    category: RULE_INFO[rules[0]].category,
+    moreTags: sarifTags(rules),
+  };
 }
 
 /** An experimental `scanner-ai-analyze` category; the skill's category file is its doc. */

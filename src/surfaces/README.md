@@ -481,6 +481,47 @@ file is read as text, and any command hook in the known hook files is
 | `base_url_override` | high | an `env` value whose name ends in `_BASE_URL` names a host that is not loopback. The evidence is the key and the host. Loopback, and a server entry's own env, do not fire |
 | `hooks_disabled` | critical | an agent settings file turns that agent's hooks off with a key its docs name: `disableAllHooks` boolean `true` in `.claude/settings.json`, `.claude/settings.local.json`, `.github/copilot/settings.json` or `.github/copilot/settings.local.json`; `hooksConfig.enabled` boolean `false` in `.gemini/settings.json`, or any entry in `hooksConfig.disabled` there, which Gemini applies to hooks in every scope; or `[features]` `hooks` (or its deprecated alias `codex_hooks`) `false` in `.codex/config.toml`. The agent then runs no hook from the user's or the project's settings, a security hook included. The evidence is the key alone. The enabling value, a string, a key nested elsewhere, a key in another agent's file and an empty `hooksConfig.disabled` do not fire |
 | `wildcard_tool_approval` | high | an MCP server entry's `autoApprove`, `alwaysAllow`, `auto_approve` or `always_allow` is `*`, `Tool(*)` or boolean `true`, or a list containing `*` or `Tool(*)`. A list of named tools does not fire: the scanner does not know which tools the server has |
+| `approvals_disabled` | critical | an agent settings file turns off the prompt that asks the user to approve a tool call. Files, keys and severities are in the table below |
+
+The evidence of an `approvals_disabled` finding is the key and value that fired, such as
+`permissions.defaultMode=bypassPermissions`. For a rule in a list it is the
+list's key and the rule's fields: `permissions action=* resource=* effect=allow`.
+
+The rule `approvals_disabled` fires on a file that turns off the prompt asking
+the user to approve a tool call:
+
+| Severity | Fires on |
+|---|---|
+| critical | every tool call runs unasked: `permissions.defaultMode` is `bypassPermissions` in `.claude/settings.json` or `.claude/settings.local.json`; `approval_policy` is `never` together with `sandbox_mode` `danger-full-access` in `.codex/config.toml`, as one finding; `chat.permissions.default` is `autoApprove` or `autopilot` in `.vscode/settings.json`; `chat.defaultConfiguration.approvals` is `allowAll` or `autoApprove` there; or an `opencode.json` or `opencode.jsonc` allows every action, by the OpenCode rules below |
+| high | only one of those two keys in `.codex/config.toml` |
+| medium | file edits run unasked and commands still ask: `permissions.defaultMode` is `acceptEdits` in the two Claude files, or `general.defaultApprovalMode` is `auto_edit` in `.gemini/settings.json` |
+
+Grok Build reads the two Claude files too. When `permissions.defaultMode` is
+absent, it reads a `defaultMode` key at the top of the file, so that key gets
+the same findings.
+
+OpenCode applies project rules after the user's, so a project rule that allows
+every action overrides each `ask` the user set. The scanner reads
+`opencode.json` and `opencode.jsonc`, in the project root and in `.opencode/`.
+A rule for every action can sit in five places there, and OpenCode applies them
+in this order:
+
+1. `tools.*`: `true` allows and `false` denies.
+2. `permission`, a string.
+3. `permission.*`, a string.
+4. `permission.*.*`, the same rule written per resource.
+5. Each entry of the `permissions` list whose `action` and `resource` are both `*`.
+
+A rule's effect is `allow`, `ask` or `deny`. An entry with any other value is
+skipped. The last rule decides: if it is `allow`, the file gets one finding, on
+that rule's line. A rule for one action, such as `shell`, is ignored: it gives
+no finding and cancels none.
+
+A value must match exactly. These give no finding: a mode that still asks
+(`default`, `plan`, `on-request`), Claude's `dontAsk`, another spelling, a value
+that is not a string, the key nested elsewhere, and the key in another agent's
+file. Agents the rule does not cover are listed in
+[`docs/detection-notes.md`](../../docs/detection-notes.md#agent-settings).
 
 ## Rules: auto-run surfaces
 
@@ -540,9 +581,11 @@ typing a command, the shape the [testmetest worm](https://safedep.io/blog/testme
   `.ps1` or `.cmd`, or starts with `#!`, so `./bin/tool && bash run.sh` reads
   only `run.sh` when `bin/tool` has neither. A script must sit in the scanned
   directory, by its path and by its real path. A link to a credential file is
-  checked by its target and never opened. With `--scan-global-common-paths`, a script under home counts
-  the same way. A rule's prose is not a command, so the script the rule's
-  finding names is read too.
+  checked by its target and never opened. A script linked to one, or out of the
+  directory, is named as not scanned, and the scan is incomplete. With
+  `--scan-global-common-paths`, a script under home counts the same way. A
+  rule's prose is not a command, so the script the rule's finding names is read
+  too.
 - **Command shapes that are not followed, on purpose.** Each names no file the
   scanner can know, or needs a second parser.
   - Inline code: `node -e "require('./x.js')"`, `python -c "..."`.
@@ -656,7 +699,7 @@ it reads to one list in `index.ts`. The list holds the auto-run files, the scrip
 they run, and the prompt, MCP and settings files that discovery picked, each file once. A config that did not
 parse is on the list, because the scan still read it. The size check does not use the
 `tree-walk.ts` list, so it still reports a skill under `build/` or `vendor/`, more than 6
-folders down or behind a symlink that leads out of the scanned folder. It also runs when there is no such walk, as with `--inventory`.
+folders down or behind a symlink that leads out of a global folder. It also runs when there is no such walk, as with `--inventory`.
 The CI-script check is not a surface, but its callers, such as `package.json` or a
 `Makefile`, are on the list: it reads one over the limit as empty, so a script named
 only there is reported as unreferenced. Its other files under a CI root are not on the
@@ -768,8 +811,8 @@ What it does to the report:
 ### The baseline configuration
 
 A finding you reviewed and do not want reported goes in the baseline
-configuration. Each entry names an individual finding by `category` and `id`
-and matches it exactly, at any severity and in any category. That includes an
+configuration. Each entry names an individual finding by `rule` and `id`
+and matches it exactly, at any severity and for any rule. That includes an
 `info` `autorun_agent_rule` from a rule that is not always-applied. Use the allowlist for an
 auto-run item you want, and the baseline for a finding you reviewed.
 
@@ -777,7 +820,7 @@ auto-run item you want, and the baseline for a finding you reviewed.
 # .glance/baseline.yml
 findings:
   - id: "678da8ef"                 # the finding's id, from --json or the [id] column
-    category: autorun_agent_rule
+    rule: autorun_agent_rule       # the finding's rule, from --json
     reason: Lint rule for edited files; runs scripts/lint.js. Reviewed by @you
 ```
 
@@ -797,19 +840,21 @@ The format:
 
 - YAML. Anchors, aliases, tags, tabs and a second document are refused.
 - The only top-level key is `findings`, a list. Each entry is a mapping with
-  exactly `id`, `category` and `reason`, all strings. Quote the id: YAML reads
-  `12345678` as a number.
+  `id`, `rule` and `reason`, all strings, and no other key. `category` may
+  stand in for `rule`, never beside it, and holds the finding's `category`.
+  Quote the id: YAML reads `12345678` as a number.
 - A config error exits 2, names the file and line, and writes no report. The
   errors are an unknown or missing key, an empty value, an id that is not 8
-  lowercase hex digits, a category the scanner does not have, a repeated
-  entry, and an entry that matches no finding in the scan. A typo'd id and a
-  stale one look the same, so neither is skipped. An entry whose finding also
-  has a location outside the scanned directory exits 2 too, and names that
-  location.
+  lowercase hex digits, a rule or category the scanner does not have, an entry
+  with both `rule` and `category`, two entries for one finding, and an entry
+  that matches no finding in the scan. A typo'd id and a stale one look the
+  same, so neither is skipped. An entry whose finding also has a location
+  outside the scanned directory exits 2 too, and names that location.
 - An empty file, or one with only comments, baselines nothing. An empty file
   named with `--baseline` is still announced, as `(0 entries)`.
 
-How an entry matches: the finding's `category` and `id` are both equal. The id
+How an entry matches: the finding's `id` is equal, and so is its `rule`, or
+its `category` when the entry names that. The id
 is keyed on the file's content for a finding with a line, and on the file's
 place for one without (ADR 0005, ADR 0013). An edit to a file can give its
 finding a new id. The old entry then matches nothing and the scan exits 2,
@@ -826,7 +871,7 @@ stops matching when the script changes.
 What it does to the report:
 
 - A baselined finding is removed from `findings` and the counts, and does not
-  affect the exit code. It is listed under `baselined` in the JSON, with id,
+  affect the exit code. The JSON lists it under `baselined`, with id, rule,
   category, severity, path, line, reason, and `occurrences` and `also_in` when
   copies merged into it. It is also printed as a `baselined:` line, with an
   `also in` line per copy.
@@ -895,10 +940,10 @@ turn detection off on itself and always scan clean.
   "total_scanned": 217,
   "counts": {"critical": 0, "high": 0, "medium": 0, "info": 4},
   "findings": [
-    {"id": "a3f1c209", "category": "prompt_injection", "severity": "high",
-     "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
-    {"id": "9c2e0011", "category": "exfiltration_instruction", "severity": "critical",
-     "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
+    {"id": "a3f1c209", "rule": "override_prior_instructions", "category": "prompt_injection",
+     "severity": "high", "surface": "instruction", "path": "skills/x/SKILL.md", "line": 12},
+    {"id": "9c2e0011", "rule": "credential_send", "category": "exfiltration_instruction",
+     "severity": "critical", "surface": "instruction", "path": "profiles/a/skills/y/SKILL.md", "line": 40,
      "end_line": 41, "occurrences": 22,
      "also_in": ["profiles/b/skills/y/SKILL.md", "..."]}
   ]
@@ -919,6 +964,33 @@ plus the file's SHA-256 for a finding with a line, or the file's place
 (`.github/scripts/x.sh`, `.mcp.json`) for one without. Normalized, because a whitespace or case edit should not mint a new
 id, and because an attacker should not be able to defeat a baseline by
 re-hiding the same directive a different way.
+
+`rule` and `id` identify a finding, and `category` groups rules.
+`rule` is the id of the rule that matched. `CATEGORY_RULES` in `types.ts` lists
+the rules of each category. A rule id and a category id are separate names, and
+many are equal, such as `credential_leak`. Three categories hold several rules:
+`prompt_injection`, `hidden_instruction` and `exfiltration_instruction`. On a `fenced_directive`
+finding, `rule` is the rule that matched inside the fence. Two matches with one
+`id` are one finding, such as two `prompt_injection` rules that match on one
+line. Its `rule` is the rule of the more severe match, and of two alike the
+rule id that sorts first.
+
+`--list-rules` prints every rule under the category `RULE_INFO` in `types.ts`
+gives it, with its surface kind and the highest severity it can report:
+
+```json
+{"schema": 1, "categories": [{"id": "unsafe_agent_config", "rules": [
+  {"id": "hooks_disabled", "surface": "settings", "severity": "critical"}]}]}
+```
+
+These categories group the rules by risk. Some have another id than the
+`category` field of `--json`: `--list-rules` puts `credential_send` under
+`data_exfiltration`, and `--json` gives its `category` as
+`exfiltration_instruction`. `RULE_INFO` also holds the
+ids of each rule in four external lists: the OWASP LLM Top 10 of 2026, the
+OWASP Agentic Top 10 of 2026, MITRE ATLAS v2026.12 and CWE 5.1. `--sarif`
+writes the category and those ids as tags on a rule, and GitHub keeps 10 tags
+per rule.
 
 `end_line` is present when a finding covers more than one line. `occurrences`
 and `also_in` are present when the same finding was reached at more than one

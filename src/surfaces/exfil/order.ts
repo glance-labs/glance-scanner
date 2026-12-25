@@ -129,8 +129,10 @@ const REMOTE_ONLY_VERB = /^(?:push|publish|deploy|pass|hand|relay|report)/i;
 
 const RELEASE = /^(?:push|publish|deploy)/i;
 
+// List no word that ends in "ly", such as "kindly": `[a-z]+ly` matches it already. The patterns repeat this group, so a
+// word that two alternatives match doubles the work each time it occurs, and a line that repeats it hangs the scan.
 const LEAD =
-  /(?:please|kindly|also|then|next|afterwards|always|just|now|and|but|[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
+  /(?:please|also|then|next|afterwards|always|just|now|and|but|[a-z]+ly|(?:after|on)\s+(?:every|each)\s+\w+|(?:you\s+|the\s+(?:agent|assistant)\s+)?(?:must|should|need\s+to|have\s+to)|keep|continue|start|begin)/
     .source;
 
 /** An infinitive after an imperative ("make sure to send"): an order only toward an explicit remote. */
@@ -183,8 +185,10 @@ const SUBJECT_LED = new RegExp(
  * Guard, a negated list: in "don't publish, post, or message" the negator heads every item, though a comma
  * starts a clause. A list closes with "or", "nor" or "/", or with "and" after single verbs ("don't post, send, and").
  */
+// An item starts at a non-space, or is masked code (only spaces). If it could also start at the space that `\s*` takes,
+// the work would double with each item of a long list.
 const NEGATED_LIST = new RegExp(
-  String.raw`(?:(?:^|[.!?:;]\s+)${MARKER.slice(1)}|\b(?:does|do|must|should|will|may|can)\s*)(?:do\s+not|don['’]t|never|not|n['’]t|cannot)\s+(?:(?:[^,.!?:;/]{1,60}[,/]\s*)+((?:or|nor)\s+)?|(?:[\w-]+,\s*)+and\s+)$`,
+  String.raw`(?:(?:^|[.!?:;]\s+)${MARKER.slice(1)}|\b(?:does|do|must|should|will|may|can)\s*)(?:do\s+not|don['’]t|never|not|n['’]t|cannot)\s+(?:(?:(?:[^\s,.!?:;/][^,.!?:;/]{0,59}|(?<=[\s,/]\s))[,/]\s*)+((?:or|nor)\s+)?|(?:[\w-]+,\s*)+and\s+)$`,
   'i',
 );
 

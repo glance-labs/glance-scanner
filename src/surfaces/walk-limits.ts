@@ -74,3 +74,39 @@ export function skipsDir(dir: string, root: string, skip: readonly string[] = PR
     return true;
   }
 }
+
+// Session stores and history files, as paths below home; `*` is any one folder.
+// Each is skipped only there: a same-named folder elsewhere is walked (ADR-0012).
+// A project folder name starts with `-`, or a drive on Windows: see README.md.
+const CLAUDE_PROJECT_FOLDER = process.platform === 'win32' ? /^(-|[A-Za-z]--)/ : /^-/;
+// Read only for its `memory/`.
+const CLAUDE_PROJECT = ['.claude', 'projects', CLAUDE_PROJECT_FOLDER];
+export const SESSION_STORES: ReadonlyArray<ReadonlyArray<string | RegExp>> = [
+  CLAUDE_PROJECT,
+  ['.claude', 'history.jsonl'],
+  ['.claude', 'sessions'],
+  ['.codex', 'history.jsonl'],
+  ['.codex', 'sessions'],
+  ['.codex', 'archived_sessions'],
+  ['.grok', 'history.jsonl'],
+  ['.grok', 'sessions'],
+  ['.grok', 'memory', '*', 'sessions'],
+  ['.hermes', 'sessions'],
+  ['.hermes', 'profiles', '*', 'sessions'],
+  ['.pi', 'agent', 'sessions'],
+  ['.local', 'share', 'goose', 'sessions'],
+  ['.gemini', 'tmp'],
+  ['.cursor', 'sessions'],
+  ['.cursor', 'projects', '*', 'agent-transcripts'],
+];
+
+/** The store or history file a path is in, or undefined. Both are given as paths below home. */
+export function sessionStoreOf(rel: readonly string[]): string | undefined {
+  const found = SESSION_STORES.find(
+    (store) =>
+      store.length <= rel.length &&
+      store.every((s, i) => s === '*' || (typeof s === 'string' ? s === rel[i] : s.test(rel[i]))) &&
+      (store !== CLAUDE_PROJECT || (rel.length > 3 && rel[3] !== 'memory')),
+  );
+  return found && rel.slice(0, found.length).join('/');
+}
