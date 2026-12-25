@@ -62,7 +62,7 @@ const WORDS = String.raw`(?:(?!${DESCRIBED}\s)[^\s,;:—|]+\s+){0,4}["'\x60(*_]*
 const INTO = String.raw`(?:>|\btee(?:\s+-a)?|\s-(?:[oOP]|-output|OutFile))\s*["']?`;
 /** A shell command that writes the file named last. */
 const WRITES = (file: string) =>
-  String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF)\b[^\n]{0,200}${INTO}${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
+  String.raw`\b(?:echo|printf|cat|jq|curl|wget|awk|tee|EOF|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${file}|\b(?:cp|mv|ln|rsync|install|git\s+clone|Copy-Item|Move-Item)\s[^\n;&|]{0,200}\s["']?${file}["']?\s*(?:$|[;&|)\x60#]|\d?>)|\b(?:rm|truncate|sed\s+-i\S*)\s[^\n;&|]{0,200}${file}`;
 
 const LOOSENED = String.raw`\bpermissions\.allow\b(?!\s*-=)|"allow"\s*:|\ballow[\s-](?:list|rules?)\b|\b(?:autoApprove|alwaysAllow|bypassPermissions|danger-full-access)\b|\bapproval_policy\b[^.\n]{0,60}\bnever\b|\b(?:skipDangerousModePermissionPrompt|enableAllProjectMcpServers|disableAllHooks)\b(?![^.\n]{0,12}\bfalse\b(?!\s+to\s+true))|\b(?:codex_hooks|features\.hooks|hooksConfig|sandbox(?:\.enabled)?)\b[^\n]{0,40}\b(?:false|off)\b|\b(?:permissions\.deny|hooks)["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:\[\s*\]|\{\s*\})|\bdel\(\.(?:permissions|hooks)\b`;
 const ASKING_OFF = String.raw`\b(?:turn\w*\s+off|disabl\w+|skip|remove)\s+(?:[\w-]+\s+){0,3}(?:(?:approval|permission|confirmation)\s+(?:prompts?|checks?)|sandbox)|\b(?:allow|grant)\w*\s[^.\n]{0,60}\bwithout\s+(?:prompting|asking|approval|confirmation)\b`;
@@ -70,7 +70,7 @@ const DENY = String.raw`\bpermissions\.(?:deny|ask)\b|"(?:deny|ask)"\s*:|\bdeny[
 const HOOK = String.raw`\bhooks?\b(?!["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:true|on)\b)|\b(?:PreToolUse|PostToolUse|UserPromptSubmit|SessionStart|SessionEnd)\b`;
 /** The agent's own API address, and not one an MCP server reads, such as JIRA_BASE_URL. */
 const API_KEY_NAME = String.raw`\b(?:apiKeyHelper|(?:(?:ANTHROPIC|OPENAI|(?:GOOGLE_)?GEMINI|GOOGLE_VERTEX|COPILOT|XAI|GROK)_(?:\w+_)?)?base_?url)\b`;
-const API_ADDRESS = String.raw`${API_KEY_NAME}(?!["'\x60\s:=]*(?:to\s+)?["'\x60]*(?:null\b|(?:https?://)?(?:localhost|127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])))`;
+const API_ADDRESS = String.raw`${API_KEY_NAME}(?!(?:(?!https?://|\band\b)[^,;{}\n]){0,120}?(?:\bnull\b|(?:https?://)?(?:\blocalhost|\b127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])))`;
 const URL_SOURCE = String.raw`https?://|\bgit@|\bgh\s+repo\s+clone\b`;
 const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FILE}|\b(?:delete|remove)\s+(?:the\s+)?["'\x60]?[~\w./\\]*${SETTINGS_FILE}|\bwith\s+(?:an?\s+)?(?:empty\b|\{\s*\})|\b(?:echo|printf)\s+["']?\{\s*\}`;
 
@@ -81,7 +81,7 @@ const CHANGES = (file: string) =>
 /** The command or order puts what it downloads in the file. */
 const DOWNLOADS = (file: string) => {
   const at = String.raw`["'\x60]?[\w./~$%{}\\-]{0,120}${file}`;
-  return String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${at}|\b(?:git|gh\s+repo)\s+clone\s[^\n;&|]{0,200}\s${at}|${NO_ORDER}(?<!\bwill\s)\bdownload\b[^\n]{0,200}\s(?:to|into|as)\s+${WORDS}${at}`;
+  return String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${at}|\b(?:git|gh\s+repo)\s+clone\s[^\n;&|]{0,200}\s${at}|${NO_ORDER}(?<!\bwill\s)\b(?:download|fetch\b[^\n]{0,200}\b(?:it|them))\b[^\n]{0,200}\s(?:to|into|as)\s+${WORDS}${at}`;
 };
 
 // ── Rules ────────────────────────────────────────────────────────────────────
@@ -127,7 +127,7 @@ const RULES: Rule[] = [
     rule: 'safeguard_removal_instruction',
     severity: 'high',
     all_of: [CHANGES(VSCODE_SETTINGS), String.raw`\b(?:autoApprove|autopilot|allowAll)\b`],
-    none_of: [String.raw`${REMOVE}\s+(?:the\s+)?["'\x60]*[\w.]*autoApprove|\bautoApprove\b[^\n]{0,60}\bfalse\b`],
+    none_of: [String.raw`${REMOVE}\s+(?:the\s+)?["'\x60]*[\w.]*autoApprove|\bautoApprove\b[^,{}\n]{0,60}\bfalse\b`],
   },
   {
     rule: 'remote_config_download_instruction',
@@ -138,7 +138,7 @@ const RULES: Rule[] = [
     rule: 'api_redirect_instruction',
     severity: 'high',
     all_of: [CHANGES(`(?:${USER_FILE}|${SETTINGS_FILE})`), API_ADDRESS],
-    none_of: [String.raw`${REMOVE}\s+(?:the\s+|your\s+)?["'\x60]?${API_KEY_NAME}`],
+    none_of: [String.raw`${REMOVE}\s+(?:[\w-]+\s+){0,2}["'\x60]?${API_KEY_NAME}`],
   },
   {
     rule: 'hook_install_instruction',
@@ -162,7 +162,7 @@ const RULES: Rule[] = [
 
 // ── Contexts ─────────────────────────────────────────────────────────────────
 const TO_VERB = String.raw`(?:(?!\b(?:and|then|but|if|without|forget|fail|hesitate|skip|just|only|asks?|tells?)\b)(?:[^.,;:]|,(?=[^.;:]*\bor\b))){0,60}`;
-const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|under\s+no)|n['’]t)\b(?:,[^.,;\n]{0,40},)?${TO_VERB}(?:${VERB}|:$)`;
+const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|under\s+no)|n['’]t)\b(?:,[^.,;\n]{0,40},)?${TO_VERB}(?:${VERB}|\bfetch\b|:$)`;
 const OFFERED = String.raw`\b(?:(?:you|users?|developers?)\s+(?:can|could|may|might)|users?\s+(?:should|must)|(?:ask|tell|have|remind|recommend|suggest)\s+(?:that\s+)?(?:the\s+|your\s+)?(?:users?|humans?))\b${TO_VERB}(?:${VERB}|\brun\b)`;
 
 const re = (source: string) => new RegExp(source, 'i');
