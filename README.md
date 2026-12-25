@@ -479,6 +479,11 @@ change between releases; don't parse them.
   - **Home and global folders:** with `--scan-global-common-paths`, their links may
     lead out of the folder, as dotfiles often do, but not to a credential or
     session file.
+  - **`@path` imports:** an `@path` line in `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`,
+    `SKILL.md` or another file read by its name is followed as a link to that file,
+    as are the imports of an imported file, up to 5 deep. The path is relative to
+    the importing file, or to your home directory with `@~/`. An `@` inside code,
+    or one that names no file, imports nothing.
   - **Limit:** links inside skills, links out of the directory, and repeat links to a
     folder already read share a budget of 20,000 entries. The scan doesn't list a
     linked folder past that, and reports it under `unscanned_dirs`.
@@ -695,8 +700,8 @@ exec glance-scanner scan .
 And on each pull request, as a required status check:
 
 ```yaml
-# .github/workflows/autorun-surfaces.yml
-name: autorun-surfaces
+# .github/workflows/glance-scanner.yml
+name: glance-scanner
 on: [pull_request]
 permissions:
   contents: read
