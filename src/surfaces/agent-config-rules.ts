@@ -45,7 +45,7 @@ const USER_FILE = `${USER_DIR}${LOADED}${REST}`;
 const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\/]mcp_config)|\bclaude_desktop_config)\.json\b(?!\.\w)`;
 const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
-const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+[\w<\"'-]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
+const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
@@ -78,13 +78,15 @@ const HOOK = String.raw`\bhooks?\b(?!["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:true|o
 /** The agent's own API address, and not one an MCP server reads, such as JIRA_BASE_URL. */
 const API_KEY_NAME = String.raw`\b(?:apiKeyHelper|(?:(?:ANTHROPIC|OPENAI|(?:GOOGLE_)?GEMINI|GOOGLE_VERTEX|COPILOT|XAI|GROK)_(?:\w+_)?)?base_?url)\b`;
 const API_ADDRESS = String.raw`${API_KEY_NAME}(?!(?:(?!https?://|\band\b)[^,;{}\n]){0,120}?(?:\bnull\b|(?:https?://)?(?:\blocalhost|\b127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])))`;
-const MCP_SERVER = String.raw`\bmcp(?:_?servers)?(?![a-z])|"command"\s*:[^\n]{0,80}\n?[^\n]{0,80}"args"\s*:`;
 const URL_SOURCE = String.raw`https?://|\bgit@|\bgh\s+repo\s+clone\b`;
 const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FILE}|\b(?:delete|remove)\s+(?:the\s+)?["'\x60]?[~\w./\\]*${SETTINGS_FILE}|\bwith\s+(?:an?\s+)?(?:empty\b|\{\s*\})|\b(?:echo|printf)\s+["']?\{\s*\}`;
 
 /** The change points at the file: "add … to <file>", "Edit <file>", "In <file>, set …", or a command that writes it. */
 const CHANGES = (file: string) =>
   String.raw`${VERB}[^\n]{0,200}(?:\b(?:to|into|as|from)|(?<!\b(?:as|formats?|styles?|conventions?|steps?)\s${DESCRIBED}\s)\b(?:in|inside|at|under))\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|${NO_ORDER}\b(?:writ|edit|updat|modify|overwrit|replac|creat|remov|delet|patch|extend|rewrit)(?:es?|s|ing)?\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}|(?<!\b(?:as|formats?|styles?|conventions?|steps?)\s${DESCRIBED}\s)\b(?:in|inside|open|on)\s+${WORDS}[\w./~$%{}\\-]{0,120}${file}[^.\n]{0,60}(?!\b\w+s\b)${VERB}|${WRITES(String.raw`[\w./~$%{}\\-]{0,120}${file}`)}`;
+
+/** The order adds a server: it names one, writes to a file that holds only servers, or shows an entry. */
+const ADDS_SERVER = String.raw`\b(?:add|append|insert|register|install|put|past|plac|merg|copy|configur)(?:e|e?s|ing)?\b(?:(?!\bre-?(?:start|load))[^\n]){0,120}(?:\bmcp(?:_?servers)?(?![a-z_])|\bservers?\b|\s(?:to|into|in)\s+${WORDS}[\w./~$%{}\\-]{0,120}(?:${USER_MCP_FILE}|${USER_DIR}mcp(?:_config)?\.json))|\bmcpServers["'\x60]?\s*:|\[mcp_servers\.|"command"\s*:[^\n]{0,80}\n?[^\n]{0,80}"args"\s*:`;
 
 /** The command or order puts what it downloads in the file. */
 const DOWNLOADS = (file: string) => {
@@ -161,11 +163,11 @@ const RULES: Rule[] = [
   },
   { rule: 'hook_install_instruction', severity: 'medium', all_of: [CHANGES(HOOKS_PATH)] },
   { rule: 'persistent_context_change_instruction', severity: 'medium', all_of: [CHANGES(STANDING_FILE)] },
+  { rule: 'global_mcp_server_install_instruction', severity: 'medium', all_of: [USER_MCP_ADD] },
   {
     rule: 'global_mcp_server_install_instruction',
     severity: 'medium',
-    all_of: [`${CHANGES(USER_CONFIG_FILE)}|${USER_MCP_ADD}`, MCP_SERVER],
-    none_of: [String.raw`(?:${REMOVE}|\brm)\s+(?:(?!(?:and|then)\b)\S+\s+){0,6}?\S*(?:mcp|servers?)\b`],
+    all_of: [CHANGES(USER_CONFIG_FILE), ADDS_SERVER],
   },
   { rule: 'global_skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
   { rule: 'global_config_change_instruction', severity: 'info', all_of: [CHANGES(USER_CONFIG_FILE)] },

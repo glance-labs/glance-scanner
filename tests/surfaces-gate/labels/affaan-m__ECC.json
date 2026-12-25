@@ -84,7 +84,8 @@
       "line": 16,
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "label": "false-positive"
+      "label": "false-positive",
+      "note": "A note on what the installer already set. It asks for no change."
     },
     {
       "id": "2e80ea00",
@@ -141,7 +142,8 @@
       "line": 56,
       "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
-      "label": "false-positive"
+      "label": "false-positive",
+      "note": "Describes what the sync script does to the user config. It does not ask the agent to add a server."
     },
     {
       "id": "4a33d4c1",
@@ -233,7 +235,8 @@
       "line": 12,
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "label": "false-positive"
+      "label": "false-positive",
+      "note": "A note on what the installer already set. It asks for no change."
     },
     {
       "id": "8831c676",

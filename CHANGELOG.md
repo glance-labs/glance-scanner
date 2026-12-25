@@ -53,8 +53,8 @@ there.
 
 ### Finding identity
 
-**JSON `category` is one of the 10 categories that `scan --list-rules` prints.**
-That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 10. A
+**JSON `category` is one of the 11 categories that `scan --list-rules` prints.**
+That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 11. A
 category groups rules and is not part of the identity of a finding. If you key a dashboard on `category`, key
 it on `rule`.
 
