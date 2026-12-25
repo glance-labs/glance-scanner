@@ -518,10 +518,9 @@ function holdsAny(dir: string, files: string[][]): boolean {
 }
 
 /**
- * Whether `dir` is a plugin root, and whether it holds a plugin. An install spot
- * can be a container (Claude's `cache/`, a `local/` folder) with no plugin of its
- * own, and a loose README or LICENSE does not make it one. A Claude cache `<version>/`
- * always holds a plugin. A plugin with a root `SKILL.md` is a skill too, and its hooks still run.
+ * Whether `dir` is a plugin root, and whether it holds a plugin, which can be a skill too. An install spot can be
+ * a container (Claude's `cache/`, a `local/` folder) with no plugin of its own, and a loose README or LICENSE does
+ * not make it one. A Claude cache `<version>/` always holds a plugin.
  */
 function pluginRootAt(
   dir: string,
@@ -1311,7 +1310,7 @@ function walk(
   for (const e of entries) {
     const full = path.join(dir, e.name);
     if (e.isFile()) {
-      visit(full, walked);
+      visit(full, below);
       continue;
     }
     if (depth === 0 && walked.row?.skipChildren?.includes(e.name)) continue;
@@ -1698,13 +1697,16 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
         plugin_configs.push({ path: file, kind, root });
       }
     }
-    if (readPaths.has(file)) return;
+    // A manifest can declare a skill's own text file as its MCP config: it is read as both.
+    const declared = !!walked?.mcp && !row?.mcp && !MCP_CONFIGS[path.basename(file)];
+    const readAs = declared ? `mcp:${file}` : file;
+    if (readPaths.has(readAs)) return;
     // After the refusal: `isTextFile` opens the file.
     const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
     if (!dialect && !isInstruction) return;
-    if (seen.has(real)) relinked.add(file);
+    if (seen.has(real) && !readPaths.has(`mcp:${file}`)) relinked.add(file);
     seen.add(real);
-    readPaths.add(file);
+    readPaths.add(readAs);
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);

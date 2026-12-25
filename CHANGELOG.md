@@ -107,8 +107,8 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 ### Fixed
 
 **A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
-Its hook files are read as hook configs, as in any other plugin, so a plugin laid out this way can have
-new `autorun_hook` findings.
+Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
+other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
 
 **A line that repeats an adverb many times no longer slows the scan.**
 

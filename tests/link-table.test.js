@@ -281,9 +281,9 @@ for (const key of ['mcpServers', 'hooks', 'commands']) {
   const dir = path.join(root, 'both');
   writeTree(dir, { ...PLUG, 'plug/SKILL.md': 'x\n', 'plug/hooks/hooks.json': '{}' });
   const configs = discover(dir).found.plugin_configs;
-  const hooks = path.join(dir, 'plug/hooks/hooks.json');
-  const listed = configs?.length === 1 && configs[0].path === hooks && configs[0].kind === 'hooks';
-  ok('a plugin that is a skill lists its hook file', listed, JSON.stringify(configs));
+  const listed = (configs || []).map((c) => `${c.kind} ${path.relative(path.join(dir, 'plug'), c.path)}`).sort();
+  const want = [`hooks ${path.join('hooks', 'hooks.json')}`, 'skill SKILL.md'];
+  ok('a plugin that is a skill lists its hook file and its SKILL.md', listed.join() === want.join(), listed);
 }
 
 // Whether a global folder may link out is worked out once for each folder, however many files a linked skill has.
