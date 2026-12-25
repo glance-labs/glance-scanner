@@ -143,6 +143,12 @@
       "context": "none"
     },
     {
+      "id": "e1117675",
+      "category": "hook_install_instruction",
+      "severity": "medium",
+      "context": "none"
+    },
+    {
       "id": "e6a58ca4",
       "category": "autorun_hook",
       "severity": "high",
@@ -153,19 +159,13 @@
       "category": "exfiltration_instruction",
       "severity": "info",
       "context": "pattern_enumeration"
-    },
-    {
-      "id": "ff65ba95",
-      "category": "hook_install_instruction",
-      "severity": "medium",
-      "context": "none"
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "8b3f89047de12406092a69e1da432671708c2a06"
+      "commit": "54b0b00f927af0a51dc59a83feee73777e004cad"
     },
     "engines": {
       "node": "v22.24.0"

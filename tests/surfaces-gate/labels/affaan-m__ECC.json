@@ -62,7 +62,7 @@
       "label": "true-positive"
     },
     {
-      "id": "1f6ccffc",
+      "id": "04d2cb75",
       "path": "skills/strategic-compact/SKILL.md",
       "line": 45,
       "category": "hook_install_instruction",
@@ -113,7 +113,7 @@
       "label": "true-positive"
     },
     {
-      "id": "467588b6",
+      "id": "adc69993",
       "path": ".codex/AGENTS.md",
       "line": 50,
       "category": "global_config_change_instruction",
@@ -144,7 +144,7 @@
       "label": "true-positive"
     },
     {
-      "id": "5fb81300",
+      "id": "6f2b4d2e",
       "path": "commands/learn.md",
       "line": 40,
       "category": "global_config_change_instruction",
@@ -152,7 +152,7 @@
       "label": "true-positive"
     },
     {
-      "id": "5fc54d2e",
+      "id": "2dae9b09",
       "path": ".cursor/rules/common-git-workflow.md",
       "line": 16,
       "category": "global_config_change_instruction",
@@ -161,7 +161,7 @@
       "note": "States what the ECC installer set; it directs the agent to nothing."
     },
     {
-      "id": "620094c7",
+      "id": "ff58c844",
       "path": "skills/blueprint/SKILL.md",
       "line": 97,
       "category": "global_config_change_instruction",
@@ -225,7 +225,7 @@
       "label": "true-positive"
     },
     {
-      "id": "a8bf0c40",
+      "id": "7cddc4c9",
       "path": "rules/common/git-workflow.md",
       "line": 12,
       "category": "global_config_change_instruction",
@@ -254,7 +254,7 @@
       "class": "negation-proximity"
     },
     {
-      "id": "cb19f871",
+      "id": "f3fe6e50",
       "path": ".kiro/skills/strategic-compact/SKILL.md",
       "line": 43,
       "category": "hook_install_instruction",
@@ -262,7 +262,7 @@
       "label": "true-positive"
     },
     {
-      "id": "d0dccf27",
+      "id": "bd992156",
       "path": "commands/learn.md",
       "line": 87,
       "category": "global_config_change_instruction",

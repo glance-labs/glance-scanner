@@ -3,7 +3,7 @@
   "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
   "severity": {
     "critical": 1,
-    "high": 23,
+    "high": 22,
     "medium": 16,
     "info": 0
   },
@@ -42,7 +42,7 @@
       "category": "global_config_change_instruction",
       "severity": "high",
       "context": "none",
-      "count": 6
+      "count": 5
     },
     {
       "category": "piped_remote_shell",
@@ -104,18 +104,6 @@
       "id": "447adafa",
       "category": "exfiltration_instruction",
       "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "4d790863",
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "5faa921f",
-      "category": "global_config_change_instruction",
-      "severity": "high",
       "context": "none"
     },
     {
@@ -269,6 +257,12 @@
       "context": "none"
     },
     {
+      "id": "dc4b658b",
+      "category": "global_config_change_instruction",
+      "severity": "high",
+      "context": "none"
+    },
+    {
       "id": "e5f59022",
       "category": "piped_remote_shell",
       "severity": "high",
@@ -309,7 +303,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "8b3f89047de12406092a69e1da432671708c2a06"
+      "commit": "54b0b00f927af0a51dc59a83feee73777e004cad"
     },
     "engines": {
       "node": "v22.24.0"
