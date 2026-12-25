@@ -36,6 +36,7 @@ import {
   HARNESS_WALK_DEPTH,
   NEVER_ENTER,
   PROJECT_SKIP,
+  SESSION_STORES,
   sessionStoreOf,
   skipsDir,
   WALK_DEPTH,
@@ -1564,6 +1565,48 @@ function assertDirectory(dir: string): void {
  * directory named as `dir` is walked like any other; `dir_is_home` says so.
  * Throws when `dir` is missing or is not a directory.
  */
+/** For a real home, each part of a session store's path that is a link, such as a dotfiles `~/.codex`: its target and names. */
+const linkedStores = new Map<string, Array<{ real: string; names: string[] }>>();
+
+/** The session store or history file a real path is in, also when a folder of the store's own path is a link. */
+export function sessionStoreAt(real: string, realHome: string): string | undefined {
+  const found = sessionStoreOf(posixRelative(realHome, real).split('/'));
+  if (found) return found;
+  let links = linkedStores.get(realHome);
+  if (!links) {
+    const parts = new Map<string, string[]>();
+    for (const store of SESSION_STORES) {
+      const names: string[] = [];
+      for (const name of store) {
+        if (typeof name !== 'string' || name === '*') break;
+        names.push(name);
+        parts.set(names.join('/'), [...names]);
+      }
+    }
+    // Below an agent's folder, the listing says what is a link: a session file is not even stat-ed.
+    const isLink = (names: string[]) => {
+      if (names.length === 1) return true;
+      try {
+        const above = fs.readdirSync(path.join(realHome, ...names.slice(0, -1)), { withFileTypes: true });
+        return above.some((e) => e.name === names[names.length - 1] && e.isSymbolicLink());
+      } catch {
+        return false;
+      }
+    };
+    links = [...parts.values()]
+      .filter(isLink)
+      .map((names) => ({ real: realPath(path.join(realHome, ...names)), names }))
+      .filter((l) => l.real !== path.join(realHome, ...l.names));
+    linkedStores.set(realHome, links);
+  }
+  for (const link of links) {
+    if (!pathIsInside(link.real, real)) continue;
+    const store = sessionStoreOf([...link.names, ...posixRelative(link.real, real).split('/').filter(Boolean)]);
+    if (store) return store;
+  }
+  return undefined;
+}
+
 /** The scanned folder and the home folder, as given and by real path. */
 export interface ScanPlace {
   dir: string;
@@ -1585,7 +1628,7 @@ export const scanPlace = (dir: string, home: string): ScanPlace => ({
  */
 export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
   const { dir, home, realDir, realHome } = place;
-  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
+  const storeOf = (p: string) => sessionStoreAt(p, realHome);
   const store = storeOf(real);
   if (!store) return false;
   const inDir = pathIsInside(dir, link);

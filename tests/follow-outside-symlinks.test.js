@@ -131,8 +131,14 @@ for (const [place, target, beside, category] of CASES) {
 }
 
 // Behind a folder linked to a session store, and from a project kept in one, no session file is opened.
-{
+for (const dotfiles of [false, true]) {
   const at = tmp('follow-sessions-home');
+  // `~/.codex` can itself be a link, as a dotfiles setup makes it.
+  if (dotfiles) {
+    writeTree(at, { 'dot/codex/config.toml': '' });
+    link(path.join(at, '.codex'), 'dot/codex');
+  }
+  const home = dotfiles ? ', with a linked ~/.codex,' : '';
   const envs = { env: { HOME: at, USERPROFILE: at } };
   const secret = { 'run.sh': FETCH, 's.md': BAD, 'proj/ok.md': 'x\n' };
   writeTree(at, Object.fromEntries(Object.entries(secret).map(([f, t]) => [`.codex/sessions/${f}`, t])));
@@ -145,6 +151,11 @@ for (const [place, target, beside, category] of CASES) {
     'a script below a linked home': (dir) => {
       writeTree(dir, { '.claude/settings.json': hooks('sh tools/.codex/sessions/run.sh') });
       link(path.join(dir, 'tools'), at);
+    },
+    'a skill and a native file': (dir) => {
+      writeTree(dir, { '.claude/skills/s/SKILL.md': '# s\n', '.claude/settings.json': hooks('sh run.sh') });
+      link(path.join(dir, '.claude/skills/s/home'), at);
+      link(path.join(dir, 'run.sh'), path.join(store, 'run.sh'));
     },
     'a rule and a pin': (dir) => {
       writeTree(dir, {
@@ -164,14 +175,18 @@ for (const [place, target, beside, category] of CASES) {
     const dir = tmp('follow-sessions');
     make(dir);
     const r = spiedSurfaces(['--dir', dir, '--json', FLAG], envs);
-    ok(`${label} in a session store is named and not opened`, r.status === 2 && !opened(r).length, r.out);
+    ok(`${label} in a session store${home} is named and not opened`, r.status === 2 && !opened(r).length, r.out);
   }
   const proj = path.join(store, 'proj');
   link(path.join(proj, 'AGENTS.md'), '../s.md');
   link(path.join(proj, 'CLAUDE.md'), 'ok.md');
   const r = spiedSurfaces(['--dir', proj, '--json', FLAG], envs);
   const named = (r.report?.unscanned_files || []).map((p) => path.basename(p)).join();
-  ok('a project kept in a session store reads only its own files', named === 'AGENTS.md' && !opened(r).length, r.out);
+  ok(
+    `a project kept in a session store${home} reads only its own files`,
+    named === 'AGENTS.md' && !opened(r).length,
+    r.out,
+  );
 }
 
 // A file that another link reads as text first is still checked as a native file.
