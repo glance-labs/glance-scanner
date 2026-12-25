@@ -144,7 +144,7 @@ interface WantedFinding {
   severity?: unknown;
   rule?: unknown;
   line?: unknown;
-  context?: unknown;
+  contexts?: unknown;
 }
 
 function runFixture(pkg: LoadedPackage, rule: Rule, compiled: CompiledRule, fx: Fixture, mode: Mode): FixtureOutcome {
@@ -179,11 +179,7 @@ function runFixture(pkg: LoadedPackage, rule: Rule, compiled: CompiledRule, fx: 
       const override =
         verdict === 'inherit'
           ? { evidencePrefix: rule.fenced.evidence_prefix }
-          : {
-              category: verdict.category,
-              severity: verdict.severity,
-              evidencePrefix: rule.fenced.evidence_prefix,
-            };
+          : { severity: verdict.severity, evidencePrefix: rule.fenced.evidence_prefix };
       findings.push(...runTextRule(compiled, rule.fenced.regions, opts, override));
     }
   }
@@ -246,7 +242,7 @@ export function test(dir: string): LintResult {
           detail = `category ${field(r.findings[0].category)}, expected ${field(want.category)}`;
         }
         if (okCase && want.contexts) {
-          const got = r.findings[0].context ? [r.findings[0].context] : [];
+          const got: string[] = r.findings[0].contexts;
           for (const c of want.contexts) {
             if (got.indexOf(c) === -1) {
               okCase = false;
@@ -348,11 +344,7 @@ export function test(dir: string): LintResult {
       const override =
         verdict === 'inherit'
           ? { evidencePrefix: fenced.evidence_prefix }
-          : {
-              category: verdict.category,
-              severity: verdict.severity,
-              evidencePrefix: fenced.evidence_prefix,
-            };
+          : { severity: verdict.severity, evidencePrefix: fenced.evidence_prefix };
       found.push(...runTextRule(compiled, fenced.regions, opts, override));
     }
     return found;
@@ -363,7 +355,7 @@ export function test(dir: string): LintResult {
     (want.severity === undefined || f.severity === want.severity) &&
     (want.rule === undefined || f.rule === want.rule) &&
     (want.line === undefined || f.line === want.line) &&
-    (want.context === undefined || f.context === want.context);
+    (want.contexts === undefined || JSON.stringify(f.contexts) === JSON.stringify(want.contexts));
 
   const shape = (w: WantedFinding) => JSON.stringify(w);
   const invalidJson = (rel: string, e: SyntaxError) => {

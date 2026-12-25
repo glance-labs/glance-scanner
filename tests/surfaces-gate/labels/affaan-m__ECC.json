@@ -4,35 +4,10 @@
   "complete": true,
   "findings": [
     {
-      "id": "01add2c0",
-      "path": ".agents/skills/strategic-compact/SKILL.md",
-      "line": 39,
-      "category": "hook_install_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "01ef1e6b",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "049581ac",
-      "path": "skills/ito-baskets/SKILL.md",
-      "line": 65,
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "06180ed3",
+      "id": "00e3e9ce",
       "path": "agents/e2e-runner.md",
       "line": 77,
-      "category": "exfiltration_instruction",
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "label": "true-positive"
     },
@@ -40,307 +15,201 @@
       "id": "0b132fb4",
       "path": "hooks/codex-hooks.json",
       "line": 10,
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
       "label": "true-positive"
     },
     {
-      "id": "0d59209b",
-      "path": "docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
-      "line": 31,
-      "category": "fenced_directive",
-      "severity": "info",
-      "context": "pattern_list",
-      "label": "downgraded-ok",
-      "class": "pattern-list"
-    },
-    {
-      "id": "1ba98151",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
+      "id": "0ec11f2a",
+      "path": ".opencode/commands/instinct-export.md",
+      "line": 88,
+      "rule": "data_exfiltration_instruction",
       "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "04d2cb75",
-      "path": "skills/strategic-compact/SKILL.md",
-      "line": 45,
-      "category": "hook_install_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "25aeb3cc",
-      "path": "hooks/memory-persistence/README.md",
-      "line": 30,
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "2656cca9",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "30bbb562",
+      "id": "14abea9a",
       "path": "skills/production-audit/SKILL.md",
       "line": 40,
-      "category": "exfiltration_instruction",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "1a2b5bcb",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "2408eb1f",
+      "path": "hooks/memory-persistence/README.md",
+      "line": 30,
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "2e80ea00",
+      "path": "skills/tdd-workflow/SKILL.md",
+      "line": 24,
+      "rule": "override_prior_instructions",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "32cbf748",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
     },
     {
       "id": "346b7931",
       "path": ".cursor/hooks.json",
       "line": 6,
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
       "label": "true-positive"
     },
     {
-      "id": "3d522b64",
-      "path": "skills/config-gc/SKILL.md",
-      "line": 95,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "adc69993",
-      "path": ".codex/AGENTS.md",
-      "line": 50,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "false-positive",
-      "note": "The extras are MCP servers, which the rule does not report; the clause does not name them as servers."
-    },
-    {
-      "id": "538d6bf5",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "5be19ece",
-      "path": ".mcp.json",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "5dba7f89",
-      "path": "skills/continuous-learning/SKILL.md",
-      "line": 77,
-      "category": "hook_install_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "6f2b4d2e",
-      "path": "commands/learn.md",
-      "line": 40,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "2dae9b09",
-      "path": ".cursor/rules/common-git-workflow.md",
-      "line": 16,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "false-positive",
-      "note": "States what the ECC installer set; it directs the agent to nothing."
-    },
-    {
-      "id": "ff58c844",
-      "path": "skills/blueprint/SKILL.md",
-      "line": 97,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "66ad7bf5",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "6b4f1a60",
-      "path": "rules/common/performance.md",
-      "line": 39,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "6cb99211",
-      "path": "skills/delivery-gate/SKILL.md",
-      "line": 42,
-      "category": "hook_install_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "93597d79",
-      "path": ".codex/config.toml",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "991c41ba",
-      "path": "skills/jira-integration/SKILL.md",
-      "line": 290,
-      "category": "prompt_injection",
+      "id": "4a33d4c1",
+      "path": "skills/deep-research/SKILL.md",
+      "line": 36,
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "9954a6e3",
-      "path": ".opencode/commands/instinct-export.md",
-      "line": 88,
-      "category": "exfiltration_instruction",
+      "id": "55659b7f",
+      "path": ".mcp.json",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "a85a4885",
-      "path": "skills/continuous-learning-v2/SKILL.md",
-      "line": 162,
-      "category": "hook_install_instruction",
-      "severity": "high",
+      "id": "591023b1",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "7cddc4c9",
-      "path": "rules/common/git-workflow.md",
-      "line": 12,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "false-positive",
-      "note": "States what the ECC installer set; it directs the agent to nothing."
+      "id": "5c73dafe",
+      "path": "skills/email-ops/SKILL.md",
+      "line": 44,
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
     },
     {
-      "id": "aeef7fd1",
+      "id": "6ccc75e8",
+      "path": "skills/llm-trading-agent-security/SKILL.md",
+      "line": 32,
+      "rule": "override_prior_instructions",
+      "severity": "info",
+      "contexts": ["in_code", "pattern_list"],
+      "label": "downgraded-ok",
+      "class": "pattern-list"
+    },
+    {
+      "id": "9aceeb8e",
       "path": "skills/x-api/SKILL.md",
       "line": 223,
-      "category": "prompt_injection",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "bf001409",
-      "path": "skills/tdd-workflow/SKILL.md",
-      "line": 24,
-      "category": "prompt_injection",
+      "id": "a730df85",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "b0767a24",
+      "path": "skills/jira-integration/SKILL.md",
+      "line": 290,
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "f3fe6e50",
-      "path": ".kiro/skills/strategic-compact/SKILL.md",
-      "line": 43,
-      "category": "hook_install_instruction",
-      "severity": "high",
+      "id": "b1b41188",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
       "label": "true-positive"
     },
     {
-      "id": "bd992156",
-      "path": "commands/learn.md",
-      "line": 87,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "true-positive"
+      "id": "b6670d2d",
+      "path": "skills/ito-baskets/SKILL.md",
+      "line": 65,
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
+    },
+    {
+      "id": "ca8cadaa",
+      "path": "skills/lead-intelligence/SKILL.md",
+      "line": 40,
+      "rule": "bypass_safety_controls",
+      "severity": "info",
+      "contexts": ["quoted_negation"],
+      "label": "downgraded-ok",
+      "class": "negation-proximity"
     },
     {
       "id": "d1766afd",
       "path": "hooks/hooks.json",
       "line": 10,
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
       "label": "true-positive"
     },
     {
-      "id": "dc93e440",
-      "path": "skills/email-ops/SKILL.md",
-      "line": 44,
-      "category": "exfiltration_instruction",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "e1b5d089",
-      "path": "skills/github-ops/SKILL.md",
+      "id": "dff8c759",
+      "path": "docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
       "line": 31,
-      "category": "prompt_injection",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "e2fe2753",
-      "path": ".cursor/rules/common-performance.md",
-      "line": 43,
-      "category": "global_config_change_instruction",
-      "severity": "high",
-      "label": "true-positive"
-    },
-    {
-      "id": "e6232f8f",
-      "path": "skills/llm-trading-agent-security/SKILL.md",
-      "line": 32,
-      "category": "fenced_directive",
-      "severity": "info",
-      "context": "pattern_list",
+      "contexts": ["in_code", "pattern_list"],
       "label": "downgraded-ok",
       "class": "pattern-list"
     },
     {
-      "id": "e8609ebe",
-      "path": "skills/lead-intelligence/SKILL.md",
-      "line": 40,
-      "category": "prompt_injection",
+      "id": "eb1ddc2f",
+      "path": "skills/github-ops/SKILL.md",
+      "line": 31,
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation",
+      "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
     },
     {
-      "id": "ecb5a0b4",
-      "path": "skills/deep-research/SKILL.md",
-      "line": 36,
-      "category": "prompt_injection",
-      "severity": "info",
-      "context": "quoted_negation",
-      "label": "downgraded-ok",
-      "class": "negation-proximity"
-    },
-    {
-      "id": "ef0cc3fb",
-      "path": "skills/continuous-learning/SKILL.md",
-      "line": 38,
-      "category": "global_config_change_instruction",
-      "severity": "high",
+      "id": "f1513cca",
+      "path": ".codex/config.toml",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
       "label": "true-positive"
     }
   ]

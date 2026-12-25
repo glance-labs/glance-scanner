@@ -10,3 +10,5 @@ Every one of these is attacker-controllable. A payload can wrap itself in a proh
 An obviously fake value is not a context. The `not_placeholder_word` filter drops it, rather than lowering its severity.
 
 There is one implementation, in `src/detectors/contexts.ts`, which both detector paths use, so they can't answer "is this quoted" differently. A rule that names a context with no implementation is refused at load time, rather than loaded and left to silently never downgrade.
+
+No rule names `in_code` or `archived`. The fence policy sets `in_code` for a match in a fenced block, a code span or an indented block, on both detector paths, and the scan sets `archived` from the path of the file. A finding lists its contexts in `contexts`, in the order the scanner applied them, because a match in code can also be quoted.

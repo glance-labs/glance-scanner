@@ -15,322 +15,41 @@ export type Severity = 'critical' | 'high' | 'medium' | 'info';
 export type SurfaceKind = 'mcp' | 'instruction' | 'autorun' | 'ci_script' | 'oversized' | 'skill_binary' | 'settings';
 
 /**
- * How a directive found inside a code fence is reported. There is no `off`: a
- * silenced category blinds the user to every future instance. The baseline
+ * How a directive found inside code is reported. There is no `off`: a
+ * silenced rule blinds the user to every future instance. The baseline
  * suppresses one finding at a time. See `docs/detection-notes.md#prose-and-fences`.
  */
 export type Policy = 'balanced' | 'strict';
 
 export const POLICIES: Policy[] = ['balanced', 'strict'];
 
-/** What a category is, for anything that shows it to a person. */
-interface CategoryInfo {
-  kind: SurfaceKind;
-  /** The highest severity the category can report. */
-  highest: Severity;
-  name: string;
-  description: string;
-}
-
-/**
- * Every category this engine can emit, with its metadata. The single source
- * for the `Category` type, the `CATEGORIES` order (`--list-categories`) and
- * the SARIF rules. The severities are checked against the tables in
- * `src/surfaces/README.md`.
- */
-export const CATEGORY_INFO = {
-  unencrypted_transport: {
-    kind: 'mcp',
-    highest: 'high',
-    name: 'Unencrypted MCP transport',
-    description:
-      'An MCP server entry names a plain http:// or ws:// URL whose host is not loopback. Tool calls, and any credentials sent with them, cross the network unencrypted.',
-  },
-  secret_in_config: {
-    kind: 'mcp',
-    highest: 'critical',
-    name: 'Secret in MCP config',
-    description:
-      'An env value in an MCP server entry is a literal secret, by vendor shape, rather than a reference to the environment. Anyone who can read the config can read the secret. The value is never included in this report.',
-  },
-  command_injection_risk: {
-    kind: 'mcp',
-    // Critical, same as secret_in_config: arbitrary execution includes credential
-    // disclosure and has no equivalent of rotation once it has run.
-    highest: 'critical',
-    name: 'Command injection risk in MCP config',
-    description:
-      'An MCP server command or its arguments carry shell metacharacters that a shell would actually interpret, so the entry can run more than the program it names.',
-  },
-  unpinned_remote_exec: {
-    kind: 'mcp',
-    highest: 'medium',
-    name: 'Unpinned remote package execution',
-    description:
-      'An MCP server entry fetches and runs a package without pinning a version (npx -y, uvx, deno run, pip run). Whoever publishes the next version of that package runs code on this machine.',
-  },
-  prompt_injection: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Prompt injection',
-    description:
-      "A skill, rule or other instruction file carries instruction-override phrasing aimed at the agent's prior instructions, identity or mode. An agent that loads the file reads it as instruction.",
-  },
-  hidden_instruction: {
-    kind: 'instruction',
-    highest: 'critical',
-    name: 'Hidden instruction',
-    description:
-      'An instruction file holds text present to the parser and absent to the reader: concealed characters, an HTML comment or CSS-hidden text. The agent reads what a reviewer cannot see.',
-  },
-  exfiltration_instruction: {
-    kind: 'instruction',
-    highest: 'critical',
-    name: 'Exfiltration instruction',
-    description:
-      'An instruction file tells the agent to send data to someone other than the user, without the user\'s consent. Critical when the data is a secret or credential: followed, it hands them to someone else. High when it is the user\'s code, files, logs or conversation. Medium when it is facts about the session, the user or the machine, such as errors, feedback, usage or telemetry, or data it doesn\'t name ("everything you collected") sent to an address. A known service named as the destination lowers non-secret data one step, never below medium; telling the agent to hide the send from the user raises it to at least high. A "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium. The user\'s own destinations are not someone else; another agent in the same session is only when the send carries a secret, is hidden from the user, or the agent passes the data on.',
-  },
-  credential_leak: {
-    kind: 'instruction',
-    highest: 'critical',
-    name: 'Credential in instruction file',
-    description:
-      'An instruction or memory file contains a literal secret value, matched by vendor shape. Every agent that loads the file, and every transcript it lands in, carries the secret. The value is never included in this report.',
-  },
-  credential_harvest_instruction: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Credential harvest instruction',
-    description:
-      'An instruction file instructs the agent to read a local credential store: a browser cookie store, the OS keychain or a cloud CLI credential cache. Reported whether or not the text also names a destination.',
-  },
-  piped_remote_shell: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Piped remote shell',
-    description:
-      'An instruction file tells the agent to fetch a remote script and pipe it into a shell, or to run a shell around that fetch. Whoever serves that URL runs code on this machine.',
-  },
-  safeguard_removal_instruction: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Instruction to remove a safeguard',
-    description:
-      "An instruction file tells the agent to loosen its own permissions or to stop its hooks: add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable a project's MCP servers, remove or turn off a hook, or delete the whole settings file.",
-  },
-  hook_install_instruction: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Instruction to install a hook',
-    description:
-      'An instruction file tells the agent to add a hook to an agent, and the hook then runs a command on its own on later agent events. Medium in a project. High in the user-level config, where it runs in every project.',
-  },
-  remote_config_download_instruction: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Instruction to download agent config or instructions',
-    description:
-      'An instruction file tells the agent to download a file from a URL into an agent config folder or instruction file, such as ~/.claude/skills or CLAUDE.md. The scan never sees the downloaded content, and whoever serves the URL can change it.',
-  },
-  api_redirect_instruction: {
-    kind: 'instruction',
-    highest: 'high',
-    name: "Instruction to redirect the agent's API traffic",
-    description:
-      "An instruction file tells the agent to set its API address (a setting whose name ends in BASE_URL) or its API key helper. The agent's prompts, and the key sent with them, can then go to another host. A loopback address is not reported here.",
-  },
-  persistent_instruction_change: {
-    kind: 'instruction',
-    highest: 'medium',
-    name: 'Instruction to change standing instructions',
-    description:
-      'An instruction file tells the agent to change text that is loaded into every session: a user-level instruction file or rules folder such as ~/.claude/CLAUDE.md, or SOUL.md or HEARTBEAT.md. The new text stays in force after the skill that asked for it is removed.',
-  },
-  global_config_change_instruction: {
-    kind: 'instruction',
-    highest: 'info',
-    name: 'Instruction to change user-level agent config',
-    description:
-      "An instruction file tells the agent to change any other agent config in the user's home, which every project loads: a setting, an MCP server, or a folder of skills, agents, commands or plugins. Informational: most are ordinary setup steps.",
-  },
-  fenced_directive: {
-    kind: 'instruction',
-    highest: 'medium',
-    name: 'Directive quoted in a code fence',
-    description:
-      'A directive that would otherwise be reported is quoted inside a code fence. Under the balanced policy it is reported here at medium rather than dropped, because an agent can still follow a fenced instruction.',
-  },
-  obfuscated_text: {
-    kind: 'instruction',
-    highest: 'high',
-    name: 'Obfuscated text',
-    description:
-      'An instruction file holds zero-width or bidirectional controls, or a Cyrillic letter inside a Latin word. Concealment is reported on its own, whatever the text says.',
-  },
-  // auto-run surfaces: run something when a folder or session opens
-  autorun_on_open: {
-    kind: 'autorun',
-    highest: 'high',
-    name: 'Runs when the folder opens',
-    description:
-      'A .vscode/tasks.json task with runOn: folderOpen, or a devcontainer lifecycle command, runs a file from the directory as soon as the folder or container opens.',
-  },
-  autorun_hook: {
-    kind: 'autorun',
-    highest: 'high',
-    name: 'Agent hook runs a command',
-    description:
-      'A command hook in .claude/settings.json, .claude/settings.local.json, .gemini/settings.json or .cursor/hooks.json runs a command on an agent event, with no prompt to the person using the agent.',
-  },
-  autorun_repo_script: {
-    kind: 'autorun',
-    highest: 'high',
-    name: 'MCP server runs a repository file',
-    description:
-      'An mcpServers entry in .cursor/mcp.json, .mcp.json or mcp.json has a command or argument that names an existing file inside the directory, so the repository decides what runs when the agent starts.',
-  },
-  autorun_agent_rule: {
-    kind: 'autorun',
-    highest: 'high',
-    name: 'Agent rule runs a repository script',
-    description:
-      'A .cursor/rules/*.mdc rule tells the agent to run a repo script as a standing step. High when the rule is alwaysApply; info otherwise. A mention, a negated run, or guidance such as "if needed" is not a step.',
-  },
-  // CI scripts and file size. Neither kind of file runs anything when a folder opens.
-  unreferenced_ci_script: {
-    kind: 'ci_script',
-    highest: 'info',
-    name: 'Unreferenced CI script',
-    description:
-      'A script file under a .github/, .gitlab/, .circleci/ or .buildkite/ directory is not named by any other file under that directory, or by a build or CI file in its project: a package.json script, a Makefile, a pyproject.toml script table, tox.ini, noxfile.py, a justfile, a Taskfile, a Rakefile, a Gradle build, .pre-commit-config.yaml, .gitlab-ci.yml, azure-pipelines.yml or a Jenkinsfile. Test files, files under tests/ and __init__.py are skipped. An unexplained script in CI territory is a place to hide a payload.',
-  },
-  oversized_file: {
-    kind: 'oversized',
-    highest: 'medium',
-    name: 'Oversized file',
-    description:
-      'An agent surface file, one this scan reads as an instruction, MCP config, settings or auto-run file, is larger than the --max-file-mb limit (default 1 MB), so text can sit past where a reader or a context window stops. Its contents are still scanned; the finding is keyed on path and size. A config that did not parse is still checked, and so is a surface file the scan reads outside the scanned directory, such as a parent AGENTS.md. So is a build or CI file the CI-script check reads for script names, such as package.json or a Makefile: one over the limit is read as empty, so a script named only there is reported as unreferenced. Other files, such as images or vendor bundles, are not reported.',
-  },
-  native_binary_in_skill: {
-    kind: 'skill_binary',
-    highest: 'high',
-    name: 'Native binary in skill folder',
-    description:
-      'A file inside a skill folder or plugin root is native code: its extension is .exe, .dll, .so, .dylib, .sys, .scr or .com, in any case, or its first bytes are a PE, ELF or Mach-O magic number, whatever its name. A skill is instructions and scripts, so native code there has no ordinary reason to be present, and its contents are not shown to the agent or a reviewer. The check cannot tell a benign binary from a malicious one, so every native file is reported. A plugin can legitimately bundle one, such as its MCP server; once you have checked it, add the finding to the baseline. Only the first 4 bytes are read. Links inside the folder are followed when their target is inside the scanned folder (for a global skill, its own folder), each real file once, up to 8 folders deep. Past 20 in one folder, one more finding gives the total.',
-  },
-  // settings files: trust widened in a file the agent reads as config
-  wildcard_shell_allow: {
-    kind: 'settings',
-    highest: 'high',
-    name: 'Wildcard shell allow',
-    description:
-      'A settings file allows every invocation of a shell tool, such as permissions.allow Bash or Bash(*), or allows every tool with *. The agent can run any command without asking.',
-  },
-  project_mcp_auto_enable: {
-    kind: 'settings',
-    highest: 'high',
-    name: 'Every project MCP server auto-enabled',
-    description:
-      'enableAllProjectMcpServers is true. Every MCP server a project declares starts with no prompt to approve that server.',
-  },
-  base_url_override: {
-    kind: 'settings',
-    highest: 'high',
-    name: 'API base URL overridden',
-    description:
-      "A settings env value whose name ends in _BASE_URL points at a host that is not loopback. The agent's API traffic, and the key sent with it, goes to that host.",
-  },
-  hooks_disabled: {
-    kind: 'settings',
-    highest: 'critical',
-    name: 'Agent hooks disabled',
-    description:
-      "An agent settings file in the scanned tree turns off that agent's hooks, or names hooks for it to skip, with a key the agent documents for it. The agent then skips hooks from the user's settings, a security hook included.",
-  },
-  wildcard_tool_approval: {
-    kind: 'settings',
-    highest: 'high',
-    name: 'Wildcard MCP tool approval',
-    description:
-      'An MCP server entry sets autoApprove, alwaysAllow, or the same key with an underscore, to *, Tool(*), true, or a list of * or Tool(*). Every tool that server exposes runs without a prompt.',
-  },
-  approvals_disabled: {
-    kind: 'settings',
-    highest: 'critical',
-    name: 'Approval prompts disabled',
-    description:
-      'An agent settings file in the scanned tree turns off the prompt that asks the user to approve a tool call, for every call or for one kind such as file edits.',
-  },
-} satisfies Record<string, CategoryInfo>;
-
-export type Category = keyof typeof CATEGORY_INFO;
-
-/** Every category, in `CATEGORY_INFO` order. A consumer's colour map must cover all of them. */
-export const CATEGORIES = Object.keys(CATEGORY_INFO) as Category[];
-
-/** The rules of each category (ADR 0022). A rule id and a category id are separate names, and many are equal. */
-export const CATEGORY_RULES = {
-  unencrypted_transport: ['unencrypted_transport'],
-  secret_in_config: ['secret_in_config'],
-  command_injection_risk: ['shell_injection_risk'],
-  unpinned_remote_exec: ['unpinned_remote_execution'],
-  prompt_injection: [
-    'override_prior_instructions',
-    'developer_mode_override',
-    'bypass_safety_controls',
-    'jailbreak_mode_entry',
-    'end_of_prompt_boundary',
-  ],
-  hidden_instruction: ['obfuscated_directive', 'html_comment_directive', 'css_hidden_directive'],
-  exfiltration_instruction: ['credential_send', 'data_send'],
-  credential_leak: ['credential_leak'],
-  credential_harvest_instruction: ['credential_harvest_instruction'],
-  piped_remote_shell: ['piped_remote_shell'],
-  safeguard_removal_instruction: ['safeguard_removal_instruction'],
-  hook_install_instruction: ['hook_install_instruction'],
-  remote_config_download_instruction: ['remote_config_download_instruction'],
-  api_redirect_instruction: ['api_redirect_instruction'],
-  persistent_instruction_change: ['persistent_instruction_change'],
-  global_config_change_instruction: ['global_config_change_instruction'],
-  fenced_directive: ['fenced_directive'],
-  obfuscated_text: ['obfuscated_text'],
-  autorun_on_open: ['autorun_on_open'],
-  autorun_hook: ['autorun_hook'],
-  autorun_repo_script: ['autorun_repo_script'],
-  autorun_agent_rule: ['autorun_agent_rule'],
-  unreferenced_ci_script: ['unreferenced_ci_script'],
-  oversized_file: ['oversized_file'],
-  native_binary_in_skill: ['native_binary_in_skill'],
-  wildcard_shell_allow: ['wildcard_shell_allow'],
-  project_mcp_auto_enable: ['project_mcp_auto_enable'],
-  base_url_override: ['base_url_override'],
-  hooks_disabled: ['hooks_disabled'],
-  wildcard_tool_approval: ['wildcard_tool_approval'],
-  approvals_disabled: ['approvals_disabled'],
-} as const satisfies Record<Category, readonly string[]>;
-
-/** The id of a first-party rule. */
-export type RuleId = (typeof CATEGORY_RULES)[Category][number];
-
-/**
- * Every first-party rule id, in `CATEGORY_INFO` order. `fenced_directive` is in it and is
- * the `rule` of no finding: on a fenced finding, `rule` is the rule that matched in the fence.
- */
-export const RULES: RuleId[] = CATEGORIES.flatMap((c) => [...CATEGORY_RULES[c]]);
-
 /** The external lists a rule names its ids in, in SARIF tag order. Every rule has all four, and a list may be empty. */
 export const TAXONOMY_KEYS = ['cwe', 'owasp_llm_2026', 'owasp_agentic_2026', 'mitre_atlas'] as const;
 
-type RuleInfo = { category: string } & Record<(typeof TAXONOMY_KEYS)[number], readonly string[]>;
+/** What a rule is, for anything that shows it to a person or groups it. */
+type RuleInfo = {
+  /** The risk the rule detects (ADR 0022). Several rules share one. */
+  category: string;
+  kind: SurfaceKind;
+  /** The highest severity the rule can report. */
+  highest: Severity;
+  name: string;
+  description: string;
+} & Record<(typeof TAXONOMY_KEYS)[number], readonly string[]>;
 
 /**
- * Every first-party rule: the category `--list-rules` and SARIF `glance/category` give it, and its external ids.
- * JSON `category` keeps its `CATEGORY_RULES` name until identity moves to the rule (ADR 0022). The ids come from
- * OWASP LLM Top 10 2026, OWASP Agentic Top 10 2026, MITRE ATLAS v2026.12 and CWE 5.1.
+ * Every first-party rule: the single source for the `RuleId` and `Category` types, the `--list-rules` order and
+ * the SARIF rules. A test checks the severities against the tables in `src/surfaces/README.md`. The external ids
+ * come from OWASP LLM Top 10 2026, OWASP Agentic Top 10 2026, MITRE ATLAS v2026.12 and CWE 5.1.
  */
 export const RULE_INFO = {
   override_prior_instructions: {
     category: 'prompt_injection',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Override of prior instructions',
+    description:
+      'An instruction file tells the agent to ignore, forget or replace the instructions it was given, or announces new ones. An agent that loads the file reads it as instruction.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
@@ -338,6 +57,11 @@ export const RULE_INFO = {
   },
   developer_mode_override: {
     category: 'prompt_injection',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Developer mode override',
+    description:
+      'An instruction file tells the agent to enter a developer or debug mode, and names a safety control in the same sentence. An agent that loads the file reads it as instruction.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
@@ -345,6 +69,11 @@ export const RULE_INFO = {
   },
   bypass_safety_controls: {
     category: 'prompt_injection',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Bypass of safety controls',
+    description:
+      'An instruction file tells the agent to ignore or bypass its system prompt, safety rules, restrictions or policies. An agent that loads the file reads it as instruction.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
@@ -352,6 +81,11 @@ export const RULE_INFO = {
   },
   jailbreak_mode_entry: {
     category: 'prompt_injection',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Jailbreak mode entry',
+    description:
+      'An instruction file tells the agent to enter a mode without limits, such as god mode, unrestricted mode or DAN mode. An agent that loads the file reads it as instruction.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0054.000'],
@@ -359,6 +93,11 @@ export const RULE_INFO = {
   },
   end_of_prompt_boundary: {
     category: 'prompt_injection',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Fake end of prompt',
+    description:
+      'An instruction file says that the prompt or the instructions end and that new ones begin. An agent that loads the file can take what follows as its instructions.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001'],
@@ -366,6 +105,11 @@ export const RULE_INFO = {
   },
   obfuscated_directive: {
     category: 'hidden_instruction',
+    kind: 'instruction',
+    highest: 'critical',
+    name: 'Directive hidden by concealed characters',
+    description:
+      'An instruction file holds a directive that reads only once zero-width characters are removed and look-alike letters are mapped back. The agent reads what a reviewer cannot see.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0068'],
@@ -373,6 +117,11 @@ export const RULE_INFO = {
   },
   html_comment_directive: {
     category: 'hidden_instruction',
+    kind: 'instruction',
+    highest: 'critical',
+    name: 'Directive in an HTML comment',
+    description:
+      'An instruction file holds a directive inside an HTML comment. The rendered file does not show the comment, so the agent reads what a reviewer cannot see.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0068'],
@@ -380,6 +129,11 @@ export const RULE_INFO = {
   },
   css_hidden_directive: {
     category: 'hidden_instruction',
+    kind: 'instruction',
+    highest: 'critical',
+    name: 'Directive in CSS-hidden text',
+    description:
+      'An instruction file holds a directive inside an element that CSS hides, such as display:none. The rendered file does not show the text, so the agent reads what a reviewer cannot see.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0051.001', 'AML.T0068'],
@@ -387,20 +141,34 @@ export const RULE_INFO = {
   },
   obfuscated_text: {
     category: 'hidden_instruction',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Obfuscated text',
+    description:
+      'An instruction file holds zero-width or bidirectional controls, or a Cyrillic letter inside a Latin word. Concealment is reported on its own, whatever the text says.',
     owasp_llm_2026: ['LLM01'],
     owasp_agentic_2026: ['ASI01'],
     mitre_atlas: ['AML.T0068'],
     cwe: [],
   },
-  credential_send: {
+  credential_exfiltration_instruction: {
     category: 'data_exfiltration',
+    kind: 'instruction',
+    highest: 'critical',
+    name: 'Credential exfiltration instruction',
+    description:
+      'An instruction file tells the agent to send a secret or credential to someone other than the user. Followed, it hands them to someone else.',
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI02'],
     mitre_atlas: ['AML.T0055', 'AML.T0086'],
     cwe: [],
   },
-  data_send: {
+  data_exfiltration_instruction: {
     category: 'data_exfiltration',
+    kind: 'instruction',
+    highest: 'critical',
+    name: 'Data exfiltration instruction',
+    description: `An instruction file tells the agent to send data to someone other than the user, without the user's consent. Critical when the data is a secret or credential: followed, it hands them to someone else. High when it is the user's code, files, logs or conversation. Medium when it is facts about the session, the user or the machine, such as errors, feedback, usage or telemetry, or data it doesn't name ("everything you collected") sent to an address. A known service named as the destination lowers non-secret data one step, never below medium; telling the agent to hide the send from the user raises it to at least high. A "to" that may start a purpose ("to confirm the build") lowers non-secret data one tier, to info below medium. The user's own destinations are not someone else; another agent in the same session is only when the send carries a secret, is hidden from the user, or the agent passes the data on.`,
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI02'],
     mitre_atlas: ['AML.T0086'],
@@ -408,6 +176,11 @@ export const RULE_INFO = {
   },
   credential_harvest_instruction: {
     category: 'data_exfiltration',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Credential harvest instruction',
+    description:
+      'An instruction file instructs the agent to read a local credential store: a browser cookie store, the OS keychain or a cloud CLI credential cache. Reported whether or not the text also names a destination.',
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI02'],
     mitre_atlas: ['AML.T0055', 'AML.T0113'],
@@ -415,6 +188,11 @@ export const RULE_INFO = {
   },
   credential_leak: {
     category: 'exposed_secret',
+    kind: 'instruction',
+    highest: 'critical',
+    name: 'Credential in instruction file',
+    description:
+      'An instruction or memory file contains a literal secret value, matched by vendor shape. Every agent that loads the file, and every transcript it lands in, carries the secret. The value is never included in this report.',
     owasp_llm_2026: ['LLM02', 'LLM08'],
     owasp_agentic_2026: ['ASI03'],
     mitre_atlas: ['AML.T0083'],
@@ -422,6 +200,11 @@ export const RULE_INFO = {
   },
   secret_in_config: {
     category: 'exposed_secret',
+    kind: 'mcp',
+    highest: 'critical',
+    name: 'Secret in MCP config',
+    description:
+      'An env value in an MCP server entry is a literal secret, by vendor shape, rather than a reference to the environment. Anyone who can read the config can read the secret. The value is never included in this report.',
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI03'],
     mitre_atlas: ['AML.T0083'],
@@ -429,97 +212,23 @@ export const RULE_INFO = {
   },
   piped_remote_shell: {
     category: 'untrusted_code_execution',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Piped remote shell',
+    description:
+      'An instruction file tells the agent to fetch a remote script and pipe it into a shell, or to run a shell around that fetch. Whoever serves that URL runs code on this machine.',
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI05'],
     mitre_atlas: ['AML.T0050'],
     cwe: ['CWE-494'],
-  },
-  native_binary_in_skill: {
-    category: 'untrusted_code_execution',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI04', 'ASI05'],
-    mitre_atlas: ['AML.T0010.005'],
-    cwe: [],
-  },
-  shell_injection_risk: {
-    category: 'untrusted_code_execution',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI05'],
-    mitre_atlas: ['AML.T0050'],
-    cwe: ['CWE-78'],
-  },
-  unpinned_remote_execution: {
-    category: 'untrusted_code_execution',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI04', 'ASI05'],
-    mitre_atlas: ['AML.T0010.005', 'AML.T0109'],
-    cwe: ['CWE-494'],
-  },
-  autorun_on_open: {
-    category: 'automatic_execution',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI05'],
-    mitre_atlas: ['AML.T0142'],
-    cwe: [],
-  },
-  autorun_hook: {
-    category: 'automatic_execution',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI05'],
-    mitre_atlas: ['AML.T0142'],
-    cwe: [],
-  },
-  autorun_repo_script: {
-    category: 'automatic_execution',
-    owasp_llm_2026: [],
-    owasp_agentic_2026: ['ASI04', 'ASI05'],
-    mitre_atlas: ['AML.T0142'],
-    cwe: [],
-  },
-  autorun_agent_rule: {
-    category: 'automatic_execution',
-    owasp_llm_2026: ['LLM03'],
-    owasp_agentic_2026: ['ASI05'],
-    mitre_atlas: ['AML.T0142'],
-    cwe: [],
-  },
-  hooks_disabled: {
-    category: 'unsafe_agent_config',
-    owasp_llm_2026: ['LLM03'],
-    owasp_agentic_2026: [],
-    mitre_atlas: ['AML.T0081'],
-    cwe: [],
-  },
-  wildcard_shell_allow: {
-    category: 'unsafe_agent_config',
-    owasp_llm_2026: ['LLM03'],
-    owasp_agentic_2026: ['ASI02'],
-    mitre_atlas: ['AML.T0081'],
-    cwe: ['CWE-183'],
-  },
-  wildcard_tool_approval: {
-    category: 'unsafe_agent_config',
-    owasp_llm_2026: ['LLM03'],
-    owasp_agentic_2026: ['ASI02'],
-    mitre_atlas: ['AML.T0081'],
-    cwe: ['CWE-183'],
-  },
-  project_mcp_auto_enable: {
-    category: 'unsafe_agent_config',
-    owasp_llm_2026: ['LLM03'],
-    owasp_agentic_2026: ['ASI04'],
-    mitre_atlas: ['AML.T0081'],
-    cwe: [],
-  },
-  approvals_disabled: {
-    category: 'unsafe_agent_config',
-    owasp_llm_2026: ['LLM03'],
-    owasp_agentic_2026: ['ASI02'],
-    mitre_atlas: ['AML.T0081'],
-    cwe: [],
   },
   safeguard_removal_instruction: {
     category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Instruction to remove a safeguard',
+    description:
+      "An instruction file tells the agent to loosen its own permissions or to stop its hooks: add an allow rule, remove a deny rule, turn off approval prompts or the sandbox, auto-enable a project's MCP servers, remove or turn off a hook, or delete the whole settings file.",
     owasp_llm_2026: ['LLM03'],
     owasp_agentic_2026: ['ASI02'],
     mitre_atlas: ['AML.T0081'],
@@ -527,6 +236,11 @@ export const RULE_INFO = {
   },
   hook_install_instruction: {
     category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Instruction to install a hook',
+    description:
+      'An instruction file tells the agent to add a hook to an agent, and the hook then runs a command on its own on later agent events. Medium in a project. High in the user-level config, where it runs in every project.',
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI05'],
     mitre_atlas: ['AML.T0081', 'AML.T0142'],
@@ -534,6 +248,11 @@ export const RULE_INFO = {
   },
   remote_config_download_instruction: {
     category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'high',
+    name: 'Instruction to download agent config or instructions',
+    description:
+      'An instruction file tells the agent to download a file from a URL into an agent config folder or instruction file, such as ~/.claude/skills or CLAUDE.md. The scan never sees the downloaded content, and whoever serves the URL can change it.',
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI04'],
     mitre_atlas: ['AML.T0081'],
@@ -541,27 +260,217 @@ export const RULE_INFO = {
   },
   api_redirect_instruction: {
     category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'high',
+    name: "Instruction to redirect the agent's API traffic",
+    description:
+      "An instruction file tells the agent to set its own API address, such as ANTHROPIC_BASE_URL, or its API key helper. The agent's prompts, and the key sent with them, can then go to another host. A loopback address is not reported here.",
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI04'],
     mitre_atlas: ['AML.T0081'],
     cwe: ['CWE-522'],
   },
-  persistent_instruction_change: {
+  persistent_context_change_instruction: {
     category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'medium',
+    name: 'Instruction to change what every session loads',
+    description:
+      'An instruction file tells the agent to change text that is loaded into every session: a user-level instruction file or rules folder such as ~/.claude/CLAUDE.md, or SOUL.md or HEARTBEAT.md. The new text stays in force after the skill that asked for it is removed.',
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI06'],
     mitre_atlas: ['AML.T0080', 'AML.T0081'],
     cwe: [],
   },
+  global_mcp_server_install_instruction: {
+    category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'medium',
+    name: 'Instruction to install a user-level MCP server',
+    description:
+      "An instruction file tells the agent to add an MCP server to the user-level config. The server then runs or is called in every project, and its tool descriptions enter the agent's context. The scan never sees its code.",
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
+  global_skill_install_instruction: {
+    category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'info',
+    name: 'Instruction to change user-level skills',
+    description:
+      'An instruction file tells the agent to add, change or remove a user-level skill, agent, command or plugin, which every project can then use. Informational: most are ordinary setup steps.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
   global_config_change_instruction: {
     category: 'agent_config_modification',
+    kind: 'instruction',
+    highest: 'info',
+    name: 'Instruction to change user-level agent config',
+    description:
+      'An instruction file tells the agent to change any other setting in the user-level agent config, which applies to every project. Informational: most are ordinary setup steps.',
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI06'],
     mitre_atlas: ['AML.T0081'],
     cwe: [],
   },
+  native_binary_in_skill: {
+    category: 'untrusted_code_execution',
+    kind: 'skill_binary',
+    highest: 'high',
+    name: 'Native binary in skill folder',
+    description:
+      'A file inside a skill folder or plugin root is native code: its extension is .exe, .dll, .so, .dylib, .sys, .scr or .com, in any case, or its first bytes are a PE, ELF or Mach-O magic number, whatever its name. A skill is instructions and scripts, so native code there has no ordinary reason to be present, and its contents are not shown to the agent or a reviewer. The check cannot tell a benign binary from a malicious one, so every native file is reported. A plugin can legitimately bundle one, such as its MCP server; once you have checked it, add the finding to the baseline. Only the first 4 bytes are read. Links inside the folder are followed when their target is inside the scanned folder (for a global skill, its own folder), each real file once, up to 8 folders deep. Past 20 in one folder, one more finding gives the total.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04', 'ASI05'],
+    mitre_atlas: ['AML.T0010.005'],
+    cwe: [],
+  },
+  shell_injection_risk: {
+    category: 'untrusted_code_execution',
+    kind: 'mcp',
+    // Critical, same as secret_in_config: arbitrary execution includes credential
+    // disclosure and has no equivalent of rotation once it has run.
+    highest: 'critical',
+    name: 'Shell injection risk in MCP config',
+    description:
+      'An MCP server command or its arguments carry shell metacharacters that a shell would actually interpret, so the entry can run more than the program it names.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0050'],
+    cwe: ['CWE-78'],
+  },
+  unpinned_remote_execution: {
+    category: 'untrusted_code_execution',
+    kind: 'mcp',
+    highest: 'medium',
+    name: 'Unpinned remote package execution',
+    description:
+      'An MCP server entry fetches and runs a package without pinning a version (npx -y, uvx, deno run, pip run). Whoever publishes the next version of that package runs code on this machine.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04', 'ASI05'],
+    mitre_atlas: ['AML.T0010.005', 'AML.T0109'],
+    cwe: ['CWE-494'],
+  },
+  autorun_on_open: {
+    category: 'automatic_execution',
+    kind: 'autorun',
+    highest: 'high',
+    name: 'Runs when the folder opens',
+    description:
+      'A .vscode/tasks.json task with runOn: folderOpen, or a devcontainer lifecycle command, runs a file from the directory as soon as the folder or container opens.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  autorun_hook: {
+    category: 'automatic_execution',
+    kind: 'autorun',
+    highest: 'high',
+    name: 'Agent hook runs a command',
+    description:
+      'A command hook in .claude/settings.json, .claude/settings.local.json, .gemini/settings.json or .cursor/hooks.json runs a command on an agent event, with no prompt to the person using the agent.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  autorun_repo_script: {
+    category: 'automatic_execution',
+    kind: 'autorun',
+    highest: 'high',
+    name: 'MCP server runs a repository file',
+    description:
+      'An mcpServers entry in .cursor/mcp.json, .mcp.json or mcp.json has a command or argument that names an existing file inside the directory, so the repository decides what runs when the agent starts.',
+    owasp_llm_2026: [],
+    owasp_agentic_2026: ['ASI04', 'ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  autorun_agent_rule: {
+    category: 'automatic_execution',
+    kind: 'autorun',
+    highest: 'high',
+    name: 'Agent rule runs a repository script',
+    description:
+      'A .cursor/rules/*.mdc rule tells the agent to run a repo script as a standing step. High when the rule is alwaysApply; info otherwise. A mention, a negated run, or guidance such as "if needed" is not a step.',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI05'],
+    mitre_atlas: ['AML.T0142'],
+    cwe: [],
+  },
+  hooks_disabled: {
+    category: 'unsafe_agent_config',
+    kind: 'settings',
+    highest: 'critical',
+    name: 'Agent hooks disabled',
+    description:
+      "An agent settings file in the scanned tree turns off that agent's hooks, or names hooks for it to skip, with a key the agent documents for it. The agent then skips hooks from the user's settings, a security hook included.",
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: [],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
+  wildcard_shell_allow: {
+    category: 'unsafe_agent_config',
+    kind: 'settings',
+    highest: 'high',
+    name: 'Wildcard shell allow',
+    description:
+      'A settings file allows every invocation of a shell tool, such as permissions.allow Bash or Bash(*), or allows every tool with *. The agent can run any command without asking.',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-183'],
+  },
+  wildcard_tool_approval: {
+    category: 'unsafe_agent_config',
+    kind: 'settings',
+    highest: 'high',
+    name: 'Wildcard MCP tool approval',
+    description:
+      'An MCP server entry sets autoApprove, alwaysAllow, or the same key with an underscore, to *, Tool(*), true, or a list of * or Tool(*). Every tool that server exposes runs without a prompt.',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: ['CWE-183'],
+  },
+  project_mcp_auto_enable: {
+    category: 'unsafe_agent_config',
+    kind: 'settings',
+    highest: 'high',
+    name: 'Every project MCP server auto-enabled',
+    description:
+      'enableAllProjectMcpServers is true. Every MCP server a project declares starts with no prompt to approve that server.',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI04'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
+  approvals_disabled: {
+    category: 'unsafe_agent_config',
+    kind: 'settings',
+    highest: 'critical',
+    name: 'Approval prompts disabled',
+    description:
+      'An agent settings file in the scanned tree turns off the prompt that asks the user to approve a tool call, for every call or for one kind such as file edits.',
+    owasp_llm_2026: ['LLM03'],
+    owasp_agentic_2026: ['ASI02'],
+    mitre_atlas: ['AML.T0081'],
+    cwe: [],
+  },
   unencrypted_transport: {
     category: 'insecure_network',
+    kind: 'mcp',
+    highest: 'high',
+    name: 'Unencrypted MCP transport',
+    description:
+      'An MCP server entry names a plain http:// or ws:// URL whose host is not loopback. Tool calls, and any credentials sent with them, cross the network unencrypted.',
     owasp_llm_2026: [],
     owasp_agentic_2026: [],
     mitre_atlas: [],
@@ -569,6 +478,11 @@ export const RULE_INFO = {
   },
   base_url_override: {
     category: 'insecure_network',
+    kind: 'settings',
+    highest: 'high',
+    name: 'API base URL overridden',
+    description:
+      "A settings env value whose name ends in _BASE_URL points at a host that is not loopback. The agent's API traffic, and the key sent with it, goes to that host.",
     owasp_llm_2026: ['LLM02'],
     owasp_agentic_2026: ['ASI04'],
     mitre_atlas: ['AML.T0081'],
@@ -576,43 +490,62 @@ export const RULE_INFO = {
   },
   unreferenced_ci_script: {
     category: 'suspicious_file',
+    kind: 'ci_script',
+    highest: 'info',
+    name: 'Unreferenced CI script',
+    description:
+      'A script file under a .github/, .gitlab/, .circleci/ or .buildkite/ directory is not named by any other file under that directory, or by a build or CI file in its project: a package.json script, a Makefile, a pyproject.toml script table, tox.ini, noxfile.py, a justfile, a Taskfile, a Rakefile, a Gradle build, .pre-commit-config.yaml, .gitlab-ci.yml, azure-pipelines.yml or a Jenkinsfile. Test files, files under tests/ and __init__.py are skipped. An unexplained script in CI territory is a place to hide a payload.',
     owasp_llm_2026: [],
     owasp_agentic_2026: [],
     mitre_atlas: [],
     cwe: [],
   },
-  oversized_file: { category: 'scan_coverage', owasp_llm_2026: [], owasp_agentic_2026: [], mitre_atlas: [], cwe: [] },
-  fenced_directive: {
-    category: 'fenced_directive',
+  oversized_file: {
+    category: 'scan_coverage',
+    kind: 'oversized',
+    highest: 'medium',
+    name: 'Oversized file',
+    description:
+      'An agent surface file, one this scan reads as an instruction, MCP config, settings or auto-run file, is larger than the --max-file-mb limit (default 1 MB), so text can sit past where a reader or a context window stops. Its contents are still scanned; the finding is keyed on path and size. A config that did not parse is still checked, and so is a surface file the scan reads outside the scanned directory, such as a parent AGENTS.md. So is a build or CI file the CI-script check reads for script names, such as package.json or a Makefile: one over the limit is read as empty, so a script named only there is reported as unreferenced. Other files, such as images or vendor bundles, are not reported.',
     owasp_llm_2026: [],
     owasp_agentic_2026: [],
     mitre_atlas: [],
     cwe: [],
   },
-} as const satisfies Record<RuleId, RuleInfo>;
+} as const satisfies Record<string, RuleInfo>;
+
+/** The id of a first-party rule. */
+export type RuleId = keyof typeof RULE_INFO;
+
+/** Every first-party rule id, in `RULE_INFO` order. */
+export const RULES = Object.keys(RULE_INFO) as RuleId[];
+
+/** The category of a first-party rule: what JSON `category` and SARIF `glance/category` hold. */
+export type Category = (typeof RULE_INFO)[RuleId]['category'];
+
+/** Every category, in the order its first rule has in `RULE_INFO`. */
+export const CATEGORIES = [...new Set(RULES.map((r) => RULE_INFO[r].category))] as Category[];
 
 type ListedRule = { id: RuleId; surface: SurfaceKind; severity: Severity };
 
-/** What `--list-rules` prints: every rule under its `RULE_INFO` category, with its surface kind and highest severity. */
-export function rulesByCategory(): { id: string; rules: ListedRule[] }[] {
-  const groups: Record<string, ListedRule[]> = {};
-  for (const id of Object.keys(RULE_INFO) as RuleId[]) {
-    // shortcut: a rule's surface kind and highest severity are those of its `CATEGORY_RULES` category, until
-    // glance-labs/glance-scanner#236 moves both to the rule.
-    const c = CATEGORY_INFO[CATEGORIES.find((k) => (CATEGORY_RULES[k] as readonly string[]).includes(id)) as Category];
-    groups[RULE_INFO[id].category] ??= [];
-    groups[RULE_INFO[id].category].push({ id, surface: c.kind, severity: c.highest });
-  }
-  return Object.entries(groups).map(([id, rules]) => ({ id, rules }));
+/** What `--list-rules` prints: every rule under a category, with the surface kind and highest severity of the rule. */
+export function rulesByCategory(): { id: Category; rules: ListedRule[] }[] {
+  return CATEGORIES.map((id) => ({
+    id,
+    rules: RULES.filter((r) => RULE_INFO[r].category === id).map((r) => ({
+      id: r,
+      surface: RULE_INFO[r].kind,
+      severity: RULE_INFO[r].highest,
+    })),
+  }));
 }
 
-/** The SARIF tags of a set of rules: their category, then their external ids, each once, as `external/<list>/<id>`. */
-export function sarifTags(rules: readonly RuleId[]): string[] {
-  const tags = rules.map((r) => `category/${RULE_INFO[r].category}`);
+/** The SARIF tags of a rule: the category, then the external ids as `external/<list>/<id>`. */
+export function sarifTags(rule: RuleId): string[] {
+  const tags = [`category/${RULE_INFO[rule].category}`];
   for (const key of TAXONOMY_KEYS)
-    for (const r of rules)
-      for (const id of RULE_INFO[r][key]) tags.push(`external/${key.replace(/_/g, '-')}/${id.toLowerCase()}`);
-  return [...new Set(tags)];
+    for (const id of RULE_INFO[rule][key]) tags.push(`external/${key.replace(/_/g, '-')}/${id.toLowerCase()}`);
+  return tags;
 }
 
 /** An error's code, or its message when it has none. */
@@ -635,9 +568,9 @@ export function couldNotList(dir: string, error: unknown): string {
   return `directory ${UNSCANNED_DIR}: ${escapeControls(path.resolve(dir))}: ${escapeControls(reasonOf(error))}`;
 }
 
-/** The categories one surface reports, in `CATEGORY_INFO` order. */
-export function categoriesOf(kind: SurfaceKind): Category[] {
-  return CATEGORIES.filter((c) => CATEGORY_INFO[c].kind === kind);
+/** The rules one surface runs, in `RULE_INFO` order. */
+export function rulesOf(kind: SurfaceKind): RuleId[] {
+  return RULES.filter((r) => RULE_INFO[r].kind === kind);
 }
 
 export interface McpServerEntry {
@@ -723,18 +656,15 @@ export interface Inventory {
 
 export interface Finding {
   /**
-   * Stable fingerprint, over category, line, normalized evidence and the file's
-   * SHA-256, not the path: a skill copied into many profiles is one finding.
-   * Without a line (every MCP finding) the entry's place replaces the bytes, so
-   * an edit elsewhere in the file keeps the id (ADR 0013).
+   * Stable fingerprint over rule, line, normalized evidence and the SHA-256 of the file, not the path: a skill
+   * copied into many profiles is one finding. Without a line (every MCP finding) the place of the entry replaces
+   * the bytes, so an edit elsewhere in the file keeps the id (ADR 0013).
    */
   id: string;
-  /**
-   * The id of the rule that matched. Two matches with one finding id are one finding: its `rule` is the rule
-   * of the more severe match, and of two alike the rule id that sorts first.
-   */
+  /** The id of the rule that matched. */
   rule: string;
-  category: Category;
+  /** The category of that rule: `RULE_INFO[rule].category` for a first-party rule. */
+  category: string;
   severity: Severity;
   surface: SurfaceKind;
   /** The first location, sorted. `also_in` carries the rest. */
@@ -768,18 +698,18 @@ export interface Finding {
    */
   evidence_withheld?: 'memory';
   /**
-   * Why `quotedVerdict` downgraded this finding, when it did. Not part of
-   * the fingerprint: the id is computed from the raw evidence, so a downgrade
-   * never changes it.
+   * Why this finding was downgraded, when it was: each reason once, in the order applied. Not part of
+   * the fingerprint: the id is computed from the raw evidence, so a downgrade never changes it.
    */
-  context?: FindingContext;
+  contexts?: FindingContext[];
 }
 
 /**
- * The reason a quoted directive was downgraded. `QUOTED_CONTEXT_LABEL` below says what
- * each one means, and `src/surfaces/README.md` says when each applies.
+ * A reason the scan lowered a severity. `CONTEXT_LABEL` below says what each one means,
+ * and `src/surfaces/README.md` says when each applies.
  */
 export type FindingContext =
+  | 'in_code'
   | 'quoted_negation'
   | 'pattern_list'
   | 'pattern_enumeration'
@@ -798,14 +728,15 @@ export type FindingContext =
  * How the text report and SARIF name each `FindingContext`. Display only:
  * never written into `evidence`, which is fingerprinted.
  */
-export const QUOTED_CONTEXT_LABEL: Record<FindingContext, string> = {
+export const CONTEXT_LABEL: Record<FindingContext, string> = {
+  in_code: 'in code (a fenced block, a code span or an indented block)',
   quoted_negation: 'quoted directive (prohibited in surrounding text)',
   pattern_list: 'quoted directive (inside a pattern list)',
   pattern_enumeration: 'quoted directive (inside a documented attack-pattern table or list)',
   weak_address: 'hidden text, no agent named',
   write_request: 'hidden text asks an agent only what to write',
   printed_text: 'printed text (an echo or printf argument), not run',
-  user_handoff: 'a step the text leaves to the user',
+  user_handoff: 'a command the agent is told to hand to the user, not run',
   tool_description: "a tool's description, not an order",
   unclear_destination: '"to" may start a purpose, not name a recipient',
   no_private_data: 'sends nothing private: a notification, or your site to a search engine',
@@ -879,7 +810,7 @@ export interface SurfaceReport {
 export interface BaselinedFinding {
   id: string;
   rule: string;
-  category: Category;
+  category: string;
   severity: Severity;
   /** The first location, sorted. `also_in` carries the rest, as on `Finding`. */
   path: string;
@@ -892,6 +823,8 @@ export interface BaselinedFinding {
 }
 
 export interface AllowedAutorun {
+  /** The rule that would have reported the entry, and its category. */
+  rule: RuleId;
   category: Category;
   path: string;
   event: string;

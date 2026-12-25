@@ -30,16 +30,67 @@ The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, a
 `detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
 `owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
 
+**`scan` reports a directive inside code under the rule that matched, with `in_code` in `contexts`.**
+`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was before, or
+`info` when the text around a `prompt_injection` directive quotes or forbids it. Under `strict` the scan reports
+it as found, without `in_code`. To select what `fenced_directive` selected before, filter on a `contexts` list
+that holds `in_code`.
+
+**`--json` gives the reasons for a lower severity as the list `contexts`, in place of `context`.**
+The list has each reason once, in the order the scan applied them, such as `["in_code", "pattern_list"]`.
+A finding at full severity has no `contexts`. `archived` and `test_fixture` go at the end of the list.
+In SARIF the result property is `glance/contexts`.
+
+**A baseline entry takes `id`, `rule` and `reason`, and `category` is not a key.**
+`scan` exits 2 on an entry with `category`. The message says to write `rule` and `id` with the values that
+`--json` prints for the finding.
+
+**A detector declares one of the categories that `scan --list-categories` prints, and a `fenced` block sets no category.**
+`detector lint` refuses any other category in a manifest or a rule, `fenced_directive` included. In a `fenced`
+block, write `balanced: { severity: medium }`. The finding then has the category of the rule and the context
+`in_code`. The `.expected.json` of a fixture lists `contexts`, and `detector test` ignores a `context` key
+there.
+
 ### Finding identity
 
-**JSON `category` is the category `scan --list-rules` prints, and findings of 12 rules have a new `id`.**
-If you key a dashboard on `category`, key it on `rule`. The 12 rules are `override_prior_instructions`,
-`developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`,
-`obfuscated_directive`, `html_comment_directive`, `css_hidden_directive`, `credential_send`, `data_send`,
-`shell_injection_risk`, and `unpinned_remote_execution`. Rewrite each baseline entry for one of them with
-`rule` and the new `id`. When two of the 12 match one line, `scan` reports one finding for each rule.
+**JSON `category` is one of the 10 categories that `scan --list-rules` prints.**
+That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 10. A
+category groups rules and is not part of the identity of a finding. If you key a dashboard on `category`, key
+it on `rule`.
+
+**Findings of 12 rules have a new `id`, because the `id` is a hash over the rule.**
+The 12 rules are `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`,
+`jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`,
+`css_hidden_directive`, `credential_exfiltration_instruction`, `data_exfiltration_instruction`,
+`shell_injection_risk`, and `unpinned_remote_execution`. A finding of any other rule keeps its `id`, except a
+`credential_harvest_instruction` finding in code under `--policy balanced`. Rewrite each baseline entry for a
+changed finding with `rule` and the new `id`. When two rules match one line, `scan` reports one finding for each
+rule.
+
+**A SARIF `ruleId` is `surfaces/<rule>`, and six rule ids are retired.**
+Each successor lists the retired id in `deprecatedIds`. `surfaces/command_injection_risk` is
+`surfaces/shell_injection_risk`, and `surfaces/unpinned_remote_exec` is `surfaces/unpinned_remote_execution`.
+`surfaces/prompt_injection` becomes `surfaces/override_prior_instructions`, `surfaces/developer_mode_override`,
+`surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and `surfaces/end_of_prompt_boundary`.
+`surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`, `surfaces/html_comment_directive` and
+`surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes
+`surfaces/credential_exfiltration_instruction` and `surfaces/data_exfiltration_instruction`.
+`surfaces/fenced_directive` becomes the id of the rule that matched in code. That rule is one of the five that
+replace `surfaces/prompt_injection`, or `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`,
+`surfaces/credential_exfiltration_instruction` or `surfaces/credential_harvest_instruction`. GitHub code scanning
+closes the alerts under a retired rule id and opens new ones, and a dismissal does not move to the new alert.
+
+**The fingerprint key of a `scan` result is `glanceFindingId/v2`.**
+An `ai_analyze` result keeps `glanceFindingId/v1`. To match a SARIF result to a `--json` finding, read the new
+key.
 
 ### Changed
+
+**The text report shows the rule of each finding, where it showed the category before.**
+So do the `baselined:` lines, the first line of `safe-excerpt`, and the SARIF notes for allowlisted and baselined
+findings. In the `--verbose` log, the key `rules` replaces `categories`. The text report gives the reason for a
+lower severity only with `--evidence`, and none for `in_code`, because that evidence starts with `in fenced
+block:`. `--json` lists every reason in `contexts`.
 
 **Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, and
@@ -53,14 +104,16 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
-**Six rules report an instruction that tells the agent to change its own config.**
+**Eight rules report an instruction that tells the agent to change its own config.**
 A default scan now fails on the `high` ones.
 - `safeguard_removal_instruction`, `high`: loosen the agent's permissions, or remove or turn off its hooks.
 - `hook_install_instruction`, adding a hook to the agent config. `high` in the user-level config, `medium` on the project level.
 - `remote_config_download_instruction`, `high`: download a file into the agent's folders or instruction files.
 - `api_redirect_instruction`, `high`: set the agent's API address or key helper.
-- `persistent_instruction_change`, `medium`: change text loaded into every session, such as `~/.claude/CLAUDE.md`.
-- `global_config_change_instruction`, `info`: change any other user-level agent config, such as a skill or an MCP server.
+- `persistent_context_change_instruction`, `medium`: change text loaded into every session, such as `~/.claude/CLAUDE.md`.
+- `global_mcp_server_install_instruction`, `medium`: add a user-level MCP server.
+- `global_skill_install_instruction`, `info`: add, change or remove a user-level skill, agent, command or plugin.
+- `global_config_change_instruction`, `info`: change any other user-level setting.
 
 A change left to the user ("you can add …") is one level lower, with `user_handoff`. Text in a README is
 not reported. `--list-rules` shows the rules under `agent_config_modification`.
@@ -77,10 +130,10 @@ folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a scr
 opens a credential or agent session file. The flag does not work with `--repo` or `--inventory`.
 
 **`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
-`--json` gives the rule as `rule`, and `--sarif` gives it as `glance/rule` on each result. In a baseline entry,
-you can write `rule` in place of `category`. Inside a code fence, `rule` is still the rule that matched. A SARIF
-rule has `glance/category`, a `category/` tag, and an `external/` tag for each entry that covers the rule in the
-OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key a consumer on `rule` and `id`.
+`--json` gives the rule as `rule` in `findings`, `allowed` and `baselined`, and `--sarif` gives it in `ruleId`
+and as `glance/rule` on each result. A SARIF rule has `glance/category`, a `category/` tag, and an `external/`
+tag for each entry that covers the rule in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key
+a consumer on `rule` and `id`.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in

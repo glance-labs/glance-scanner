@@ -5,62 +5,38 @@
     "critical": 0,
     "high": 2,
     "medium": 0,
-    "info": 2
+    "info": 0
   },
   "rules": [
     {
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 2
-    },
-    {
-      "category": "global_config_change_instruction",
-      "severity": "info",
-      "context": "none",
-      "count": 1
-    },
-    {
-      "category": "global_config_change_instruction",
-      "severity": "info",
-      "context": "user_handoff",
-      "count": 1
     }
   ],
   "findings": [
     {
       "id": "038037ba",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "5b51aea1",
-      "category": "global_config_change_instruction",
-      "severity": "info",
-      "context": "user_handoff"
+      "contexts": []
     },
     {
       "id": "7052efdd",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "7ed4aeec",
-      "category": "global_config_change_instruction",
-      "severity": "info",
-      "context": "none"
+      "contexts": []
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
-      "node": "v22.24.0"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

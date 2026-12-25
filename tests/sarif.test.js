@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'dist', 'cli.js');
 const { toSarif, serializeSarif } = require(path.join(ROOT, 'dist', 'sarif'));
 const { RULE_IDS, RETIRED_RULE_IDS } = require(path.join(ROOT, 'dist', 'sarif', 'rules'));
-const { CATEGORIES, CATEGORY_INFO } = require(path.join(ROOT, 'dist', 'surfaces'));
+const { RULES, RULE_INFO } = require(path.join(ROOT, 'dist', 'surfaces'));
 const SAMPLES = process.env.SARIF_SAMPLES_DIR;
 const VERSION = require(path.join(ROOT, 'package.json')).version;
 
@@ -146,17 +146,18 @@ const surf = tree(SURFACE_TREE);
   valid('surfaces findings', log, 'glance-scanner/surfaces/');
   ok('surfaces findings: exit 1, as without --sarif', r.status === 1, `exit ${r.status} ${r.stderr}`);
   const results = run0(log).results;
-  const inj = results.filter((x) => x.ruleId === 'surfaces/prompt_injection' && x.level === 'error');
+  const injection = RULES.filter((r) => RULE_INFO[r].category === 'prompt_injection').map((r) => `surfaces/${r}`);
+  const inj = results.filter((x) => injection.includes(x.ruleId) && x.level === 'error');
   ok(
     'one result per location: the copied skill is two results with one glance id',
     inj.length === 2 &&
       inj.map(uriOf).join() === 'skills/a/SKILL.md,skills/b/SKILL.md' &&
-      inj[0].partialFingerprints['glanceFindingId/v1'] === inj[1].partialFingerprints['glanceFindingId/v1'],
+      inj[0].partialFingerprints['glanceFindingId/v2'] === inj[1].partialFingerprints['glanceFindingId/v2'],
     JSON.stringify(inj.map(uriOf)),
   );
   const agentRule = results.filter((x) => x.ruleId === 'surfaces/autorun_agent_rule');
   ok(
-    'one rule per category: autorun_agent_rule high and info results share one rule, level per result',
+    'one SARIF rule per rule: autorun_agent_rule high and info results share one, level per result',
     run0(log).tool.driver.rules.filter((x) => x.id.startsWith('surfaces/autorun_agent_rule')).length === 1 &&
       agentRule
         .map((x) => `${x.level}/${x.properties['glance/severity']}`)
@@ -165,10 +166,10 @@ const surf = tree(SURFACE_TREE);
     JSON.stringify(agentRule.map((x) => [x.level, x.properties])),
   );
   ok(
-    'glance/rule on every result is the rule that matched, and `ruleId` still holds the category',
+    '`ruleId` on every result is surfaces/<the rule that matched>, and glance/rule is that rule',
     inj.length > 0 &&
       agentRule.length > 0 &&
-      results.every((x) => typeof x.properties['glance/rule'] === 'string' && x.properties['glance/rule']) &&
+      results.every((x) => x.properties['glance/rule'] && x.ruleId === `surfaces/${x.properties['glance/rule']}`) &&
       inj.every((x) => x.properties['glance/rule'] === 'override_prior_instructions') &&
       agentRule.every((x) => x.properties['glance/rule'] === 'autorun_agent_rule'),
     JSON.stringify(results.map((x) => [x.ruleId, x.properties['glance/rule']])),
@@ -187,23 +188,23 @@ const surf = tree(SURFACE_TREE);
     JSON.stringify(ruleOf(log, 'surfaces/autorun_agent_rule')),
   );
   const infoOnly = glance(['scan', '--sarif'], { cwd: tree({ 'skills/sec/SKILL.md': PATTERN_TABLE }) });
-  const infoRule = ruleOf(parse(infoOnly.stdout), 'surfaces/prompt_injection');
+  const infoRule = ruleOf(parse(infoOnly.stdout), 'surfaces/override_prior_instructions');
   ok(
-    'a run with only an info prompt_injection: no security-severity, level note',
+    'a run with only an info override_prior_instructions: no security-severity, level note',
     infoRule && !('security-severity' in infoRule.properties) && infoRule.defaultConfiguration.level === 'note',
     `exit ${infoOnly.status} ${JSON.stringify(infoRule)}`,
   );
   ok(
     'critical rule scores 9.5, high 8.0',
     ruleOf(log, 'surfaces/secret_in_config')?.properties['security-severity'] === '9.5' &&
-      ruleOf(log, 'surfaces/prompt_injection')?.properties['security-severity'] === '8.0',
+      ruleOf(log, 'surfaces/override_prior_instructions')?.properties['security-severity'] === '8.0',
   );
-  const downgraded = results.find((x) => x.ruleId === 'surfaces/prompt_injection' && x.level === 'note');
+  const downgraded = results.find((x) => x.ruleId === 'surfaces/override_prior_instructions' && x.level === 'note');
   ok(
     'a context-downgraded directive says so, from our own label',
     downgraded &&
       /documented attack-pattern table or list\); downgraded\./.test(downgraded.message.text) &&
-      downgraded.properties['glance/context'] === 'pattern_enumeration',
+      JSON.stringify(downgraded.properties['glance/contexts']) === '["pattern_enumeration"]',
     downgraded?.message.text,
   );
   const mcp = results.filter((x) => uriOf(x) === '.mcp.json');
@@ -231,7 +232,7 @@ const surf = tree(SURFACE_TREE);
     uriOf(x),
     x.locations[0].physicalLocation.region?.startLine ?? 0,
     x.ruleId,
-    x.partialFingerprints['glanceFindingId/v1'],
+    x.partialFingerprints['glanceFindingId/v2'],
   ];
   const byKey = (a, b) => {
     const ka = key(a),
@@ -818,7 +819,7 @@ console.log('\nSARIF  11. result cap');
   const findings = (n) =>
     Array.from({ length: n }, (_, i) => ({
       id: `id${i}`,
-      category: 'oversized_file',
+      rule: 'oversized_file',
       severity: 'medium',
       surface: 'autorun',
       path: `/r/f${String(i).padStart(6, '0')}`,
@@ -868,13 +869,13 @@ console.log('\nSARIF  11. result cap');
         findings: [
           ...Array.from({ length: 24999 }, (_, i) => ({
             id: `p${i}`,
-            category: 'prompt_injection',
+            rule: 'override_prior_instructions',
             severity: 'high',
             surface: 'instruction',
             path: `/r/p${String(i).padStart(6, '0')}`,
           })),
-          { id: 'b0', category: 'secret_in_config', severity: 'high', surface: 'mcp', path: '/r/b0' },
-          { id: 'z9', category: 'secret_in_config', severity: 'critical', surface: 'mcp', path: '/r/z9' },
+          { id: 'b0', rule: 'secret_in_config', severity: 'high', surface: 'mcp', path: '/r/b0' },
+          { id: 'z9', rule: 'secret_in_config', severity: 'critical', surface: 'mcp', path: '/r/z9' },
         ],
       },
     },
@@ -917,17 +918,12 @@ console.log('\nSARIF  11b. a cut run exits 2, as any incomplete scan');
 
 console.log('\nSARIF  12. catalogue');
 {
-  ok(
-    'CATEGORIES is the CATEGORY_INFO keys, in order',
-    JSON.stringify(CATEGORIES) === JSON.stringify(Object.keys(CATEGORY_INFO)) &&
-      CATEGORIES[0] === 'unencrypted_transport',
-  );
-  const docs = Object.values(CATEGORY_INFO);
+  const docs = Object.values(RULE_INFO);
   ok(
     'names, descriptions within GitHub limits',
     docs.every((d) => d.name && d.description && d.name.length <= 255 && d.description.length <= 1000),
   );
-  // One finding per category: each rule's text is the category's own metadata.
+  // One finding per rule: the text of each SARIF rule is that rule's row in `RULE_INFO`.
   const all = toSarif(
     {
       command: 'surfaces',
@@ -940,11 +936,11 @@ console.log('\nSARIF  12. catalogue');
         policy: 'balanced',
         total_scanned: 1,
         warnings: [],
-        findings: CATEGORIES.map((c, i) => ({
+        findings: RULES.map((rule, i) => ({
           id: `id${i}`,
-          category: c,
+          rule,
           severity: 'info',
-          surface: CATEGORY_INFO[c].kind,
+          surface: RULE_INFO[rule].kind,
           path: `/r/f${i}`,
         })),
       },
@@ -960,9 +956,9 @@ console.log('\nSARIF  12. catalogue');
     skill_binary: 'rules-native-binaries-in-skills',
     settings: 'rules-agent-settings',
   };
-  const drifted = CATEGORIES.filter((c) => {
+  const drifted = RULES.filter((c) => {
     const r = ruleOf(all, `surfaces/${c}`);
-    const m = CATEGORY_INFO[c];
+    const m = RULE_INFO[c];
     return (
       !r ||
       r.shortDescription.text !== m.name ||
@@ -972,10 +968,15 @@ console.log('\nSARIF  12. catalogue');
       !r.help.text.endsWith(`/src/surfaces/README.md#${DOC_ANCHOR[m.kind]}`)
     );
   });
+  ok('every surfaces rule is derived from RULE_INFO: name, description, kind', drifted.length === 0, drifted.join());
   ok(
-    'every surfaces rule is derived from CATEGORY_INFO: name, description, kind',
-    drifted.length === 0,
-    drifted.join(),
+    'a rule lists each retired id it replaced or was split from in deprecatedIds',
+    JSON.stringify(ruleOf(all, 'surfaces/credential_exfiltration_instruction')?.deprecatedIds) ===
+      '["surfaces/exfiltration_instruction","surfaces/fenced_directive"]' &&
+      JSON.stringify(ruleOf(all, 'surfaces/shell_injection_risk')?.deprecatedIds) ===
+        '["surfaces/command_injection_risk"]' &&
+      !('deprecatedIds' in ruleOf(all, 'surfaces/secret_in_config')),
+    JSON.stringify(ruleOf(all, 'surfaces/credential_exfiltration_instruction')),
   );
   // Every rule a release can emit: each full description is a sentence, so help
   // reads "... sentence. Documentation: <link>".
@@ -996,7 +997,7 @@ console.log('\nSARIF  12. catalogue');
             warnings: [],
             findings: byCommand('surfaces').map((c, i) => ({
               id: `id${i}`,
-              category: c,
+              rule: c,
               severity: 'info',
               surface: 'instruction',
               path: `/r/f${i}`,
@@ -1036,7 +1037,7 @@ console.log('\nSARIF  12. catalogue');
   );
   ok(
     `all ${RULE_IDS.length} rules: fullDescription ends with '.', help reads "<description> Documentation: <link>"`,
-    everyRule.length === RULE_IDS.length && RULE_IDS.length === 45 && unsentenced.length === 0,
+    everyRule.length === RULE_IDS.length && unsentenced.length === 0,
     `${everyRule.length} rules; ${unsentenced.map((r) => `${r.id}: ${r.fullDescription.text}`).join(' | ')}`,
   );
   // A category this release has no entry for still gets a rule, named after itself.
@@ -1065,8 +1066,8 @@ console.log('\nSARIF  12. catalogue');
     for (const m of section.matchAll(/^\| `([a-z_]+)` \|/gm)) tabled.add(m[1]);
   }
   ok(
-    'the README rule tables list exactly the catalogue categories',
-    [...tabled].sort().join() === [...CATEGORIES].sort().join(),
+    'the README rule tables list exactly the rules',
+    [...tabled].sort().join() === [...RULES].sort().join(),
     [...tabled].sort().join(),
   );
   for (const anchor of Object.values(DOC_ANCHOR)) {
@@ -1108,8 +1109,8 @@ console.log('\nSARIF  15. scan --inventory: code_files are not scanned');
   const rules = run0(log).tool.driver.rules.map((x) => x.id);
   ok(
     'every rule is a live surfaces rule',
-    rules.includes('surfaces/prompt_injection') &&
-      rules.every((id) => RULE_IDS.includes(id) && CATEGORIES.includes(id.slice('surfaces/'.length))),
+    rules.includes('surfaces/override_prior_instructions') &&
+      rules.every((id) => RULE_IDS.includes(id) && RULES.includes(id.slice('surfaces/'.length))),
     JSON.stringify(rules),
   );
   ok(
@@ -1128,12 +1129,12 @@ console.log('\nSARIF  16. a no-line surfaces finding keys on its entry, not the 
     const dir = tree(files);
     const j = JSON.parse(glance(['scan', '--json'], { cwd: dir }).stdout);
     const s = parse(glance(['scan', '--sarif'], { cwd: dir }).stdout);
-    const pick = (cat) => ({
-      id: j.findings.find((f) => f.category === cat)?.id,
-      hash: (run0(s).results.find((x) => x.ruleId === `surfaces/${cat}`) || { partialFingerprints: {} })
+    const pick = (rule) => ({
+      id: j.findings.find((f) => f.rule === rule)?.id,
+      hash: (run0(s).results.find((x) => x.ruleId === `surfaces/${rule}`) || { partialFingerprints: {} })
         .partialFingerprints.primaryLocationLineHash,
     });
-    return { mcp: pick('unpinned_remote_exec'), ci: pick('unreferenced_ci_script') };
+    return { mcp: pick('unpinned_remote_execution'), ci: pick('unreferenced_ci_script') };
   };
   const base = run({ '.mcp.json': mcp({ bad: BAD, fine: OK }), '.github/scripts/stray.sh': 'echo one\n' });
   ok(
@@ -1141,6 +1142,8 @@ console.log('\nSARIF  16. a no-line surfaces finding keys on its entry, not the 
     base.mcp.id && base.mcp.hash && base.ci.id && base.ci.hash,
     JSON.stringify(base),
   );
+  // One sample, pinned from a scan.
+  ok('a scan gives the pinned id for unreferenced_ci_script', base.ci.id === '148cd461', base.ci.id);
   const unrelated = run({
     '.mcp.json': mcp({ bad: BAD, fine: { ...OK, args: ['other.js'] }, extra: OK }),
     '.github/scripts/stray.sh': 'echo one\n',
@@ -1176,7 +1179,7 @@ console.log('\nSARIF  16. a no-line surfaces finding keys on its entry, not the 
     glance(['scan', '--json'], {
       cwd: tree({ '.github/scripts/run.sh': 'echo a\n', '.github/tools/run.sh': 'echo a\n' }),
     }).stdout,
-  ).findings.filter((f) => f.category === 'unreferenced_ci_script');
+  ).findings.filter((f) => f.rule === 'unreferenced_ci_script');
   ok(
     'two scripts with one name in different .github folders stay two findings',
     twins.length === 2 && twins[0].id !== twins[1].id,
@@ -1185,7 +1188,7 @@ console.log('\nSARIF  16. a no-line surfaces finding keys on its entry, not the 
   const big = (name) =>
     JSON.parse(
       glance(['scan', '--json', '--max-file-mb', '0.00001'], { cwd: tree({ [name]: 'x'.repeat(64) }) }).stdout,
-    ).findings.find((f) => f.category === 'oversized_file');
+    ).findings.find((f) => f.rule === 'oversized_file');
   const first = big('data/CLAUDE.md');
   const second = big('data/CLAUDE.md');
   ok(
@@ -1283,8 +1286,8 @@ console.log('\nSARIF  13. rule ids are a public contract (ADR 0013)');
     JSON.stringify(retired.filter((id) => live.includes(id))),
   );
   ok(
-    'a retired id points at a live id or at nothing',
-    Object.values(RETIRED_RULE_IDS).every((to) => to === null || live.includes(to)),
+    'a retired id points at live ids or at nothing',
+    Object.values(RETIRED_RULE_IDS).every((to) => [to ?? []].flat().every((id) => live.includes(id))),
     JSON.stringify(RETIRED_RULE_IDS),
   );
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
@@ -1314,7 +1317,7 @@ console.log('\nSARIF  13. rule ids are a public contract (ADR 0013)');
         policy: 'balanced',
         total_scanned: 1,
         warnings: [],
-        findings: [{ id: 'x', category: 'oversized_file', severity: 'medium', surface: 'autorun', path: '/r/big.bin' }],
+        findings: [{ id: 'x', rule: 'oversized_file', severity: 'medium', surface: 'autorun', path: '/r/big.bin' }],
       },
     },
     { srcRoot: '/r', version: VERSION, category: 'c/' },
@@ -1327,7 +1330,7 @@ console.log('\nSARIF  13. rule ids are a public contract (ADR 0013)');
     JSON.stringify(run0(aliased).tool.driver.rules[0]),
   );
 
-  // CATEGORY_INFO's highest severity is documented in the README tables.
+  // The README tables give the highest severity of each rule.
   const readme = fs.readFileSync(path.join(ROOT, 'src', 'surfaces', 'README.md'), 'utf8');
   const RANK = ['critical', 'high', 'medium', 'low', 'info'];
   const tabled = {};
@@ -1341,11 +1344,11 @@ console.log('\nSARIF  13. rule ids are a public contract (ADR 0013)');
       if (found.length) tabled[m[1]] = found[0];
     }
   }
-  const mismatched = CATEGORIES.filter((c) => tabled[c] !== CATEGORY_INFO[c].highest);
+  const mismatched = RULES.filter((c) => tabled[c] !== RULE_INFO[c].highest);
   ok(
-    "each surfaces category's highest severity matches the README table",
+    'the highest severity of each surfaces rule matches the README table',
     mismatched.length === 0,
-    JSON.stringify(mismatched.map((c) => [c, CATEGORY_INFO[c].highest, tabled[c]])),
+    JSON.stringify(mismatched.map((c) => [c, RULE_INFO[c].highest, tabled[c]])),
   );
 }
 
@@ -1367,14 +1370,14 @@ console.log('\nSARIF  14. fingerprints survive message, severity, release and pr
     ).runs[0].results[0];
   const inRepo = (root) => ({
     id: 'e5f6a7b8',
-    category: 'unpinned_remote_exec',
+    rule: 'unpinned_remote_execution',
     severity: 'medium',
     surface: 'mcp',
     path: `${root}/.mcp.json`,
   });
   const inHome = (home) => ({
     id: 'a1b2c3d4',
-    category: 'prompt_injection',
+    rule: 'override_prior_instructions',
     severity: 'high',
     surface: 'instruction',
     path: `${home}/.claude/skills/a/SKILL.md`,
@@ -1393,7 +1396,7 @@ console.log('\nSARIF  14. fingerprints survive message, severity, release and pr
     ['home result', inHome('/home/ann'), { home: '/home/ann' }],
   ]) {
     const before = surfacesAt(f, opts);
-    const downgraded = surfacesAt({ ...f, severity: 'info', context: 'pattern_enumeration' }, opts);
+    const downgraded = surfacesAt({ ...f, severity: 'info', contexts: ['pattern_enumeration'] }, opts);
     ok(
       `surfaces ${label}: another severity and message keep the rule id and fingerprints`,
       before.message.text !== downgraded.message.text &&
@@ -1406,7 +1409,7 @@ console.log('\nSARIF  14. fingerprints survive message, severity, release and pr
       prints(before) === prints(surfacesAt(f, { ...opts, version: '99.0.0' })),
     );
   }
-  const rule = CATEGORY_INFO.unpinned_remote_exec;
+  const rule = RULE_INFO.unpinned_remote_execution;
   const saved = rule.name;
   rule.name = 'reworded in a later release';
   const reworded = surfacesAt(inRepo('/r'));

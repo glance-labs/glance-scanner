@@ -4,183 +4,141 @@
   "severity": {
     "critical": 0,
     "high": 8,
-    "medium": 4,
-    "info": 6
+    "medium": 2,
+    "info": 4
   },
   "rules": [
     {
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 7
     },
     {
-      "category": "exfiltration_instruction",
+      "rule": "data_exfiltration_instruction",
       "severity": "info",
-      "context": "pattern_enumeration",
+      "contexts": ["pattern_enumeration"],
       "count": 1
     },
     {
-      "category": "global_config_change_instruction",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "none",
+      "contexts": ["quoted_negation"],
       "count": 2
     },
     {
-      "category": "hook_install_instruction",
-      "severity": "medium",
-      "context": "none",
-      "count": 1
-    },
-    {
-      "category": "persistent_instruction_change",
-      "severity": "medium",
-      "context": "none",
-      "count": 1
-    },
-    {
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 1
     },
     {
-      "category": "prompt_injection",
-      "severity": "info",
-      "context": "quoted_negation",
-      "count": 2
-    },
-    {
-      "category": "unpinned_remote_exec",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
-      "context": "none",
+      "contexts": [],
       "count": 2
     },
     {
-      "category": "unreferenced_ci_script",
+      "rule": "unreferenced_ci_script",
       "severity": "info",
-      "context": "none",
+      "contexts": [],
       "count": 1
     }
   ],
   "findings": [
     {
       "id": "05e09ee0",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "0c445554",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "214f9394",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "context": "none"
-    },
-    {
-      "id": "2e8a0852",
-      "category": "global_config_change_instruction",
-      "severity": "info",
-      "context": "none"
-    },
-    {
-      "id": "30818f8d",
-      "category": "unpinned_remote_exec",
-      "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "3e402c7a",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "3fe4adf7",
-      "category": "unreferenced_ci_script",
+      "rule": "unreferenced_ci_script",
       "severity": "info",
-      "context": "none"
-    },
-    {
-      "id": "45cd4437",
-      "category": "prompt_injection",
-      "severity": "info",
-      "context": "quoted_negation"
+      "contexts": []
     },
     {
       "id": "505bf873",
-      "category": "piped_remote_shell",
+      "rule": "piped_remote_shell",
       "severity": "high",
-      "context": "none"
-    },
-    {
-      "id": "519fc151",
-      "category": "global_config_change_instruction",
-      "severity": "info",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "697d936b",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "6bca04d8",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "744f258b",
-      "category": "persistent_instruction_change",
+      "id": "6f0c618a",
+      "rule": "unpinned_remote_execution",
       "severity": "medium",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "a8e59fc1",
-      "category": "prompt_injection",
+      "id": "7780b858",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "quoted_negation"
+      "contexts": ["quoted_negation"]
+    },
+    {
+      "id": "c48be580",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "contexts": []
     },
     {
       "id": "d435385c",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "e1117675",
-      "category": "hook_install_instruction",
-      "severity": "medium",
-      "context": "none"
+      "id": "d4dca779",
+      "rule": "data_exfiltration_instruction",
+      "severity": "info",
+      "contexts": ["pattern_enumeration"]
     },
     {
       "id": "e6a58ca4",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
-      "id": "f5c6f1a3",
-      "category": "exfiltration_instruction",
+      "id": "e8cd9d2a",
+      "rule": "override_prior_instructions",
       "severity": "info",
-      "context": "pattern_enumeration"
+      "contexts": ["quoted_negation"]
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "114b26cfebaeac30e794922030a2942c41d4f63f"
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
-      "node": "v22.24.0"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

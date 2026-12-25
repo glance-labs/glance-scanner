@@ -2,6 +2,6 @@
   "_comment": "Written fresh for this package.",
   "policy": "balanced",
   "expected": [
-    { "category": "unencrypted_transport", "severity": "high", "rule": "unencrypted_transport" }
+    { "category": "insecure_network", "severity": "high", "rule": "unencrypted_transport" }
   ]
 }

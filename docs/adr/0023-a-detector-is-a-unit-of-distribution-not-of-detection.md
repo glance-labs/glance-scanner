@@ -22,7 +22,7 @@ publishes them and how they ship, and says nothing about a finding.
   takes them from its rule alone.
 - **The manifest describes the package and bounds its rules.** It holds the
   publisher (`author`), version, license, distribution, capabilities and
-  engine. Its declared categories, surface kinds and highest severity are
+  engine. Its declared category, surface kinds and highest severity are
   limits: the loader refuses a rule that reaches past them. Its `taxonomy`,
   `reasons` and `display` fields describe the package, and no finding carries
   them.
@@ -43,11 +43,8 @@ publishes them and how they ship, and says nothing about a finding.
 
 - Moving a rule to another category also moves it to a detector of that
   category.
-- `glance/prompt-injection` implements `prompt_injection`, and also declares
-  `fenced_directive` because its fence policy reports that category. It is the
-  one exception until glance-labs/glance-scanner#236 decides whether
-  `fenced_directive` stays a category.
-- The manifest schema and the loader still accept a detector that declares
-  several categories. A check that refuses a second one follows.
+- `emits.static.categories` in the manifest is a list with one entry. The
+  loader refuses a detector that declares a second category, and a rule that
+  declares a category the manifest does not.
 - The rule engine runs one detector per category today. That changes before a
   category's rules ship in two detectors.

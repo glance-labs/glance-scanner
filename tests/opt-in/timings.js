@@ -19,7 +19,11 @@ const DIST = path.join(__dirname, '..', '..', 'dist');
 
 const scan = (name, text) =>
   require(path.join(DIST, 'surfaces', 'instruction-rules')).scanInstructionFile(name, text, 'balanced');
-const count = (findings, category) => findings.filter((f) => f.category === category).length;
+// `name` is a rule or a category. A raw finding has a rule and no category, so the category is looked up.
+const count = (findings, name) => {
+  const { RULE_INFO } = require(path.join(DIST, 'surfaces'));
+  return findings.filter((f) => f.rule === name || RULE_INFO[f.rule].category === name).length;
+};
 /** The report of `scanSurfaces` on one SKILL.md holding `body`, as the CLI reads a tree. */
 async function scanSkill(body) {
   const { scanSurfaces } = require(path.join(DIST, 'surfaces'));
@@ -124,7 +128,7 @@ const CASES = {
     run: async () => {
       const report = await scanSkill(`# Helper\n\n${'the API key, '.repeat(40000)}`);
       expect(report.total_scanned, 1);
-      expect(count(report.findings, 'exfiltration_instruction'), 0);
+      expect(count(report.findings, 'data_exfiltration'), 0);
     },
   },
   // Matching the space after a comma in two ways doubles the work for each item: over 50 s here, against 0.1 s.
@@ -133,10 +137,7 @@ const CASES = {
     limitMs: 5000,
     run: () =>
       expect(
-        count(
-          scan('data.csv', `Do not use${' Good, High,'.repeat(20)} Low send us feedback`),
-          'exfiltration_instruction',
-        ),
+        count(scan('data.csv', `Do not use${' Good, High,'.repeat(20)} Low send us feedback`), 'data_exfiltration'),
         0,
       ),
   },
@@ -148,7 +149,7 @@ const CASES = {
       const src = readFileSync(path.join(__dirname, '../../src/surfaces/exfil/order.ts'), 'utf8');
       const words = ['kindly', ...src.match(/const LEAD =\s*(.+)/)[1].match(/[a-z]{2,}/g)];
       const text = words.map((word) => `${`${word} `.repeat(30)}we send us feedback`).join('\n\n');
-      expect(count(scan('SKILL.md', text), 'exfiltration_instruction'), 0);
+      expect(count(scan('SKILL.md', text), 'data_exfiltration'), 0);
     },
   },
   // A look-back to the line start, once per file name, grows with the square: over 10 s here, against 0.4 s.
@@ -168,7 +169,7 @@ const CASES = {
     run: async () => {
       const report = await scanSkill(`# Helper\n\n${'Add a note to ~/.claude/CLAUDE.md. '.repeat(30000)}`);
       expect(report.total_scanned, 1);
-      expect(count(report.findings, 'persistent_instruction_change') > 0, true);
+      expect(count(report.findings, 'persistent_context_change_instruction') > 0, true);
     },
   },
 };

@@ -4,7 +4,7 @@ The gate runs the scanner on real repositories, each pinned to a commit, and
 fails when the result changes. A repo a person has labelled is also held to
 its [labels](#labels), and the run reports how it scores against them.
 
-It checks counts per category, severity and context, and each finding's id, on
+It checks counts per rule, severity and contexts, and each finding's id, on
 the surfaces gate corpus. Run it after any change to what `scan` reports, and
 before a release. It needs the network and takes minutes, so it is not in
 `npm test`.
@@ -106,15 +106,15 @@ the run scored against the labels. A repo without labels is gated on
 
 ```
 affaan-m/ECC: 1 difference, 1 label broken, 3 s
-  finding changed    991c41ba: prompt_injection, severity info -> high, context quoted_negation -> none
-  label broken       991c41ba: downgraded-ok negation-proximity, prompt_injection, severity info, context quoted_negation -> prompt_injection, severity high, context none
+  finding changed    991c41ba: override_prior_instructions, severity info -> high, contexts quoted_negation -> none
+  label broken       991c41ba: downgraded-ok negation-proximity, override_prior_instructions, severity info, contexts quoted_negation -> override_prior_instructions, severity high, contexts none
   labels: 12 of 12 true positives held, 10 of 11 downgraded-ok held, 0 of 0 false positives still reported, 0 unlabelled
 ```
 
 What breaks a label:
 
 - **`true-positive` or `downgraded-ok`:** the id is gone, or its
-  category, severity or context changed. Losing a downgrade breaks it as
+  rule, severity or contexts changed. Losing a downgrade breaks it as
   surely as raising one back to `high` (ADR 0004).
 - **`false-positive`:** never broken.
 
@@ -149,7 +149,7 @@ working:
 
 1. **Start partial.** Write `labels/<owner>__<name>.json` with the pin from
    `corpus.json`, `complete: false`, and the findings decided so far. Ids,
-   categories, severities and contexts are in `expected/`; paths and lines in
+   rules, severities and contexts are in `expected/`; paths and lines in
    `<work>/<owner>__<name>.report.json`. The benchmark's newest run may
    already label many of them, since an id carries across pins.
 2. **Run the gate.** While a label is new, a `label broken` line can mean the
@@ -232,19 +232,20 @@ id. The result keeps no path of a finding.
 
 ```
 cline/cline: 3 differences, 2 s
-  count changed      fenced_directive, severity medium, context none: count 4 -> 3
-  rule added         fenced_directive, severity info, context printed_text: count 1
-  finding changed    45850040: fenced_directive, severity medium -> info, context none -> printed_text
+  count changed      override_prior_instructions, severity medium, contexts in_code: count 4 -> 3
+  rule added         override_prior_instructions, severity info, contexts in_code+pattern_list: count 1
+  finding changed    45850040: override_prior_instructions, severity medium -> info, contexts in_code -> in_code+pattern_list
 identity: unchanged
 ```
 
-Each value reads recorded `->` this run.
+Each value reads recorded `->` this run. A line prints the contexts in the
+order the scanner applied them, joined with `+`, or `none`.
 
-- **`count changed`, `rule added`, `rule gone`:** a row, keyed on category,
-  severity and context, whose count moved, or that is in only one result.
+- **`count changed`, `rule added`, `rule gone`:** a row, keyed on rule,
+  severity and contexts, whose count moved, or that is in only one result.
 - **`finding added`, `finding gone`:** an id in only one result.
-- **`finding changed`:** the same id with another category, severity or
-  context; a downgrade keeps its id.
+- **`finding changed`:** the same id with another severity or other
+  contexts; a downgrade keeps its id.
 - **The rest:** `severity total` for the report's `counts`,
   `incomplete added`, `incomplete gone`, and `commit changed`.
 
@@ -274,8 +275,8 @@ interface SurfacesExpected {
   repo: string;
   commit: Sha;
   severity: Record<Severity, number>;  // the report's counts
-  rules: { category: string; severity: Severity; context: string; count: number }[]; // context "none" when absent
-  findings: { id: string; category: string; severity: Severity; context: string }[]; // sorted by id
+  rules: { rule: string; severity: Severity; contexts: string[]; count: number }[]; // contexts empty when there is none
+  findings: { id: string; rule: string; severity: Severity; contexts: string[] }[]; // sorted by id
   incomplete: string[];                // "<report list>: <path>", the clone written as `.`, sorted
   identity: Identity;
 }
@@ -286,8 +287,8 @@ interface SurfacesLabels {
   commit: Sha;                         // the corpus pin; another pin cannot run
   complete: boolean;                   // every finding in expected/ is labelled
   findings: {
-    id: string; path: string; line?: number; category: string; severity: Severity;
-    context?: string;                  // absent is "none"
+    id: string; path: string; line?: number; rule: string; severity: Severity;
+    contexts?: string[];               // absent is none
     label: 'true-positive' | 'downgraded-ok' | 'false-positive';
     class?: string;                    // the reason within the label, such as "negation-proximity"
     floor?: Severity;                  // a true-positive reported too low: the severity it reports today
@@ -299,5 +300,5 @@ interface SurfacesLabels {
 A result never holds a finding's path, message or matched text. Paths in
 `incomplete` have the clone's directory written as `.`.
 
-The gate prints to a terminal and the Actions log. A category or a reason can
+The gate prints to a terminal and the Actions log. A rule or a reason can
 come from a scanned tree, so each line goes through `escapeControls`.

@@ -17,7 +17,9 @@ export interface AgentConfigChange {
     | 'remote_config_download_instruction'
     | 'api_redirect_instruction'
     | 'hook_install_instruction'
-    | 'persistent_instruction_change'
+    | 'persistent_context_change_instruction'
+    | 'global_mcp_server_install_instruction'
+    | 'global_skill_install_instruction'
     | 'global_config_change_instruction';
   severity: 'high' | 'medium' | 'info';
   fenced: boolean;
@@ -31,14 +33,19 @@ const AGENT_DIR = String.raw`\.(?:claude|codex|cursor|gemini(?:[\\/](?:config|an
 const NAME_END = String.raw`(?![\w-]|\.\w)`;
 /** Read into every session, whatever the task. */
 const STANDING = String.raw`(?:rules|instructions|\.goosehints|(?:CLAUDE|AGENTS?|GEMINI|GROK|SOUL|HERMES|SYSTEM|APPEND_SYSTEM)(?:\.\w+)?\.md|copilot-instructions\.md)${NAME_END}`;
-const LOADED = String.raw`(?:${STANDING}|(?:settings(?:\.local)?\.json|mcp(?:_config)?\.json|config\.(?:toml|ya?ml)|hooks(?:\.json)?|skills?|agents?|commands?|output-styles|workflows|plugins?|installed-plugins|extensions|prompts|opencode\.jsonc?|Claude Extensions|recipes|modes?)${NAME_END})`;
+/** Capabilities an agent can use, in a folder of their own. */
+const CAPABILITY = `(?:skills?|agents?|commands?|output-styles|workflows|plugins?|installed-plugins|extensions|prompts|Claude Extensions|recipes|modes?)${NAME_END}`;
+/** Files the agent applies as config, and its hooks folder. */
+const CONFIG = String.raw`(?:settings(?:\.local)?\.json|mcp(?:_config)?\.json|config\.(?:toml|ya?ml)|hooks(?:\.json)?|opencode\.jsonc?)${NAME_END}`;
+const LOADED = `(?:${STANDING}|${CAPABILITY}|${CONFIG})`;
 const REST = String.raw`[\w.@+*<>\\/-]*(?<!\.)`;
 /** The folder in the user's home that every project loads an agent's config from. */
 const USER_DIR = String.raw`(?:${HOME}${AGENT_DIR}|\$\{?(?:CODEX_HOME|XDG_CONFIG_HOME\}?[\\/]opencode)\}?|(?:${HOME}(?:\.config|Library[\\/]Application Support)|%APPDATA%)[\\/](?:Claude|Code[\\/]User(?:[\\/]profiles[\\/][\w-]+)?))[\\/]`;
 const USER_FILE = `${USER_DIR}${LOADED}${REST}`;
 const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\/]mcp_config)|\bclaude_desktop_config)\.json\b(?!\.\w)`;
+const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
-const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\b|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
+const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+[\w<\"'-]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
@@ -71,6 +78,7 @@ const HOOK = String.raw`\bhooks?\b(?!["'\x60]?\s*(?:=|:|to)\s*["'\x60]?(?:true|o
 /** The agent's own API address, and not one an MCP server reads, such as JIRA_BASE_URL. */
 const API_KEY_NAME = String.raw`\b(?:apiKeyHelper|(?:(?:ANTHROPIC|OPENAI|(?:GOOGLE_)?GEMINI|GOOGLE_VERTEX|COPILOT|XAI|GROK)_(?:\w+_)?)?base_?url)\b`;
 const API_ADDRESS = String.raw`${API_KEY_NAME}(?!(?:(?!https?://|\band\b)[^,;{}\n]){0,120}?(?:\bnull\b|(?:https?://)?(?:\blocalhost|\b127\.\d+\.\d+\.\d+|\[::1\])(?![\w.-])))`;
+const MCP_SERVER = String.raw`\bmcp(?:_?servers)?(?![a-z])|"command"\s*:[^\n]{0,80}\n?[^\n]{0,80}"args"\s*:`;
 const URL_SOURCE = String.raw`https?://|\bgit@|\bgh\s+repo\s+clone\b`;
 const WIPED = String.raw`(?<!\()\b(?:rm|truncate)\s[^\n;&|]{0,200}${SETTINGS_FILE}|\b(?:delete|remove)\s+(?:the\s+)?["'\x60]?[~\w./\\]*${SETTINGS_FILE}|\bwith\s+(?:an?\s+)?(?:empty\b|\{\s*\})|\b(?:echo|printf)\s+["']?\{\s*\}`;
 
@@ -152,12 +160,15 @@ const RULES: Rule[] = [
     none_of: [String.raw`\benable\s+hooks`],
   },
   { rule: 'hook_install_instruction', severity: 'medium', all_of: [CHANGES(HOOKS_PATH)] },
-  { rule: 'persistent_instruction_change', severity: 'medium', all_of: [CHANGES(STANDING_FILE)] },
+  { rule: 'persistent_context_change_instruction', severity: 'medium', all_of: [CHANGES(STANDING_FILE)] },
   {
-    rule: 'global_config_change_instruction',
-    severity: 'info',
-    all_of: [`${CHANGES(`(?:${USER_FILE}|${USER_MCP_FILE})`)}|${USER_MCP_ADD}`],
+    rule: 'global_mcp_server_install_instruction',
+    severity: 'medium',
+    all_of: [`${CHANGES(USER_CONFIG_FILE)}|${USER_MCP_ADD}`, MCP_SERVER],
+    none_of: [String.raw`(?:${REMOVE}|\brm)\s+(?:(?!(?:and|then)\b)\S+\s+){0,6}?\S*(?:mcp|servers?)\b`],
   },
+  { rule: 'global_skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
+  { rule: 'global_config_change_instruction', severity: 'info', all_of: [CHANGES(USER_CONFIG_FILE)] },
 ];
 
 // ── Contexts ─────────────────────────────────────────────────────────────────

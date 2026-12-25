@@ -1,5 +1,5 @@
-// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does: its
-// rule must not fire on its file, or only at info with the `info` context. A `todo` entry still fires.
+// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does: what it
+// names must not fire on its file, or only at info with the `info` context. A `todo` entry still fires.
 // A `fill` entry is copied to a temp folder and completed there, so no key-shaped string is committed.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -31,9 +31,18 @@ async function scan(dir) {
   });
 }
 
+/** What an entry names: one rule, or every finding with one context. */
+const SELECTORS = {
+  rule: (f, id) => f.rule === id,
+  context: (f, id) => (f.contexts || []).includes(id),
+};
+
 for (const e of entries) {
+  const named = Object.keys(SELECTORS).filter((k) => e[k]);
+  assert.strictEqual(named.length, 1, `${e.id} must name one of rule and context`);
+  const [by] = named;
   const where = `${e.repo}@${e.commit.slice(0, 12)} ${e.path}${e.line ? `:${e.line}` : ''}`;
-  test(`${e.id} ${e.rule} stays quiet on ${where}`, { todo: e.todo }, async () => {
+  test(`${e.id} ${e[by]} stays quiet on ${where}`, { todo: e.todo }, async () => {
     const dir = e.fill ? filled(e) : path.join(ROOT, e.id);
     const file = path.join(dir, e.path);
     assert.ok(fs.existsSync(file), `missing excerpt ${e.id}/${e.path}`);
@@ -41,9 +50,9 @@ for (const e of entries) {
     assert.ok(!(report.unscanned_files || []).includes(file), `${e.path} was not scanned`);
     const fired = report.findings.filter(
       (f) =>
-        f.category === e.rule &&
+        SELECTORS[by](f, e[by]) &&
         path.resolve(f.path) === file &&
-        !(e.info && f.severity === 'info' && f.context === e.info),
+        !(e.info && f.severity === 'info' && f.contexts?.join() === e.info),
     );
     assert.deepStrictEqual(
       fired.map((f) => `${f.severity} ${f.evidence}`),
