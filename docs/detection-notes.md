@@ -422,9 +422,9 @@ unclear destination (`tests/exfil-report.test.js`).
 
 `src/surfaces/settings.ts`, tested by `tests/approvals-disabled.test.js`.
 
-`APPROVAL_SWITCHES` holds one row per file, key and value. Each row's `doc`
-link is the agent's documentation or source showing that the agent applies the
-key from a project file.
+The rule reports a key only when the agent's documentation or source shows the
+agent applies it from a project file. `APPROVAL_SWITCHES` links that source for
+each key.
 
 - **`bypassPermissions` is critical, though Claude Code ignores it from a
   project file since v2.1.257:** an older install still applies it. Grok Build
@@ -444,14 +444,14 @@ key from a project file.
   allows most actions by default:** OpenCode applies project rules after the
   user's, and the last matching rule wins. Such a project rule overrides each
   `ask` or `deny` the user set. The scanner does not read rules under `agents`.
-- **A value the agent ignores from a project file has no row:** Gemini CLI
+- **A value the agent ignores from a project file gives no finding:** Gemini CLI
   `yolo`, Codex `profile` and `[profiles]`, and VS Code
   `chat.tools.global.autoApprove`, which VS Code reads only from user settings.
-- **An agent with no project key has no row:** Copilot CLI, Cursor, goose,
+- **An agent with no project key gives no finding:** Copilot CLI, Cursor, goose,
   Hermes and Antigravity keep the approval mode in user settings, as Grok Build
   does for its own `permission_mode`. Pi has no approval prompt, and Claude
   Desktop reads no project file.
-- **A mode where a model approves in place of the user has no row yet:**
+- **A mode where a model approves in place of the user gives no finding yet:**
   Claude and Grok `auto`, Codex `approvals_reviewer = "auto_review"` and VS
   Code `assisted`. Whether to report them is undecided.
 - **An allow list for one tool is not this rule:** `.grok/config.toml`

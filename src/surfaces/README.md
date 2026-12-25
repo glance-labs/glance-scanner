@@ -514,7 +514,7 @@ no finding and cancels none.
 A value must match exactly. These give no finding: a mode that still asks
 (`default`, `plan`, `on-request`), Claude's `dontAsk`, another spelling, a value
 that is not a string, the key nested elsewhere, and the key in another agent's
-file. Agents with no row are listed in
+file. Agents the rule does not cover are listed in
 [`docs/detection-notes.md`](../../docs/detection-notes.md#agent-settings).
 
 ## Rules: auto-run surfaces

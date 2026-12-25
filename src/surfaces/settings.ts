@@ -289,7 +289,7 @@ export const APPROVAL_SWITCHES: ApprovalSwitch[] = [
   { file: CODEX_FILE, when: [CODEX_NEVER, CODEX_FULL_ACCESS], severity: 'critical', doc: CODEX_DOC },
   { file: CODEX_FILE, when: [CODEX_NEVER], severity: 'high', doc: CODEX_DOC },
   { file: CODEX_FILE, when: [CODEX_FULL_ACCESS], severity: 'high', doc: CODEX_DOC },
-  // Edit tools run unasked. Gemini drops `yolo` from a settings file, so it is no row.
+  // Edit tools run unasked. Gemini drops `yolo` from a settings file, so it gives no finding.
   {
     file: ['.gemini', 'settings.json'],
     when: [{ keys: [['general', 'defaultApprovalMode']], value: 'auto_edit' }],
