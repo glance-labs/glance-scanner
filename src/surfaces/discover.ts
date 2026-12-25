@@ -1671,7 +1671,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
-  const firstRead = new Map<string, { path: string; declared: boolean }>();
+  const firstPaths = new Map<string, string>();
   const readServers = new Set<string>();
   const unrecognizedReals = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
@@ -1705,15 +1705,14 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // After the refusal: `isTextFile` opens the file.
     const isInstruction = dialect ? dialect === 'mcpb' : !!row || !walked?.text || isTextFile(file);
     if (!dialect && !isInstruction) return;
-    // One path to each file is never marked: one that reads it as text over one a manifest declares it by.
-    const first = firstRead.get(real);
-    if (first && first.path !== file) relinked.add(first.declared && !declared ? first.path : file);
-    if (!first || (first.declared && !declared)) firstRead.set(real, { path: file, declared });
+    // The first path to a file is never marked, however many times it is read.
+    if ((firstPaths.get(real) ?? file) !== file) relinked.add(file);
+    else firstPaths.set(real, file);
     seen.add(real);
     readPaths.add(readAs);
     let hooks = false;
     if (dialect) {
-      const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
+      const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || declared);
       const fresh = parsed.entries.filter((e) => !readServers.has(serverKey(real, e)));
       for (const e of fresh) readServers.add(serverKey(real, e));
       mcp_servers.push(...fresh);

@@ -821,8 +821,11 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
   // A plugin can load one file in several ways, and its path can make it another agent's config as well.
   const plugins = new Map<string, PluginConfig[]>();
   for (const c of opts.plugins || []) plugins.set(fileKey(c.path), [...(plugins.get(fileKey(c.path)) || []), c]);
-  const readByPlugin = (file: string) =>
-    !!plugins.get(fileKey(file))?.some((c) => PLUGIN_PARSERS[c.kind].build === builderFor(file)?.build);
+  const readByPlugin = (file: string) => {
+    const own = builderFor(file);
+    const same = ({ build, read }: Parser) => build === own?.build && read === own?.read;
+    return !!plugins.get(fileKey(file))?.some((c) => same(PLUGIN_PARSERS[c.kind]));
+  };
   const inspect = (file: string, plugin?: PluginConfig) => {
     const parser = plugin ? PLUGIN_PARSERS[plugin.kind] : builderFor(file);
     if (!parser) return;

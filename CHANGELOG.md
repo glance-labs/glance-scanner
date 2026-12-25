@@ -110,6 +110,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
 other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
 
+**A plugin file that an agent loads in more than one way is checked in each of them.**
+An example is a file that the manifest declares as `mcpServers` and that is also a hook config or a skill's
+text. Any plugin with such a file can have new findings.
+
 **A line that repeats an adverb many times no longer slows the scan.**
 
 **A long comma-separated line, such as a row of a CSV file in a skill, no longer hangs the scan.**
