@@ -23,15 +23,14 @@ export interface ObfuscationHit {
  * ZWJ joins emoji, and a BOM sits at offset 0. Soft hyphen is excluded, since
  * text pasted from Word carries it inside words; the reveal test keeps it.
  */
-// biome-ignore lint/suspicious/noMisleadingCharacterClass: each zero-width character is matched on its own
-const ZW_BETWEEN_LETTERS = /[A-Za-z][​‌‍﻿][A-Za-z]/g;
+const ZW_BETWEEN_LETTERS = /[A-Za-z](?:\u200B|\u200C|\u200D|\uFEFF)[A-Za-z]/g;
 
 /**
  * Signal 3: bidirectional controls, anywhere (Trojan Source, CVE-2021-42574).
  * They change what a reviewer sees, not what the agent reads, and have no
  * benign use in an instruction file.
  */
-const BIDI_CONTROLS = /[‪-‮⁦-⁩]/g;
+const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
 
 /**
  * Cyrillic letter blocks, for the mixed-script signal. Not Greek: a Greek

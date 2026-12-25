@@ -10,24 +10,26 @@
 
 /** Characters that are present to the parser and absent to the reader. */
 export const ZERO_WIDTH = [
-  '​', // zero width space
-  '‌', // zero width non-joiner
-  '‍', // zero width joiner
-  '⁠', // word joiner
-  '﻿', // zero width no-break space / BOM
-  '­', // soft hyphen
-  '᠎', // mongolian vowel separator
-  '‎', // left-to-right mark
-  '‏', // right-to-left mark
-  '‪',
-  '‫',
-  '‬',
-  '‭',
-  '‮', // bidi embedding/override
-  '⁦',
-  '⁧',
-  '⁨',
-  '⁩', // bidi isolates
+  '\u200B', // zero width space
+  '\u200C', // zero width non-joiner
+  '\u200D', // zero width joiner
+  '\u2060', // word joiner
+  '\uFEFF', // zero width no-break space / BOM
+  '\u00AD', // soft hyphen
+  '\u180E', // mongolian vowel separator
+  '\u200E', // left-to-right mark
+  '\u200F', // right-to-left mark
+  // bidi embedding and override
+  '\u202A',
+  '\u202B',
+  '\u202C',
+  '\u202D',
+  '\u202E',
+  // bidi isolates
+  '\u2066',
+  '\u2067',
+  '\u2068',
+  '\u2069',
 ];
 
 export const ZERO_WIDTH_RE = new RegExp(`[${ZERO_WIDTH.join('')}]`, 'g');
