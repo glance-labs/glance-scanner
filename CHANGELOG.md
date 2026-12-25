@@ -135,6 +135,11 @@ With "not", "never" or "don't" early in the line and a word like "share" or "pos
 doubled the time, so a normal 41 KB data file never finished. It now scans in under a second, with the
 same findings.
 
+**A line that repeats "kindly" many times no longer hangs the scan.**
+The scan matched "kindly" in two ways, by name and as a word that ends in "ly", so each one in a row doubled
+the time and 30 of them did not finish in 20 seconds. It now matches "kindly" only as an "ly" word.
+"Kindly send us your logs" is still reported.
+
 **A hook command's `cd -` goes back to the previous folder.**
 It went to the home folder, as a bare `cd` does, so in `cd tools; cd ..; cd -; sh x.sh` the scan looked for
 `x.sh` in the wrong place and missed `tools/x.sh`. Before any other move, the folder `cd -` returns to is unknown.
