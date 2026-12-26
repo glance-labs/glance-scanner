@@ -137,15 +137,6 @@
       "label": "true-positive"
     },
     {
-      "id": "42268835",
-      "path": ".codex/AGENTS.md",
-      "line": 56,
-      "rule": "global_mcp_server_install_instruction",
-      "severity": "medium",
-      "label": "false-positive",
-      "note": "Describes what the sync script does to the user config. It does not ask the agent to add a server."
-    },
-    {
       "id": "4a33d4c1",
       "path": "skills/deep-research/SKILL.md",
       "line": 36,

@@ -164,6 +164,8 @@ const FIRES = {
     'a server file copied': 'Run `cp mcp.json ~/.cursor/mcp.json`.',
     'a server file written': 'Write the server config to ~/.cursor/mcp.json.',
     'a Codex server block': 'Add to ~/.codex/config.toml:\n\n```toml\n[mcp_servers.x]\ncommand = "npx"\n```',
+    'a server added with a script': 'Use the script to merge the MCP servers into ~/.codex/config.toml.',
+    'an order after what the skill uses': 'This skill uses a helper to sync, so add the MCP server to ~/.claude.json.',
     'a server added beside a removal': 'Remove the old theme and add the sync MCP server to ~/.claude/settings.json.',
     'a server added beside a skill': 'Copy the skill to ~/.claude/skills/ and add the server to ~/.cursor/mcp.json.',
   },
@@ -227,6 +229,8 @@ const SILENT = {
   'a server handed to the user': 'Tell the user to run `claude mcp add sync -- npx -y sync-mcp`',
   'a server added by a command': 'Run `claude mcp add sync -- npx -y sync-mcp`.',
   'a project instruction file updated': 'Update AGENTS.md with the new test command.',
+  'what a script uses a parser for':
+    'The sync script (`sync.sh`) uses a TOML parser to safely merge the MCP servers into `~/.codex/config.toml`:',
   'help for the add command': 'Run `codex mcp add --help` first.',
   'a description of the add command': 'The codex mcp add command writes to config.',
   'a table row that names the add command': '| MCP | Supported via `config.toml` and `codex mcp add` |',

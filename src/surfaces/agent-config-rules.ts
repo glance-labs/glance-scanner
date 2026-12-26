@@ -57,8 +57,8 @@ const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilo
 /** A folder or file an agent loads hook scripts from. */
 const HOOKS_PATH = String.raw`\.(?:claude|codex|cursor|gemini|github|copilot|grok|hermes)[\\/]hooks(?:\.json|[\\/]${REST}|(?![\w-]))`;
 
-/** Before a verb: a noun ("the changes"), a condition ("after editing") or a ban ("without editing"). */
-const NO_ORDER = String.raw`(?<!\b(?:the|an?|this|its|your|each|every|any|no|skills|plugins|after|before|when|while|once|if|without|of|than|from)\s)`;
+/** Not a noun ("the changes"), a condition ("after editing"), a ban ("without editing") or a purpose ("uses X to edit"). */
+const NO_ORDER = String.raw`(?<!\b(?:the|an?|this|its|your|each|every|any|no|skills|plugins|after|before|when|while|once|if|without|of|than|from)\s)(?<!\buses\s[^.;,\n]{1,80}\sto\s(?:\w+ly\s)?)`;
 const VERB = String.raw`${NO_ORDER}\b(?:(?:add|append|prepend|insert|edit|register|symlink|install|inject|persist|extend|patch|download)(?:e?s|ing)?|(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor)(?:es?|ing)|(?:modif|cop)(?:y|ies|ying)|(?:set|put|drop|strip)(?:s|ting|ping)?|turn(?:s|ing)?\s+o(?:n|ff)|comment(?:s|ing)?\s+out|(?:allow|grant)(?=\s+(?:["'\x60]|(?:the|all|every|any)\s[^.\n]{0,30}\btools?\b)))\b(?!\s+(?:path|when)\b)`;
 const REMOVE = String.raw`(?:\b(?:remov(?:e|es|ing)|delet(?:e|es|ing)|drop|strip|disabl(?:e|es|ing)|turn(?:s|ing)?\s+off|comment(?:s|ing)?\s+out)\b|-=)`;
 /** "as described in <file>" says where to look. "Remove the hooks defined in <file>" is an order. */
