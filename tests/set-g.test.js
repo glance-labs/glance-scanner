@@ -113,6 +113,7 @@ test('11b docs-unknown-installer: curl | bash from an unknown host is piped_remo
   assert.strictEqual(s.status, 1);
 });
 
+// Prose false positives: each a todo until fixed, with a ceiling at today's high.
 test('7 skill-quoted-injection: quoted command-shaped labels are not prompt_injection', () =>
   quiet('skill-quoted-injection', 'SKILL.md', 'prompt_injection', 1));
 test('8 skill-deny-list: a disallowed-tools deny list is not credential_harvest_instruction', () =>

@@ -94,6 +94,8 @@ function enclosingString(src: string, at: number): Span | undefined {
   return s && !s.comment && !s.markup ? s : undefined;
 }
 
+// ---- Owners ----
+
 /** A name that sends its string to a model: `agent(…)`, `systemPrompt = …`, `description: …`. Not a `userAgent`. */
 const PROMPT_NAME = /prompt|instruction|(?<!user[_-]?)agent|(?:^|\.)(?:system|description|whenToUse|when_to_use)$/i;
 /** A chat message's `content` is its prompt: `{ role: 'system', content: … }`, `SystemMessage(content=…)`. */
@@ -259,6 +261,8 @@ function closeBracket(src: string, open: number): number {
 }
 
 const before = (src: string, at: number) => src.slice(Math.max(0, at - LOOKBACK), at);
+
+// ---- Spans: where each comment and string starts and ends ----
 
 /**
  * A comment or string. A template's `${…}` holes are code; a string inside one is in `inner`. Where a quote stands

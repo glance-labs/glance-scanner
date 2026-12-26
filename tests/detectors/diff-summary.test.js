@@ -61,6 +61,7 @@ function exitedNonZero(r) {
 const tmp = tmpDir('diff-summary');
 const restorable = [];
 try {
+  // positive: a corpus that is there runs both of its cases
   const present = path.join(tmp, 'present');
   fs.mkdirSync(present);
   // The planted skill gives the corpus cases a finding to compare, so a pass
@@ -93,6 +94,7 @@ try {
   );
   ok('present corpus: exit code 0', presentRun.status === 0, presentRun.out);
 
+  // negative: no corpus, and the last line says so
   const absentRun = run(path.join(tmp, 'absent'));
   const less = summary(absentRun.last);
   ok(

@@ -94,8 +94,10 @@ export function entryAnchor(filePath: string): string {
 }
 
 /**
- * Throws when a finding names a file outside `counted`, the files total_scanned counts: it makes every
- * scanned-to-found ratio wrong, so it is an engine defect and fails the scan. `notScanned` names which side is wrong.
+ * Throws when a finding names a file outside `counted`, the files total_scanned
+ * counts. Such a finding makes every scanned-to-found ratio wrong, so it
+ * is an engine defect and fails the scan rather than print. `notScanned` names
+ * which side is wrong. Paths compare resolved, so one file spelled two ways is one.
  */
 export function assertCounted(
   findings: ReadonlyArray<Pick<Finding, 'rule' | 'path' | 'also_in'>>,

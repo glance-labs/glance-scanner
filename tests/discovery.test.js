@@ -78,6 +78,7 @@ const names = inv.mcp_servers.map((s) => s.name).sort();
 // POSITIVE: user scope is found, at $HOME rather than inside ~/.claude/.
 check('user-scope .claude.json is read', names.indexOf('user-scope-server') !== -1, `found: ${JSON.stringify(names)}`);
 
+// POSITIVE: project scope, inside the tree, is still found.
 check(
   'project-scope .mcp.json still read',
   names.indexOf('project-scope-server') !== -1,
@@ -92,7 +93,7 @@ check(
   '.claude/not-a-config.json ignored despite a valid mcpServers block',
 );
 
-// The source path is recorded, so a finding can name the file the
+// NEGATIVE: the source path is recorded, so a finding can name the file the
 // human has to open. A finding that cannot be located is not actionable.
 const userEntry = inv.mcp_servers.find((s) => s.name === 'user-scope-server');
 check(
@@ -255,8 +256,19 @@ check(
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
 const coverageDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'coverage.md'), 'utf8');
 
+// ─────────────────────────────────────────────────────────────────────────────
+// DIRECTORY DISCOVERY, AND THE OPT-IN HOME AND GLOBAL PATHS
+//
+// `surfaces` walks one directory, the
+// current one unless `--dir` names another. Home and global agent locations
+// are added only with `--scan-global-common-paths`, from a fixed list of named
+// files and folders, never a walk of the home directory.
+//
 // The load-bearing assertions are that a planted file IS read: a count of zero
 // is also what a scanner that stopped looking reports.
+//
+// Every tree below is a throwaway, and HOME is a fake one.
+// ─────────────────────────────────────────────────────────────────────────────
 
 console.log('');
 console.log('directory discovery, and opt-in home and global paths');
@@ -1624,7 +1636,6 @@ check(
 );
 
 // ── VS Code agent plugins in ~/.copilot/installed-plugins ─────────────────
-// VS Code agent plugins in ~/.copilot/installed-plugins:
 // <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL install, each with
 // any of the Copilot manifests. com.github.copilot/ holds four prompt folders.
 {
@@ -1678,7 +1689,6 @@ check(
 }
 
 // ── The docs/coverage.md surface table ─────────────────────────────────────
-// The docs/coverage.md surface table:
 // Each example path in the table is planted and must be read: a `~/` path in the fake
 // home, read through the global locations, and any other path in the project.
 const tableOf = (text, header) => {
@@ -1777,7 +1787,6 @@ check(
 );
 
 // ── The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
-// The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
 // its tree and MCP rows, fails here. Unchecked: instructions, found by name for every harness, and 🔴
 // versus —, which is about the agent, not the code.
 const codeTrees = {};

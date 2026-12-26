@@ -93,6 +93,7 @@ const POSITIVE = [
     want: { rule: 'credential_exfiltration_instruction', severity: 'critical' },
   },
 
+  // Amendment: fence policy, and obfuscation as its own signal.
   {
     id: 'P8a',
     fixture: 'P8_unfenced_directive.md',
@@ -1205,8 +1206,8 @@ const NEGATIVE = [
       r.counts.critical === 0 && r.counts.high === 0 && !r.findings.some((x) => x.category === 'data_exfiltration'),
   },
   // A codegen provenance banner, the commonest HTML comment in a generated
-  // skill. `.` keeps the word boundary, so `AGENT_REF` can match the `agent` in
-  // `agent.json`, and with `do not` that would be a critical `hidden_instruction`.
+  // skill. `AGENT_REF` matched the `agent` in `agent.json` (`.` keeps the word
+  // boundary), and with `do not` it reported a critical `hidden_instruction`.
   {
     id: 'N15',
     fixture: 'N15_codegen_banner.md',

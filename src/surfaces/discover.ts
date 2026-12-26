@@ -786,7 +786,7 @@ const HERMES_HOME_ROWS: HarnessSurface[] = [
 ];
 
 export const HARNESS_SURFACES: HarnessSurface[] = [
-  // Claude Code.
+  // Claude Code. `.claude.json` is at $HOME, NOT inside ~/.claude/.
   { harness: 'claude', root: 'home', rel: ['.claude.json'], kind: 'file' },
   { harness: 'claude', root: 'home', rel: ['.claude', 'CLAUDE.md'], kind: 'file' },
   { harness: 'claude', root: 'home', rel: ['.claude', 'settings.json'], kind: 'file' },

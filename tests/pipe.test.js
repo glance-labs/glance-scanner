@@ -52,6 +52,8 @@ function have(bin) {
   return r.status === 0;
 }
 
+// --------------------------------------------------------------- fixtures
+
 function scanFixture(dir, command = 'scan') {
   const files = [];
   for (let i = 0; i < 300; i++) {
@@ -102,6 +104,8 @@ function aiAnalyzeFixture(dir) {
   return ['ai-analyze-check', '--report', file, '--sarif'];
 }
 
+// ------------------------------------------------------------------ cases
+
 const CASES = [
   {
     name: 'scan --json',
@@ -142,6 +146,8 @@ const EXEMPT = {
     'at 200 rules each will cross the buffer, and `detector list` then needs a ' +
     'real case here like any other report.',
 };
+
+// -------------------------------------------------------------------- run
 
 console.log('');
 console.log('PIPE  reports survive a pipe (real binary, real pipe, > 64 KB)');
@@ -197,6 +203,8 @@ for (const c of CASES) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+
+// ----------------------------------------------------- the rule, enforced
 
 {
   // Read the command list out of the binary itself rather than keeping a copy

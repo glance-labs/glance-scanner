@@ -67,6 +67,7 @@ const reportOf = (r) => {
 
 console.log('\nscan starts no external tool\n');
 
+// positive: source code and manifests in the scanned directory start nothing.
 const dirRun = run(['scan', project, '--json']);
 ok(
   'scan on a directory with source code: scans the agent file and starts no tool',
@@ -115,6 +116,7 @@ ok(
   withCode.err,
 );
 
+// negative: no code files, no note; and the flags of the removed code scan are unknown.
 writeInventory([]);
 const emptyCode = run(['scan', '--inventory', inventory, '--json']);
 ok(

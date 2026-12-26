@@ -557,6 +557,7 @@ for (const [test, live] of [
   );
 }
 
+// A linked SKILL.md that leads to a credential file is refused at a live path, whatever else reaches it.
 {
   const dir = tmp('exposed-credential');
   writeTree(dir, { '.env': PLANTED, '.hermes/skills/.archive/s/a.txt': '' });
@@ -586,6 +587,7 @@ for (const [test, live] of [
   );
 }
 
+// A link out of the scan is judged the same whether its folder is met before or after the skill that reads the target.
 {
   const outside = tmp('exposed-outside-order');
   writeTree(outside, { 's/SKILL.md': PLANTED });

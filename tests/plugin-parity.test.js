@@ -155,6 +155,7 @@ function componentFindings(report, base, components) {
     .sort();
 }
 
+/** The agent's home in a temp folder. Overrides are blank and APPDATA sits under it, so each agent uses its default. */
 function homeEnv(home) {
   return {
     HOME: home,

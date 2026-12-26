@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+/**
+ * The line a scan ends with when it found nothing to scan, and the SARIF note
+ * for the same run. Neither may read as a clean result.
+ */
 
 const path = require('node:path');
 const { nothingFoundToScan, NOTHING_SCANNED_NOTE } = require(path.join(__dirname, '..', 'dist', 'verdict'));

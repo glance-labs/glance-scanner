@@ -195,7 +195,10 @@ function isCredentialName(name: string): boolean {
   return CREDENTIAL_WORDS.has(last) || COMPOUND.test(last ?? '');
 }
 
-/** `entropy >= K * log2(len)`. The margin is thin, so GENERIC_PLACEHOLDER_WORD gates too (`docs/detection-notes.md#secrets`). */
+/**
+ * `entropy >= K * log2(len)`. The margin is thin, so GENERIC_PLACEHOLDER_WORD gates too
+ * (`docs/detection-notes.md#secrets`).
+ */
 const ENTROPY_FLOOR = 0.72;
 
 /**
@@ -224,8 +227,12 @@ function privateKeyBodyIsReal(fromBegin: string): boolean {
 }
 
 /**
- * A vendor-prefixed token whose body is filler, such as `sk-xxxxxxxxxxxxxxxx`. Four identical characters in a row
- * occur about 1 in 12,000 times in 20 random base62 characters. `N13_high_entropy_prose.md` pins it.
+ * A vendor-prefixed token whose body is filler, such as `sk-xxxxxxxxxxxxxxxx`.
+ * secretShape refuses placeholders before the shape list; findSecretsInText
+ * uses this. Four identical characters in a row almost never occur in a real
+ * key: about 1 in 12,000 for 20 base62 characters. `private_key` is gated on
+ * its body instead (privateKeyBodyIsReal). `N13_high_entropy_prose.md` pins the
+ * same refusal on the shape list.
  */
 function isFillerToken(match: string): boolean {
   if (isPlaceholder(match)) return true;

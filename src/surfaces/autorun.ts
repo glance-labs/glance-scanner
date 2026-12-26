@@ -162,6 +162,7 @@ function readJsonc(file: string): Parsed | null {
   } catch {
     return null;
   }
+  // An empty file holds no hooks, tasks or servers. It is not unparsed.
   if (isBlank(text)) return { doc: {}, text };
   const errors: ParseError[] = [];
   const doc = parseJsonc(text, errors, { allowTrailingComma: true });

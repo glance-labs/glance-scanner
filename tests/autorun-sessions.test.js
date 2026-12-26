@@ -318,6 +318,7 @@ const crypto = require('node:crypto');
       )
       .join('');
 
+  // 2a / 2b: five entries, one finding.
   const dir = tmp('collapse');
   const text = settingsFor(five);
   writeTree(dir, { '.claude/settings.json': text, ...scripts });
@@ -354,6 +355,7 @@ const crypto = require('node:crypto');
     JSON.stringify(hits),
   );
 
+  // 2c: the allowlist silences it; one changed command re-flags the file.
   writeAllow(dir, allowFor(five));
   const allowed = surfaces(dir, ['--json']);
   ok(
@@ -379,6 +381,7 @@ const crypto = require('node:crypto');
   );
   fs.writeFileSync(path.join(dir, '.claude', 'settings.json'), text);
 
+  // 2c: a sha256 pin is per hook.
   const pins = five.map((_, i) =>
     crypto
       .createHash('sha256')
@@ -411,6 +414,7 @@ const crypto = require('node:crypto');
     drifted.out,
   );
 
+  // 2d: two different settings files never collapse together.
   const two = tmp('collapse-two');
   writeTree(two, {
     '.claude/settings.json': settingsFor(five.slice(0, 2)),
@@ -426,6 +430,8 @@ const crypto = require('node:crypto');
     JSON.stringify(t.map((f) => ({ path: rel(two, f), entries: f.entries, occ: f.occurrences }))),
   );
 
+  // The two counts stay apart: the same five-hook file at two paths is one
+  // finding, occurrences 2 (paths) and entries 5 (hooks in the file).
   const copies = tmp('collapse-copies');
   writeTree(copies, {
     '.claude/settings.json': text,
@@ -440,6 +446,7 @@ const crypto = require('node:crypto');
     JSON.stringify(c),
   );
 
+  // 2e: one hook keeps its content-keyed id exactly.
   const one = tmp('collapse-one');
   const oneText = settingsFor([five[0]]);
   writeTree(one, { '.claude/settings.json': oneText, ...scripts });

@@ -89,7 +89,8 @@ const PROMPT_INJECTION_IDS = [
 
 /**
  * Rule ids no longer emitted, each mapped to the id that replaced it, the ids it was split into, or `null`.
- * `tests/sarif.test.js` fails on a removed entry, a reused key or a key CHANGELOG.md does not name (ADR 0013).
+ * A retired id keeps meaning what it meant, so never repoint a key. `tests/sarif.test.js` fails on a removed
+ * entry, a retired id made live again, or a key CHANGELOG.md does not name (ADR 0013).
  */
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[] | null>> = {
   // A category id that named one rule, mapped to that rule (ADR 0022).
@@ -116,6 +117,7 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[
   ],
   // Semantic analysis is removed and nothing replaced it.
   'analyze/semantic-analysis': null,
+  // The `analyze` command is removed in 4.0 and nothing replaced its rules.
   'analyze/unsafe_pickle': null,
   'analyze/bandit': null,
   'analyze/command_injection': null,
@@ -138,6 +140,7 @@ export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[
   'analyze/weak_crypto': null,
   'analyze/xss': null,
   'analyze/xxe_attack': null,
+  // `surfaces` runs no code engine, and nothing replaced these.
   'surfaces/command_injection': null,
   'surfaces/csrf': null,
   'surfaces/hardcoded_config': null,

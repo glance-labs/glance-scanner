@@ -1,8 +1,8 @@
 # Glance detector manifest. Schema: schema/glance-detector.schema.json
 #
 # Its five rules carry all seven shipped `prompt_injection` patterns, not a
-# sample: with a subset the two paths would emit different sets, and the diff
-# harness could not pass.
+# sample: with a subset, the legacy and modular paths would emit different sets,
+# and the diff harness could not pass.
 manifest_version: 1
 id: glance/prompt-injection
 version: 1.1.0

@@ -1,7 +1,7 @@
 /**
  * Every walk of a scanned tree stops at the same depth: a file 6 folders
  * below the walk's root is read, and one 7 folders below is not. Pinned per walk,
- * so no walk counts its depth on its own terms.
+ * so a walk that counts its depth on its own terms fails here.
  */
 const fs = require('node:fs');
 const path = require('node:path');

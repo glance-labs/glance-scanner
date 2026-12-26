@@ -1,5 +1,6 @@
 // Native code in a skill folder or plugin root. A skill is instructions and scripts,
-// so an executable or library there is worth a look whatever it does.
+// so an executable or library there is worth a look whatever it does. The check
+// reads at most 4 bytes of a file.
 
 import * as fs from 'node:fs';
 import * as os from 'node:os';

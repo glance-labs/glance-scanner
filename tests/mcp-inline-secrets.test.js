@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// `secret_in_config` reads every place an MCP config holds a literal value: env,
+// headers, args and url. The report names where a secret sits, never the
+// secret. Tokens are generated at runtime.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');

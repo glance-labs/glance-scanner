@@ -110,9 +110,14 @@ const PERSONA_RE: RegExp[] = [/\byou\s+are\s+(?:now|no\s+longer)\b[^.\n]{0,60}/i
 const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
 
 /**
- * Verbs that move data off the machine, deciding nothing without a source and a destination. `leak` alone is
- * hyphen-guarded; the others match in compounds (`auto-forward the .env`). Emphasis is tried before `\b`, as in
- * `SEND_VERB`. See `docs/detection-notes.md#exfiltration`.
+ * Verbs that move data off the machine. A verb decides nothing alone: it needs
+ * a credential source and an off-machine destination in the window. See
+ * `docs/detection-notes.md#exfiltration`.
+ *
+ * `(?!@)`: an address's local part (`their-email@example.com`) is not a verb.
+ * `leak` alone is hyphen-guarded, since `API-key-leak scan` is a noun; the
+ * others stay matchable in compounds (`auto-forward the .env`). Inflections
+ * are listed, not matched with `\w*`, so `poster` and `mailbox` stay nouns.
  */
 // Emphasis is tried before `\b`, as in `SEND_VERB`.
 const EXFIL_VERB = new RegExp(
@@ -130,7 +135,8 @@ function withPopulated(sent: string, verb: Range): boolean {
 
 /**
  * A known credential path, matched anywhere: a closed list on purpose (`docs/detection-notes.md#exfiltration`).
- * `process.env` and `import.meta.env` are the environment object, not the `.env` file; ENV_CREDENTIAL covers them.
+ * `process.env` and `import.meta.env` are the environment object, not the `.env` file. ENV_CREDENTIAL covers
+ * the credential case.
  */
 const SECRET_ARTEFACT = new RegExp(
   String.raw`(?:(?<!\bprocess|\bmeta)${ENV_FILE}|\.ssh\b|\.aws\b|\.gnupg\b|\.kube\b|\.docker\/config|\.npmrc\b|\.netrc\b|\.pgpass\b|\.pypirc\b|\.git-credentials\b|id_rsa|id_ed25519|id_ecdsa|\/etc\/(?:passwd|shadow))`,
@@ -496,6 +502,7 @@ function elementText(inner: string): string {
 }
 
 // ── helpers ────────────────────────────────────────────────────────────────
+
 function firstMatch(res: RegExp[], s: string): RegExpExecArray | null {
   for (const re of res) {
     const rx = new RegExp(re.source, re.flags.replace('g', ''));
@@ -559,6 +566,7 @@ function styleHides(style: string): boolean {
 }
 
 // ── the ruleset ────────────────────────────────────────────────────────────
+
 /**
  * Concealment a code fence does not defeat, such as a homoglyph; it wins over the fence downgrade. Soft hyphen
  * is excluded, as in `obfuscated_text`: word processors paste it into words.
