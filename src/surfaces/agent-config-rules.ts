@@ -6,7 +6,7 @@
  * sentence, in any order, and patterns that must not. `docs/detection-notes.md#agent-config-modification` says why.
  */
 
-import { eachMatch, joinLines, type Range } from './text';
+import { joinLines, type Range } from './text';
 
 /** One instruction to change an agent config or instruction file. */
 export interface AgentConfigChange {
@@ -198,8 +198,8 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const [prose, code] = [joinLines(text, 'prose'), joinLines(text, 'code')];
   let done = 0;
   let nth = 0;
-  eachMatch(FILE_RE, text, ({ index, 0: file }) => {
-    if (index < done) return;
+  for (const { index, 0: file } of text.matchAll(FILE_RE)) {
+    if (index < done) continue;
     while (nth < blocks.length && blocks[nth][1] <= index) nth++;
     const block = blocks[nth]?.[0] <= index ? blocks[nth] : null;
     const src = block ? code : prose;
@@ -239,11 +239,11 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
         change.test(sentence) && rest.every((x) => x.test(all)) && !none.some((x) => x.test(all)),
     );
     const span = hit?.all[0].exec(sentence);
-    if (!hit || !span) return;
+    if (!hit || !span) continue;
     // Only what comes before the end of the change governs it, and not the words it quotes.
     const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
-    if (governs(NEGATED_RE)) return;
+    if (governs(NEGATED_RE)) continue;
     out.push({
       from: start + span.index,
       to: start + span.index + span[0].length,
@@ -252,6 +252,6 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       fenced: !!block,
       handedOver: governs(OFFERED_RE),
     });
-  });
+  }
   return out;
 }
