@@ -44,7 +44,6 @@ function git(args) {
   });
 }
 
-/** Line numbers HEAD added or changed in `file`, from a zero-context diff. */
 function addedLines(mergeBase, file) {
   const lines = new Set();
   const diff = git(['diff', '-U0', '--no-renames', mergeBase, 'HEAD', '--', file]);
@@ -122,7 +121,6 @@ function textLines(lines, b) {
   return n;
 }
 
-/** 1-based line of the first line that is neither a shebang nor blank. */
 function firstContentLine(text) {
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {

@@ -8,11 +8,11 @@ export const EXIT_CLEAN = 0;
 export const EXIT_FINDINGS = 1;
 export const EXIT_INCOMPLETE = 2;
 
+// `info` sits below `low`, so no threshold reaches it.
 export const FAIL_ON_LEVELS = ['critical', 'high', 'medium', 'low', 'none'] as const;
 export type FailOn = (typeof FAIL_ON_LEVELS)[number];
 export const DEFAULT_FAIL_ON: FailOn = 'high';
 
-// `info` sits below `low`, so no threshold reaches it.
 /** Throws on an unknown level; the caller turns that into exit 2. */
 export function parseFailOn(value: string | undefined): FailOn {
   if (value === undefined) return DEFAULT_FAIL_ON;

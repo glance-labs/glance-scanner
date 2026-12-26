@@ -15,7 +15,6 @@ const ORDERS = [
 ];
 const home = tmp('link-order-home');
 
-/** A skill at `at` whose `SKILL.md` is a link, with the payload in `script`. */
 const linkedSkill = (at, script = 'run.js') => ({
   files: { 'body.txt': 'x\n', [`${at}/${script}`]: SCRIPT },
   links: { [`${at}/SKILL.md`]: 'body.txt' },

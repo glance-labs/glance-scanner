@@ -17,7 +17,6 @@ const {
   MCP_CONFIG_NAMES,
   harnessTreeMatch,
 } = require('../dist/surfaces/discover');
-// The directory walk alone.
 const inventoryOf = (dir) => discoverSurfaces({ dir }).inventory;
 
 let pass = 0,
@@ -38,7 +37,7 @@ function check(name, ok, detail) {
 const root = tmpDir('discovery');
 
 // A home-shaped tree: the user-scope file sits AT the root, beside .claude/,
-// not inside it. That placement is the defect, so the fixture reproduces it.
+// not inside it.
 fs.mkdirSync(path.join(root, '.claude'), { recursive: true });
 fs.mkdirSync(path.join(root, 'work', 'proj'), { recursive: true });
 
@@ -1002,9 +1001,8 @@ check(
   '',
 );
 
-// `.claude/skills` as a symlink to ../.agents/skills, as in a tester's real
-// repo, must not report every skill twice: `scanSurfaces`
-// drops a relinked path that adds nothing.
+// `.claude/skills` as a symlink to ../.agents/skills must not report every skill twice:
+// `scanSurfaces` drops a relinked path that adds nothing.
 const linkHome = tmp('link-home');
 writeIn(linkHome, '.agents/skills/deploy/SKILL.md', PLANTED);
 fs.mkdirSync(path.join(linkHome, '.claude'), { recursive: true });

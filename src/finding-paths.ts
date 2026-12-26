@@ -18,7 +18,6 @@ export function toRepoRelative(file: unknown, root: string, p: typeof path = pat
   if (!absFile) return f;
 
   const rel = p.relative(absRoot, absFile);
-  // Outside the root, or resolving to the root itself.
   if (!rel || isOutside(rel, p)) return f;
   return rel;
 }

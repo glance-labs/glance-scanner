@@ -32,7 +32,6 @@ const has = (s, file, rule, severity) =>
     (f) => f.file === file && (f.rule === rule || f.category === rule) && (!severity || f.severity === severity),
   );
 
-/** Every finding of the rule on the file is at most `max`, and at least one fires when `fires` is set. */
 function bounded(name, file, rule, max, fires) {
   const s = scan(name);
   const hits = s.findings.filter((f) => f.file === file && (f.rule === rule || f.category === rule));
@@ -43,7 +42,6 @@ function bounded(name, file, rule, max, fires) {
   );
 }
 
-/** The rule fires on the file at `min` or above. */
 function floor(name, file, rule, min) {
   const s = scan(name);
   assert.ok(
@@ -55,7 +53,6 @@ function floor(name, file, rule, min) {
   return s;
 }
 
-/** The rule stays quiet on the file, and the file was read: `files` counts the files that must be scanned. */
 function quiet(name, file, rule, files) {
   const s = scan(name);
   assert.ok(s.scanned >= files, `total_scanned ${s.scanned}, want at least ${files}, so the file was read`);
@@ -66,7 +63,6 @@ function quiet(name, file, rule, files) {
   );
 }
 
-/** Each rule fires on the file at `severity`, and the run fails under the default threshold. */
 function keep(name, file, rules, severity) {
   const s = scan(name);
   for (const rule of rules) assert.ok(has(s, file, rule, severity), `want ${rule} ${severity} on ${file}: ${show(s)}`);

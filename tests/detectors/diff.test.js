@@ -43,7 +43,6 @@ function bad(name, detail) {
   console.log(`  FAIL  ${name}${detail ? `  ${detail}` : ''}`);
 }
 
-/** Every markdown fixture, as instruction files. */
 function instructionFiles() {
   const out = [];
   const walk = (dir) => {
@@ -61,7 +60,6 @@ function instructionFiles() {
   return out;
 }
 
-/** Every JSON fixture that parses as an inventory. */
 function inventories() {
   const out = [];
   const walk = (dir) => {

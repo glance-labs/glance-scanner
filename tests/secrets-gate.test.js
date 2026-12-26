@@ -65,10 +65,8 @@ console.log('\nsecret_in_config must STILL fire (generated at runtime):');
   const runEnd = `ghp_${rand(B62, 32)}0000`;
   ok('a real ghp_ token ending 0000 fires', secretShape(runEnd) !== null, runEnd);
 
-  // A bare 32-char base62 token with no vendor prefix, forced to carry a digit
-  // and a letter, reaches the generic rule and must still fire. Retry until the
-  // generated token clears the (real) entropy floor, since a rare low-entropy
-  // draw is exactly what the threshold is allowed to reject.
+  // Redrawn until it clears the real entropy floor: a rare low-entropy draw is
+  // exactly what the threshold is allowed to reject.
   let bare,
     tries = 0,
     fired = false;

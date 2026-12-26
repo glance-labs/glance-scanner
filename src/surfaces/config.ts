@@ -133,9 +133,7 @@ export function findPlantedConfigs(
           seen[full] = true;
           found.push(full);
         }
-      } catch {
-        // not there
-      }
+      } catch {}
     }
   };
 

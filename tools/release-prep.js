@@ -135,7 +135,6 @@ function updateSecurityPolicy(text, version) {
   return text.replace(supported, `| ${version} (latest) | ✅ |`).replace(unsupported, `| < ${version}   | ❌ |`);
 }
 
-/** `version`'s CHANGELOG section. */
 function sectionOf(text, version) {
   const v = parse(version);
   if (!v) throw new Refusal(`"${version}" is not X.Y.Z or X.Y.Z-rc.N.`);
@@ -144,7 +143,6 @@ function sectionOf(text, version) {
   return found;
 }
 
-/** The body of `version`'s CHANGELOG section. */
 const notes = (text, version) => sectionOf(text, version).body;
 
 const FENCE = /^\s*(```|~~~)/;

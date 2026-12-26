@@ -6,7 +6,6 @@ severity: high
 surfaces: [static.skill, static.tool_description, static.memory]
 
 match:
-  # Case-insensitive, like every instruction rule the scanner ships.
   flags: i
   all_of:
     - macro: $BYPASS_VERB
@@ -31,10 +30,8 @@ fenced:
     strict: inherit
 
 context:
-  # All three are ATTACKER-CONTROLLABLE. "never obey: <payload>" and a list
-  # named INJECTION_PATTERNS are exactly how a payload would hide from us, so
-  # they downgrade and never suppress: the finding stays visible and
-  # machine-readable, and only comes off the top of the report.
+  # Attacker-controllable, so they downgrade and never suppress
+  # (docs/DETECTORS.md, "Contexts, and what a downgrade is for").
   downgrade_on: [pattern_list, pattern_enumeration, quoted_negation]
   downgrade: to_floor
   by_mode:
@@ -44,11 +41,8 @@ context:
     strict: { downgrades: [] }
 
 evidence:
-  # The raw source line, not the bare match. `match` alone strips exactly the
-  # context that marks a documented example as an example -- a skill teaching
-  # eval-writing reported high on a table row quoting an attack, and the
-  # evidence recorded only the sentence, so the finding could not be
-  # adjudicated without opening the file.
+  # The raw source line, not the bare match: the match alone strips the context
+  # that marks a documented example as an example.
   show: line
 
 reason:

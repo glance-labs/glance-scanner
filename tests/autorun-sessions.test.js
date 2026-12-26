@@ -542,7 +542,6 @@ const crypto = require('node:crypto');
     JSON.stringify(nw),
   );
 
-  // The same file spelled two ways is one counted file.
   const spelled = tmp('scanned-spelling');
   writeTree(spelled, { 'CLAUDE.md': `# Notes\n${'x'.repeat(64)}`, 'sub/keep.txt': '' });
   let sp;
@@ -560,7 +559,7 @@ const crypto = require('node:crypto');
     JSON.stringify(sp),
   );
 
-  // The engine check itself, on findings no real scan produces any more.
+  // The engine check itself, on findings no real scan produces.
   const { assertCounted } = require(path.join(__dirname, '..', 'dist', 'surfaces'));
   const thrown = (...args) => {
     try {

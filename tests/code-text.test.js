@@ -818,7 +818,7 @@ for (const [file, text] of [
   });
 }
 
-// A / with no closing / on its line is not a regex, as on main.
+// A / with no closing / on its line is not a regex.
 // A / that starts a line continues the line above: in Python it is division.
 test('a / at the start of a line is not a regex', () => {
   assert.ok(!readAt('total = (a\n  / b / 2)\ns = "not read"\n', 'not read'));

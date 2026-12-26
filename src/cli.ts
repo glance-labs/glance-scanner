@@ -413,7 +413,6 @@ const scan = program
           ),
         );
       } else if (options.json) {
-        // `repo` under --repo; `tree_config` whenever the tree holds Glance files of its own.
         const scanned: ScannedTarget = {
           ...(clone ? { repo: clone.repo } : {}),
           ...(treeConfig.files.length ? { tree_config: treeConfig } : {}),
@@ -455,7 +454,6 @@ const scan = program
         if (discovery) printDiscovery(discovery, clone?.repo);
         let noFindings = 'nothing to report.';
         if (incomplete) {
-          // Name everything that went unchecked, across the files of each reason.
           const kindOf = (kinds: { kind: UnparsedKind }[]): UnparsedKind => {
             const mcp = kinds.some((u) => u.kind !== 'auto-run config');
             const autorun = kinds.some((u) => u.kind !== 'MCP config');

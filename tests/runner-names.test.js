@@ -48,7 +48,6 @@ function check(label, ok, detail) {
   }
 }
 
-// The rule itself, on throwaway trees.
 const flagged = (files) => {
   const root = tmpDir('runner-names');
   try {
@@ -82,7 +81,6 @@ check(
   flagged(clean.concat(bad)).join(', '),
 );
 
-// This repository.
 const found = problems(__dirname);
 check(
   'every JavaScript file under tests/ is a runner, a fixture, a helper or an opt-in runner',

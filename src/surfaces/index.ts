@@ -79,12 +79,13 @@ export function fingerprint(rule: string, filePath: string, line: number | undef
   return h.digest('hex').slice(0, 8);
 }
 
+const ANCHOR_DIRS = new Set(['.github', '.cursor', '.vscode', '.devcontainer', '.claude', '.gemini', '.codex']);
+
 /**
  * Where a no-line finding sits, stable across checkouts and edits: the path
  * from its last agent or CI directory (`.github/scripts/x.sh`), else the file
  * name. Its evidence already names what it is about (ADR 0013).
  */
-const ANCHOR_DIRS = new Set(['.github', '.cursor', '.vscode', '.devcontainer', '.claude', '.gemini', '.codex']);
 export function entryAnchor(filePath: string): string {
   const segs = filePath.replace(/\\/g, '/').split('/').filter(Boolean);
   for (let i = segs.length - 2; i >= 0; i--) {
@@ -119,7 +120,6 @@ export function assertCounted(
   }
 }
 
-/** The files in `lists`, each once. Two spellings of one path are one file. */
 function surfaceFiles(lists: ReadonlyArray<readonly string[]>): string[] {
   const byKey = new Map<string, string>();
   for (const list of lists) {
@@ -370,7 +370,6 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       scannedPaths.add(p.path);
       scanned(rulesOf('instruction'));
     } catch (e) {
-      // Unreadable file: not a finding, and not fatal, but the scan is incomplete.
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
       console.error(`scan incomplete: ${couldNotScan('instruction', p.path, e)}`);
       unscanned.push(p.path);
@@ -439,19 +438,15 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     if (!bundleRoots.has(r.path)) binaryOnly++;
   }
 
-  // The same, for MCP config sources, read once per source. A source that will
-  // not read (an adapter's synthetic label, or an inline-only entry such as
-  // `P6_inline_secret.json`) is left unset, so its fingerprint falls back to the
-  // raw path rather than throwing.
+  // Content key per MCP config source. One that will not read (an adapter's synthetic label, or an
+  // inline-only entry such as `P6_inline_secret.json`) stays unset, so its fingerprint falls back to the raw path.
   const mcpContentKey: Record<string, string> = {};
 
   for (const s of servers) {
     if (mcpContentKey[s.source] !== undefined) continue;
     try {
       mcpContentKey[s.source] = crypto.createHash('sha256').update(fs.readFileSync(s.source, 'utf8')).digest('hex');
-    } catch {
-      // Synthetic or vanished source: fingerprint falls back to the raw path.
-    }
+    } catch {}
   }
 
   // The same, for auto-run files (ADR 0005): a planted hook copied to two

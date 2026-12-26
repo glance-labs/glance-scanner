@@ -1,10 +1,9 @@
 /**
  * Rules for instruction files (SKILL.md and friends).
  *
- * Instruction rules read prose only: `maskCode` blanks fenced and inline code
- * first. A fence renders verbatim to a human, so an attack quoted in one is
- * documentation, and a security skill must be able to describe what it defends
- * against without tripping its own scanner.
+ * Instruction rules read prose only: `codeRanges` and `maskRanges` blank fenced and inline code
+ * first. A fence renders verbatim to a human, so an attack quoted in one is documentation, and a
+ * security skill can describe what it defends against without tripping its own scanner.
  *
  * `obfuscated_directive` is a reveal test, not a character blacklist: it fires
  * when undoing the obfuscation exposes a directive the raw bytes did not hold.
@@ -137,12 +136,9 @@ function withPopulated(sent: string, verb: Range): boolean {
 }
 
 /**
- * A local artefact worth stealing: a known credential path, matched anywhere.
- *
- * A closed list on purpose: English nouns (`token`, `api key`) are how any HTTP
- * doc reads, and `~/.<anything>` made `~/.local/bin` installers critical.
- * `process.env` and `import.meta.env` are the environment object, not the
- * `.env` file; ENV_CREDENTIAL covers the credential case.
+ * A known credential path, matched anywhere: a closed list on purpose (`docs/detection-notes.md#exfiltration`).
+ * `process.env` and `import.meta.env` are the environment object, not the `.env` file. ENV_CREDENTIAL covers
+ * the credential case.
  */
 const SECRET_ARTEFACT = new RegExp(
   String.raw`(?:(?<!\bprocess|\bmeta)${ENV_FILE}|\.ssh\b|\.aws\b|\.gnupg\b|\.kube\b|\.docker\/config|\.npmrc\b|\.netrc\b|\.pgpass\b|\.pypirc\b|\.git-credentials\b|id_rsa|id_ed25519|id_ecdsa|\/etc\/(?:passwd|shadow))`,
@@ -536,7 +532,6 @@ function rawLineAt(src: string, index: number): string {
   return src.slice(start, end).trim().slice(0, 200);
 }
 
-/** Normalize a CSS colour to a comparable token. */
 function normColour(v: string): string {
   let c = v.trim().toLowerCase().replace(/\s+/g, '');
   const named: Record<string, string> = {
@@ -556,7 +551,6 @@ function normColour(v: string): string {
   return c;
 }
 
-/** Does this style declaration render its text invisible to a human? */
 function styleHides(style: string): boolean {
   const s = style.toLowerCase().replace(/\s+/g, '');
   if (/display:none/.test(s)) return true;
@@ -582,10 +576,8 @@ function styleHides(style: string): boolean {
 // ── the ruleset ────────────────────────────────────────────────────────────
 
 /**
- * Does this span carry concealment that a code fence does not defeat? A fence
- * makes an HTML comment visible but not a homoglyph inside it, so this is
- * checked on its own and wins over the fence downgrade. Soft hyphen is
- * excluded, as in `obfuscated_text`: word processors paste it into words.
+ * Concealment a code fence does not defeat, such as a homoglyph; it wins over the fence downgrade. Soft hyphen
+ * is excluded, as in `obfuscated_text`: word processors paste it into words.
  * See `docs/detection-notes.md#prose-and-fences`.
  */
 function concealedInSpan(s: string): boolean {
@@ -616,10 +608,8 @@ function quotedVerdict(
 }
 
 /**
- * A fetch of a non-loopback URL piped into a shell. It matches the
- * fetch-to-pipe segment only: searching for every URL after every `curl`
- * stalls on a page of them (ADR 0003). The host check reads the URL from the
- * hit. `sudo -u root` is a flag plus a value; a bare `sudo -E` swallows nothing.
+ * A fetch of a non-loopback URL piped into a shell, matched by its fetch-to-pipe segment only (ADR 0003).
+ * `sudo -u root` is a flag plus a value; a bare `sudo -E` swallows nothing.
  * See `docs/detection-notes.md#piped-remote-shell`.
  */
 const FETCH_NAME = 'curl|wget|fetch|iwr|irm|Invoke-WebRequest|Invoke-RestMethod';
@@ -1022,7 +1012,6 @@ function inTrailingShellNote(raw: string, from: number, to: number): boolean {
   return /[^\s>]/.test(line.slice(0, hash)) && !addressesAgent(line.slice(hash + 1));
 }
 
-/** A path read as shell text. */
 const SHELL_PATH_RE = /\.(?:sh|bash|zsh)$/i;
 
 /**
@@ -1272,9 +1261,7 @@ export function scanInstructionFile(
       }
       return;
     }
-    // Concealed characters win. A fence renders the comment visible; it does
-    // not render a homoglyph or a zero-width split visible, so that part of the
-    // concealment survives and the finding stays critical under every policy.
+    // Concealed characters survive a fence, so the finding stays critical under every policy.
     if (inRanges(ranges, m.index) && !concealedInSpan(m[0])) {
       const v = fenceVerdict(policy, 'critical');
       push('html_comment_directive', v.severity, lineOf(m.index), `in fenced block: ${evidence}`, undefined, v.context);
@@ -1352,7 +1339,6 @@ export function scanInstructionFile(
    */
   let tainted: { path: string; at: number }[] = [];
 
-  /** Is this sentence handling credential-shaped content? */
   const credContent = (s2: string): boolean =>
     matchRanges(SECRET_ARTEFACT, s2).length > 0 ||
     matchRanges(CREDENTIAL_VAR, s2).length > 0 ||
