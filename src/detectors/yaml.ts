@@ -107,7 +107,6 @@ function parseSingleQuoted(body: string): string {
   return body.replace(/''/g, "'");
 }
 
-/** A plain (unquoted) scalar, resolved to its type. */
 function plainScalar(s: string, line: number): YamlValue {
   const t = s.trim();
   if (t === '' || t === '~' || t === 'null' || t === 'Null' || t === 'NULL') return null;
@@ -120,7 +119,6 @@ function plainScalar(s: string, line: number): YamlValue {
   return t;
 }
 
-/** Parse a scalar that may be quoted. Used for values and for flow items. */
 function scalar(s: string, line: number): YamlValue {
   const t = s.trim();
   if (t.length >= 2 && t[0] === "'" && t[t.length - 1] === "'") {
@@ -363,7 +361,6 @@ export function parseYaml(src: string): YamlValue {
       if (ind < bodyIndent) break;
       bodyRaw.push(r.slice(bodyIndent));
     }
-    // Advance the block cursor past every line consumed here.
     const lastConsumed = i; // exclusive, 0-based
     while (cursor < lines.length && lines[cursor].n <= lastConsumed) cursor++;
 

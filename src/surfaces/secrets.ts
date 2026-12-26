@@ -122,8 +122,6 @@ export function secretShape(value: string, name?: string): string | null {
   const hex = HEX_VALUE.exec(v);
   if (hex) return name && isCredentialName(name) && isHexSecret(hex[1]) ? 'high_entropy' : null;
 
-  // Generic fallback: a long, high-entropy, single-token opaque string with
-  // no spaces, no path separators and no dots that would make it a hostname.
   if (
     v.length >= 32 &&
     /^[A-Za-z0-9_\-+/=]+$/.test(v) &&
@@ -205,9 +203,8 @@ function isCredentialName(name: string): boolean {
 }
 
 /**
- * `entropy >= K * log2(len)`: K=0.72 sits between the known false positive
- * (0.706) and the lowest real token (0.764), a thin margin, so
- * GENERIC_PLACEHOLDER_WORD gates too (`docs/detection-notes.md#secrets`).
+ * `entropy >= K * log2(len)`. K sits in a thin margin between the known false positive and the
+ * lowest real token, so GENERIC_PLACEHOLDER_WORD gates too (`docs/detection-notes.md#secrets`).
  */
 const ENTROPY_FLOOR = 0.72;
 
@@ -218,10 +215,8 @@ const ENTROPY_FLOOR = 0.72;
 const GENERIC_PLACEHOLDER_WORD = /(fake|testing|mock|dummy|sample|example|placeholder|not[-_]?real)/i;
 
 /**
- * A PEM private-key banner is real only when a credential-shaped body sits
- * between BEGIN and END, in a literal multiline PEM or the JSON-escaped
- * form. The smallest real body, Ed25519 PKCS#8, is 64 base64 characters and
- * documentation bodies strip to 0-11, so the floor is 40.
+ * A PEM private-key banner is real only when a credential-shaped body sits between BEGIN and END,
+ * literal or JSON-escaped. Why the floor is 40: `docs/detection-notes.md#secrets`.
  */
 function privateKeyBodyIsReal(fromBegin: string): boolean {
   // A real key has a matching END banner. Without one, a prose mention of the
@@ -230,9 +225,7 @@ function privateKeyBodyIsReal(fromBegin: string): boolean {
   if (end === -1) return false;
 
   const between = fromBegin.slice(0, end).replace(/^-----BEGIN[^-]*-----/i, '');
-  // The body between the banners is base64 lines and nothing else. Require it
-  // to be PREDOMINANTLY base64 once whitespace (real `\n` or the escaped `\n`)
-  // is removed: a real PEM is ~100%, `...` and prose are far below.
+  // Past whitespace, real or JSON-escaped, a real PEM body is ~100% base64; `...` and prose are far below.
   const nonSpace = between.replace(/\s/g, '').replace(/\\n/g, '');
   const body = nonSpace.replace(/[^A-Za-z0-9+/=]/g, '');
   if (!nonSpace.length) return false;

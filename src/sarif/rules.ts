@@ -89,8 +89,8 @@ const PROMPT_INJECTION_IDS = [
 
 /**
  * Rule ids no longer emitted, each mapped to the id that replaced it, the ids it was split into, or `null`.
- * Never remove an entry and never reuse a key: a retired id keeps meaning what it meant before.
- * Every key must be named in CHANGELOG.md (ADR 0013).
+ * A retired id keeps meaning what it meant, so never repoint a key. `tests/sarif.test.js` fails on a removed
+ * entry, a retired id made live again, or a key CHANGELOG.md does not name (ADR 0013).
  */
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[] | null>> = {
   // A category id that named one rule, mapped to that rule (ADR 0022).

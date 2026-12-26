@@ -239,8 +239,7 @@ export function parseDocument(file: string, text: string): unknown {
   const ext = path.extname(file).toLowerCase();
   if (ext === '.toml') return parseToml(text);
   if (ext === '.yaml' || ext === '.yml') {
-    // js-yaml 5 throws on an empty stream; v4 returned undefined. An empty
-    // config is not unparsed.
+    // js-yaml 5's `load` throws on an empty stream. An empty config is not unparsed.
     const docs = yaml.loadAll(text);
     if (docs.length === 0) return undefined;
     if (docs.length > 1) throw new Error('expected a single YAML document');
@@ -541,14 +540,11 @@ function pluginRootAt(
 }
 
 const CREDENTIAL_NAMES = ['auth.json', '.credentials.json', '.env'];
-// SSH keys by default name, with each `.pub` file.
 const SSH_KEY_NAMES = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519', 'id_ecdsa_sk', 'id_ed25519_sk'].flatMap((n) => [
   n,
   `${n}.pub`,
 ]);
-// `.env.*` files.
 const CREDENTIAL_PREFIXES = ['.env.'];
-// A `.ssh` folder below a root (the scanned folder or home).
 const CREDENTIAL_DIRS = ['.ssh'];
 // Folders whose files are credentials wherever they sit: a Claude Desktop
 // extension's settings hold the keys typed into its `userConfig`.
@@ -610,7 +606,6 @@ function instructionAllowed(file: string, walked?: Walked): boolean {
   if (base === 'plugin.yaml') {
     const pluginsDir = path.dirname(dir);
     if (walked.row && isPluginTree(walked.row) && path.resolve(pluginsDir) === path.resolve(walked.root)) return true;
-    // And at the top of a plugin the directory walk found.
     if (walked.row === CLONED_PLUGIN && path.resolve(dir) === path.resolve(walked.root)) return true;
     return PLUGIN_DIRS.some((segments) => endsWithPath(pluginsDir, segments));
   }
@@ -819,9 +814,7 @@ export const HARNESS_SURFACES: HarnessSurface[] = [
   { harness: 'antigravity', root: 'home', rel: ['.agents', 'agents'], kind: 'tree' },
   // Goose installs plugin skills here. A plugins folder, so its skills/ are read whole.
   { harness: 'goose', root: 'home', rel: ['.agents', 'plugins'], kind: 'tree' },
-  // CLAUDE_CODE_PLUGIN_CACHE_DIR replaces ~/.claude/plugins. Despite the
-  // name, that path is the plugins root; installed copies live in its
-  // cache/ subdirectory.
+  // CLAUDE_CODE_PLUGIN_CACHE_DIR replaces ~/.claude/plugins; see `ENV_ROOTS`.
   { harness: 'claude', root: 'claude-plugins', rel: [], kind: 'tree', skipChildren: CLAUDE_UNLOADED_PLUGIN_DIRS },
 
   // Cursor. The `.cursor/rules` home row is the twin of the project row, so
@@ -1490,9 +1483,7 @@ function expandStars(base: string, rel: readonly string[], list: TreeListing): s
       .filter((e) => e.isDirectory())
       .map((e) => e.name)
       .sort();
-  } catch {
-    // absent
-  }
+  } catch {}
   if (!names.length) return [path.join(base, ...rel)];
   return ([] as string[]).concat(...names.map((n) => expandStars(path.join(parent, n), rel.slice(star + 1), list)));
 }
@@ -1942,9 +1933,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       let stat: fs.Stats | null = null;
       try {
         stat = fs.statSync(location);
-      } catch {
-        /* absent */
-      }
+      } catch {}
       const found = !!stat && (row.kind === 'file' ? stat.isFile() : stat.isDirectory());
       if (found && row.kind === 'file') classify(location);
       if (found && row.kind === 'tree') walk(location, enterTree(location, row), treeAt, visit, unlisted, list);

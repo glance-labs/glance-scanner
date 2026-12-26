@@ -553,12 +553,12 @@ function reasonOf(error: unknown): string {
   return (error as NodeJS.ErrnoException)?.code || (error instanceof Error ? error.message : String(error));
 }
 
-/** `could not scan <surface> file <path>: <reason>`, escaped, for the line that says so. */
 /** A parsed value as an object, or null when it is not one. */
 export function asObject(v: unknown): Record<string, unknown> | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
+/** `could not scan <surface> file <path>: <reason>`, escaped, for the line that says so. */
 export function couldNotScan(surface: SurfaceKind, file: string, error: unknown): string {
   return `could not scan ${surface} file ${escapeControls(path.resolve(file))}: ${escapeControls(reasonOf(error))}`;
 }
@@ -586,10 +586,9 @@ export interface McpServerEntry {
   /** Hashes, never plaintext. Present when the adapter chose to hash. */
   env_values_hashed?: string[] | null;
   /**
-   * Inline env values, when and only when the config carried the value
-   * literally rather than as a reference. `secret_in_config` fires on the
-   * shape of these. An adapter that cannot distinguish inline from reference
-   * should omit this and accept the missed detection.
+   * Inline env values, only when the config carried the value literally rather than as a reference;
+   * `secret_in_config` fires on their shape. An adapter that cannot tell inline from reference omits
+   * this and accepts the missed detection.
    */
   env?: Record<string, string> | null;
   /** Inline HTTP header values, on the same terms as `env`. */
@@ -627,9 +626,9 @@ export interface Inventory {
   /** Source files. Accepted and never read: the scanner does not scan source code, and says so when the list is not empty. */
   code_files?: CodeFileEntry[];
   /**
-   * Config files that were present and not JSONC. Comments and trailing
-   * commas are accepted. Omitted when every config parsed. Discovery lists
-   * MCP configs; auto-run adds `tasks.json` and devcontainer files.
+   * Config files present that did not parse as JSONC (comments and trailing commas are accepted).
+   * Omitted when every config parsed. Discovery lists MCP configs; auto-run adds `tasks.json` and
+   * devcontainer files.
    */
   unparsed_configs?: string[];
   /**

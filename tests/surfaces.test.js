@@ -1216,7 +1216,7 @@ const NEGATIVE = [
     rule: 'codegen banner naming an agent.json source is not hidden_instruction',
     check: (r) => !r.findings.some((x) => x.category === 'hidden_instruction'),
   },
-  // The same defect with a hyphen: `agent-skills-main.md` keeps the boundary and
+  // The same shape with a hyphen: `agent-skills-main.md` keeps the boundary and
   // never reaches an extension. Copied byte for byte from openclaw/clawhub at
   // 3c9d4f12109bfd9b3ef8a42033228770f1bbe1d1, `.agents/skills/convex/SKILL.md`:6.
   {
@@ -2460,8 +2460,8 @@ function declaredPaths(c) {
   console.log('');
   console.log('IDSTABLE  a finding id must follow the content, not the checkout path');
   {
-    // The reported bug: one repo cloned twice gave the same `.mcp.json` finding
-    // two ids, so nothing could baseline it. Fixtures are named `config.json`:
+    // One repo cloned twice must give its `.mcp.json` finding one id, or nothing
+    // can baseline it. Fixtures are named `config.json`:
     // `scanSurfaces` takes a built inventory and never runs filename discovery.
     const mcpInv = (dir) => ({
       schema: 1,
@@ -2488,7 +2488,7 @@ function declaredPaths(c) {
       fB = pick(repB),
       fC = pick(repC);
 
-    // N18a: the bug itself. Same content, two paths, one id.
+    // N18a: same content, two paths, one id.
     if (fA && fB && fA.id === fB.id) {
       pass++;
       console.log(`  ok    N18a same config content at two paths -> one id  [${fA.id}]`);
@@ -2798,9 +2798,8 @@ function declaredPaths(c) {
     console.log('  FAIL  fingerprints differ between identical runs');
   }
 
-  // The scanner reads no source code. An inventory may still list code_files,
-  // and the scan never reads them: a file
-  // listed there is not scanned, even when it holds a surface finding.
+  // The scanner reads no source code: a file an inventory lists in code_files
+  // is not scanned, even when it holds a surface finding.
   {
     const withCode = await scanSurfaces(
       {

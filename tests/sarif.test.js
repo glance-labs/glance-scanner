@@ -590,7 +590,6 @@ console.log('\nSARIF  6. redaction canary');
     ok(`CLI output never contains ${JSON.stringify(bytes.slice(0, 20))}`, !r.stdout.includes(bytes));
   }
 
-  // The serializer itself, handed findings that carry evidence.
   const direct = serializeSarif(
     toSarif(
       {
@@ -750,7 +749,6 @@ console.log('\nSARIF  9. paths');
       /^[0-9a-f]{16}:1$/.test(out.partialFingerprints.primaryLocationLineHash),
     JSON.stringify(out),
   );
-  // The JSON id's file part is swapped for the root-relative path, encoded once, not twice.
   const odd = run0(aiLog([aiFinding({ id: 'x:3', file: '/r/my file%2.js' })])).results[0];
   ok(
     'a file name with a space and a % gives a root-relative glanceFindingId/v1, encoded once',
@@ -1040,7 +1038,6 @@ console.log('\nSARIF  12. catalogue');
     everyRule.length === RULE_IDS.length && unsentenced.length === 0,
     `${everyRule.length} rules; ${unsentenced.map((r) => `${r.id}: ${r.fullDescription.text}`).join(' | ')}`,
   );
-  // A category this release has no entry for still gets a rule, named after itself.
   const unmapped = aiLog([aiFinding({ category: 'no_such_category', severity: 'LOW' })]);
   const stray = ruleOf(unmapped, 'ai_analyze/no_such_category');
   ok(

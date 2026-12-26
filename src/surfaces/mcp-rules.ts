@@ -53,7 +53,6 @@ export function isLoopbackHost(host: string): boolean {
   if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || h === '::') return true;
   if (h.endsWith('.localhost')) return true;
   if (h.endsWith('.local')) return true;
-  // 127.0.0.0/8
   if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
   return false;
 }
@@ -105,7 +104,6 @@ function unpinnedRemoteExec(command: string, args: string[]): string | null {
 
   if (cmd === 'npx') {
     const yes = args.some((a) => a === '-y' || a === '--yes');
-    // First non-flag argument is the package spec.
     const pkg = args.find((a) => !a.startsWith('-'));
     if (!pkg) return null;
     if (yes && !isExactVersionSpec(pkg, 'npm')) return `npx ${pkg}`;
@@ -172,9 +170,8 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   }
 
   // ── secret_in_config ─────────────────────────────────────────────────────
-  // Only where the config carries the value inline: env, headers, args and the
-  // url. `env_keys` alone can never fire this: a name is not a secret.
-  // The evidence names where the value sits, never the value.
+  // `env_keys` alone never fires this: a name is not a secret. The evidence
+  // names where the value sits, never the value.
   const inline: Array<[string, string, string?]> = [
     ...Object.entries(entry.env || {}).map(([k, v]): [string, string, string] => [`env ${k}`, v, k]),
     ...Object.entries(entry.headers || {}).map(([k, v]): [string, string, string] => [`header ${k}`, v, k]),

@@ -1,7 +1,7 @@
 /**
  * Every walk of a scanned tree stops at the same depth: a file 6 folders
  * below the walk's root is read, and one 7 folders below is not. Pinned per walk,
- * because each walk once counted its depth on its own terms.
+ * so a walk that counts its depth on its own terms fails here.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -49,8 +49,8 @@ const files = (n) => ({
   }
 }
 
-// The planted-config walk skips the shared project list, not only its old five
-// names: a planted config inside a virtualenv or vendor tree is not ours.
+// The planted-config walk skips the shared project list: a planted config inside a
+// virtualenv or vendor tree is not ours.
 {
   const dir = tmp('walk-depth-skip');
   const skipped = ['.venv', 'venv', '.next', 'target', 'vendor', '.cache'];
@@ -319,7 +319,6 @@ if (process.platform !== 'win32' && process.getuid() !== 0) {
     const { files } = walkScanTree(dir, { home: tmp(`${name}-home`), listing, unlisted });
     return { files, dropped };
   };
-  // Six levels of 400 links, each to the next level.
   const levels = (dir) => {
     for (let level = 0; level < 6; level++) {
       fs.mkdirSync(path.join(dir, `l${level}`));
@@ -334,7 +333,6 @@ if (process.platform !== 'win32' && process.getuid() !== 0) {
     JSON.stringify(deep.dropped) === JSON.stringify(deepReversed.dropped),
     [deep.dropped.slice(0, 3), deepReversed.dropped.slice(0, 3)],
   );
-  // 300 links to one 2,000-file folder.
   const wide = budget('walk-link-wide', (dir) => {
     writeTree(dir, Object.fromEntries(Array.from({ length: 2000 }, (_, i) => [`big/f${i}.txt`, ''])));
     for (let i = 0; i < 300; i++) fs.symlinkSync('big', path.join(dir, `k${i}`));

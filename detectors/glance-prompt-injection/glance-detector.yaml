@@ -1,13 +1,8 @@
 # Glance detector manifest. Schema: schema/glance-detector.schema.json
 #
-# The second category migrated, and the one that decides whether the format is
-# real: it exercises macros, `within: sentence`, the region split, the fence
-# policy, the quoted-directive contexts and both modes.
-#
-# Its five rules carry ALL seven of the shipped `prompt_injection` patterns,
-# not a sample. A subset would leave the rest of the category on the legacy
-# path, the two paths would emit different sets, and the diff harness could not
-# pass -- which is exactly the check that makes this migration worth anything.
+# Its five rules carry all seven shipped `prompt_injection` patterns, not a
+# sample: with a subset, the legacy and modular paths would emit different sets,
+# and the diff harness could not pass.
 manifest_version: 1
 id: glance/prompt-injection
 version: 1.1.0

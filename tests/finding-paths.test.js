@@ -20,7 +20,6 @@ function ok(label, pass, detail) {
 
 console.log('\nRepo-relative finding paths\n');
 
-// Verbatim from the run recorded in the verdict-line PR.
 const ROOT = '/tmp/glance-repo-1788292131946';
 const HERETIC = [{ file: `${ROOT}/src/heretic/plugin.py`, line: 139 }];
 

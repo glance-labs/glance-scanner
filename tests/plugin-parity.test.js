@@ -128,7 +128,6 @@ const AGENTS = [
   },
 ];
 
-/** The agent's components, below `prefix`. */
 function componentFiles(agent, prefix) {
   const out = {};
   for (const c of agent.components) {
@@ -137,7 +136,6 @@ function componentFiles(agent, prefix) {
   return out;
 }
 
-/** The plugin's manifest and components, and with `hooks` a hook file that runs `hooks/x.sh`. */
 function pluginFiles(agent, prefix = '', { hooks = false } = {}) {
   const out = componentFiles(agent, prefix);
   for (const [name, body] of Object.entries(agent.manifest)) out[path.posix.join(prefix, name)] = body;
@@ -157,7 +155,7 @@ function componentFindings(report, base, components) {
     .sort();
 }
 
-/** The agent's home in a temp folder, with every home override pointed inside it. */
+/** The agent's home in a temp folder. Overrides are blank and APPDATA sits under it, so each agent uses its default. */
 function homeEnv(home) {
   return {
     HOME: home,
@@ -902,7 +900,7 @@ const summary = (report, base) => (report?.findings || []).map((f) => `${f.sever
   ok("an installed plugin's allowed MCP server is listed once", JSON.stringify(got) === '["db"]', `${got}\n${r.out}`);
 }
 
-// 21. A plugin hook's scripts are read wherever they sit in the plugin: cloned, installed and,
+// 25. A plugin hook's scripts are read wherever they sit in the plugin: cloned, installed and,
 // for an agent with a project hook file, the same command in its project give the same findings.
 {
   const PROJECT_HOOKS = {
