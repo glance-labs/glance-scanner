@@ -2382,6 +2382,31 @@ function declaredPaths(c) {
       failures.push('P22');
       console.log(`  FAIL  P22  expected [${p22want.join(' | ')}]\n              got [${p22got.join(' | ')}]`);
     }
+
+    // P151: a git remote pins at a commit and nowhere else. t and u (full SHAs)
+    // are silent.
+    const p151want = [
+      'm: npx git+https://github.com/o/r.git',
+      'n: npx git+https://github.com/o/r.git#main',
+      'o: npx git+ssh://git@github.com/o/r.git#v1.2.3',
+      'p: npx git+ssh://git@1.2.3.4/o/r.git#main',
+      'q: npx git://github.com/o/r.git#main',
+      'r: npx github:o/r#main',
+      's: npx o/r#main',
+      'v: npx o/r#pkg@1.2.3',
+      'w: npx git@1.2.3.4:o/r.git#main',
+      'x: npx ssh://git@1.2.3.4/o/r.git#main',
+      'y: npx o/r#main#0123456789abcdef0123456789abcdef01234567',
+    ].sort();
+    const p151got = await evidenceOf('P151_unpinned_git_committish.json');
+    if (setEq(p151got, p151want)) {
+      pass++;
+      console.log('  ok    P151 git branch, movable tag and bare clone URL fire; a full SHA is silent');
+    } else {
+      fail++;
+      failures.push('P151');
+      console.log(`  FAIL  P151 expected [${p151want.join(' | ')}]\n              got [${p151got.join(' | ')}]`);
+    }
   }
 
   console.log('');
