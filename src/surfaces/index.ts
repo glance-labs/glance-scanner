@@ -305,7 +305,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       mcpFile = { source: s.source, scanned: startFileLog(opts.onVerbose, s.source, 'mcp'), failed: false };
     }
     try {
-      raws.push(...scanMcpServer(s));
+      raws.push(...scanMcpServer(s, policy));
       scannedPaths.add(s.source);
     } catch (e) {
       // A malformed entry must not take the scan down. Skipping it is one
