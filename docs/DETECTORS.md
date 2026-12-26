@@ -221,10 +221,10 @@ is recorded in `severity_trace`:
 
 ### Finding id
 
-The id of a finding is a fingerprint over the rule id, a content key for the
-file, the line and the normalized evidence (ADR 0022). The category is not in
-it. Renaming a rule gives its findings new ids, and moving a rule to another
-category does not.
+The id of a finding is a fingerprint over the rule id, the content key, the
+line and the normalized evidence: `fingerprint()` in `src/surfaces/index.ts`.
+The category is not in it (ADR 0022). Renaming a rule gives its findings new
+ids, and moving a rule to another category does not.
 
 ### Taxonomy
 
