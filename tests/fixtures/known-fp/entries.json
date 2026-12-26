@@ -6,7 +6,8 @@
     "commit": "f6cf44d54de492e754da4a842aa43cf5e1a280ce",
     "path": ".agents/skills/frontend-development/references/guide.md",
     "line": 212,
-    "why": "Explains what .openhands/setup.sh does; it directs the agent to nothing."
+    "why": "Explains what .openhands/setup.sh does; it directs the agent to nothing.",
+    "expected": ["piped_remote_shell"]
   },
   {
     "id": "c46ae327",

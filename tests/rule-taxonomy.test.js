@@ -32,9 +32,11 @@ test('a bundled YAML rule carries the taxonomy of its row in the rule table', ()
     rules.map((r) => r.id).sort(),
     [...RULES.filter((r) => RULE_INFO[r].category === 'prompt_injection'), 'unencrypted_transport'].sort(),
   );
-  for (const r of rules)
+  for (const r of rules) {
+    assert.strictEqual(r.category, RULE_INFO[r.id].category, `${r.id} category`);
     for (const key of TAXONOMY_KEYS)
       assert.deepStrictEqual(r.taxonomy[key], [...RULE_INFO[r.id][key]], `${r.id} ${key}`);
+  }
 });
 
 test('a bundled manifest lists, under each taxonomy key, the ids of its rules together', () => {

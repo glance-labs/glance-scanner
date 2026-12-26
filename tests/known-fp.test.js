@@ -1,6 +1,6 @@
-// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does: what it
-// names must not fire on its file, or only at info with the `info` context. A `todo` entry still fires.
-// A `fill` entry is copied to a temp folder and completed there, so no key-shaped string is committed.
+// Scans each known false positive (tests/fixtures/known-fp/README.md) as `surfaces --dir` does. On the file an
+// entry names, the scan may report only a rule in `expected`, or at info with the `info` context. On a `todo`
+// entry it still reports. A `fill` entry is completed in a temp copy, so no key-shaped string is committed.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -31,18 +31,9 @@ async function scan(dir) {
   });
 }
 
-/** What an entry names: one rule, or every finding with one context. */
-const SELECTORS = {
-  rule: (f, id) => f.rule === id,
-  context: (f, id) => (f.contexts || []).includes(id),
-};
-
 for (const e of entries) {
-  const named = Object.keys(SELECTORS).filter((k) => e[k]);
-  assert.strictEqual(named.length, 1, `${e.id} must name one of rule and context`);
-  const [by] = named;
   const where = `${e.repo}@${e.commit.slice(0, 12)} ${e.path}${e.line ? `:${e.line}` : ''}`;
-  test(`${e.id} ${e[by]} stays quiet on ${where}`, { todo: e.todo }, async () => {
+  test(`${e.id}: the scanner reports no false positive on ${where}`, { todo: e.todo }, async () => {
     const dir = e.fill ? filled(e) : path.join(ROOT, e.id);
     const file = path.join(dir, e.path);
     assert.ok(fs.existsSync(file), `missing excerpt ${e.id}/${e.path}`);
@@ -50,12 +41,12 @@ for (const e of entries) {
     assert.ok(!(report.unscanned_files || []).includes(file), `${e.path} was not scanned`);
     const fired = report.findings.filter(
       (f) =>
-        SELECTORS[by](f, e[by]) &&
         path.resolve(f.path) === file &&
+        !e.expected?.includes(f.rule) &&
         !(e.info && f.severity === 'info' && f.contexts?.join() === e.info),
     );
     assert.deepStrictEqual(
-      fired.map((f) => `${f.severity} ${f.evidence}`),
+      fired.map((f) => `${f.severity} ${f.rule}${f.line ? ` line ${f.line}` : ''}`),
       [],
       e.why,
     );

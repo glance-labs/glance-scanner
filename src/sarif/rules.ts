@@ -89,7 +89,7 @@ const PROMPT_INJECTION_IDS = [
 
 /**
  * Rule ids no longer emitted, each mapped to the id that replaced it, the ids it was split into, or `null`.
- * Never remove an entry and never reuse a key: a retired id keeps meaning what it meant.
+ * Never remove an entry and never reuse a key: a retired id keeps meaning what it meant before.
  * Every key must be named in CHANGELOG.md (ADR 0013).
  */
 export const RETIRED_RULE_IDS: Readonly<Record<string, string | readonly string[] | null>> = {

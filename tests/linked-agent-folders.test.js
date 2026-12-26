@@ -485,7 +485,7 @@ if (process.platform !== 'win32') {
   ok('one linked out of it is not opened', r.status === 2 && !r.opened.some((p) => p.startsWith(out)), r.unread);
 }
 
-// Setups that stay as they were: clean, complete, exit 0.
+// Setups that stay as they were before: clean, complete, exit 0.
 {
   const dir = tmp('links-kept');
   writeTree(dir, {
