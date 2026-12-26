@@ -57,6 +57,7 @@ Type: one per item.
 | `documentation` | Documentation, including comment-only changes. |
 | `testing` | The change is tests or verification scenarios. Tests inside a behavior change take that behavior's label. |
 | `maintenance` | Dependency or tooling upkeep. Includes a `build` or `ci` change of that kind, and a dependency bump. |
+| `refactor` | A `refactor`. Code restructured, behavior unchanged. |
 
 Area: any that match.
 
