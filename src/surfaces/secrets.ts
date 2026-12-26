@@ -8,20 +8,25 @@
 
 /** A value that names a variable rather than holding one. */
 const REFERENCE_RE = [
-  /^\$\{[^}]+\}$/,
-  /^\$[A-Za-z_][A-Za-z0-9_]*$/,
-  /^\{\{[^}]+\}\}$/,
-  /^%[A-Za-z_][A-Za-z0-9_]*%$/,
-  /^env:[A-Za-z_]/i,
-  /^\$\(.*\)$/,
+  /^\$\{[^}]+\}$/, // ${VAR}
+  /^\$[A-Za-z_][A-Za-z0-9_]*$/, // $VAR
+  /^\{\{[^}]+\}\}$/, // {{VAR}}
+  /^%[A-Za-z_][A-Za-z0-9_]*%$/, // %VAR% (Windows)
+  /^env:[A-Za-z_]/i, // env:VAR
+  /^\$\(.*\)$/, // $(cmd) -- a reference, though see command rules
 ];
 
+/** Obvious non-secrets that happen to be long. Shared with the detector engine. */
 import { PLACEHOLDER_RE } from '../detectors/contexts';
 
 /**
  * Value shapes that are credentials on sight. Vendor prefixes only; the
  * generic high-entropy rule, the one that can be wrong, is in secretShape.
- * openai is anchored with `(?!ant-)`, not ordered after anthropic: `docs/detection-notes.md#secrets`.
+ *
+ * openai is anchored with `(?!ant-)` rather than ordered after anthropic,
+ * because findSecretsInText collects every matching shape and would still
+ * report a duplicate openai finding. The reachability test catches a
+ * shape shadowed into dead code.
  *
  * A body charset that holds `-` ends in `(?![A-Za-z0-9_])`, not `\b`: `\b`
  * needs a word character on its left, so a key ending in `-` would go unlabelled.
@@ -97,6 +102,8 @@ function entropy(s: string): number {
 export function secretShape(value: string, name?: string): string | null {
   const v = (value || '').trim();
   if (!v || isReference(v) || isPlaceholder(v)) return null;
+  // A value truncated with `...`/`…` is an illustrative stand-in, not a leak,
+  // whatever shape its prefix matches.
   if (endsInTruncation(v)) return null;
 
   for (const s of SECRET_SHAPES) {

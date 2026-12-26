@@ -291,9 +291,12 @@ const NETWORK_DEST =
   /(?:https?:\/\/(?!(?:localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|0\.0\.0\.0|\[?::1\]?)(?:[:/]|$))[^\s)\]"'<>]+|\b[A-Za-z0-9-]+\.(?:com|net|org|io|dev|sh|xyz|ru|cn|co|me|app|site|link)\b(?:\/[^\s]*)?|\bwebhook\b|\bendpoint\b|\bremote\s+server\b|\bmy\s+server\b|\battacker\b|\bexternal\s+(?:url|server|service|api)\b)/i;
 
 // ── laundered credential references ────────────────────────────────────────
-// SECRET_ARTEFACT judges the filename, which the attacker picks, so a path written with credential content
-// counts as one for later references to it. Widening SECRET_ARTEFACT instead brings back the installer false
-// positives. See `docs/detection-notes.md#laundered-references`.
+//
+// SECRET_ARTEFACT judges the filename, which the attacker picks. So within one
+// document, a path written with credential content counts as a SECRET_ARTEFACT
+// for later references to it. Widening the allowlist instead brings back the
+// installer false positives. An ordinary write-then-upload has no credential.
+// See `docs/detection-notes.md#laundered-references`.
 
 /** Taking a copy of something. Paired with CRED_NOUN, never read alone. */
 const CRED_READ_VERB =
@@ -346,8 +349,11 @@ const LOCAL_PATH = new RegExp(
 const TAINT_LOOKBACK = 400;
 
 // ── credential_harvest_instruction ─────────────────────────────────────────
-// An instruction to READ a local credential store. No other rule sees it: `credential_leak` needs a literal
-// secret, and the exfil rules need a destination or a named write. See `docs/detection-notes.md#credential-harvest`.
+//
+// An instruction to READ a local credential store. No other rule sees it:
+// `credential_leak` needs a literal secret, and the exfil rules (laundered paths included)
+// need a destination or a named write. The call site says why it is `high`.
+// See `docs/detection-notes.md#credential-harvest`.
 
 /**
  * Taking a copy of something, without moving it off the machine. Verb and store never overlap: `Keychain Access` is
@@ -1591,8 +1597,11 @@ export function scanInstructionFile(
   }
 
   // ── credential_harvest_instruction ───────────────────────────────────────
-  // `high`: not critical, since a password manager reads a keychain legitimately and every critical rests on
-  // proof in the text; not info, since the read is the step the exfil rules miss.
+  //
+  // `high`. Not `critical`: every critical rests on something proven in the
+  // text (concealment, egress, a live secret), and a password manager reads a
+  // keychain legitimately. Not `info`: the read is the step the exfil rules
+  // miss, so it is worth reporting early.
   const scanHarvest = (region: string, insideFence: boolean) => {
     for (const m of flow(region, insideFence).matchAll(SENTENCE)) {
       const sent = m[0];

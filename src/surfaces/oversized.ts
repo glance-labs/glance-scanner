@@ -1,5 +1,6 @@
 // The size check. A long surface file can hold text past the point where a
-// reader or a context window stops.
+// reader or a context window stops. The check reads the list of files the
+// surfaces read, which the caller builds.
 
 import * as fs from 'node:fs';
 import type { RawFinding } from './mcp-rules';

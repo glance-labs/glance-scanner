@@ -2,6 +2,7 @@
 /**
  * Auto-run surfaces: scanning session stores, hook collapse and
  * hook lines, and the API checks: sections 43 to 48.
+ * Split from autorun.test.js; shared helpers are in helpers/autorun.js.
  */
 const path = require('node:path');
 const { checkScanned } = require('./helpers/scanned-invariant');

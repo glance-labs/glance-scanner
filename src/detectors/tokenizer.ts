@@ -110,6 +110,7 @@ export function tokenize(raw: string): Tokenized {
     fenced.push(r);
   });
 
+  // Inline spans are the code ranges that are not inside a fenced block.
   const inFence = (i: number) => fenced.some((f) => i >= f[0] && i < f[1]);
   const spans = code.filter((r) => !inFence(r[0]) && !fenced.some((f) => f[0] === r[0] && f[1] === r[1]));
 

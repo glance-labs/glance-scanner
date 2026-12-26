@@ -485,7 +485,10 @@ export const VALIDATORS: { [name: string]: ValidatorFn } = {
     const eco = p.ecosystem === 'uv' ? 'uv' : 'npm';
     return !isExactVersionSpec(v, eco);
   },
-  /** The host is not loopback: `http://localhost:8644/health` crosses no network. */
+  /**
+   * The host is not loopback: `http://localhost:8644/health` crosses no network.
+   * Added for `unencrypted_transport` (docs/DETECTORS.md).
+   */
   not_loopback: (v) => {
     const host = hostOfUrl(v.trim());
     return host !== null && !isLoopbackHost(host);

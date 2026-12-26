@@ -1001,9 +1001,8 @@ check(
   '',
 );
 
-// `.claude/skills` as a symlink to ../.agents/skills must not report every
-// skill twice: `scanSurfaces`
-// drops a relinked path that adds nothing.
+// `.claude/skills` as a symlink to ../.agents/skills must not report every skill twice:
+// `scanSurfaces` drops a relinked path that adds nothing.
 const linkHome = tmp('link-home');
 writeIn(linkHome, '.agents/skills/deploy/SKILL.md', PLANTED);
 fs.mkdirSync(path.join(linkHome, '.claude'), { recursive: true });

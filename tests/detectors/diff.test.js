@@ -75,7 +75,9 @@ function inventories() {
         const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
         if (doc && doc.schema === 1 && Array.isArray(doc.mcp_servers))
           out.push({ name: path.relative(FIX, p), inv: doc });
-      } catch {}
+      } catch {
+        /* not an inventory */
+      }
     }
   };
   walk(FIX);

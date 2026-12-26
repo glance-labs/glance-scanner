@@ -637,15 +637,17 @@ export interface Inventory {
    */
   unrecognized_configs?: string[];
   /**
-   * Parsed MCP and settings configs, a settings file that lists no server included, which `scanSurfaces`
-   * reads for the settings checks. Omitted when there are none. An adapter inventory that leaves this out
-   * skips those checks, the same way `--inventory` skips auto-run.
+   * Parsed MCP and settings configs, including a settings file that lists no
+   * server. `scanSurfaces` reads these for the settings checks.
+   * Omitted when there are none. An adapter inventory that leaves this out
+   * does not run those checks, the same way `--inventory` skips auto-run.
    */
   config_files?: string[];
   /**
-   * Files found and then not scanned: an unreadable prompt, auto-run or settings file, an MCP config with
-   * an entry whose scan failed, or a link that leaves the scanned folder or names a credential file.
-   * Omitted when there are none. Same incomplete-scan contract as `unparsed_configs`.
+   * Files that were found and then could not be scanned: an unreadable prompt,
+   * auto-run or settings file, an MCP config with an entry whose scan failed, or
+   * a link to such a file that leaves the scanned folder or names a credential file.
+   * Omitted when there are none. Same incomplete-scan contract as unparsed.
    */
   unscanned_files?: string[];
 }

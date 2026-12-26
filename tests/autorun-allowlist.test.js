@@ -2,6 +2,7 @@
 /**
  * Auto-run surfaces: allow.yml, the user allowlist, and Cursor rules and hooks:
  * sections 22 to 41.
+ * Split from autorun.test.js; shared helpers are in helpers/autorun.js.
  */
 const path = require('node:path');
 const {

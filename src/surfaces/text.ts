@@ -147,8 +147,10 @@ export function codeRanges(src: string, indented = true): Range[] {
   const ranges: Range[] = [];
   let work = src;
 
-  // An unclosed fence runs to end of file, `(?![\s\S])`, not `$`: under the `m` flag `$` matches at every
-  // line end, and the fence would mask only its first body line (`real/R1_fitness_nutrition.SKILL.md`).
+  // Fenced blocks, to the closing fence or to end of file if never closed. End
+  // of file is `(?![\s\S])`, not `$`: under the `m` flag `$` matches at every
+  // line end, and the fence would mask only its first body line
+  // (`real/R1_fitness_nutrition.SKILL.md`).
   work = work.replace(
     /^([ \t]*)(`{3,}|~{3,})[^\n]*\n([\s\S]*?)(^[ \t]*\2[^\n]*$|(?![\s\S]))/gm,
     (m: string, ...rest: unknown[]) => {
@@ -158,12 +160,14 @@ export function codeRanges(src: string, indented = true): Range[] {
     },
   );
 
+  // Inline code spans, single or multiple backticks.
   work = work.replace(/(`+)(?:(?!\1)[\s\S])*?\1/g, (m: string, ...rest: unknown[]) => {
     const off = rest[rest.length - 2] as number;
     ranges.push([off, off + m.length]);
     return blank(m);
   });
 
+  // Indented code blocks, only where the previous line is blank.
   if (!indented) return ranges.sort((a, b) => a[0] - b[0]);
   work.replace(
     /(^|\n)[ \t]*\n((?:(?: {4}|\t)[^\n]*\n?)+)/g,

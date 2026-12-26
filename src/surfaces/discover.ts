@@ -1493,9 +1493,9 @@ function expandStars(base: string, rel: readonly string[], list: TreeListing): s
  * Hermes also load from each directory above the working directory, up to
  * the repository root.
  */
-// Walk-only case variants (Agents.md, claude.md, AGENTS.MD and the like) stay
-// out: on a case-insensitive disk a lookup by those names would read AGENTS.md
-// or CLAUDE.md twice.
+// Grok's AGENT.md is here. Walk-only case variants (Agents.md, claude.md,
+// AGENTS.MD and the like) stay out: on a case-insensitive disk a lookup by
+// those names would read AGENTS.md or CLAUDE.md twice.
 const PARENT_INSTRUCTION_NAMES = [
   'AGENTS.md',
   'AGENTS.override.md',

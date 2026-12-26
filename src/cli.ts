@@ -155,6 +155,7 @@ function exitAfterFlush(code: number): never {
 }
 
 // ── scan command ───────────────────────────────────────────────
+//
 // An agent reads MCP server entries and skill files as configuration and instruction.
 // They are the same on every host, so every platform adapter gets this from the shipped CLI.
 const scan = program
@@ -630,6 +631,7 @@ function namePaths(paths: string[]): string {
 }
 
 // ── detector command ───────────────────────────────────────────
+//
 // `lint` answers "would the loader take this package"; `test` answers "does it
 // do what it says". Not behind GLANCE_DETECTORS, so a contributor can lint a
 // package before turning the engine on.
@@ -664,6 +666,7 @@ detector
   });
 
 // ── safe-excerpt command ───────────────────────────────────────
+//
 // For an agent triaging a surfaces report: the finding is named by id, so a
 // hostile path never reaches the agent's shell, and its lines arrive fenced.
 program
@@ -696,6 +699,7 @@ program
   });
 
 // ── ai-analyze-check command ───────────────────────────────────
+//
 // For the agent running the experimental scanner-ai-analyze skill: the
 // skill writes its report as JSON; this checks it and, with --sarif, converts it.
 program
