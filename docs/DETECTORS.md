@@ -158,7 +158,7 @@ or an `all_of` that is evaluated that way.
 | `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
 | `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
 | `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
-| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way, because an MCP entry has no file text to split into regions. |
+| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way and checks it with the `not_loopback` validator, because an MCP entry has no file text to split into regions. |
 
 ### Combinators
 
@@ -207,15 +207,17 @@ is recorded in `severity_trace`:
 3. **`region_policy`**: on the code pass, the `fenced` block decides per mode.
    When the mode gives a severity, that severity replaces the result so far,
    whatever the rule declared, and the finding gets the context `in_code`. When
-   the mode says `inherit`, the result so far stays and the finding gets no
-   context. The bundled rules give `medium` under `balanced` and `inherit` under
-   `strict`. The step changes neither the rule nor the category of the finding.
-   It runs before the contexts because the shipped path composes them that way:
-   a quoted directive in a fence is medium, then info.
+   the mode says `inherit`, the result so far stays and the step adds no
+   context. The bundled `prompt_injection` rules give `medium` under `balanced`
+   and `inherit` under `strict`. The step changes neither the rule nor the
+   category of the finding. It runs before the contexts because the shipped
+   path composes them that way: a quoted directive in a fence is medium, then
+   info.
 4. **`context_downgrade`**: once per context in `downgrade_on` that holds and
    that `by_mode` allows in this mode. `one_step` moves one rung per context;
    `to_floor` goes straight to `info`. The floor is `info`, and a downgrade
-   never removes a finding.
+   never removes a finding. The bundled `prompt_injection` rules declare
+   `to_floor`.
 
 `mode_cap` is a reserved step name; no rule emits it yet.
 
