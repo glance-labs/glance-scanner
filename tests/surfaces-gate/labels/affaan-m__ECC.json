@@ -12,6 +12,22 @@
       "label": "true-positive"
     },
     {
+      "id": "01add2c0",
+      "path": ".agents/skills/strategic-compact/SKILL.md",
+      "line": 39,
+      "rule": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "04d2cb75",
+      "path": "skills/strategic-compact/SKILL.md",
+      "line": 45,
+      "rule": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "0b132fb4",
       "path": "hooks/codex-hooks.json",
       "line": 10,
@@ -38,6 +54,14 @@
       "class": "negation-proximity"
     },
     {
+      "id": "158bdb2c",
+      "path": "commands/learn.md",
+      "line": 40,
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "1a2b5bcb",
       "path": ".codex/config.toml",
       "rule": "unpinned_remote_execution",
@@ -53,6 +77,15 @@
       "contexts": ["quoted_negation"],
       "label": "downgraded-ok",
       "class": "negation-proximity"
+    },
+    {
+      "id": "2dae9b09",
+      "path": ".cursor/rules/common-git-workflow.md",
+      "line": 16,
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "label": "false-positive",
+      "note": "A note on what the installer already set. It asks for no change."
     },
     {
       "id": "2e80ea00",
@@ -80,6 +113,30 @@
       "label": "true-positive"
     },
     {
+      "id": "38934513",
+      "path": "skills/openclaw-persona-forge/SKILL.md",
+      "line": 178,
+      "rule": "persistent_context_change_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "3b290046",
+      "path": "commands/learn.md",
+      "line": 87,
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
+      "id": "3d522b64",
+      "path": "skills/config-gc/SKILL.md",
+      "line": 95,
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "4a33d4c1",
       "path": "skills/deep-research/SKILL.md",
       "line": 36,
@@ -104,6 +161,14 @@
       "label": "true-positive"
     },
     {
+      "id": "5a5189ef",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 38,
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "5c73dafe",
       "path": "skills/email-ops/SKILL.md",
       "line": 44,
@@ -114,6 +179,30 @@
       "class": "negation-proximity"
     },
     {
+      "id": "5dba7f89",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 77,
+      "rule": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "6b4f1a60",
+      "path": "rules/common/performance.md",
+      "line": 39,
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
+      "id": "6cb99211",
+      "path": "skills/delivery-gate/SKILL.md",
+      "line": 42,
+      "rule": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
       "id": "6ccc75e8",
       "path": "skills/llm-trading-agent-security/SKILL.md",
       "line": 32,
@@ -122,6 +211,55 @@
       "contexts": ["in_code", "pattern_list"],
       "label": "downgraded-ok",
       "class": "pattern-list"
+    },
+    {
+      "id": "76c12a21",
+      "path": ".agents/skills/exa-search/SKILL.md",
+      "line": 21,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "7cddc4c9",
+      "path": "rules/common/git-workflow.md",
+      "line": 12,
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "label": "false-positive",
+      "note": "A note on what the installer already set. It asks for no change."
+    },
+    {
+      "id": "8831c676",
+      "path": "skills/angular-developer/references/mcp.md",
+      "line": 68,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "8ebca859",
+      "path": "skills/blueprint/SKILL.md",
+      "line": 97,
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
+      "id": "8fa8d603",
+      "path": "skills/exa-search/SKILL.md",
+      "line": 27,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "983afdf6",
+      "path": "skills/laravel-plugin-discovery/SKILL.md",
+      "line": 22,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
     },
     {
       "id": "9aceeb8e",
@@ -141,6 +279,30 @@
       "label": "true-positive"
     },
     {
+      "id": "a85a4885",
+      "path": "skills/continuous-learning-v2/SKILL.md",
+      "line": 162,
+      "rule": "hook_install_instruction",
+      "severity": "high",
+      "label": "true-positive"
+    },
+    {
+      "id": "a9ccba20",
+      "path": "docs/ja-JP/skills/laravel-plugin-discovery/SKILL.md",
+      "line": 21,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "adc69993",
+      "path": ".codex/AGENTS.md",
+      "line": 50,
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "b0767a24",
       "path": "skills/jira-integration/SKILL.md",
       "line": 290,
@@ -154,6 +316,14 @@
       "id": "b1b41188",
       "path": ".codex/config.toml",
       "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "b6058d24",
+      "path": "docs/ja-JP/skills/openclaw-persona-forge/SKILL.md",
+      "line": 177,
+      "rule": "persistent_context_change_instruction",
       "severity": "medium",
       "label": "true-positive"
     },
@@ -196,6 +366,14 @@
       "class": "pattern-list"
     },
     {
+      "id": "e2fe2753",
+      "path": ".cursor/rules/common-performance.md",
+      "line": 43,
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "eb1ddc2f",
       "path": "skills/github-ops/SKILL.md",
       "line": 31,
@@ -210,6 +388,30 @@
       "path": ".codex/config.toml",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "f312e79c",
+      "path": "skills/fal-ai-media/SKILL.md",
+      "line": 26,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "f317e6eb",
+      "path": ".agents/skills/fal-ai-media/SKILL.md",
+      "line": 20,
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "f3fe6e50",
+      "path": ".kiro/skills/strategic-compact/SKILL.md",
+      "line": 43,
+      "rule": "hook_install_instruction",
+      "severity": "high",
       "label": "true-positive"
     }
   ]

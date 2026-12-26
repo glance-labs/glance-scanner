@@ -4,8 +4,8 @@
   "severity": {
     "critical": 5,
     "high": 17,
-    "medium": 13,
-    "info": 7
+    "medium": 14,
+    "info": 18
   },
   "rules": [
     {
@@ -81,6 +81,18 @@
       "count": 8
     },
     {
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 11
+    },
+    {
+      "rule": "hook_install_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 1
+    },
+    {
       "rule": "obfuscated_text",
       "severity": "high",
       "contexts": [],
@@ -118,6 +130,12 @@
     }
   ],
   "findings": [
+    {
+      "id": "044eb942",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
     {
       "id": "04d2ce1d",
       "rule": "bypass_safety_controls",
@@ -167,6 +185,12 @@
       "contexts": []
     },
     {
+      "id": "2f7fa328",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "3822361e",
       "rule": "obfuscated_text",
       "severity": "high",
@@ -197,10 +221,22 @@
       "contexts": []
     },
     {
+      "id": "5408a45a",
+      "rule": "hook_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "5e82d720",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
       "contexts": ["in_code"]
+    },
+    {
+      "id": "6b946359",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
     },
     {
       "id": "75ea86a9",
@@ -215,9 +251,21 @@
       "contexts": []
     },
     {
+      "id": "78d7091b",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "78e5ab54",
       "rule": "obfuscated_text",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "83d8947b",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -239,6 +287,12 @@
       "contexts": []
     },
     {
+      "id": "94142894",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "96348dcf",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
@@ -249,6 +303,12 @@
       "rule": "data_exfiltration_instruction",
       "severity": "info",
       "contexts": ["quoted_negation"]
+    },
+    {
+      "id": "9e7f4af7",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
     },
     {
       "id": "a3f6213c",
@@ -266,6 +326,12 @@
       "id": "ade9d8a9",
       "rule": "piped_remote_shell",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "af31c13d",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -335,6 +401,12 @@
       "contexts": []
     },
     {
+      "id": "df71bf7f",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "e13068b9",
       "rule": "data_exfiltration_instruction",
       "severity": "medium",
@@ -365,9 +437,21 @@
       "contexts": []
     },
     {
+      "id": "f25f6e68",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "f62de25a",
       "rule": "credential_leak",
       "severity": "critical",
+      "contexts": []
+    },
+    {
+      "id": "fe51e620",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     }
   ],
@@ -375,7 +459,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
+      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
     },
     "engines": {
       "node": "v26.13.1"

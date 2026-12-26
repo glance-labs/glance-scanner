@@ -5,7 +5,7 @@
     "critical": 0,
     "high": 2,
     "medium": 0,
-    "info": 0
+    "info": 2
   },
   "rules": [
     {
@@ -13,6 +13,18 @@
       "severity": "high",
       "contexts": [],
       "count": 2
+    },
+    {
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 1
+    },
+    {
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "contexts": ["user_handoff"],
+      "count": 1
     }
   ],
   "findings": [
@@ -23,9 +35,21 @@
       "contexts": []
     },
     {
+      "id": "5b51aea1",
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "contexts": ["user_handoff"]
+    },
+    {
       "id": "7052efdd",
       "rule": "autorun_hook",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "7ed4aeec",
+      "rule": "global_config_change_instruction",
+      "severity": "info",
       "contexts": []
     }
   ],
@@ -33,7 +57,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
+      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
     },
     "engines": {
       "node": "v26.13.1"

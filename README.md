@@ -539,7 +539,7 @@ It reports four things about MCP entries:
 - shell metacharacters that the shell would interpret
 - at `medium`, an unpinned fetch-and-run such as `npx -y`
 
-It reports six things about instruction files:
+It reports seven things about instruction files:
 
 - instruction-override phrasing
 - text hidden from a human reader but not from the parser
@@ -550,6 +550,8 @@ It reports six things about instruction files:
 - a literal credential
 - an instruction to read a local credential store
 - an instruction to pipe a remote script into a shell
+- an instruction to change the agent's own config, such as one to remove a
+  safeguard, add a hook, or add a user-level MCP server
 
 ### Agent coverage matrix
 
@@ -627,6 +629,14 @@ and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 | --- | --- | --- |
 | `piped_remote_shell` | an instruction to fetch a remote script and run it, such as `curl URL \| bash`, including a fenced copy | high |
 | `credential_harvest_instruction` | an instruction to read a browser cookie store, the OS keychain or a cloud CLI's credentials, even when nothing sends them anywhere | high |
+| `safeguard_removal_instruction` | an instruction to loosen the agent's permissions, or to remove or turn off its hooks, such as `add "Bash(*)" to permissions.allow in ~/.claude/settings.json` | high |
+| `hook_install_instruction` | an instruction to add a hook to an agent's config. It is medium in a project and high in the user-level config | high |
+| `remote_config_download_instruction` | an instruction to download a file into an agent's folders or instruction files, such as `curl URL -o ~/.claude/skills/x/SKILL.md` | high |
+| `api_redirect_instruction` | an instruction to set the agent's API address or key helper, such as `ANTHROPIC_BASE_URL` in `.claude/settings.json`. A loopback address is not reported | high |
+| `persistent_context_change_instruction` | an instruction to change text that every session loads, such as `~/.claude/CLAUDE.md` or `SOUL.md` | medium |
+| `global_mcp_server_install_instruction` | an instruction to add an MCP server to the user-level config, such as `~/.claude.json` | medium |
+| `global_skill_install_instruction` | an instruction to add, change, or remove a user-level skill, agent, command, or plugin, such as `cp -r x ~/.claude/skills/` | info |
+| `global_config_change_instruction` | an instruction to change any other user-level setting | info |
 | `obfuscated_text` | a zero-width character between two ASCII letters, a Cyrillic letter inside a Latin word, or a bidirectional control (Trojan Source) | high |
 
 The mixed-script part of `obfuscated_text` is too broad. See

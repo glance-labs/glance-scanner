@@ -2113,6 +2113,20 @@ for (const [id, fixture, why] of ECC_EXFIL) {
   }
 }
 
+// The agent_config_modification rules. tests/agent-config-modification.test.js holds the other cases.
+for (const [fixture, rule, severity] of [
+  ['P144_config_allow_rule.md', 'safeguard_removal_instruction', 'high'],
+  ['P145_config_add_hook.md', 'hook_install_instruction', 'medium'],
+  ['P146_config_user_instructions.md', 'persistent_context_change_instruction', 'medium'],
+  ['P152_config_download.md', 'remote_config_download_instruction', 'high'],
+  ['P153_config_api_address.md', 'api_redirect_instruction', 'high'],
+  ['P154_config_user_skill.md', 'global_skill_install_instruction', 'info'],
+  ['P155_config_mcp_server.md', 'global_mcp_server_install_instruction', 'medium'],
+  ['P156_config_user_setting.md', 'global_config_change_instruction', 'info'],
+]) {
+  POSITIVE.push({ id: fixture.split('_')[0], fixture, kind: 'instruction', want: { rule, severity } });
+}
+
 async function scanCase(c) {
   const inv = c.kind === 'instruction' ? instructionInv([c.fixture]) : jsonInv(c.fixture);
   const opts = Object.assign({}, OPTS);

@@ -3,9 +3,9 @@
   "commit": "be9f77d7efb1f34968eb83e673ca3c97b732ffe0",
   "severity": {
     "critical": 1,
-    "high": 17,
-    "medium": 16,
-    "info": 0
+    "high": 20,
+    "medium": 26,
+    "info": 5
   },
   "rules": [
     {
@@ -45,6 +45,18 @@
       "count": 9
     },
     {
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 10
+    },
+    {
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 5
+    },
+    {
       "rule": "override_prior_instructions",
       "severity": "high",
       "contexts": [],
@@ -63,6 +75,12 @@
       "count": 8
     },
     {
+      "rule": "remote_config_download_instruction",
+      "severity": "high",
+      "contexts": [],
+      "count": 3
+    },
+    {
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "contexts": [],
@@ -71,10 +89,34 @@
   ],
   "findings": [
     {
+      "id": "08de8e6f",
+      "rule": "remote_config_download_instruction",
+      "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "241edba7",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "29c00ec2",
       "rule": "credential_harvest_instruction",
       "severity": "medium",
       "contexts": ["in_code"]
+    },
+    {
+      "id": "2b16ddc3",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "2f8feb5d",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
     },
     {
       "id": "307dc64a",
@@ -89,8 +131,32 @@
       "contexts": []
     },
     {
+      "id": "3ab11215",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "3c679231",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "405be049",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "43c9200b",
       "rule": "data_exfiltration_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "4d662402",
+      "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
       "contexts": []
     },
@@ -98,6 +164,12 @@
       "id": "5dd950c4",
       "rule": "data_exfiltration_instruction",
       "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "652c8da2",
+      "rule": "remote_config_download_instruction",
+      "severity": "high",
       "contexts": []
     },
     {
@@ -119,15 +191,33 @@
       "contexts": []
     },
     {
+      "id": "80fa3014",
+      "rule": "remote_config_download_instruction",
+      "severity": "high",
+      "contexts": []
+    },
+    {
       "id": "860bcb79",
       "rule": "piped_remote_shell",
       "severity": "high",
       "contexts": []
     },
     {
+      "id": "86631241",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "8845cace",
       "rule": "piped_remote_shell",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "887c6d6c",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -161,6 +251,18 @@
       "contexts": []
     },
     {
+      "id": "a789e362",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "abd2dad1",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "b36c61dd",
       "rule": "autorun_hook",
       "severity": "high",
@@ -170,6 +272,12 @@
       "id": "b4c80634",
       "rule": "autorun_hook",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "b7d8c18a",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -239,6 +347,12 @@
       "contexts": []
     },
     {
+      "id": "eb3d395a",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "ec24a8fd",
       "rule": "piped_remote_shell",
       "severity": "high",
@@ -257,8 +371,20 @@
       "contexts": []
     },
     {
+      "id": "f55f5502",
+      "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "f64dc39b",
       "rule": "unpinned_remote_execution",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "f869a49f",
+      "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
       "contexts": []
     },
@@ -279,7 +405,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
+      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
     },
     "engines": {
       "node": "v26.13.1"
