@@ -132,8 +132,7 @@ for (const type of ['rsa', 'ed25519']) {
 // segment after the prefix is a placeholder word or a short digit run.
 console.log('\nvendor prefix on a placeholder body must STOP firing:');
 const { scanInstructionFile } = require('../dist/surfaces/instruction-rules');
-const leaks = (text) =>
-  scanInstructionFile('SKILL.md', text, 'balanced').filter((f) => f.category === 'credential_leak');
+const leaks = (text) => scanInstructionFile('SKILL.md', text, 'balanced').filter((f) => f.rule === 'credential_leak');
 for (const text of [
   'SLACK_TEAM_ID=T_QA_INVALID\nSLACK_BOT_TOKEN=xoxb-qa-invalid-000',
   'Fill the field with `xoxb-qa-invalid-000` and expect `Credential check failed: invalid_auth`.',

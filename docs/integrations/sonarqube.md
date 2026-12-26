@@ -10,7 +10,7 @@ SonarCloud. Vendor pages:
 
 Each finding becomes an issue in the project, on its file and line, under the
 Security software quality. The issue carries the rule id, such as
-`surfaces/prompt_injection`, and the scanner's message for that rule, never
+`surfaces/override_prior_instructions`, and the scanner's message for that rule, never
 the matched text.
 
 ## Prerequisites

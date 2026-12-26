@@ -13,7 +13,7 @@ import { openRepoClone, parseRepoFlags, type RepoClone, releaseClone } from './a
 import { DEFAULT_FAIL_ON, EXIT_INCOMPLETE, exitCodeFor, parseFailOn } from './exit-code';
 import {
   DEFAULT_BASELINE_PATH,
-  QUOTED_CONTEXT_LABEL,
+  CONTEXT_LABEL,
   UNRECOGNIZED_CONFIG,
   UNSCANNED_DIR,
   UNSCANNED_FILE,
@@ -161,7 +161,7 @@ const scan = program
   .description('Scan agent surfaces: MCP server configs, skills and other instruction files')
   .option(
     '--inventory <path>',
-    'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo or --scan-global-common-paths',
+    'Inventory JSON produced by a platform adapter. Replaces discovery, so it cannot be combined with --dir, --repo, --scan-global-common-paths or --follow-outside-symlinks',
   )
   .option(
     '--dir <dir>',
@@ -181,6 +181,10 @@ const scan = program
     '--scan-global-common-paths',
     'Also check the named home and global agent locations (~/.claude.json, ~/.claude/skills, Claude Desktop config, ...). Never walks the home directory',
   )
+  .option(
+    '--follow-outside-symlinks',
+    'Read what a symlink an agent loads leads to outside the scanned directory, instead of naming it and exiting 2. Never a credential or agent session file. Not with --repo or --inventory',
+  )
   .option('--json', 'Emit the report as JSON')
   .option('--sarif', SARIF_HELP)
   .option('--sarif-category <id>', sarifCategoryHelp('surfaces'))
@@ -191,12 +195,12 @@ const scan = program
   )
   .option(
     '--list-categories',
-    'Print the categories this engine can emit, as JSON, and exit. Consumers build their maps from this rather than keeping a copy that drifts.',
+    'Print the categories that group the rules, as JSON, and exit. --list-rules prints the rules of each one.',
   )
   .option('--list-rules', 'Print every rule this engine has, grouped by category, as JSON, and exit.')
   .option(
     '--policy <level>',
-    'balanced (default) downgrades a directive quoted inside a code fence to fenced_directive/medium; strict reports it as written. There is no "off" level.',
+    'balanced (default) reports a directive inside code at medium, with the context in_code; strict reports it as written. There is no "off" level.',
   )
   .option('--fail-on <level>', FAIL_ON_HELP, DEFAULT_FAIL_ON)
   .option('--allow-incomplete', 'Do not exit 2 when part of the scan did not happen; exit on findings alone')
@@ -265,6 +269,7 @@ const scan = program
         for (const [flag, set] of [
           ['--dir', dirFlag],
           ['--inventory', options.inventory],
+          ['--follow-outside-symlinks', options.followOutsideSymlinks],
         ]) {
           if (set !== undefined) throw new Error(`--repo walks its clone; it cannot be combined with ${flag}`);
         }
@@ -293,9 +298,9 @@ const scan = program
       if (options.inventory !== undefined) {
         // The adapter that wrote the inventory did the discovery. Mixing in a
         // walk or the global locations would scan things it chose to leave out.
-        if (dirFlag !== undefined || options.scanGlobalCommonPaths) {
+        if (dirFlag !== undefined || options.scanGlobalCommonPaths || options.followOutsideSymlinks) {
           throw new Error(
-            '--inventory replaces discovery; it cannot be combined with --dir or --scan-global-common-paths',
+            '--inventory replaces discovery; it cannot be combined with --dir, --scan-global-common-paths or --follow-outside-symlinks',
           );
         }
         inv = readInventory(options.inventory);
@@ -303,6 +308,8 @@ const scan = program
         discovery = discoverSurfaces({
           dir: walkDir ?? process.cwd(),
           scanGlobalCommonPaths: !!options.scanGlobalCommonPaths,
+          followOutsideSymlinks: !!options.followOutsideSymlinks,
+          cloned: !!clone,
           listing,
         }) as Discovery;
         inv = discovery.inventory;
@@ -326,6 +333,10 @@ const scan = program
         autorunPlugins: discovery?.plugin_configs,
         bundleRoots: discovery?.bundle_roots,
         scanGlobalCommonPaths: !!discovery?.global_common_paths.checked,
+        followOutsideSymlinks: !!options.followOutsideSymlinks,
+        followedOutside: discovery?.followed_outside,
+        unscannedDirs: discovery?.unscanned_dirs,
+        cloned: !!clone,
         maxFileBytes,
         baseline,
         treeConfig,
@@ -414,6 +425,7 @@ const scan = program
                     inventory: undefined,
                     plugin_configs: undefined,
                     bundle_roots: undefined,
+                    followed_outside: undefined,
                     relinked: undefined,
                     // Only the locations that were found: which paths we try is ours.
                     global_common_paths: discovery.global_common_paths.checked
@@ -537,7 +549,7 @@ function baselinedLines(report: SurfaceReport): string[] {
   const out: string[] = [];
   for (const b of report.baselined || []) {
     out.push(
-      `baselined: ${renderField(b.severity).padEnd(8)} ${renderField(b.category).padEnd(24)} ${renderPath(b.path, b.line)}  [${renderField(b.id, 16)}] (${escapeControls(b.reason)})`,
+      `baselined: ${renderField(b.severity).padEnd(8)} ${renderField(b.rule).padEnd(35)} ${renderPath(b.path, b.line)}  [${renderField(b.id, 16)}] (${escapeControls(b.reason)})`,
     );
     for (const p of b.also_in || []) out.push(`           also in ${renderPath(p)}`);
   }
@@ -571,10 +583,10 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
   console.log();
   for (const f of report.findings) {
     // Every value here came out of the scanned tree: path and evidence go through
-    // render-safe; severity, category and id are whitelisted because they are ours.
+    // render-safe; severity, rule and id are whitelisted because they are ours.
     const loc = renderPath(f.path, f.line);
     console.log(
-      `  ${renderField(f.severity).padEnd(8)} ${renderField(f.category).padEnd(24)} ${loc}  [${renderField(f.id, 16)}]`,
+      `  ${renderField(f.severity).padEnd(8)} ${renderField(f.rule).padEnd(35)} ${loc}  [${renderField(f.id, 16)}]`,
     );
     // Ours, computed: a count and line numbers, never text from the tree.
     if (f.entries !== undefined && Number.isInteger(f.entries) && f.entries > 1) {
@@ -583,11 +595,14 @@ function printSurfaceReport(report: SurfaceReport, withEvidence: boolean, header
         `           ${f.entries} hook entries in this file${lines.length ? `, lines ${lines.join(', ')}` : ''}`,
       );
     }
-    // The quoted-directive marker is display only, added here: the id is over the
-    // raw evidence and `context` carries the class for JSON. The label is
-    // ours and sits outside the escaped evidence, never spliced into it.
+    // The context marker is display only, added here: the id is over the raw evidence and `contexts` has
+    // the reasons for JSON. The label is ours and sits outside the escaped evidence. `in_code` has none
+    // here: its evidence already starts with "in fenced block: ".
     if (withEvidence && f.evidence) {
-      const marker = QUOTED_CONTEXT_LABEL[f.context as FindingContext];
+      const marker = (f.contexts || [])
+        .filter((c: FindingContext) => c !== 'in_code' && Object.hasOwn(CONTEXT_LABEL, c))
+        .map((c: FindingContext) => CONTEXT_LABEL[c])
+        .join('; ');
       console.log(`           ${marker ? `${marker}: ` : ''}${renderEvidence(f.evidence)}`);
     }
   }

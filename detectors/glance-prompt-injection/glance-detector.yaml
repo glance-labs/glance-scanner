@@ -53,16 +53,13 @@ capabilities:
 
 emits:
   static:
-    # The fence policy rewrites a directive quoted in a code fence to
-    # `fenced_directive`, so this package emits it, and the loader refuses a
-    # rule that emits a category the manifest does not declare.
-    categories: [prompt_injection, fenced_directive]
+    categories: [prompt_injection]
     max_severity: high
   runtime: null
   can_suppress: false
 
 taxonomy:
-  glance: [prompt_injection, fenced_directive]
+  glance: [prompt_injection]
   owasp_llm_2026: [LLM01]
   owasp_agentic_2026: [ASI01]
   mitre_atlas: [AML.T0051.001, AML.T0054.000]

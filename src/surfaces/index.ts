@@ -17,9 +17,10 @@ import {
   type Severity,
   type Policy,
   type Warning,
-  type Category,
+  type RuleId,
   type TreeConfig,
-  categoriesOf,
+  rulesOf,
+  RULE_INFO,
   couldNotScan,
 } from './types';
 import { scanMcpServer, type RawFinding } from './mcp-rules';
@@ -27,7 +28,7 @@ import { scanSettingsText } from './settings';
 import { scanInstructionFile } from './instruction-rules';
 import { canonical } from './text';
 import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
-import { scanAutorun } from './autorun';
+import { holdsAutorun, scanAutorun } from './autorun';
 import { scanCiScripts } from './ci-scripts';
 import { type Unlisted, walkScanTree } from './tree-walk';
 import { createTreeListing, type TreeListing } from './listing';
@@ -51,20 +52,23 @@ export { findObfuscation } from './obfuscation';
 export { scanAutorun, parseAllowlist, unparsedConfigKind } from './autorun';
 export { DEFAULT_MAX_FILE_BYTES } from './oversized';
 
-const REFUSED_SCRIPT =
-  'a config runs it, and it links out of the scanned folder or to a credential file, so it was not opened; ' +
-  'scan a folder that holds both, or pass --allow-incomplete';
+const REFUSED_SECRET_SCRIPT =
+  'a config runs it, and it links to a credential or agent session file, so it was not opened; ' +
+  'remove the link, or pass --allow-incomplete';
+const refusedScript = (cloned: boolean) =>
+  'a config runs it, and it links out of the scanned folder, so it was not opened; scan a folder that holds both, ' +
+  (cloned ? 'or pass --allow-incomplete' : 'or pass --follow-outside-symlinks to read it, or --allow-incomplete');
 
 /**
- * Stable id over category, path, line and canonicalised evidence, so a whitespace edit or a re-hidden
- * directive does not mint a new id and defeat a baseline. `filePath` is a content key (`content:<sha256>`
- * or `at:<entryAnchor>`), so identical content in two places is one finding carrying both addresses.
+ * Stable fingerprint over rule, path, line and normalized evidence. Evidence is canonicalised, so a whitespace
+ * edit or a re-hidden directive does not mint a new id and defeat a baseline. `filePath` is a content key
+ * (`content:<sha256>` or `at:<entryAnchor>`), so identical content in two places is one finding with both addresses.
  */
-export function fingerprint(category: string, filePath: string, line: number | undefined, evidence: string): string {
+export function fingerprint(rule: string, filePath: string, line: number | undefined, evidence: string): string {
   const h = crypto.createHash('sha256');
   h.update(
     [
-      category,
+      rule,
       filePath,
       line === undefined ? '' : String(line),
       canonical(evidence || '')
@@ -94,7 +98,7 @@ export function entryAnchor(filePath: string): string {
  * scanned-to-found ratio wrong, so it is an engine defect and fails the scan. `notScanned` names which side is wrong.
  */
 export function assertCounted(
-  findings: ReadonlyArray<Pick<Finding, 'category' | 'path' | 'also_in'>>,
+  findings: ReadonlyArray<Pick<Finding, 'rule' | 'path' | 'also_in'>>,
   counted: Iterable<string>,
   notScanned: Iterable<string>,
 ): void {
@@ -105,7 +109,7 @@ export function assertCounted(
     const uncounted = [f.path, ...(f.also_in || [])].filter((p) => !countedSet.has(path.resolve(p)));
     if (!uncounted.length) continue;
     throw new Error(
-      `engine defect: a ${f.category} finding names ${uncounted.map((p) => renderPath(p)).join(', ')}, which total_scanned does not count` +
+      `engine defect: a ${f.rule} finding names ${uncounted.map((p) => renderPath(p)).join(', ')}, which total_scanned does not count` +
         (uncounted.some((p) => notScannedSet.has(path.resolve(p)))
           ? '; the file was found and not scanned, so the finding should not exist'
           : '; the file was read, so the count misses it'),
@@ -153,6 +157,14 @@ export interface ScanOptions {
   bundleRoots?: string[];
   /** Commands that run a file under the home directory are in scope. */
   scanGlobalCommonPaths?: boolean;
+  /** Follow a link out of the scanned directory where an agent loads it. */
+  followOutsideSymlinks?: boolean;
+  /** The outside paths discovery read, with `followOutsideSymlinks`. */
+  followedOutside?: string[];
+  /** The folders discovery named as not listed. */
+  unscannedDirs?: string[];
+  /** The scanned directory is a clone. */
+  cloned?: boolean;
   /** Surface files over this many bytes are reported. */
   maxFileBytes?: number;
   /** The baseline configuration to apply, already read. */
@@ -194,13 +206,24 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     listing,
   );
   const warnings: Warning[] = (opts.warnings || []).concat(plantedConfigWarnings(planted));
+  const followed = new Set(opts.followedOutside || []);
+  const followOutside = opts.followOutsideSymlinks
+    ? (link: string) => followed.has(link) || holdsAutorun(link)
+    : undefined;
+  // One walk feeds both checks, on its own terms, through the listing discovery walked.
   const tree = opts.autorunDir
-    ? walkScanTree(opts.autorunDir, { globalLocations: opts.autorunGlobalLocations, listing, unlisted: opts.unlisted })
+    ? walkScanTree(opts.autorunDir, {
+        globalLocations: opts.autorunGlobalLocations,
+        listing,
+        unlisted: opts.unlisted,
+        followOutside,
+      })
     : null;
   const autorun =
     opts.autorunDir && tree
       ? scanAutorun(opts.autorunDir, tree, {
           scanGlobalCommonPaths: opts.scanGlobalCommonPaths,
+          followOutsideSymlinks: opts.followOutsideSymlinks,
           onVerbose: opts.onVerbose,
           plugins: opts.autorunPlugins,
           treeConfig: opts.treeConfig,
@@ -236,7 +259,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     ]).filter((file) => !relinkedKeys.has(fileKey(file))),
     maxFileBytes,
   );
-  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir);
+  const binaries = scanSkillBinaries(opts.bundleRoots || [], listing, opts.autorunDir, {
+    home: tree?.home,
+    followed,
+    unscannedDirs: new Set(opts.unscannedDirs || []),
+  });
   raws.push(...(autorun?.findings || []), ...ciScripts, ...oversized, ...binaries);
   if (autorun) {
     warnings.push(...autorun.warnings);
@@ -252,20 +279,22 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const unscanned: string[] = [...(opts.unscannedFiles || [])];
   let unread = 0;
   // A script a config runs through a link that is not followed. Discovery read or named the ones it lists.
-  for (const file of autorun?.refused || []) {
+  for (const { script: file, outside } of autorun?.refused || []) {
     if (listedKeys.has(fileKey(file)) || unscanned.includes(file)) continue;
     unscanned.push(file);
     // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
-    console.error(`scan incomplete: ${couldNotScan('autorun', file, REFUSED_SCRIPT)}`);
+    console.error(
+      `scan incomplete: ${couldNotScan('autorun', file, outside ? refusedScript(!!opts.cloned) : REFUSED_SECRET_SCRIPT)}`,
+    );
   }
   // Each file total_scanned counts, for the check that every finding names one.
   const scannedPaths = new Set<string>();
 
   // Verbose output reports a config file once for its run of entries, so
   // three servers in one file are one file. Scan order stays the inventory's.
-  let mcpFile: { source: string; scanned: (categories: readonly Category[]) => void; failed: boolean } | undefined;
+  let mcpFile: { source: string; scanned: (rules: readonly RuleId[]) => void; failed: boolean } | undefined;
   const endMcpFile = () => {
-    if (mcpFile && !mcpFile.failed) mcpFile.scanned(categoriesOf('mcp'));
+    if (mcpFile && !mcpFile.failed) mcpFile.scanned(rulesOf('mcp'));
   };
   for (const s of servers) {
     if (mcpFile?.source !== s.source) {
@@ -300,7 +329,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // What each content was found to hold, with what lowers or withholds it, to drop a link that adds nothing.
   const readings = new Set<string>();
   const signature = (key: string, f: RawFinding, context = '') =>
-    JSON.stringify([key, f.category, f.severity, f.context, f.line, f.endLine, f.evidence, context]);
+    JSON.stringify([key, f.rule, f.severity, f.contexts, f.line, f.endLine, f.evidence, context]);
   const repeats = new Set<string>();
 
   for (const p of prompts) {
@@ -336,7 +365,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       // A loop, not a spread: a 16 MiB file yields more findings than a call takes arguments.
       for (const f of found) raws.push(f.path === p.path ? f : { ...f, path: p.path });
       scannedPaths.add(p.path);
-      scanned(categoriesOf('instruction'));
+      scanned(rulesOf('instruction'));
     } catch (e) {
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
       console.error(`scan incomplete: ${couldNotScan('instruction', p.path, e)}`);
@@ -366,7 +395,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       for (const s of signed) readings.add(s);
       raws.push(...found);
       scannedPaths.add(file);
-      scanned(categoriesOf('settings'));
+      scanned(rulesOf('settings'));
       if (!counted.has(file)) settingsOnly++;
     } catch (e) {
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
@@ -382,7 +411,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const notRead = new Set(unscanned);
   const notReadKeys = new Set(unscanned.map(fileKey));
   for (let i = raws.length - 1; i >= 0; i--) {
-    if (raws[i].category === 'oversized_file' && notReadKeys.has(fileKey(raws[i].path))) raws.splice(i, 1);
+    if (raws[i].rule === 'oversized_file' && notReadKeys.has(fileKey(raws[i].path))) raws.splice(i, 1);
   }
   for (const file of autorun?.checkedFiles || []) if (!notRead.has(file)) scannedPaths.add(file);
   for (const f of ciScripts) scannedPaths.add(f.path);
@@ -391,7 +420,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const countedKeys = new Set([...scannedPaths].map(fileKey));
   let sizeOnly = 0;
   for (const r of raws) {
-    if (r.category !== 'oversized_file' || countedKeys.has(fileKey(r.path))) continue;
+    if (r.rule !== 'oversized_file' || countedKeys.has(fileKey(r.path))) continue;
     countedKeys.add(fileKey(r.path));
     scannedPaths.add(r.path);
     sizeOnly++;
@@ -447,13 +476,13 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       // A line pins a finding inside its file, so the file's bytes key it
       // (ADR 0005). Without one, the file's place does: see `entryAnchor`.
       id: fingerprint(
-        r.category,
+        r.rule,
         r.line === undefined ? `at:${entryAnchor(r.anchor ?? r.path)}` : key ? `content:${key}` : r.path,
         r.line,
         r.evidence,
       ),
       rule: r.rule,
-      category: r.category,
+      category: RULE_INFO[r.rule].category,
       severity: r.severity,
       surface: r.surface,
       path: r.path,
@@ -464,10 +493,10 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     if (opts.evidence) {
       f.evidence = r.shownEvidence !== undefined ? r.shownEvidence : r.evidence;
     }
-    // Carried past the fingerprint above on purpose: `context` describes why a
+    // Carried past the fingerprint above on purpose: `contexts` says why a
     // finding was downgraded and must not change its id.
-    if (r.context) f.context = r.context;
-    // After the fingerprint, like `context`: the count and lines describe the
+    if (r.contexts?.length) f.contexts = [...r.contexts];
+    // After the fingerprint, like `contexts`: the count and lines describe the
     // finding, the evidence already keys it.
     if (r.entries !== undefined && r.entries > 1) {
       f.entries = r.entries;
@@ -493,14 +522,11 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     }
     if (locations[f.id].indexOf(f.path) === -1) locations[f.id].push(f.path);
     // The same send twice on a line is one finding at its higher severity, not whichever came first.
-    // The higher copy replaces the kept one whole, so its context comes with it.
+    // The higher copy replaces the kept one whole, so its contexts come with it.
     const higher = severityRank(f.severity) - severityRank(byId[f.id].severity);
     if (higher > 0) {
       byId[f.id] = f;
       unique[slot[f.id]] = f;
-    } else if (higher === 0 && f.rule < byId[f.id].rule) {
-      // Two rules of one category give one finding id: of two copies alike, the rule id that sorts first stays.
-      byId[f.id].rule = f.rule;
     }
   }
   // A finding at any memory location is that memory's text, even when the
@@ -513,18 +539,18 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     // Only how the agent loads text: an auto-run file runs when a tool opens its folder, archived or not.
     if (f.surface === 'instruction' && locations[f.id].every((p) => archived.has(p))) {
       f.severity = 'info';
-      f.context = 'archived';
+      f.contexts = [...(f.contexts ?? []), 'archived'];
     }
     // A finding already at info keeps its own, more precise, context. `credential_leak` has its own test-path rule.
     if (
       policy !== 'strict' &&
       f.surface === 'instruction' &&
-      f.category !== 'credential_leak' &&
+      f.rule !== 'credential_leak' &&
       f.severity !== 'info' &&
       locations[f.id].every((p) => testFixture.has(p) || archived.has(p))
     ) {
       f.severity = 'info';
-      f.context = 'test_fixture';
+      f.contexts = [...(f.contexts ?? []), 'test_fixture'];
     }
     if (opts.evidence && !opts.memoryEvidence && locations[f.id].some((p) => memory.has(p))) {
       delete f.evidence;
@@ -551,7 +577,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     const d = severityRank(b.severity) - severityRank(a.severity);
     if (d !== 0) return d;
     if (a.path !== b.path) return a.path < b.path ? -1 : 1;
-    return (a.line || 0) - (b.line || 0);
+    if ((a.line || 0) !== (b.line || 0)) return (a.line || 0) - (b.line || 0);
+    // Two rules can match one line, so the rule id settles the order.
+    return a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0;
   });
 
   // After the merge, so an entry names the finding as --json prints it.

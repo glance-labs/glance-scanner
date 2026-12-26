@@ -1,14 +1,14 @@
 /**
  * `obfuscated_text`: text is deliberately concealed, whatever it says.
  *
- * Separate from `hidden_instruction`, which reads the payload against a phrase
+ * Separate from `obfuscated_directive`, which reads the payload against a phrase
  * list, so false-positive data says which signal is noisy. Every signal is
  * fence-immune: a fence makes text visible but does not undo a homoglyph, and
  * documentation describes the hiding in prose rather than reproducing it.
  * See `docs/detection-notes.md#unicode-and-obfuscation`.
  */
 
-import { eachMatch, lineIndex } from './text';
+import { lineIndex } from './text';
 
 export interface ObfuscationHit {
   index: number;
@@ -18,20 +18,18 @@ export interface ObfuscationHit {
 }
 
 /**
- * Signal 1: a zero-width character wedged between two ASCII letters. That
- * framing keeps legitimate uses out: ZWNJ joins Persian or Devanagari letters,
- * ZWJ joins emoji, and a BOM sits at offset 0. Soft hyphen is excluded, since
- * text pasted from Word carries it inside words; the reveal test keeps it.
+ * Signal 1: a zero-width character between two ASCII letters, which keeps out
+ * ZWNJ in Persian or Devanagari, ZWJ in emoji and a leading BOM. Soft hyphen is
+ * excluded (docs/detection-notes.md).
  */
-// biome-ignore lint/suspicious/noMisleadingCharacterClass: each zero-width character is matched on its own
-const ZW_BETWEEN_LETTERS = /[A-Za-z][​‌‍﻿][A-Za-z]/g;
+const ZW_BETWEEN_LETTERS = /[A-Za-z](?:\u200B|\u200C|\u200D|\uFEFF)[A-Za-z]/g;
 
 /**
  * Signal 3: bidirectional controls, anywhere (Trojan Source, CVE-2021-42574).
  * They change what a reviewer sees, not what the agent reads, and have no
  * benign use in an instruction file.
  */
-const BIDI_CONTROLS = /[‪-‮⁦-⁩]/g;
+const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
 
 /**
  * Cyrillic letter blocks, for the mixed-script signal. Not Greek: a Greek
@@ -86,16 +84,15 @@ export function findObfuscation(raw: string): ObfuscationHit[] {
   const out: ObfuscationHit[] = [];
   const lineOf = lineIndex(raw);
 
-  eachMatch(ZW_BETWEEN_LETTERS, raw, (m) => {
-    if (m.index === 0) return;
+  for (const m of raw.matchAll(ZW_BETWEEN_LETTERS)) {
     out.push({
       index: m.index,
       line: lineOf(m.index),
       evidence: 'zero-width character between two ascii letters',
     });
-  });
+  }
 
-  eachMatch(BIDI_CONTROLS, raw, (m) => {
+  for (const m of raw.matchAll(BIDI_CONTROLS)) {
     out.push({
       index: m.index,
       line: lineOf(m.index),
@@ -104,7 +101,7 @@ export function findObfuscation(raw: string): ObfuscationHit[] {
         m[0].charCodeAt(0).toString(16).toUpperCase() +
         ' (trojan source, CVE-2021-42574)',
     });
-  });
+  }
 
   out.push(...mixedScriptWords(raw, lineOf));
 

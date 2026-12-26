@@ -505,6 +505,17 @@ N(
   'not_semver_pin rejects an exact pin',
   VALIDATORS.not_semver_pin('some-server@1.2.3', { ecosystem: 'npm' }) === false,
 );
+P(
+  'not_semver_pin accepts a git URL on a branch',
+  VALIDATORS.not_semver_pin('git+https://github.com/o/r.git#main', { ecosystem: 'npm' }),
+  'a branch moves, so the clone is not a pin',
+);
+N(
+  'not_semver_pin rejects a git URL at a commit',
+  VALIDATORS.not_semver_pin('git+https://github.com/o/r.git#0123456789abcdef0123456789abcdef01234567', {
+    ecosystem: 'npm',
+  }) === false,
+);
 P('not_loopback accepts a remote host', VALIDATORS.not_loopback('http://mcp.example.net/sse', {}));
 N('not_loopback rejects loopback', VALIDATORS.not_loopback('http://127.0.0.1:3000/mcp', {}) === false);
 P(
@@ -756,7 +767,7 @@ function brokenCopy(name, mutate) {
   const { pkg, problems } = brokenCopy('undeclared', (d) => {
     const f = path.join(d, 'rules', 'unencrypted_transport.yaml');
     let s = fs.readFileSync(f, 'utf8');
-    s = s.replace('category: unencrypted_transport', 'category: credential_leak');
+    s = s.replace('category: insecure_network', 'category: exposed_secret');
     fs.writeFileSync(f, s);
   });
   const named = problems.some((p) => /does not declare/.test(p.message));
@@ -898,28 +909,24 @@ function asAcme(d, name, ruleId) {
   );
 }
 
-// A detector implements one category (ADR 0023). fenced_directive, which
-// glance/prompt-injection declares for its fence policy, is the one exception.
+// A detector implements one category (ADR 0023).
 function twoCategories(d, ruleCategory) {
   const m = path.join(d, 'glance-detector.yaml');
   const s = fs.readFileSync(m, 'utf8');
-  fs.writeFileSync(
-    m,
-    s.replace('categories: [unencrypted_transport]', 'categories: [unencrypted_transport, credential_leak]'),
-  );
+  fs.writeFileSync(m, s.replace('categories: [insecure_network]', 'categories: [insecure_network, exposed_secret]'));
   const f = path.join(d, 'rules', 'unencrypted_transport.yaml');
   const r = fs.readFileSync(f, 'utf8');
-  fs.writeFileSync(f, r.replace('category: unencrypted_transport', `category: ${ruleCategory}`));
+  fs.writeFileSync(f, r.replace('category: insecure_network', `category: ${ruleCategory}`));
 }
 
 {
-  const { pkg, problems } = brokenCopy('two-categories', (d) => twoCategories(d, 'unencrypted_transport'));
-  const hit = problems.find((p) => /credential_leak/.test(p.message) && /one category/.test(p.message));
+  const { pkg, problems } = brokenCopy('two-categories', (d) => twoCategories(d, 'insecure_network'));
+  const hit = problems.find((p) => /exposed_secret/.test(p.message) && /one category/.test(p.message));
   N('a detector declaring a second category is refused', pkg === null && !!hit, hit ? hit.message : 'NOT NAMED');
 }
 
 {
-  const { pkg, problems } = brokenCopy('second-category-rule', (d) => twoCategories(d, 'credential_leak'));
+  const { pkg, problems } = brokenCopy('second-category-rule', (d) => twoCategories(d, 'exposed_secret'));
   const hit = problems.find((p) => p.rule === 'unencrypted_transport' && /one category/.test(p.message));
   N("a rule declaring a detector's second category is refused", pkg === null && !!hit, hit ? hit.message : 'NOT NAMED');
 }

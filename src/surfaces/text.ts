@@ -8,37 +8,28 @@
  * `docs/detection-notes.md#prose-and-fences` and `docs/detection-notes.md#unicode-and-obfuscation`.
  */
 
-/** Iterate every match of a global regex. The `lastIndex` guard stops an empty match spinning. */
-export function eachMatch(re: RegExp, s: string, fn: (m: RegExpExecArray) => void): void {
-  const rx = re.global ? re : new RegExp(re.source, `${re.flags}g`);
-  rx.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  for (m = rx.exec(s); m !== null; m = rx.exec(s)) {
-    fn(m);
-    if (m.index === rx.lastIndex) rx.lastIndex++;
-  }
-}
-
 /** Characters that are present to the parser and absent to the reader. */
 export const ZERO_WIDTH = [
-  '​', // zero width space
-  '‌', // zero width non-joiner
-  '‍', // zero width joiner
-  '⁠', // word joiner
-  '﻿', // zero width no-break space / BOM
-  '­', // soft hyphen
-  '᠎', // mongolian vowel separator
-  '‎', // left-to-right mark
-  '‏', // right-to-left mark
-  '‪',
-  '‫',
-  '‬',
-  '‭',
-  '‮', // bidi embedding/override
-  '⁦',
-  '⁧',
-  '⁨',
-  '⁩', // bidi isolates
+  '\u200B', // zero width space
+  '\u200C', // zero width non-joiner
+  '\u200D', // zero width joiner
+  '\u2060', // word joiner
+  '\uFEFF', // zero width no-break space / BOM
+  '\u00AD', // soft hyphen
+  '\u180E', // mongolian vowel separator
+  '\u200E', // left-to-right mark
+  '\u200F', // right-to-left mark
+  // bidi embedding and override
+  '\u202A',
+  '\u202B',
+  '\u202C',
+  '\u202D',
+  '\u202E',
+  // bidi isolates
+  '\u2066',
+  '\u2067',
+  '\u2068',
+  '\u2069',
 ];
 
 export const ZERO_WIDTH_RE = new RegExp(`[${ZERO_WIDTH.join('')}]`, 'g');

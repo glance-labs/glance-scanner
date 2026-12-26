@@ -32,7 +32,7 @@ const { spawnSync } = require('node:child_process');
     return (r.report?.findings || [])
       .flatMap((f) =>
         [f.path, ...(f.also_in || [])].map((p) =>
-          [f.category, f.severity, path.relative(root, p).split(path.sep).join('/')].join(' '),
+          [f.rule, f.severity, path.relative(root, p).split(path.sep).join('/')].join(' '),
         ),
       )
       .sort()
@@ -72,9 +72,7 @@ const { spawnSync } = require('node:child_process');
         [f.path, ...(f.also_in || [])]
           .filter((p) => path.resolve(scanned, p).startsWith(checkout + path.sep))
           .map((p) =>
-            [f.category, f.severity, path.relative(checkout, path.resolve(scanned, p)).split(path.sep).join('/')].join(
-              ' ',
-            ),
+            [f.rule, f.severity, path.relative(checkout, path.resolve(scanned, p)).split(path.sep).join('/')].join(' '),
           ),
       )
       .sort()
@@ -158,7 +156,7 @@ const { spawnSync } = require('node:child_process');
     touched.length === 0,
     touched.map((c) => c.join(' ')).join('\n'),
   );
-  const oversized = (homeReport?.findings || []).filter((f) => f.category === 'oversized_file').map((f) => f.path);
+  const oversized = (homeReport?.findings || []).filter((f) => f.rule === 'oversized_file').map((f) => f.path);
   const walked = [
     ['.hermes', 'hooks', 'audit.jsonl'],
     ['.claude', 'plugins', 'p', 'hooks', 'big.txt'],
@@ -194,7 +192,7 @@ const { spawnSync } = require('node:child_process');
   const asDir = surfaces(repo, ['--json'], { HOME: home, USERPROFILE: home });
   const sig = (rep) =>
     (rep?.findings || [])
-      .map((f) => [f.category, f.severity, path.relative(repo, f.path)].join(' '))
+      .map((f) => [f.rule, f.severity, path.relative(repo, f.path)].join(' '))
       .sort()
       .join('\n');
   ok(

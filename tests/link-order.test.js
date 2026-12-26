@@ -130,7 +130,7 @@ for (const [name, tree] of Object.entries(TREES)) {
   test(name, { skip: !canLink && 'cannot make a symlink here' }, () => {
     const scan = (dir) => {
       const { report, status } = surfaces(dir, ['--json'], { HOME: home, USERPROFILE: home });
-      const found = report.findings.map((f) => `${f.category} ${f.severity} ${path.basename(f.path)}:${f.line}`);
+      const found = report.findings.map((f) => `${f.rule} ${f.severity} ${path.basename(f.path)}:${f.line}`);
       return { status, found: [...new Set(found)].sort() };
     };
     const results = ORDERS.map((names) => {

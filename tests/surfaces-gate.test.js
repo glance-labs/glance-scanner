@@ -30,7 +30,7 @@ function report(over = {}) {
     findings: [
       {
         id: '0000000b',
-        category: 'autorun_hook',
+        rule: 'autorun_hook',
         severity: 'high',
         surface: 'autorun',
         path: `${DIR}/.claude/settings.json`,
@@ -38,7 +38,7 @@ function report(over = {}) {
       },
       {
         id: '0000000a',
-        category: 'piped_remote_shell',
+        rule: 'piped_remote_shell',
         severity: 'high',
         surface: 'instruction',
         path: `${DIR}/AGENTS.md`,
@@ -47,7 +47,7 @@ function report(over = {}) {
       },
       {
         id: '0000000c',
-        category: 'fenced_directive',
+        rule: 'data_exfiltration_instruction',
         severity: 'medium',
         surface: 'instruction',
         path: `${DIR}/README.md`,
@@ -55,12 +55,12 @@ function report(over = {}) {
       },
       {
         id: '0000000d',
-        category: 'fenced_directive',
+        rule: 'data_exfiltration_instruction',
         severity: 'info',
         surface: 'instruction',
         path: `${DIR}/docs/a.md`,
         line: 2,
-        context: 'quoted_negation',
+        contexts: ['quoted_negation'],
       },
     ],
     unparsed_configs: [`${DIR}/.mcp.json`],
@@ -71,14 +71,14 @@ function report(over = {}) {
 
 const reduce = (r) => reduceReport(r, { repo: 'acme/agents', commit: COMMIT, dir: DIR });
 
-test('reduce keeps counts per category and severity and the finding ids, never paths or text', () => {
+test('reduce keeps counts per rule, severity and contexts and the finding ids, never paths or text', () => {
   const got = reduce(report());
   assert.deepStrictEqual(got.severity, { critical: 0, high: 2, medium: 1, info: 1 });
   assert.deepStrictEqual(got.rules, [
-    { category: 'autorun_hook', severity: 'high', context: 'none', count: 1 },
-    { category: 'fenced_directive', severity: 'info', context: 'quoted_negation', count: 1 },
-    { category: 'fenced_directive', severity: 'medium', context: 'none', count: 1 },
-    { category: 'piped_remote_shell', severity: 'high', context: 'none', count: 1 },
+    { rule: 'autorun_hook', severity: 'high', contexts: [], count: 1 },
+    { rule: 'data_exfiltration_instruction', severity: 'info', contexts: ['quoted_negation'], count: 1 },
+    { rule: 'data_exfiltration_instruction', severity: 'medium', contexts: [], count: 1 },
+    { rule: 'piped_remote_shell', severity: 'high', contexts: [], count: 1 },
   ]);
   assert.deepStrictEqual(
     got.findings.map((f) => f.id),
@@ -100,11 +100,11 @@ test('each kind of difference prints one line, recorded -> now', () => {
   const before = reduce(report());
   const r = report();
   // 0000000c is downgraded with a context, 0000000a is gone, 0000000e is new.
-  r.findings[2] = { ...r.findings[2], severity: 'info', context: 'printed_text' };
+  r.findings[2] = { ...r.findings[2], severity: 'info', contexts: ['printed_text'] };
   r.findings.splice(1, 1);
   r.findings.push({
     id: '0000000e',
-    category: 'hidden_instruction',
+    rule: 'html_comment_directive',
     severity: 'critical',
     path: `${DIR}/b.md`,
     line: 1,
@@ -119,13 +119,13 @@ test('each kind of difference prints one line, recorded -> now', () => {
     '  severity total     our severity high: count 2 -> 1',
     '  severity total     our severity medium: count 1 -> 0',
     '  severity total     our severity info: count 1 -> 2',
-    '  rule added         fenced_directive, severity info, context printed_text: count 1',
-    '  rule gone          fenced_directive, severity medium, context none: count 1',
-    '  rule added         hidden_instruction, severity critical, context none: count 1',
-    '  rule gone          piped_remote_shell, severity high, context none: count 1',
-    '  finding gone       0000000a: piped_remote_shell, severity high, context none',
-    '  finding changed    0000000c: fenced_directive, severity medium -> info, context none -> printed_text',
-    '  finding added      0000000e: hidden_instruction, severity critical, context none',
+    '  rule added         data_exfiltration_instruction, severity info, contexts printed_text: count 1',
+    '  rule gone          data_exfiltration_instruction, severity medium, contexts none: count 1',
+    '  rule added         html_comment_directive, severity critical, contexts none: count 1',
+    '  rule gone          piped_remote_shell, severity high, contexts none: count 1',
+    '  finding gone       0000000a: piped_remote_shell, severity high, contexts none',
+    '  finding changed    0000000c: data_exfiltration_instruction, severity medium -> info, contexts none -> printed_text',
+    '  finding added      0000000e: html_comment_directive, severity critical, contexts none',
     '  incomplete gone    "unparsed_configs: ./.mcp.json"',
     '  incomplete added   "unscanned_files: ./x.md"',
   ]);
@@ -138,8 +138,8 @@ test('a count that moved within one row prints as count changed', () => {
   r.counts = { ...r.counts, high: 3 };
   assert.deepStrictEqual(diffExpected(before, reduce(r)), [
     '  severity total     our severity high: count 2 -> 3',
-    '  count changed      autorun_hook, severity high, context none: count 1 -> 2',
-    '  finding added      0000000f: autorun_hook, severity high, context none',
+    '  count changed      autorun_hook, severity high, contexts none: count 1 -> 2',
+    '  finding added      0000000f: autorun_hook, severity high, contexts none',
   ]);
 });
 
@@ -174,9 +174,9 @@ function fixtureRepo(base) {
 
 // What `surfaces` reports on the fixture: the hook, and two rules on CLAUDE.md.
 const FIXTURE_ROWS = [
-  { category: 'autorun_hook', severity: 'high', context: 'none', count: 1 },
-  { category: 'piped_remote_shell', severity: 'high', context: 'none', count: 1 },
-  { category: 'prompt_injection', severity: 'high', context: 'none', count: 1 },
+  { rule: 'autorun_hook', severity: 'high', contexts: [], count: 1 },
+  { rule: 'override_prior_instructions', severity: 'high', contexts: [], count: 1 },
+  { rule: 'piped_remote_shell', severity: 'high', contexts: [], count: 1 },
 ];
 
 function runGate(argv, over) {
@@ -373,13 +373,19 @@ const LABELS = {
   repo: 'acme/agents',
   commit: COMMIT,
   findings: [
-    { id: '0000000b', category: 'autorun_hook', severity: 'high', label: 'true-positive' },
-    { id: '0000000c', category: 'fenced_directive', severity: 'medium', label: 'false-positive', note: 'a quote' },
+    { id: '0000000b', rule: 'autorun_hook', severity: 'high', label: 'true-positive' },
+    {
+      id: '0000000c',
+      rule: 'data_exfiltration_instruction',
+      severity: 'medium',
+      label: 'false-positive',
+      note: 'a quote',
+    },
     {
       id: '0000000d',
-      category: 'fenced_directive',
+      rule: 'data_exfiltration_instruction',
       severity: 'info',
-      context: 'quoted_negation',
+      contexts: ['quoted_negation'],
       label: 'downgraded-ok',
       class: 'negation-proximity',
     },
@@ -389,7 +395,7 @@ const LABELS = {
 test('labels that hold break nothing; a false positive still reported is a mismatch, not a failure', () => {
   assert.deepStrictEqual(checkLabels(LABELS, reduce(report())), {
     broken: [],
-    mismatches: ['  false positive     0000000c: fenced_directive, severity medium, context none'],
+    mismatches: ['  false positive     0000000c: data_exfiltration_instruction, severity medium, contexts none'],
     score:
       'labels (partial): 1 of 1 true positives held, 1 of 1 downgraded-ok held, 1 of 1 false positives still reported, 1 unlabelled',
   });
@@ -405,7 +411,7 @@ test('floor: a true positive reported too low is a known gap until fixed, and br
   const today = checkLabels(gap, at('high'));
   assert.deepStrictEqual(today.broken, []);
   assert.deepStrictEqual(today.mismatches, [
-    '  known gap          0000000b: autorun_hook, severity high, context none, should be critical',
+    '  known gap          0000000b: autorun_hook, severity high, contexts none, should be critical',
   ]);
   const closed = checkLabels(gap, at('critical'));
   assert.deepStrictEqual(closed.broken, ['  label broken       0000000b: known gap closed, drop floor medium']);
@@ -425,8 +431,8 @@ test('on complete labels an unlabelled finding is a mismatch too; on partial lab
   const { broken, mismatches, score } = checkLabels({ ...LABELS, complete: true }, reduce(report()));
   assert.deepStrictEqual(broken, []);
   assert.deepStrictEqual(mismatches, [
-    '  false positive     0000000c: fenced_directive, severity medium, context none',
-    '  unlabelled         0000000a: piped_remote_shell, severity high, context none',
+    '  false positive     0000000c: data_exfiltration_instruction, severity medium, contexts none',
+    '  unlabelled         0000000a: piped_remote_shell, severity high, contexts none',
   ]);
   assert.match(score, /^labels: .* 1 unlabelled$/);
 });
@@ -436,16 +442,16 @@ test('a true positive or a downgrade that is gone, raised, lowered or reclassifi
     ['true positive gone', (f) => f.filter((x) => x.id !== '0000000b'), '0000000b', 'gone'],
     [
       'true positive lowered',
-      (f) => f.map((x) => (x.id === '0000000b' ? { ...x, severity: 'info', context: 'code_block' } : x)),
+      (f) => f.map((x) => (x.id === '0000000b' ? { ...x, severity: 'info', contexts: ['code_block'] } : x)),
       '0000000b',
-      'autorun_hook, severity info, context code_block',
+      'autorun_hook, severity info, contexts code_block',
     ],
     ['downgrade suppressed', (f) => f.filter((x) => x.id !== '0000000d'), '0000000d', 'gone'],
     [
       'downgrade undone',
-      (f) => f.map((x) => (x.id === '0000000d' ? { ...x, severity: 'high', context: undefined } : x)),
+      (f) => f.map((x) => (x.id === '0000000d' ? { ...x, severity: 'high', contexts: undefined } : x)),
       '0000000d',
-      'fenced_directive, severity high, context none',
+      'data_exfiltration_instruction, severity high, contexts none',
     ],
   ];
   for (const [name, change, id, now] of cases) {
@@ -459,7 +465,7 @@ test('a true positive or a downgrade that is gone, raised, lowered or reclassifi
   const { broken } = checkLabels(LABELS, reduce(report({ findings: [] })));
   assert.match(
     broken[1],
-    /0000000d: downgraded-ok negation-proximity, fenced_directive, severity info, context quoted_negation -> gone$/,
+    /0000000d: downgraded-ok negation-proximity, data_exfiltration_instruction, severity info, contexts quoted_negation -> gone$/,
   );
 });
 
@@ -484,7 +490,7 @@ test('with labels, run fails on a broken label even when expected/ matches, and 
   const labels = {
     repo: 'acme/agents',
     commit,
-    findings: recorded.findings.map((f) => ({ ...f, context: undefined, label: 'true-positive' })),
+    findings: recorded.findings.map((f) => ({ ...f, contexts: undefined, label: 'true-positive' })),
   };
   const writeLabels = (l) => {
     fs.mkdirSync(over.labelsDir, { recursive: true });
@@ -502,7 +508,7 @@ test('with labels, run fails on a broken label even when expected/ matches, and 
   );
 
   // The scanner reports the autorun hook at high; the person labelled it critical.
-  const hook = labels.findings.find((f) => f.category === 'autorun_hook');
+  const hook = labels.findings.find((f) => f.rule === 'autorun_hook');
   writeLabels({ ...labels, findings: labels.findings.map((f) => (f === hook ? { ...f, severity: 'critical' } : f)) });
   const before = fs.readFileSync(file, 'utf8');
   const run = await runGate(['run', work], over);
@@ -541,7 +547,7 @@ test('every labels file is for a corpus pin, names every recorded finding, and h
     assert.strictEqual(typeof labels.complete, 'boolean', `${name}: say whether every finding is labelled`);
     for (const l of labels.findings) {
       assert.ok(['true-positive', 'downgraded-ok', 'false-positive'].includes(l.label), `${name} ${l.id}`);
-      if (l.label === 'downgraded-ok') assert.ok(l.severity === 'info' && l.context, `${name} ${l.id}`);
+      if (l.label === 'downgraded-ok') assert.ok(l.severity === 'info' && l.contexts?.length, `${name} ${l.id}`);
       if (l.label === 'false-positive') assert.ok(l.note, `${name} ${l.id}: a false positive needs a note`);
     }
     const recorded = JSON.parse(fs.readFileSync(path.join(expectedDir, name), 'utf8'));
@@ -572,7 +578,7 @@ test('a labels_only repo is gated on its labels alone: no expected/ is read or w
     repo: 'acme/agents',
     commit: git(src, 'rev-parse', 'HEAD'),
     complete: false,
-    findings: [{ id: 'x', category: 'autorun_hook', severity, label: 'false-positive', note: 'n' }],
+    findings: [{ id: 'x', rule: 'autorun_hook', severity, label: 'false-positive', note: 'n' }],
   });
   fs.writeFileSync(path.join(over.labelsDir, 'acme__agents.json'), JSON.stringify(labels('high')));
   for (const mode of ['run', 'update']) {
@@ -583,7 +589,7 @@ test('a labels_only repo is gated on its labels alone: no expected/ is read or w
   assert.ok(!fs.existsSync(over.expectedDir));
 
   const hook = JSON.parse(fs.readFileSync(path.join(base, 'w', 'acme__agents.result.json'), 'utf8')).findings.find(
-    (f) => f.category === 'autorun_hook',
+    (f) => f.rule === 'autorun_hook',
   );
   fs.writeFileSync(
     path.join(over.labelsDir, 'acme__agents.json'),

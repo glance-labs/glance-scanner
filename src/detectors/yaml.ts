@@ -336,8 +336,8 @@ export function parseYaml(src: string): YamlValue {
 
   if (!lines.length) return null;
 
-  // Cursor over `lines`, shared by the mutually recursive block parsers.
-  let p = 0;
+  // Shared by the mutually recursive block parsers below.
+  let cursor = 0;
 
   /** Read a block scalar body (`|` / `>`), which is raw text, comments and all. */
   function blockScalar(header: string, parentIndent: number, startLine: number): string {
@@ -361,7 +361,7 @@ export function parseYaml(src: string): YamlValue {
       bodyRaw.push(r.slice(bodyIndent));
     }
     const lastConsumed = i; // exclusive, 0-based
-    while (p < lines.length && lines[p].n <= lastConsumed) p++;
+    while (cursor < lines.length && lines[cursor].n <= lastConsumed) cursor++;
 
     while (bodyRaw.length && bodyRaw[bodyRaw.length - 1] === '') bodyRaw.pop();
     let out: string;
@@ -382,20 +382,21 @@ export function parseYaml(src: string): YamlValue {
   }
 
   function parseBlock(indent: number): YamlValue {
-    if (p >= lines.length) return null;
-    if (lines[p].text.startsWith('- ') || lines[p].text === '-') return parseSeq(indent);
+    if (cursor >= lines.length) return null;
+    if (lines[cursor].text.startsWith('- ') || lines[cursor].text === '-') return parseSeq(indent);
     return parseMap(indent);
   }
 
   function parseSeq(indent: number): YamlValue[] {
     const out: YamlValue[] = [];
-    while (p < lines.length && lines[p].indent === indent) {
-      const ln = lines[p];
+    while (cursor < lines.length && lines[cursor].indent === indent) {
+      const ln = lines[cursor];
       if (!(ln.text.startsWith('- ') || ln.text === '-')) break;
       const rest = ln.text === '-' ? '' : ln.text.slice(2).trim();
-      p++;
+      cursor++;
       if (rest === '') {
-        if (p < lines.length && lines[p].indent > indent) out.push(parseBlock(lines[p].indent));
+        // Value is the indented block beneath.
+        if (cursor < lines.length && lines[cursor].indent > indent) out.push(parseBlock(lines[cursor].indent));
         else out.push(null);
         continue;
       }
@@ -405,14 +406,14 @@ export function parseYaml(src: string): YamlValue {
         const itemIndent = indent + 2;
         const map: { [k: string]: YamlValue } = {};
         assign(map, kv, itemIndent, ln.n);
-        while (p < lines.length && lines[p].indent >= itemIndent) {
-          if (lines[p].indent !== itemIndent) {
-            throw new YamlError('unexpected indentation inside a sequence item', lines[p].n);
+        while (cursor < lines.length && lines[cursor].indent >= itemIndent) {
+          if (lines[cursor].indent !== itemIndent) {
+            throw new YamlError('unexpected indentation inside a sequence item', lines[cursor].n);
           }
-          const k2 = splitKey(lines[p].text, lines[p].n);
+          const k2 = splitKey(lines[cursor].text, lines[cursor].n);
           if (!k2) break;
-          const at = lines[p];
-          p++;
+          const at = lines[cursor];
+          cursor++;
           assign(map, k2, itemIndent, at.n);
         }
         out.push(map);
@@ -437,12 +438,12 @@ export function parseYaml(src: string): YamlValue {
       throw new YamlError(`duplicate key "${kv.key}"`, lineNo);
     }
     if (kv.rest === '') {
-      if (p < lines.length && lines[p].indent > indent) {
-        map[kv.key] = parseBlock(lines[p].indent);
+      if (cursor < lines.length && lines[cursor].indent > indent) {
+        map[kv.key] = parseBlock(lines[cursor].indent);
       } else if (
-        p < lines.length &&
-        lines[p].indent === indent &&
-        (lines[p].text.startsWith('- ') || lines[p].text === '-')
+        cursor < lines.length &&
+        lines[cursor].indent === indent &&
+        (lines[cursor].text.startsWith('- ') || lines[cursor].text === '-')
       ) {
         // A sequence may sit at the same indentation as its key.
         map[kv.key] = parseSeq(indent);
@@ -460,20 +461,20 @@ export function parseYaml(src: string): YamlValue {
 
   function parseMap(indent: number): { [k: string]: YamlValue } {
     const map: { [k: string]: YamlValue } = {};
-    while (p < lines.length && lines[p].indent === indent) {
-      const ln = lines[p];
+    while (cursor < lines.length && lines[cursor].indent === indent) {
+      const ln = lines[cursor];
       if (ln.text.startsWith('- ') || ln.text === '-') break;
       const kv = splitKey(ln.text, ln.n);
       if (!kv) throw new YamlError(`expected "key: value", got: ${ln.text.slice(0, 60)}`, ln.n);
-      p++;
+      cursor++;
       assign(map, kv, indent, ln.n);
     }
     return map;
   }
 
   const root = parseBlock(lines[0].indent);
-  if (p < lines.length) {
-    throw new YamlError('unexpected content after the document root', lines[p].n);
+  if (cursor < lines.length) {
+    throw new YamlError('unexpected content after the document root', lines[cursor].n);
   }
   return root;
 }

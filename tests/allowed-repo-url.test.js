@@ -71,6 +71,10 @@ const rejected = [
   ['/tmp/foo', 'absolute path'],
   ['HTTPS://github.com/owner/repo.git', 'uppercase scheme'],
   ['https://user:s3cret-token-99@github.com/owner/repo.git', 'https URL with password'],
+  ['https://github.com/owner/repo\u0000.git', 'https URL containing NUL'],
+  ['https://github.com/owner/repo\u007f.git', 'https URL containing DEL'],
+  ['https://github.com/owner/repo\u0085.git', 'https URL containing U+0085'],
+  ['https://github.com/owner/repo\u009b.git', 'https URL containing U+009B'],
 ];
 for (const [value, label] of rejected) {
   const err = throwsError(() => parseAllowedRepoUrl(value));

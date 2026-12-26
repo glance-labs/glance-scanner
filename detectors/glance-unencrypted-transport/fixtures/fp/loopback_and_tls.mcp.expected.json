@@ -3,6 +3,6 @@
   "policy": "balanced",
   "expected": [],
   "must_not_contain": [
-    { "category": "unencrypted_transport" }
+    { "category": "insecure_network" }
   ]
 }

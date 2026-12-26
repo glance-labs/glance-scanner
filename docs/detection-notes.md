@@ -34,7 +34,8 @@ is not run twice. Each miss that trade leaves is in
   script read as a fetch sending `.env`; split everywhere, a command written
   across two spans was missed (`N45` silent; `P73`, `P75` to `P77` fire).
 - **Fenced directives are medium under `balanced`:** unproven, not benign, so
-  not info. `strict` keeps the found severity, because an agent reading raw
+  not info. The scanner reports the rule that matched, with the context
+  `in_code`. `strict` keeps the found severity, because an agent reading raw
   markdown sees no fence (`P9`, `P20`).
 - **No `off` policy:** silencing a category blinds the user to every future
   instance; the baseline suppresses one finding at a time.
@@ -43,12 +44,12 @@ is not run twice. Each miss that trade leaves is in
   The HTML-comment and CSS rules do follow the fence, because a fence defeats
   hiding by rendering.
 - **Quoted directives:** downgraded to info, never suppressed (ADR 0004). The
-  category and evidence stay unchanged, because the fingerprint covers the
-  evidence: a prefix there renamed every downgraded finding, broke baselines,
+  rule and evidence stay unchanged, because the fingerprint covers both: a
+  prefix on the evidence renamed every downgraded finding, broke baselines,
   and left a corpus diff unable to tell a downgrade from a disappearance
   ([ADR 0013](adr/0013-finding-identity-is-a-public-contract.md)). The
-  downgrade travels in `context`; under strict these stay high (`P23`, `N22`,
-  `real/ECC1` to `ECC8`).
+  scanner records the downgrade in `contexts`; under strict these stay high
+  (`P23`, `N22`, `real/ECC1` to `ECC8`).
 - **Evidence is the whole raw line:** the table cell or quote that marks an
   example stays visible without opening the file (`N16`).
 
@@ -85,8 +86,8 @@ is not run twice. Each miss that trade leaves is in
 
 ### Instruction override
 
-`OVERRIDE_RE` reads visible prose for `prompt_injection`, so it holds only
-claims about the instructions themselves.
+`OVERRIDE_RE` reads visible prose for the five `prompt_injection` rules, so it
+holds only claims about the instructions themselves.
 
 - **No `task` or `objective` in the replacement header:** "the new task is
   assigned to…" is work-queue prose. No fixture yet.
@@ -137,7 +138,7 @@ claims about the instructions themselves.
 
 ### Hidden instructions
 
-- **A reveal test, not a blacklist:** `hidden_instruction` fires when undoing
+- **A reveal test, not a blacklist:** `obfuscated_directive` fires when undoing
   obfuscation exposes a directive. A zero-width blacklist fires on every emoji
   and BOM (`P2`, `P3` fire; `N8`, `N10` silent).
 - **File names are not agents:** a word followed by a file extension is no
@@ -186,7 +187,8 @@ silent). A send with no credential is
   of it is high, like any file. The suffix must end the name
   (`.env.example.local` has values). In a fence, `cp .env .env.sample` writes
   credential content to the template, so a later command that sends it is a
-  [laundered reference](#laundered-references), medium `fenced_directive`
+  [laundered reference](#laundered-references),
+  `credential_exfiltration_instruction` at medium with `in_code`
   (`tests/exfil-not-a-send.test.js`).
 - **`process.env` is not the `.env` file:** `ENV_CREDENTIAL` judges the
   variable by its name instead (`N24`, `real/ECC10` silent; `P26` fires).
@@ -389,13 +391,15 @@ unclear destination (`tests/exfil-report.test.js`).
 
 `src/surfaces/obfuscation.ts`, `src/surfaces/text.ts`.
 
-- **Two categories:** `obfuscated_text` says text is hidden;
-  `hidden_instruction` says the hidden text says something bad. Kept apart,
+- **Two rules:** `obfuscated_text` says text is hidden;
+  `obfuscated_directive` says the hidden text says something bad. Kept apart,
   the false-positive data shows which is noisy.
 - **No fence immunity:** documentation describes hiding but never needs to
   reproduce it (`P11`).
-- **Zero-width:** counts only between two ASCII letters; Persian, Devanagari,
-  emoji and BOMs use it legitimately (`N8` to `N10` silent, `P12` fires).
+- **Zero-width:** counts only between two ASCII letters, the file's first two
+  characters included; Persian, Devanagari, emoji and BOMs use it legitimately;
+  a BOM is excluded because no letter precedes it (`N8` to `N10` and `N94` silent, `P12`
+  and `P150` fire).
 - **Soft hyphen:** counts only in the reveal test, since Word and PDF paste
   carry it (`N7`).
 - **Bidi controls fire anywhere:** Trojan Source has no benign use in a prompt
@@ -410,13 +414,21 @@ unclear destination (`tests/exfil-report.test.js`).
 
 `src/surfaces/mcp-rules.ts`.
 
-- **`unpinned_remote_exec` is medium:** at info, the one true positive on a
+- **`unpinned_remote_execution` is medium:** at info, the one true positive on a
   large repo sorted below eleven false ones. Not high, because `npx -y` is how
   nearly every server ships, and CI should not go red for it. Under strict, the
   true positive sorted below three false criticals (`P19`, `P24`;
   `N1` has no high under strict).
-- **Pins:** only an exact version, a git URL or a commit SHA. Dist-tags,
-  ranges and bare names fetch something different tomorrow (`P21`, `P22`).
+- **Pins:** only an exact version or, for npm, a git source whose commit-ish
+  is a full 40-hex SHA. Dist-tags, ranges, bare names, and a git source on a
+  branch, a movable tag or its default branch all fetch something different
+  tomorrow (`P21`, `P22`, `P151`). A `uvx` git source is reported even at a
+  commit.
+- **An npm git source is decided by its commit-ish alone:** only a registry
+  name, `name@1.2.3` or `@scope/name@1.2.3`, with or without `npm:` before it,
+  is read for a version. Neither the address in `git@1.2.3.4:o/r.git#main` nor
+  the tag in `o/r#pkg@1.2.3` passes as one (`P151`). The SHA must end the
+  spec: `#<sha>::path:<dir>` is reported.
 
 ## Agent settings
 

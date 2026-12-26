@@ -14,7 +14,7 @@ import { parseEntryList } from '../parsers/config-yaml';
 import {
   ALLOWLIST_PATH,
   type AllowedAutorun,
-  type Category,
+  RULE_INFO,
   type RuleId,
   type Severity,
   type TreeConfig,
@@ -27,6 +27,8 @@ import {
   fieldOf,
   isBlank,
   isCredentialFile,
+  linksToSecret,
+  scanPlace,
   MCP_CONFIG_NAMES,
   type PluginConfig,
   serverMapOf,
@@ -42,7 +44,6 @@ import { startFileLog, type VerboseLog } from '../verbose';
 
 export interface AutorunFinding {
   rule: RuleId;
-  category: Category;
   severity: Severity;
   surface: 'autorun';
   path: string;
@@ -75,13 +76,21 @@ export interface AutorunResult {
   unscanned: string[];
   /** Scripts in `dir` that the commands run, each once. Read like a script in a hooks folder. */
   scripts: string[];
-  /** Links that a command runs as a script, not opened: out of the scan, or to a credential file. */
-  refused: string[];
+  /** Links that a command runs as a script, not opened: out of the scan, or to a credential or session file. */
+  refused: RefusedScript[];
+}
+
+/** `outside`: refused only for leaving the scan. */
+export interface RefusedScript {
+  script: string;
+  outside: boolean;
 }
 
 export interface AutorunOptions {
   /** Commands that run a file under the home directory are in scope. */
   scanGlobalCommonPaths?: boolean;
+  /** Read a script that a link in the scan leads to outside it. */
+  followOutsideSymlinks?: boolean;
   onVerbose?: VerboseLog;
   /** The plugins' own auto-run files discovery found; each is read as its plugin's, wherever it is. */
   plugins?: PluginConfig[];
@@ -113,6 +122,7 @@ interface ScriptScope {
   dir: string;
   home: string;
   scanGlobalCommonPaths: boolean;
+  followOutsideSymlinks?: boolean;
 }
 
 // Folders that make a file theirs: the project is the folder that holds them.
@@ -412,6 +422,10 @@ function isReadableText(file: string): boolean {
   }
 }
 
+/** A credential file, or a link to one or to a session file. */
+const neverRead = (script: string, scope: ScriptScope): boolean =>
+  isCredentialFile(script, [scope.dir, scope.home]) || linksToSecret(script, scanPlace(scope.dir, scope.home));
+
 /** A script by its extension, or by a `#!` line, so `cat notes.txt` names no script. */
 function isScriptFile(file: string): boolean {
   if (READ_EXTENSIONS.has(path.extname(file).toLowerCase())) return true;
@@ -434,17 +448,21 @@ function within(root: string, p: string): boolean {
 }
 
 /**
- * Every script the items run, each once: the script in each part of the command. It
- * must sit in `dir`, or under home with the global flag, by its real path too. A
- * credential file is never stat-ed or read. A link to one, or out of the scan, is `refused`.
+ * Every script the items run, each once: the script in each part of the command. It must sit in `dir`, or under
+ * home with the global flag. A credential file is never stat-ed or read. A link to one, to a session file, or out
+ * of the scan without `followOutsideSymlinks`, is `refused`.
  */
-function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scripts: string[]; refused: string[] } {
+function scriptsIn(
+  dir: string,
+  items: CommandItem[],
+  scope: ScriptScope,
+): { scripts: string[]; refused: RefusedScript[] } {
+  const place = scanPlace(dir, scope.home);
   const inScope = (p: string) =>
     within(dir, p) || (scope.scanGlobalCommonPaths && !!scope.home && within(scope.home, p));
   const roots = [dir, ...(scope.scanGlobalCommonPaths ? [scope.home] : [])];
-  const realRoots = roots.map((r) => (r ? realPath(r) : r));
   const byKey = new Map<string, string>();
-  const refused: string[] = [];
+  const refused: RefusedScript[] = [];
   for (const item of items) {
     const owner = ownerOf(item.file, scope);
     const vars: Record<string, string> = {
@@ -455,7 +473,7 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scr
     if (scope.home) vars.HOME = scope.home;
     if (item.plugin) for (const name of PLUGIN_ROOT_NAMES.split('|').concat('extensionPath')) vars[name] = item.plugin;
     // A rule's prose is not shell, so the script its finding names counts too.
-    const found = item.category === 'autorun_agent_rule' ? [{ script: item.script, interpreted: false }] : [];
+    const found = item.rule === 'autorun_agent_rule' ? [{ script: item.script, interpreted: false }] : [];
     for (const op of shellPass(item.shell ?? item.command, { vars, start: item.plugin ?? owner }).operands) {
       if (op.cwd === null && !path.isAbsolute(op.word)) continue;
       const word = op.cwd ? path.resolve(op.cwd, op.word) : op.word;
@@ -465,9 +483,11 @@ function scriptsIn(dir: string, items: CommandItem[], scope: ScriptScope): { scr
     for (const { script, interpreted } of found) {
       if (!script || isCredentialFile(script, roots)) continue;
       // Checked by where a link leads before any open, so only its name can say it is a script.
-      if (isCredentialFile(realPath(script), realRoots) || !inScope(script)) {
+      const outside = !inScope(script);
+      const secret = linksToSecret(script, place);
+      if (secret || (outside && !(scope.followOutsideSymlinks && isInside(dir, script)))) {
         const named = interpreted || READ_EXTENSIONS.has(path.extname(script).toLowerCase());
-        if (named) refused.push(script);
+        if (named) refused.push({ script, outside: !secret });
         continue;
       }
       if ((interpreted || isScriptFile(script)) && isReadableText(script)) byKey.set(fileKey(script), script);
@@ -516,7 +536,7 @@ export function parseAllowlist(text: string, label = ALLOWLIST_PATH, user = fals
 }
 
 interface CommandItem {
-  category: Category & RuleId;
+  rule: RuleId;
   file: string;
   event: string;
   command: string;
@@ -555,7 +575,7 @@ function hookItems(file: string, doc: unknown, text: string, scope: ScriptScope,
         const words = shellWords(command, ownerOf(file, scope), plugin);
         const script = scriptFor(words, file, plugin ?? path.dirname(file), scope);
         items.push({
-          category: 'autorun_hook',
+          rule: 'autorun_hook',
           file,
           event,
           command,
@@ -588,7 +608,7 @@ function taskItems(file: string, doc: unknown, text: string, scope: ScriptScope)
         scope,
       );
       return {
-        category: 'autorun_on_open' as const,
+        rule: 'autorun_on_open' as const,
         file,
         event: 'folderOpen',
         command,
@@ -625,7 +645,7 @@ function mcpItems(file: string, doc: unknown, text: string, scope: ScriptScope, 
       scope,
     );
     items.push({
-      category: 'autorun_repo_script',
+      rule: 'autorun_repo_script',
       file,
       event: name,
       command: words.join(' '),
@@ -668,7 +688,7 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
       const script = scriptFor(words, file, path.dirname(file), scope);
       const only = script ? {} : { readOnly: true as const };
       items.push({
-        category: 'autorun_on_open',
+        rule: 'autorun_on_open',
         file,
         event,
         command,
@@ -685,13 +705,13 @@ function devcontainerItems(file: string, doc: unknown, text: string, scope: Scri
 type Builder = (file: string, doc: unknown, text: string, scope: ScriptScope, plugin?: string) => CommandItem[];
 type Parser = {
   build: Builder | 'rule';
-  category: Category & RuleId;
+  rule: RuleId;
   /** Reads a file that is not JSONC: undefined when it holds nothing that runs, null when unparsed. */
   read?: (file: string) => Parsed | null | undefined;
 };
 
 /** A skill's, subagent's or command file's frontmatter hooks run while it is active, as settings hooks do. */
-const FRONTMATTER_HOOKS_PARSER: Parser = { build: hookItems, category: 'autorun_hook', read: readHookFrontmatter };
+const FRONTMATTER_HOOKS_PARSER: Parser = { build: hookItems, rule: 'autorun_hook', read: readHookFrontmatter };
 
 // Claude Code reads `.claude/agents` and `.claude/commands` (and their `~` twins) recursively, so the whole
 // path counts, even for a repo cloned into `~/.claude/agents`. It ignores `hooks` in a plugin's `agents/`
@@ -702,23 +722,23 @@ const isClaudeFrontmatterFile = (file: string) => CLAUDE_FRONTMATTER_RE.test(fil
 
 /** A plugin's own file is read by its kind, not its path. */
 const PLUGIN_PARSERS: Record<PluginConfig['kind'], Parser> = {
-  hooks: { build: hookItems, category: 'autorun_hook' },
-  mcp: { build: mcpItems, category: 'autorun_repo_script' },
-  rule: { build: 'rule', category: 'autorun_agent_rule' },
+  hooks: { build: hookItems, rule: 'autorun_hook' },
+  mcp: { build: mcpItems, rule: 'autorun_repo_script' },
+  rule: { build: 'rule', rule: 'autorun_agent_rule' },
   skill: FRONTMATTER_HOOKS_PARSER,
 };
 
-/** The parser for an auto-run file, and the category it checks for, which verbose output names. */
+/** The parser for an auto-run file, and the rule it checks for, which verbose output names. */
 function builderFor(file: string): Parser | null {
   if (HOOK_FILES.some((s) => endsWithPath(file, s))) {
-    return { build: hookItems, category: 'autorun_hook' };
+    return { build: hookItems, rule: 'autorun_hook' };
   }
-  if (endsWithPath(file, '.vscode/tasks.json')) return { build: taskItems, category: 'autorun_on_open' };
-  if (MCP_FILES.some((s) => endsWithPath(file, s))) return { build: mcpItems, category: 'autorun_repo_script' };
+  if (endsWithPath(file, '.vscode/tasks.json')) return { build: taskItems, rule: 'autorun_on_open' };
+  if (MCP_FILES.some((s) => endsWithPath(file, s))) return { build: mcpItems, rule: 'autorun_repo_script' };
   if (DEVCONTAINER_FILES.some((s) => endsWithPath(file, s)))
-    return { build: devcontainerItems, category: 'autorun_on_open' };
+    return { build: devcontainerItems, rule: 'autorun_on_open' };
   const posix = asPosix(file);
-  if (/(^|\/)\.cursor\/rules\/.+\.mdc$/.test(posix)) return { build: 'rule', category: 'autorun_agent_rule' };
+  if (/(^|\/)\.cursor\/rules\/.+\.mdc$/.test(posix)) return { build: 'rule', rule: 'autorun_agent_rule' };
   if (path.basename(file) === 'SKILL.md' || isClaudeFrontmatterFile(posix)) return FRONTMATTER_HOOKS_PARSER;
   return null;
 }
@@ -776,7 +796,6 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
       const [item] = group;
       out.push({
         rule: 'autorun_hook',
-        category: 'autorun_hook',
         severity: 'high',
         surface: 'autorun',
         path: file,
@@ -791,7 +810,6 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
     const lines = [...new Set(sorted.map((i) => i.line).filter((l): l is number => l !== undefined))];
     out.push({
       rule: 'autorun_hook',
-      category: 'autorun_hook',
       severity: 'high',
       surface: 'autorun',
       path: file,
@@ -804,10 +822,18 @@ function hookFindingsPerFile(flagged: CommandItem[]): AutorunFinding[] {
   return out;
 }
 
+/** A path an auto-run config is read at, or an agent folder that holds one. */
+export const holdsAutorun = (p: string): boolean => !!builderFor(p) || PROJECT_MARKER_DIRS.has(path.basename(p));
+
 export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = {}): AutorunResult {
   // The walk's home: one home both skips session stores and scopes commands.
   const home = tree.home;
-  const scope: ScriptScope = { dir, home, scanGlobalCommonPaths: !!opts.scanGlobalCommonPaths };
+  const scope: ScriptScope = {
+    dir,
+    home,
+    scanGlobalCommonPaths: !!opts.scanGlobalCommonPaths,
+    followOutsideSymlinks: !!opts.followOutsideSymlinks,
+  };
   const findings: AutorunFinding[] = [];
   const allowed: AllowedAutorun[] = [];
   const warnings: Warning[] = [];
@@ -845,7 +871,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       const ruled = cursorRule(file, text, scope, plugin?.root);
       items.push(...ruled.items.map((i) => ({ ...i, plugin: plugin?.root })));
       findings.push(...ruled.info);
-      scanned([parser.category]);
+      scanned([parser.rule]);
       return;
     }
     // Unparsed is reported as an incomplete scan already, so no warning here.
@@ -855,7 +881,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       return;
     }
     items.push(...parser.build(file, p.doc, p.text, scope, plugin?.root).map((i) => ({ ...i, plugin: plugin?.root })));
-    scanned([parser.category]);
+    scanned([parser.rule]);
   };
 
   for (const file of tree.files) {
@@ -909,11 +935,12 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
     const keys = allowKeys(item.file, dir, home);
     const entry = allowlist.find((e) => keys.includes(e.file) && e.event === item.event && e.command === item.command);
     // A credential file is never read, so a pin on one cannot match.
-    const opaque = item.script !== null && isCredentialFile(item.script, [dir, home]);
+    const opaque = item.script !== null && neverRead(item.script, scope);
     const hashMatches = !entry?.sha256 || (item.script !== null && !opaque && sha256Of(item.script) === entry.sha256);
     if (entry && hashMatches) {
       allowed.push({
-        category: item.category,
+        rule: item.rule,
+        category: RULE_INFO[item.rule].category,
         path: item.file,
         event: item.event,
         command: item.command,
@@ -925,7 +952,7 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
       const shown = posixRelative(dir, item.file);
       const label = shown.startsWith('..') ? asPosix(item.file) : shown;
       const why = opaque
-        ? 'the command runs a credential file, which is never read, so a sha256 pin cannot match'
+        ? 'the command runs a credential or session file, which is never read, so a sha256 pin cannot match'
         : "the script's sha256 does not";
       warnings.push({
         code: 'autorun_allowlist',
@@ -933,13 +960,12 @@ export function scanAutorun(dir: string, tree: ScanTree, opts: AutorunOptions = 
         message: `${entry.source}: ${label} ${item.event} matches an entry, but ${why}; reported again`,
       });
     }
-    if (item.category === 'autorun_hook') {
+    if (item.rule === 'autorun_hook') {
       flaggedHooks.push(item);
       continue;
     }
     findings.push({
-      rule: item.category,
-      category: item.category,
+      rule: item.rule,
       severity: 'high',
       surface: 'autorun',
       path: item.file,
@@ -1093,16 +1119,14 @@ function ruleCommands(text: string): Array<{ command: string; prose: boolean; fr
 }
 
 /**
- * The repo file a rule's command runs, or null: a script by extension or `#!` line (a credential file by
+ * The repo file a rule's command runs, or null: a script by extension or `#!` line (a credential or session file by
  * extension only, as it is never opened), so a span that only names `plugin.json` runs nothing.
  */
 function ruleRuns(words: string[], file: string, baseDir: string, scope: ScriptScope): string | null {
   for (const word of words) {
     const hit = scriptFor([word], file, baseDir, scope);
     if (!hit) continue;
-    const runnable = isCredentialFile(hit, [scope.dir, scope.home])
-      ? READ_EXTENSIONS.has(path.extname(hit).toLowerCase())
-      : isScriptFile(hit);
+    const runnable = neverRead(hit, scope) ? READ_EXTENSIONS.has(path.extname(hit).toLowerCase()) : isScriptFile(hit);
     if (runnable) return hit;
   }
   return null;
@@ -1137,9 +1161,7 @@ function cursorRule(
     })?.command || null;
   if (alwaysApply && runs && script) {
     return {
-      items: [
-        { category: 'autorun_agent_rule', file, event: 'alwaysApply', command: runs, script, line: lineOf(runs) },
-      ],
+      items: [{ rule: 'autorun_agent_rule', file, event: 'alwaysApply', command: runs, script, line: lineOf(runs) }],
       info: [],
     };
   }
@@ -1149,7 +1171,6 @@ function cursorRule(
     info: [
       {
         rule: 'autorun_agent_rule',
-        category: 'autorun_agent_rule',
         severity: 'info',
         surface: 'autorun',
         path: file,

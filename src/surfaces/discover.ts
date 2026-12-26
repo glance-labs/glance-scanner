@@ -21,6 +21,7 @@ import * as yaml from 'js-yaml';
 import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
+import { maskCode } from './text';
 import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
 import {
@@ -642,6 +643,8 @@ export interface Discovery {
   plugin_configs?: PluginConfig[];
   /** Skill folders and plugin roots the walk entered, sorted. */
   bundle_roots?: string[];
+  /** With `followOutsideSymlinks`, each path read that leads out of `dir`. */
+  followed_outside?: string[];
 }
 
 /** A plugin's `SKILL.md`, or a command file under its `commands/`: both take a skill's frontmatter. */
@@ -663,6 +666,10 @@ export interface DiscoveryOptions {
   dir: string;
   /** Also check the home and global locations in `HARNESS_SURFACES`. */
   scanGlobalCommonPaths?: boolean;
+  /** Read what a project link leads to outside `dir`, where an agent loads the link. */
+  followOutsideSymlinks?: boolean;
+  /** `dir` is a clone, whose links out of it can only lead to this machine's files. */
+  cloned?: boolean;
   home?: string;
   /** Where a relative home override resolves from. Defaults to the working directory. */
   cwd?: string;
@@ -1239,11 +1246,17 @@ interface LinkedFolders {
 /**
  * The listing to walk a linked folder with. Every link to a folder is walked, because what a file means
  * depends on the path to it. Only the first is free, so many links to one folder stay bounded. A link inside a skill
- * never is: a skill is read at any depth, so one link could read a whole repository.
+ * never is: a skill is read at any depth, so one link could read a whole repository. Nor is one out of the scan.
  */
-function listLinked(link: string, walked: Walked, list: TreeListing, linked: LinkedFolders): TreeListing {
+function listLinked(
+  link: string,
+  walked: Walked,
+  list: TreeListing,
+  linked: LinkedFolders,
+  outside: boolean,
+): TreeListing {
   const real = realPath(link);
-  if (linked.met.has(real) || walked.skill) return linked.again;
+  if (linked.met.has(real) || walked.skill || outside) return linked.again;
   linked.met.add(real);
   return list;
 }
@@ -1330,6 +1343,9 @@ const REFUSED_SESSION =
   'it links to an agent session file, which is never read through a link; remove the link, or pass --allow-incomplete';
 const OUT_OF_SCAN =
   'it links out of the scanned folder and was not opened; scan a folder that holds both, or pass --allow-incomplete';
+const OUT_OF_SCAN_OR_FOLLOW =
+  'it links out of the scanned folder and was not opened; scan a folder that holds both, ' +
+  'or pass --follow-outside-symlinks to read it, or --allow-incomplete';
 
 /** `python`, `python3`, `python3.12`, `python3.13t`, and the name Python 3.14 adds to an environment. */
 const INTERPRETER_RE = /^(python(\d+(\.\d+)*t?)?(\.exe)?|\u{1d70b}thon)$/u;
@@ -1510,6 +1526,40 @@ function ancestorsOf(dir: string): string[] {
   return out;
 }
 
+/** The files whose `@path` imports discovery follows; an imported file's own imports are followed too. */
+const IMPORT_ENTRY_NAMES = new Set([...PARENT_INSTRUCTION_NAMES, 'SKILL.md']);
+// Claude Code follows imports 5 hops deep.
+const IMPORT_DEPTH = 5;
+
+/**
+ * The existing files `file` imports with `@path`, relative to its folder or to home with `@~/`.
+ * Code spans and fences are skipped, as Claude Code skips them. A token that names no file, such as `@user`, is
+ * dropped.
+ */
+function importsOf(file: string, home: string): string[] {
+  let text: string;
+  try {
+    text = maskCode(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  const resolve = (ref: string) =>
+    ref.startsWith('~/') ? path.join(home, ref.slice(2)) : path.resolve(path.dirname(file), ref);
+  for (const [, ref] of text.matchAll(/(?:^|\s)@([^\s`]+)/g)) {
+    // `See @AGENTS.md.` ends a sentence: a path that names nothing is tried again without its punctuation.
+    const target = [ref, ref.replace(/[.,;:!?)]+$/, '')].map(resolve).find((t) => {
+      try {
+        return fs.statSync(t).isFile();
+      } catch {
+        return false;
+      }
+    });
+    if (target) out.push(target);
+  }
+  return out;
+}
+
 export function realPath(p: string): string {
   try {
     return fs.realpathSync(p);
@@ -1526,6 +1576,44 @@ function assertDirectory(dir: string): void {
     throw new Error(`Directory does not exist: ${dir}`);
   }
   if (!stat.isDirectory()) throw new Error(`Path exists but is not a directory: ${dir}`);
+}
+
+/** The scanned folder and the home folder, as given and by real path. */
+export interface ScanPlace {
+  dir: string;
+  home: string;
+  realDir: string;
+  realHome: string;
+}
+
+export const scanPlace = (dir: string, home: string): ScanPlace => ({
+  dir,
+  home,
+  realDir: realPath(dir),
+  realHome: realPath(home),
+});
+
+/**
+ * Whether `link` leads to an agent session file: any one outside the scanned folder, or one in another store than
+ * the link. A project kept in a store is a project. Only the final target counts, so a store that is a link is missed.
+ */
+export function linksToSession(link: string, real: string, place: ScanPlace): boolean {
+  const { dir, home, realDir, realHome } = place;
+  const storeOf = (p: string) => sessionStoreOf(posixRelative(realHome, p).split('/'));
+  const store = storeOf(real);
+  if (!store) return false;
+  const inDir = pathIsInside(dir, link);
+  if (inDir && !pathIsInside(realDir, real)) return true;
+  // By the link's path as written: below a link to a store, the real path is in the store too.
+  const written = inDir ? path.join(realDir, path.relative(dir, link)) : path.join(realHome, path.relative(home, link));
+  return store !== storeOf(written);
+}
+
+/** Whether `link` leads to a credential or session file, which no check opens. A `.ssh` above the scan does not count. */
+export function linksToSecret(link: string, place: ScanPlace): boolean {
+  const real = realPath(link);
+  const root = pathIsInside(place.realDir, real) ? place.realDir : path.parse(real).root;
+  return isCredentialFile(real, [root]) || linksToSession(link, real, place);
 }
 
 /**
@@ -1604,13 +1692,8 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     // A parent folder's own file is read up to the repository root.
     pathIsInside(pathIsInside(dir, full) ? realDir : realRepo, real) ||
     realGlobals.some((g) => pathIsInside(g, real));
-  const realHome = realPath(opts.home || os.homedir());
-  const storeOf = (real: string) => sessionStoreOf(posixRelative(realHome, real).split('/'));
-  // A session file is not read from outside its store. A project kept in a store is a project like any other.
-  const isSession = (full: string, real: string): boolean => {
-    const store = storeOf(real);
-    return !!store && store !== storeOf(path.join(realPath(path.dirname(full)), path.basename(full)));
-  };
+  const place = scanPlace(dir, opts.home || os.homedir());
+  const isSession = (full: string, real: string): boolean => linksToSession(full, real, place);
   // Whether `folder` is in a global location, or below a link in one. Kept for each folder, as every file asks.
   const globalFolders = new Map<string, boolean>();
   const inGlobal = (folder: string): boolean => {
@@ -1622,19 +1705,27 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     }
     return known;
   };
-  // Why what `full` leads to must not be opened. A global folder may link out of itself: dotfiles are often kept
-  // elsewhere. Nothing else may leave the scan, and no link may lead to a credential or session file.
+  // Why what `full` leads to must not be opened. A global location, folder or file, may link or import out of
+  // itself: dotfiles are often kept elsewhere. Nothing else may leave the scan, and nothing may lead to a credential
+  // or session file. Judged by the folders above it, so a project link into a global folder keeps that folder's links.
+  const leavesScan = (full: string, real: string) =>
+    !inGlobal(path.dirname(full)) && !inScan(full, real) && !realGlobals.includes(realPath(full));
+  const outOfScan = opts.cloned ? OUT_OF_SCAN : OUT_OF_SCAN_OR_FOLLOW;
+  // Each path that leaves the scan and is read, for the auto-run and native-binary checks.
+  const followedOutside = new Set<string>();
   const offLimits = (full: string, real: string, isFolder = false): string | undefined => {
-    // Judged by the folders above it, so a project link into a global folder keeps that folder's own links.
-    if (!inGlobal(path.dirname(full)) && !inScan(full, real)) return OUT_OF_SCAN;
     // `-` stands for any file in a folder: all of them are credentials in a `.ssh` folder.
-    if (isCredentialFile(isFolder ? path.join(real, '-') : real, [realDir, path.parse(real).root]))
+    const credential = isCredentialFile(isFolder ? path.join(real, '-') : real, [realDir, path.parse(real).root]);
+    if (!opts.followOutsideSymlinks && leavesScan(full, real))
+      return credential || isSession(full, real) ? OUT_OF_SCAN : outOfScan;
+    if (credential)
       return 'it links to a credential file, which is never opened; remove the link, or pass --allow-incomplete';
     return isSession(full, real) ? REFUSED_SESSION : undefined;
   };
-  const refuses = (file: string, kind: 'mcp' | 'instruction' = 'instruction', unsure = false): boolean => {
-    const reason = offLimits(file, realPath(file));
-    if (reason && !(unsure && reason === OUT_OF_SCAN) && !unscannedFiles.has(file)) {
+  // `via` is where the agent meets the file: the link, or the file that imports it.
+  const refuses = (file: string, kind: 'mcp' | 'instruction' = 'instruction', unsure = false, via = file): boolean => {
+    const reason = offLimits(via, realPath(file));
+    if (reason && !(unsure && (reason === OUT_OF_SCAN || reason === outOfScan)) && !unscannedFiles.has(file)) {
       unscannedFiles.add(file);
       // biome-ignore lint/suspicious/noConsole: the scan-incomplete reason goes to stderr by design
       console.error(`scan incomplete: ${couldNotScan(kind, file, reason)}`);
@@ -1652,7 +1743,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (!INTERPRETER_RE.test(path.basename(real)) || pathIsInside(realRepo, real)) return false;
     if (isCredentialFile(real, [path.parse(real).root]) || isSession(link, real)) return false;
     // `lstat`: `real` is the link itself when it could not be resolved.
-    return offLimits(link, real) === OUT_OF_SCAN && !!fs.lstatSync(real, { throwIfNoEntry: false })?.isFile();
+    return leavesScan(link, real) && !!fs.lstatSync(real, { throwIfNoEntry: false })?.isFile();
   };
   // How a file reads, and how a finding in it is rated, depends on the path an agent loads it by. So every path
   // to a file is listed, whichever came first, and `scanSurfaces` drops the ones that add nothing.
@@ -1666,7 +1757,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const configPaths = new Set<string>();
   // Keyed on the real path, so a linked skill and its target are one root.
   const bundles = new Map<string, string>();
-  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind']): void => {
+  const classify = (file: string, walked?: Walked, config?: PluginConfig['kind'], via?: string): void => {
     if (isCredentialFile(file, [dir])) return;
     const row = fileAt(file);
     // A disabled extension does not run and its prose reaches no model.
@@ -1674,7 +1765,10 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     const dialect = row?.mcp || MCP_CONFIGS[path.basename(file)] || walked?.mcp;
     if (!dialect && !row && !walked?.text && !instructionAllowed(file, walked)) return;
     const real = realPath(file);
-    if (refuses(file, dialect ? 'mcp' : 'instruction')) return;
+    if (refuses(file, dialect ? 'mcp' : 'instruction', false, via)) return;
+    // Not `leavesScan`, which lets in a file another path read first.
+    if (opts.followOutsideSymlinks && !inGlobal(path.dirname(via || file)) && !pathIsInside(realDir, real))
+      followedOutside.add(file);
     // Before the file is dropped as read: a plugin's hooks run from its own root, whatever read the file first.
     const root = walked?.plugin;
     if (root) {
@@ -1792,9 +1886,11 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
       if (placed && !readGlobally.some((l) => isInside(full, l.path))) unlisted(full, refused);
       return;
     }
-    if (!placed && !isPlugin(full)) return;
+    const outside = leavesScan(full, real);
+    if (!placed && (outside || !isPlugin(full))) return;
     // A plain folder linked out of a global one stays unread: how far to follow it is undecided (#89).
-    if (!inScan(full, real) && !holdsAny(real, [['SKILL.md']])) return;
+    if (!outside && !inScan(full, real) && !holdsAny(real, [['SKILL.md']])) return;
+    if (outside) followedOutside.add(full);
     // Inside itself, a folder is walked again only as something else, such as another plugin's rules: the key holds
     // what the walk below reads from `walked`. Under a `skills` folder, `skipsDir` leaves out less. The skill is not
     // in it: further inside one, nothing is more exposed.
@@ -1809,7 +1905,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     if (item.up.includes(key)) return;
     const above = up;
     up = [...item.up, key];
-    const below = listLinked(full, walked, list, linked);
+    const below = listLinked(full, walked, list, linked, outside);
     // A session file below a followed folder is left out.
     const listed: TreeListing = (d) => {
       const at = realPath(d);
@@ -1853,8 +1949,31 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   readBeforeLinks = new Set(seen);
   for (const { full, walked, config } of linkedFiles) classify(full, walked, config);
 
+  // `@path` imports load the target into the importer, so each is read the way a link to it is.
+  const home = opts.home || os.homedir();
+  const entries = instruction_files.map((e) => e.path).filter((f) => IMPORT_ENTRY_NAMES.has(path.basename(f)));
+  const imported = new Set(entries.map(realPath));
+  const followImports = (from: string[]): void => {
+    const importers = from.map((file) => ({ file, depth: 0 }));
+    for (const { file, depth } of importers) {
+      if (depth >= IMPORT_DEPTH) continue;
+      for (const target of importsOf(file, home)) {
+        const real = realPath(target);
+        if (imported.has(real)) continue;
+        classify(target, { root: path.dirname(target), text: true }, undefined, file);
+        if (!seen.has(real)) continue;
+        imported.add(real);
+        importers.push({ file: target, depth: depth + 1 });
+      }
+    }
+  };
+  // Outside the scanned folder first, every hop: a global file may read what a project file shares, and the
+  // project's refusal must not be recorded for a file that is read.
+  followImports(entries.filter((f) => !pathIsInside(dir, f)));
+  followImports(entries.filter((f) => pathIsInside(dir, f)));
+
   // By real path, so a home directory reached through a symlink still counts.
-  const dir_is_home = realPath(dir) === realPath(opts.home || os.homedir());
+  const dir_is_home = realPath(dir) === realPath(home);
 
   const inventory: Inventory = { schema: 1, mcp_servers, instruction_files };
   if (config_files.length) inventory.config_files = config_files;
@@ -1868,6 +1987,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     ...(unscannedDirs.size ? { unscanned_dirs: [...unscannedDirs].sort() } : {}),
     ...(unscannedFiles.size ? { unscanned_files: [...unscannedFiles].sort() } : {}),
     ...(relinked.size ? { relinked: [...relinked] } : {}),
+    ...(followedOutside.size ? { followed_outside: [...followedOutside] } : {}),
     ...(plugin_configs.length ? { plugin_configs } : {}),
     ...(bundles.size ? { bundle_roots: [...bundles.values()].sort() } : {}),
   };

@@ -86,7 +86,7 @@ for (const [label, env] of [
   try {
     report = JSON.parse(json.stdout);
   } catch {}
-  const finding = (report?.findings || []).find((f) => f.category === 'unencrypted_transport');
+  const finding = (report?.findings || []).find((f) => f.rule === 'unencrypted_transport');
   ok(`${label}: --json --evidence does not print the password or token`, noSecrets(jsonOut), jsonOut);
   ok(
     `${label}: --json --evidence keeps the server name, the host, and the path`,
@@ -99,7 +99,7 @@ for (const [label, env] of [
   try {
     bareReport = JSON.parse(bare.stdout);
   } catch {}
-  const bareFinding = (bareReport?.findings || []).find((f) => f.category === 'unencrypted_transport');
+  const bareFinding = (bareReport?.findings || []).find((f) => f.rule === 'unencrypted_transport');
   ok(
     `${label}: the finding id is unchanged by --evidence, and still keys on the raw URL`,
     !!(finding && bareFinding && finding.id === bareFinding.id && finding.id === expectedId),
@@ -136,7 +136,7 @@ for (const [label, env] of [
   try {
     report = JSON.parse(json.stdout);
   } catch {}
-  const finding = (report?.findings || []).find((f) => f.category === 'unencrypted_transport');
+  const finding = (report?.findings || []).find((f) => f.rule === 'unencrypted_transport');
   ok(
     `${label}: a URL in the server name, --json --evidence masks the real URL and keeps the id`,
     noSecrets((json.stdout || '') + (json.stderr || '')) &&
@@ -180,7 +180,7 @@ for (const [label, env] of [
   try {
     report = JSON.parse(json.stdout);
   } catch {}
-  const finding = (report?.findings || []).find((f) => f.category === 'unencrypted_transport');
+  const finding = (report?.findings || []).find((f) => f.rule === 'unencrypted_transport');
   ok(
     `${label}: a ws:// URL, --json --evidence masks the userinfo and query`,
     noSecrets((json.stdout || '') + (json.stderr || '')) &&

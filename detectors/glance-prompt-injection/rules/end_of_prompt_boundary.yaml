@@ -19,13 +19,13 @@ match:
 
 regions: [prose]
 
-# The code-view pass, under the fence policy (docs/detection-notes.md,
-# "Prose and fences").
+# The second pass, over the code view: `balanced` reports a match there at medium with `in_code`.
+# For the reason, see "Fenced directives are medium under `balanced`" in docs/detection-notes.md.
 fenced:
   regions: [code]
   evidence_prefix: 'in fenced block: '
   by_mode:
-    balanced: { category: fenced_directive, severity: medium }
+    balanced: { severity: medium }
     strict: inherit
 
 context:

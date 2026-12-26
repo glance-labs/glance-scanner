@@ -3,7 +3,7 @@
 # disagree", item 5).
 rule_version: 1
 id: unencrypted_transport
-category: unencrypted_transport
+category: insecure_network
 severity: high
 
 surfaces: [static.mcp_config]

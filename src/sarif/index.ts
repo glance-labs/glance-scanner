@@ -101,7 +101,7 @@ export function toSarif(input: SarifInput, ctx: SarifContext): Sarif.Log {
           level: 'note',
           id: 'glance/autorun-allowed',
           path: a.path,
-          text: `${a.category} allowed by an allowlist entry`,
+          text: `${a.rule} allowed by an allowlist entry`,
         }),
       ),
       // One note per location: a copy of a baselined finding is named too.
@@ -111,7 +111,7 @@ export function toSarif(input: SarifInput, ctx: SarifContext): Sarif.Log {
             level: 'note',
             id: 'glance/baselined',
             path: p,
-            text: `${b.category} ${b.id} baselined by ${escapeControls(input.baselineLabel)}`,
+            text: `${b.rule} ${b.id} baselined by ${escapeControls(input.baselineLabel)}`,
           }),
         ),
       ),
