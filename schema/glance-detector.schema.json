@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://glance.dev/schema/glance-detector.schema.json",
   "title": "Glance detector manifest, schema v1",
-  "description": "The contract a detector package satisfies to load into Glance (docs/DETECTORS.md, \"The shape of a package\"). This repository is the public Apache-2.0 scanner, so the constraints here are narrower than the full manifest format (docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\"): kind is limited to `pattern`, plane to `[static]`, and sandbox/native fields are present but unusable. Every Phase 2 to 4 field is present and constrained to its Phase 0 value, so the first certified or paid detector is a registry change rather than a schema migration that touches every installed package.",
+  "description": "The contract a detector package satisfies to load into Glance (docs/DETECTORS.md, \"The shape of a package\"). This repository is the public Apache-2.0 scanner, so the constraints here are narrower than the full manifest format: kind is limited to `pattern`, plane to `[static]`, and sandbox/native fields are present but unusable. Every Phase 2 to 4 field is present and constrained to its Phase 0 value, so the first certified or paid detector is a registry change rather than a schema migration that touches every installed package.",
   "type": "object",
   "required": [
     "manifest_version", "id", "version", "kind", "plane", "display", "author",
@@ -387,7 +387,7 @@
     },
     "severity": {
       "enum": ["critical", "high", "medium", "info"],
-      "description": "No `low`. `Severity` in src/surfaces/types.ts has four members and is a checked contract -- the coverage assertion in tests/surfaces.test.js reads it and the CLI colour map covers it -- so this engine has four. A rule or manifest declaring `low` is refused rather than silently rounded. See docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\"."
+      "description": "No `low`. `Severity` in src/surfaces/types.ts has four members and is a checked contract -- the coverage assertion in tests/surfaces.test.js reads it and the CLI colour map covers it -- so this engine has four. A rule or manifest declaring `low` is refused rather than silently rounded. See docs/DETECTORS.md, \"Severity resolution\"."
     },
     "contextName": {
       "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "declared_behavior", "test_fixture", "internal_docs"],

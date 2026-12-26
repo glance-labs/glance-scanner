@@ -3,8 +3,7 @@
  * category, threshold or phrase.
  *
  * Output must not change: on the pinned corpus the engine produces the same
- * findings, with the same ids, as the shipped code it expresses. Where the rule
- * spec and byte-identity disagree, byte-identity wins (docs/DETECTORS.md).
+ * findings, with the same ids, as the shipped code it expresses.
  *
  * So an ordered `all_of` of pattern leaves scoped to `sentence` is compiled into
  * one regex joined by `[^.\n]{0,max_gap}`, because the span decides the line and
