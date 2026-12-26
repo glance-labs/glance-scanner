@@ -6,8 +6,6 @@
  * `docs/detection-notes.md#secrets`.
  */
 
-import { eachMatch } from './text';
-
 /** A value that names a variable rather than holding one. */
 const REFERENCE_RE = [
   /^\$\{[^}]+\}$/, // ${VAR}
@@ -323,18 +321,18 @@ const PLACEHOLDER_SEGMENT =
 export function findSecretsInText(text: string): Array<{ index: number; match: string; shape: string }> {
   const out: Array<{ index: number; match: string; shape: string }> = [];
   for (const s of SECRET_SHAPES) {
-    eachMatch(new RegExp(s.re.source, 'g'), text, (m) => {
+    for (const m of text.matchAll(new RegExp(s.re.source, 'g'))) {
       if (s.name === 'private_key') {
         // Gate on the body between the banners, not the banner alone.
-        if (!privateKeyBodyIsReal(text.slice(m.index))) return;
+        if (!privateKeyBodyIsReal(text.slice(m.index))) continue;
       } else if (!s.literal) {
         // A vendor token immediately followed by `...`/`…` is a truncated
         // illustrative value, not a leak.
-        if (truncatedAfterMatch(text, m.index, m[0].length)) return;
-        if (isFillerToken(m[0])) return;
+        if (truncatedAfterMatch(text, m.index, m[0].length)) continue;
+        if (isFillerToken(m[0])) continue;
       }
       out.push({ index: m.index, match: m[0], shape: s.name });
-    });
+    }
   }
   return out.sort((a, b) => a.index - b.index);
 }

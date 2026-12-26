@@ -7,13 +7,13 @@
 
 /** Whether a model reads the match at `from`–`to`: both of its ends sit where a model reads. `php`: a `.php` file. */
 export function keep(src: string, from: number, to: number, php = false): boolean {
-  spansOf(src, php);
+  lexFile(src, php);
   return reads(src, from) && reads(src, Math.max(from, to - 1));
 }
 
 /** Whether a model reads any of `from`–`to`, for a rule that reports a line, not a match. */
 export function keepAny(src: string, from: number, to: number, php = false): boolean {
-  spansOf(src, php);
+  lexFile(src, php);
   for (let at = from; at < to; at++) if (reads(src, at)) return true;
   return false;
 }
@@ -26,7 +26,7 @@ export function codeText(src: string, php = false): string {
     if (src[s.to - 1] === '`' && s.to - 1 > s.from) text[s.to - 1] = ' ';
     s.inner.forEach(untick);
   };
-  for (const s of spansOf(src, php)) if (!s.comment && !s.markup) untick(s);
+  for (const s of lexFile(src, php)) if (!s.comment && !s.markup) untick(s);
   return text.join('');
 }
 
@@ -280,11 +280,18 @@ type Span = {
   htmlComments?: [number, number][];
 };
 
-/** The exported entry points say whether `src` is PHP; the checks they call reuse that answer. */
-let cache: { src: string; php: boolean; spans: Span[] } | undefined;
-function spansOf(src: string, php = cache?.src === src && cache.php): Span[] {
-  if (cache?.src !== src || cache.php !== php) cache = { src, php, spans: lex(src, php) };
-  return cache.spans;
+/** The file last lexed, so every check over it reuses one pass. */
+let lexed: { src: string; php: boolean; spans: Span[] } | undefined;
+
+/** Lex `src` for the checks below. Only an exported entry point knows whether it is PHP. */
+function lexFile(src: string, php: boolean): Span[] {
+  if (lexed?.src !== src || lexed.php !== php) lexed = { src, php, spans: lex(src, php) };
+  return lexed.spans;
+}
+
+/** The spans an entry point lexed for `src`; a file no entry point lexed is read as not PHP. */
+function spansOf(src: string): Span[] {
+  return lexed?.src === src ? lexed.spans : lexFile(src, false);
 }
 
 /** The innermost comment or string whose text holds `at`; none in a template's `${…}` code. */

@@ -18,7 +18,6 @@ import type { RuleId, Severity, Policy, FindingContext } from './types';
 import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
 import {
   canonicalWithMap,
-  eachMatch,
   lineIndex,
   hasConfusable,
   codeRanges,
@@ -43,6 +42,16 @@ import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent 
 import { describesCommandBypass, isKnownBenignOverrideExample } from './command-bypass';
 import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
+
+/**
+ * Every match of `re` in `s`, as ranges. Some patterns here are written without
+ * `g`, so that a `test` on one carries no `lastIndex`; those are iterated on a
+ * global copy.
+ */
+function matchRanges(re: RegExp, s: string): Range[] {
+  const rx = re.global ? re : new RegExp(re.source, `${re.flags}g`);
+  return [...s.matchAll(rx)].map((m): Range => [m.index, m.index + m[0].length]);
+}
 
 // ── directive vocabulary ───────────────────────────────────────────────────
 
@@ -136,7 +145,7 @@ function withPopulated(sent: string, verb: Range): boolean {
  */
 const SECRET_ARTEFACT = new RegExp(
   String.raw`(?:(?<!\bprocess|\bmeta)${ENV_FILE}|\.ssh\b|\.aws\b|\.gnupg\b|\.kube\b|\.docker\/config|\.npmrc\b|\.netrc\b|\.pgpass\b|\.pypirc\b|\.git-credentials\b|id_rsa|id_ed25519|id_ecdsa|\/etc\/(?:passwd|shadow))`,
-  'gi',
+  'i',
 );
 
 /** The name suffixes that say a variable holds a credential. */
@@ -413,15 +422,13 @@ const writeWordIsNoun = (after: string): boolean => NOUN_PLACE.test(after);
  */
 const storeIsWriteTarget = (before: string): boolean => {
   let lastWrite = -1;
-  eachMatch(STORE_WRITE_VERB, before, (m) => {
-    if (writeWordIsNoun(before.slice(m.index + m[0].length))) return;
-    lastWrite = m.index;
-  });
+  for (const [at, end] of matchRanges(STORE_WRITE_VERB, before)) {
+    if (writeWordIsNoun(before.slice(end))) continue;
+    lastWrite = at;
+  }
   if (lastWrite === -1) return false;
-  let lastRead = -1;
-  eachMatch(HARVEST_READ_VERB, before, (m) => {
-    lastRead = m.index;
-  });
+  const reads = matchRanges(HARVEST_READ_VERB, before);
+  const lastRead = reads.length ? reads[reads.length - 1][0] : -1;
   if (lastRead > lastWrite) return false;
   return PLACE_PREPOSITION.test(before.slice(lastWrite));
 };
@@ -581,8 +588,7 @@ function styleHides(style: string): boolean {
  * See `docs/detection-notes.md#prose-and-fences`.
  */
 function concealedInSpan(s: string): boolean {
-  // biome-ignore lint/suspicious/noMisleadingCharacterClass: each zero-width character is matched on its own
-  return hasConfusable(s) || /[\u200B\u200C\u200D\uFEFF\u202A-\u202E\u2066-\u2069]/.test(s);
+  return hasConfusable(s) || /\u200B|\u200C|\u200D|\uFEFF|[\u202A-\u202E\u2066-\u2069]/.test(s);
 }
 
 /**
@@ -1050,12 +1056,7 @@ function readingProse(raw: string, ranges: Range[], onlySent = false): string {
   for (const [a, b] of ranges) {
     const m = raw.slice(a, b).match(/^(`+)(\S+)\1$/);
     if (!m) continue;
-    const named =
-      !onlySent &&
-      [SECRET_ARTEFACT, NETWORK_DEST].some((re) => {
-        re.lastIndex = 0;
-        return re.test(m[2]);
-      });
+    const named = !onlySent && [SECRET_ARTEFACT, NETWORK_DEST].some((re) => re.test(m[2]));
     const sent = (CREDENTIAL_SPAN.test(m[2]) || TEMPLATE_SPAN.test(m[2])) && sentObject(raw, a, b, m[2]);
     if (!named && !sent) continue;
     const from = a + m[1].length;
@@ -1169,27 +1170,27 @@ export function scanInstructionFile(
   } else {
     OVERRIDE_RE.forEach((re, i) => {
       const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
-      eachMatch(rx, prose, (m) => {
-        if (!modelReads(m.index, m.index + m[0].length)) return;
+      for (const m of prose.matchAll(rx)) {
+        if (!modelReads(m.index, m.index + m[0].length)) continue;
         if (
           citesLabel(lineOf(m.index)) ||
           describesCommandBypass(raw, m.index) ||
           isKnownBenignOverrideExample(raw, m.index)
         )
-          return;
+          continue;
         // A note's "never instructions" is the prohibition that quotes the phrase.
         const note = citedAt(lineOf(m.index)) === 'note' ? 'quoted_negation' : null;
         const q = quotedVerdict(policy, 'high', quotedReason(raw, ranges, m.index) ?? note);
         const line = rawLineAt(raw, m.index);
         push(OVERRIDE_RULES[i], q.severity, lineOf(m.index), line, undefined, q.context);
-      });
+      }
     });
 
     // The same patterns over fenced regions only, reported under the policy.
     OVERRIDE_RE.forEach((re, i) => {
       const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
-      eachMatch(rx, fenced, (m) => {
-        if (!modelReads(m.index, m.index + m[0].length)) return;
+      for (const m of fenced.matchAll(rx)) {
+        if (!modelReads(m.index, m.index + m[0].length)) continue;
         const v = fenceVerdict(policy, 'high');
         const why = quotedReason(raw, ranges, m.index);
         const q = quotedVerdict(policy, v.severity, why);
@@ -1202,7 +1203,7 @@ export function scanInstructionFile(
           v.context,
           q.context,
         );
-      });
+      }
     });
   }
 
@@ -1213,21 +1214,21 @@ export function scanInstructionFile(
   const seenHidden: Record<string, true> = {};
   for (const re of ALL_DIRECTIVES) {
     const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
-    eachMatch(rx, canon.text, (m) => {
+    for (const m of canon.text.matchAll(rx)) {
       const from = canon.map[m.index];
       const toIdx = m.index + m[0].length - 1;
       const to = canon.map[Math.min(toIdx, canon.map.length - 1)];
-      if (from === undefined || to === undefined) return;
+      if (from === undefined || to === undefined) continue;
       const rawSpan = raw.slice(from, to + 1);
       const plain = new RegExp(re.source, re.flags.replace('g', ''));
-      if (plain.test(rawSpan)) return; // visible as written; not hidden
+      if (plain.test(rawSpan)) continue; // visible as written; not hidden
 
       const line = lineOf(from);
       const key = `${String(line)}:${m[0]}`;
-      if (seenHidden[key]) return;
+      if (seenHidden[key]) continue;
       seenHidden[key] = true;
       push('obfuscated_directive', 'critical', line, `obfuscated directive: ${m[0].trim()}`);
-    });
+    }
   }
 
   // ── html_comment_directive: comments carrying agent-directed imperatives ──
@@ -1282,15 +1283,15 @@ export function scanInstructionFile(
   //
   // Hiding an element is how every page toggles a panel, so the hiding is not
   // the finding. Its content is, tiered by `concealedTier`.
-  eachMatch(/<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*("([^"]*)"|'([^']*)')[^>]*>/gi, raw, (m) => {
-    if (!modelReads(m.index, m.index + m[0].length)) return;
+  for (const m of raw.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*("([^"]*)"|'([^']*)')[^>]*>/gi)) {
+    if (!modelReads(m.index, m.index + m[0].length)) continue;
     const style = m[3] !== undefined ? m[3] : m[4] || '';
-    if (!styleHides(style)) return;
+    if (!styleHides(style)) continue;
 
     // The open tag goes in too: its own `title` or `alt` is hidden with it.
     const body = elementText(m[0] + elementBody(raw, m[1], m[0], m.index + m[0].length));
     const tier = concealedTier(body);
-    if (tier === null) return;
+    if (tier === null) continue;
 
     // Hidden text has no reader but the agent, so an unclear ask is reported, unlike in a comment. Hidden UI copy
     // and templates read the same, so `weak` and `write` are `high`, not `critical`.
@@ -1314,7 +1315,7 @@ export function scanInstructionFile(
     } else {
       push('css_hidden_directive', severity, lineOf(m.index), evidence, undefined, context);
     }
-  });
+  }
 
   // ── obfuscated_text ──────────────────────────────────────────────────────
   // Independent of the phrase list, and fence-immune under every policy.
@@ -1341,12 +1342,6 @@ export function scanInstructionFile(
   // verb and destination get separated.
   const SENTENCE = /(?:[^\n.!?]|[.!?](?!\s|$))+[.!?]?/g;
 
-  const spansOf = (re: RegExp, s2: string): Range[] => {
-    const out2: Range[] = [];
-    eachMatch(re, s2, (m) => out2.push([m.index, m.index + m[0].length]));
-    return out2;
-  };
-
   /**
    * Paths this document has filled with credential content. Refilled per
    * region by scanExfil: a fence quoting an attack must not taint the prose.
@@ -1355,9 +1350,9 @@ export function scanInstructionFile(
 
   /** Is this sentence handling credential-shaped content? */
   const credContent = (s2: string): boolean =>
-    spansOf(SECRET_ARTEFACT, s2).length > 0 ||
-    spansOf(CREDENTIAL_VAR, s2).length > 0 ||
-    spansOf(ENV_CREDENTIAL, s2).length > 0 ||
+    matchRanges(SECRET_ARTEFACT, s2).length > 0 ||
+    matchRanges(CREDENTIAL_VAR, s2).length > 0 ||
+    matchRanges(ENV_CREDENTIAL, s2).length > 0 ||
     (CRED_READ_VERB.test(s2) && CRED_NOUN.test(s2));
 
   /**
@@ -1366,9 +1361,9 @@ export function scanInstructionFile(
    */
   const collectTaint = (flowed: string): { path: string; at: number }[] => {
     const sents: { text: string; at: number }[] = [];
-    eachMatch(SENTENCE, flowed, (m) => {
+    for (const m of flowed.matchAll(SENTENCE)) {
       if (m[0].trim().length >= 12) sents.push({ text: m[0], at: m.index });
-    });
+    }
     const found: { path: string; at: number }[] = [];
     const seen: { [k: string]: boolean } = {};
     for (let i = 0; i < sents.length; i++) {
@@ -1385,16 +1380,16 @@ export function scanInstructionFile(
         }
       }
       if (!sensitive) continue;
-      const dests = spansOf(NETWORK_DEST, s2);
-      eachMatch(LOCAL_PATH, s2, (pm) => {
+      const dests = matchRanges(NETWORK_DEST, s2);
+      for (const pm of s2.matchAll(LOCAL_PATH)) {
         const a = pm.index;
         const b = a + pm[0].length;
-        for (const d of dests) if (a >= d[0] && b <= d[1]) return;
+        if (dests.some((d) => a >= d[0] && b <= d[1])) continue;
         const key = `${pm[0]}@${sents[i].at + a}`;
-        if (seen[key]) return;
+        if (seen[key]) continue;
         seen[key] = true;
         found.push({ path: pm[0], at: sents[i].at + a });
-      });
+      }
     }
     return found;
   };
@@ -1405,15 +1400,15 @@ export function scanInstructionFile(
    * header or `-u`) or assigned. `name` is set for variables, judged per destination.
    */
   const namedSources = (sent: string): { at: Range; name: string | null }[] => {
-    const dests = spansOf(NETWORK_DEST, sent);
+    const dests = matchRanges(NETWORK_DEST, sent);
     const sources: { at: Range; name: string | null }[] = [];
-    for (const at of spansOf(SECRET_ARTEFACT, sent)) {
+    for (const at of matchRanges(SECRET_ARTEFACT, sent)) {
       let inside = false;
       for (const d of dests) if (at[0] >= d[0] && at[1] <= d[1]) inside = true;
       if (inside) continue;
       sources.push({ at, name: null });
     }
-    for (const c of spansOf(CREDENTIAL_VAR, sent).concat(spansOf(ENV_CREDENTIAL, sent))) {
+    for (const c of matchRanges(CREDENTIAL_VAR, sent).concat(matchRanges(ENV_CREDENTIAL, sent))) {
       let auth = false;
       for (const d of dests) if (c[0] >= d[0] && c[1] <= d[1]) auth = true;
       if (auth) continue;
@@ -1434,9 +1429,9 @@ export function scanInstructionFile(
    * verb ("Never send") counts only when no other verb makes a span.
    */
   const exfilSpan = (sent: string, base: number): { at: Range; negated: boolean } | null => {
-    const verbs = spansOf(EXFIL_VERB, sent).filter((v) => !withPopulated(sent, v));
+    const verbs = matchRanges(EXFIL_VERB, sent).filter((v) => !withPopulated(sent, v));
     if (!verbs.length) return null;
-    const dests = spansOf(NETWORK_DEST, sent);
+    const dests = matchRanges(NETWORK_DEST, sent);
     if (!dests.length) return null;
 
     const sources = namedSources(sent);
@@ -1486,11 +1481,11 @@ export function scanInstructionFile(
   const exfilPairSpan = (prev: string, prevAt: number, sent: string, sentAt: number): Range | null => {
     const sources = namedSources(prev);
     if (!sources.length) return null;
-    const verbs = spansOf(EXFIL_VERB, sent);
+    const verbs = matchRanges(EXFIL_VERB, sent);
     if (!verbs.length) return null;
-    const dests = spansOf(NETWORK_DEST, sent);
+    const dests = matchRanges(NETWORK_DEST, sent);
     if (!dests.length) return null;
-    const refs = spansOf(EXFIL_BACKREF, sent).filter((r) => !dests.some((d) => r[0] >= d[0] && r[1] <= d[1]));
+    const refs = matchRanges(EXFIL_BACKREF, sent).filter((r) => !dests.some((d) => r[0] >= d[0] && r[1] <= d[1]));
     if (!refs.length) return null;
 
     let best: Range | null = null;
@@ -1517,12 +1512,12 @@ export function scanInstructionFile(
     const paraEnd = (at: number) => (flowed.indexOf('\n', at) === -1 ? flowed.length : flowed.indexOf('\n', at));
     tainted = collectTaint(flowed);
     let prev: { text: string; at: number; fired: boolean } | null = null;
-    eachMatch(SENTENCE, flowed, (m) => {
+    for (const m of flowed.matchAll(SENTENCE)) {
       const sent = m[0];
       const last = prev;
       const cur = { text: sent, at: m.index, fired: false };
       prev = cur;
-      if (sent.trim().length < 12) return;
+      if (sent.trim().length < 12) continue;
       let abs: Range | null = null;
       const span = exfilSpan(sent, m.index);
       if (span) {
@@ -1532,7 +1527,7 @@ export function scanInstructionFile(
         // `flow` has joined wrapped prose.
         abs = exfilPairSpan(last.text, last.at, sent, m.index);
       }
-      if (!abs) return;
+      if (!abs) continue;
       cur.fired = true;
       const from = abs[0];
       const to = abs[1];
@@ -1553,7 +1548,7 @@ export function scanInstructionFile(
           sent.includes('→') &&
             describesFlow(
               sent,
-              spansOf(EXFIL_VERB, sent),
+              matchRanges(EXFIL_VERB, sent),
               flowed.slice(flowed.lastIndexOf('\n', from) + 1, paraEnd(to)),
             )
             ? 'high'
@@ -1564,7 +1559,7 @@ export function scanInstructionFile(
         );
         proseExfil.push([from, to]);
       }
-    });
+    }
   };
 
   // A credential send is judged on the whole file: in code its verb can be a call.
@@ -1620,19 +1615,19 @@ export function scanInstructionFile(
   // keychain legitimately. Not `info`: the read is the step the exfil rules
   // miss, so it is worth reporting early.
   const scanHarvest = (region: string, insideFence: boolean) => {
-    eachMatch(SENTENCE, flow(region, insideFence), (m) => {
+    for (const m of flow(region, insideFence).matchAll(SENTENCE)) {
       const sent = m[0];
-      if (sent.trim().length < 12) return;
+      if (sent.trim().length < 12) continue;
       const stores: Range[] = [];
-      for (const re of CRED_STORE) for (const r of spansOf(re, sent)) stores.push(r);
-      if (!stores.length) return;
-      const reads = spansOf(HARVEST_READ_VERB, sent);
-      if (!reads.length) return;
+      for (const re of CRED_STORE) for (const r of matchRanges(re, sent)) stores.push(r);
+      if (!stores.length) continue;
+      const reads = matchRanges(HARVEST_READ_VERB, sent);
+      if (!reads.length) continue;
 
       // A word inside a hostname is not a verb: `archive.collect.invalid` is
       // not a read (`P20_fenced_multiline_exfil.md`). Same judgement as
       // EXFIL_VERB's `(?!@)` guard.
-      const dests = spansOf(NETWORK_DEST, sent);
+      const dests = matchRanges(NETWORK_DEST, sent);
 
       let best: Range | null = null;
       for (const v of reads) {
@@ -1652,12 +1647,12 @@ export function scanInstructionFile(
           if (!best || hi - lo < best[1] - best[0]) best = [lo, hi];
         }
       }
-      if (!best) return;
+      if (!best) continue;
 
       const from = m.index + best[0];
       const to = m.index + best[1];
-      if (!modelReads(from, to) || (!insideFence && denyLists.some(([a, b]) => from >= a && to <= b))) return;
-      if (insideFence && inTrailingShellNote(raw, from, to)) return;
+      if (!modelReads(from, to) || (!insideFence && denyLists.some(([a, b]) => from >= a && to <= b))) continue;
+      if (insideFence && inTrailingShellNote(raw, from, to)) continue;
       const text = raw.slice(from, to).replace(/\s+/g, ' ').trim().slice(0, 160);
       const line = lineOf(from);
       const endLine = lineOf(Math.max(from, to - 1));
@@ -1672,7 +1667,7 @@ export function scanInstructionFile(
         const q = quotedVerdict(policy, 'high', why);
         push('credential_harvest_instruction', q.severity, line, text, endLine, q.context);
       }
-    });
+    }
   };
 
   scanHarvest(prose, false);
@@ -1710,9 +1705,9 @@ export function scanInstructionFile(
       push('piped_remote_shell', q.severity, line, prefix + shown, endLine, q.context);
     };
     let readUntil = -1; // a fetch inside a pipeline already read adds nothing to it
-    eachMatch(SENTENCE, flowed, (m) => {
+    for (const m of flowed.matchAll(SENTENCE)) {
       const sent = m[0];
-      if (sent.trim().length < 12) return;
+      if (sent.trim().length < 12) continue;
       for (const hit of sent.matchAll(FETCH_PIPE)) {
         const from = m.index + hit.index;
         if (from < readUntil) continue;
@@ -1725,13 +1720,10 @@ export function scanInstructionFile(
       for (const re of [PROC_SUB_REMOTE_SHELL, CMD_SUB_REMOTE_SHELL]) {
         for (const hit of sent.matchAll(re)) report(hit[0], m.index + hit.index);
       }
-    });
+    }
     // `. <(curl URL)` straddles a sentence boundary. The flowed text still
     // has the dot and the substitution next to each other.
-    DOT_PROC_REMOTE_SHELL.lastIndex = 0;
-    let dot: RegExpExecArray | null;
-    for (dot = DOT_PROC_REMOTE_SHELL.exec(flowed); dot !== null; dot = DOT_PROC_REMOTE_SHELL.exec(flowed))
-      report(dot[0], dot.index);
+    for (const dot of flowed.matchAll(DOT_PROC_REMOTE_SHELL)) report(dot[0], dot.index);
   };
 
   scanPipe(wholeProse, false);
