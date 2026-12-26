@@ -168,11 +168,11 @@ must not replace each other need different categories. It takes precedence over
 upload-sarif's own `category:` input.
 
 **Agent config file**:
-A structured file, usually JSON, TOML or YAML, that the harness itself reads and
-applies: permissions, hooks, the sandbox and MCP servers. Its effect does not
-depend on the model, unlike an **Instruction file**, which is text the model
-reads and may or may not follow. A project has its own agent config files, and
-the ones in the user's home apply to every project.
+A structured file, usually JSON, TOML, or YAML, that the harness reads and
+applies. It sets permissions, hooks, the sandbox, and MCP servers. The harness
+applies it whatever the model does. An **Instruction file** is different: the
+model reads it and may not follow it. A project can have its own agent config
+files. The ones in the user's home apply to every project.
 
 **Auto-run surface**:
 A file that makes an editor or agent run a command when a folder or session

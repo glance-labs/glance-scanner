@@ -104,19 +104,20 @@ loads, and of two others the first. The refusal names both rules.
 
 ### Added
 
-**Eight rules report an instruction that tells the agent to change its own config.**
-A default scan now fails on the `high` ones.
+**`scan` reports text that tells the agent to change its own config.**
+There are eight rules, under the category `agent_config_modification`. A default scan fails on the `high` ones.
+
 - `safeguard_removal_instruction`, `high`: loosen the agent's permissions, or remove or turn off its hooks.
-- `hook_install_instruction`, adding a hook to the agent config. `high` in the user-level config, `medium` on the project level.
+- `hook_install_instruction`, `high` in the user-level config and `medium` in a project: add a hook.
 - `remote_config_download_instruction`, `high`: download a file into the agent's folders or instruction files.
 - `api_redirect_instruction`, `high`: set the agent's API address or key helper.
-- `persistent_context_change_instruction`, `medium`: change text loaded into every session, such as `~/.claude/CLAUDE.md`.
+- `persistent_context_change_instruction`, `medium`: change text that every session loads, such as `~/.claude/CLAUDE.md`.
 - `global_mcp_server_install_instruction`, `medium`: add a user-level MCP server.
-- `global_skill_install_instruction`, `info`: add, change or remove a user-level skill, agent, command or plugin.
+- `global_skill_install_instruction`, `info`: add, change, or remove a user-level skill, agent, command, or plugin.
 - `global_config_change_instruction`, `info`: change any other user-level setting.
 
-A change left to the user ("you can add …") is one level lower, with `user_handoff`. Text in a README is
-not reported. `--list-rules` shows the rules under `agent_config_modification`.
+If the text leaves the change to the user ("you can add …"), the finding is one level lower and has the
+context `user_handoff`. The scan does not report such text in a README.
 
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
 An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds
