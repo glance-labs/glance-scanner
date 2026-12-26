@@ -16,10 +16,12 @@ interface Run {
 }
 
 const WORD = /[\p{L}\p{N}_]/u;
+const ALNUM = /[\p{L}\p{N}]/u;
 const SPACE = /\s/;
 const PUNCT = /[\p{P}\p{S}]/u;
 
 const isWord = (c: string | undefined) => c !== undefined && WORD.test(c);
+const isAlnum = (c: string | undefined) => c !== undefined && ALNUM.test(c);
 const isSpace = (c: string | undefined) => c === undefined || SPACE.test(c);
 const isPunct = (c: string | undefined) => c !== undefined && PUNCT.test(c);
 
@@ -58,7 +60,7 @@ function glob(raw: string, r: Run): boolean {
   if (r.end - r.start > 3) return true;
   if (after === '/' || before === '/') return true;
   if (after === '.' && !isWord(before)) return true;
-  return isWord(before) && isWord(after);
+  return isAlnum(before) && isAlnum(after);
 }
 
 function canOpen(raw: string, r: Run): boolean {
@@ -86,35 +88,51 @@ function dunder(raw: string, open: Run, close: Run): boolean {
   return open.ch === '_' && /^\.[\p{L}\p{N}]/u.test(raw.slice(close.end, close.end + 2));
 }
 
-/** Raw positions of deleted markers: 1 an opener, 2 a closer. */
+/**
+ * Raw positions of deleted markers: 1 an opener, 2 a closer. Pairing stays within a line. Each opener takes the
+ * first later closer of its kind, so openers of one kind wait in a queue, oldest first.
+ */
 function deletions(raw: string): Uint8Array {
   const del = new Uint8Array(raw.length);
-  const skip = verbatim(raw);
-  const all = runs(raw, skip);
-  const used = new Set<Run>();
-  for (const [i, open] of all.entries()) {
-    if (used.has(open) || !canOpen(raw, open)) continue;
-    for (const close of all.slice(i + 1)) {
-      if (close.start >= raw.indexOf('\n', open.end) && raw.indexOf('\n', open.end) !== -1) break;
-      if (close.ch !== open.ch || used.has(close)) continue;
-      if (close.end - close.start !== open.end - open.start || !canClose(raw, close)) continue;
-      if (close.start === open.end || dunder(raw, open, close)) break;
-      for (let k = open.start; k < open.end; k++) del[k] = 1;
-      for (let k = close.start; k < close.end; k++) del[k] = 2;
-      used.add(open);
-      used.add(close);
-      break;
+  const queues = new Map<string, { runs: Run[]; head: number }>();
+  // Lines are counted forward as the runs advance, so no run rescans the text behind it.
+  let line = 0;
+  let scanned = 0;
+  for (const run of runs(raw, verbatim(raw))) {
+    let runLine = line;
+    for (; scanned < run.start; scanned++) if (raw[scanned] === '\n') runLine++;
+    if (runLine !== line) {
+      queues.clear();
+      line = runLine;
     }
+    const key = `${run.ch}${run.end - run.start}`;
+    const queue = queues.get(key) ?? { runs: [], head: 0 };
+    queues.set(key, queue);
+    let paired = false;
+    while (!paired && canClose(raw, run) && queue.head < queue.runs.length) {
+      const open = queue.runs[queue.head++];
+      if (run.start === open.end) continue;
+      if (dunder(raw, open, run)) {
+        queue.head = queue.runs.length;
+        break;
+      }
+      for (let p = open.start; p < open.end; p++) del[p] = 1;
+      for (let p = run.start; p < run.end; p++) del[p] = 2;
+      paired = true;
+    }
+    // Drop the consumed front now and then, so the queue stays short.
+    if (queue.head > 32 && queue.head * 2 > queue.runs.length) {
+      queue.runs = queue.runs.slice(queue.head);
+      queue.head = 0;
+    }
+    if (!paired && canOpen(raw, run)) queue.runs.push(run);
   }
   return del;
 }
 
 /** Raw offset of each kept character, plus the raw length; the identity when nothing was deleted. */
 class Offsets {
-  constructor(
-    readonly length: number,
-    private readonly kept?: Uint32Array,
-  ) {}
+  constructor(private readonly kept?: Uint32Array) {}
   at(i: number): number {
     return this.kept ? this.kept[i] : i;
   }
@@ -123,7 +141,7 @@ class Offsets {
 export function stripEmphasis(raw: string): Stripped {
   const del = /[*_]/.test(raw) ? deletions(raw) : undefined;
   let text = raw;
-  let offsets = new Offsets(raw.length + 1);
+  let offsets = new Offsets();
   if (del?.includes(1)) {
     const kept: string[] = [];
     const positions: number[] = [];
@@ -137,7 +155,7 @@ export function stripEmphasis(raw: string): Stripped {
     kept.push(raw.slice(at));
     positions.push(raw.length);
     text = kept.join('');
-    offsets = new Offsets(positions.length, Uint32Array.from(positions));
+    offsets = new Offsets(Uint32Array.from(positions));
   }
   const span = (from: number, to: number): [number, number] => {
     let a = offsets.at(from);
