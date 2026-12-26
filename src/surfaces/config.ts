@@ -91,7 +91,9 @@ export function resolvePolicy(
           '". There is no "off" level.',
       });
     }
-  } catch {}
+  } catch {
+    // Absent or unreadable user config is the normal case, not a problem.
+  }
   return { policy: DEFAULT_POLICY, warnings };
 }
 
