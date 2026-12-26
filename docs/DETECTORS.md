@@ -328,7 +328,8 @@ quoted" differently and a false-positive fix lands in both at once.
 
 ### Contexts not yet implemented
 
-`declared_behavior` and `internal_docs` appear in this repository's schemas. **Neither has an implementation.** A rule naming one is
+`declared_behavior` and `internal_docs` appear in this repository's schemas.
+**Neither has an implementation.** A rule naming one is
 **refused at load time**, rather than loaded to silently never downgrade.
 
 Refusing is the honest option. `tests/surfaces.test.js` was written because a rule
