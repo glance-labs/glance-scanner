@@ -158,7 +158,7 @@ or an `all_of` that is evaluated that way.
 | `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
 | `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
 | `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
-| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way and checks it with the `not_loopback` validator, because an MCP entry has no file text to split into regions. |
+| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way, because an MCP entry has no file text to split into regions. The `not_loopback` validator of that rule checks the value. |
 
 ### Combinators
 
