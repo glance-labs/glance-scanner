@@ -308,6 +308,7 @@ export function test(dir: string): LintResult {
     }
   }
 
+  // ── package fixtures: whole files, with an expected-findings JSON ────────
   // A package fixture is a whole file with an expected-findings JSON, evaluated,
   // not merely counted. A negative fixture also states `must_not_contain`, or it
   // would pass if the rules stopped firing altogether.

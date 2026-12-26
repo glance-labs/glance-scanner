@@ -173,6 +173,7 @@ async function main() {
     for (const f of findings) counts[side][migrated(f)] = (counts[side][migrated(f)] || 0) + 1;
   };
 
+  // ── prompt fixtures, both policies ───────────────────────────────────────
   const prompts = instructionFiles();
   for (const policy of ['balanced', 'strict']) {
     const inv = {
@@ -189,6 +190,7 @@ async function main() {
     else bad(`every prompt fixture, policy ${policy}`, `${r.onlyLegacy.length} missing, ${r.onlyModular.length} added`);
   }
 
+  // ── MCP inventories, both policies ───────────────────────────────────────
   const invs = inventories();
   for (const policy of ['balanced', 'strict']) {
     let same = 0,
@@ -210,6 +212,7 @@ async function main() {
     else bad(`every MCP inventory, policy ${policy}`, `first difference in ${broke}`);
   }
 
+  // ── the pinned corpus ────────────────────────────────────────────────────
   const corpus = pinnedCorpus();
   const inRepo = path.relative(ROOT, corpus.root);
   const rel = inRepo && !inRepo.startsWith('..') ? inRepo : corpus.root;
@@ -245,6 +248,7 @@ async function main() {
     );
   }
 
+  // ── the control ──────────────────────────────────────────────────────────
   console.log('');
   for (const cat of MIGRATED) {
     const a = counts.legacy[cat] || 0;

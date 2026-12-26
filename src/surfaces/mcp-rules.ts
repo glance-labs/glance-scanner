@@ -169,6 +169,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     }
   }
 
+  // ── secret_in_config ─────────────────────────────────────────────────────
   // `env_keys` alone never fires this: a name is not a secret. The evidence
   // names where the value sits, never the value.
   const inline: Array<[string, string, string?]> = [

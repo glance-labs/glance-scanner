@@ -103,6 +103,7 @@ function parseDoubleQuoted(body: string, line: number): string {
 }
 
 function parseSingleQuoted(body: string): string {
+  // YAML single quotes: backslash is literal, '' is the only escape.
   return body.replace(/''/g, "'");
 }
 

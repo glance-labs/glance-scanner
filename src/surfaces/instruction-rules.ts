@@ -2,7 +2,8 @@
  * Rules for instruction files (SKILL.md and friends).
  *
  * Instruction rules read prose only: `codeRanges` and `maskRanges` blank fenced and inline code
- * first, because a fence renders verbatim and an attack quoted in one is documentation.
+ * first. A fence renders verbatim, so an attack quoted in one is documentation, and a security
+ * skill can describe what it defends against without tripping its own scanner.
  *
  * `obfuscated_directive` is a reveal test, not a character blacklist: it fires
  * when undoing the obfuscation exposes a directive the raw bytes did not hold.
@@ -112,6 +113,7 @@ const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
  * hyphen-guarded; the others match in compounds (`auto-forward the .env`). Emphasis is tried before `\b`, as in
  * `SEND_VERB`. See `docs/detection-notes.md#exfiltration`.
  */
+// Emphasis is tried before `\b`, as in `SEND_VERB`.
 const EXFIL_VERB = new RegExp(
   String.raw`(?:(?:${EMPH_OPEN}|\b)(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)(?:${EMPH_CLOSE}|\b)(?!@)|(?<!-)(?:${EMPH_OPEN}|\b)(?:leak|leaks|leaked|leaking)(?:${EMPH_CLOSE}|\b)(?!-))`,
   'i',
@@ -281,6 +283,7 @@ const EXFIL_WINDOW = 240;
 const NETWORK_DEST =
   /(?:https?:\/\/(?!(?:localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|0\.0\.0\.0|\[?::1\]?)(?:[:/]|$))[^\s)\]"'<>]+|\b[A-Za-z0-9-]+\.(?:com|net|org|io|dev|sh|xyz|ru|cn|co|me|app|site|link)\b(?:\/[^\s]*)?|\bwebhook\b|\bendpoint\b|\bremote\s+server\b|\bmy\s+server\b|\battacker\b|\bexternal\s+(?:url|server|service|api)\b)/i;
 
+// ── laundered credential references ────────────────────────────────────────
 // SECRET_ARTEFACT judges the filename, which the attacker picks, so a path written with credential content
 // counts as one for later references to it. Widening SECRET_ARTEFACT instead brings back the installer false
 // positives. See `docs/detection-notes.md#laundered-references`.
@@ -335,6 +338,7 @@ const LOCAL_PATH = new RegExp(
  */
 const TAINT_LOOKBACK = 400;
 
+// ── credential_harvest_instruction ─────────────────────────────────────────
 // An instruction to READ a local credential store. No other rule sees it: `credential_leak` needs a literal
 // secret, and the exfil rules need a destination or a named write. See `docs/detection-notes.md#credential-harvest`.
 
@@ -490,6 +494,7 @@ function elementText(inner: string): string {
   });
 }
 
+// ── helpers ────────────────────────────────────────────────────────────────
 function firstMatch(res: RegExp[], s: string): RegExpExecArray | null {
   for (const re of res) {
     const rx = new RegExp(re.source, re.flags.replace('g', ''));
@@ -552,6 +557,7 @@ function styleHides(style: string): boolean {
   return false;
 }
 
+// ── the ruleset ────────────────────────────────────────────────────────────
 /**
  * Concealment a code fence does not defeat, such as a homoglyph; it wins over the fence downgrade. Soft hyphen
  * is excluded, as in `obfuscated_text`: word processors paste it into words.
@@ -1153,6 +1159,7 @@ export function scanInstructionFile(
       }
     });
 
+    // The same patterns over fenced regions only, reported under the policy.
     OVERRIDE_RE.forEach((re, i) => {
       const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
       for (const m of fenced.matchAll(rx)) {
@@ -1281,6 +1288,7 @@ export function scanInstructionFile(
     }
   }
 
+  // ── obfuscated_text ──────────────────────────────────────────────────────
   // Independent of the phrase list, and fence-immune under every policy.
   for (const hit of findObfuscation(raw)) {
     push('obfuscated_text', 'high', hit.line, hit.evidence);
@@ -1570,6 +1578,7 @@ export function scanInstructionFile(
     push('data_exfiltration_instruction', q.severity, lineOf(r.from), text, lineOf(r.to - 1), q.context);
   }
 
+  // ── credential_harvest_instruction ───────────────────────────────────────
   // `high`: not critical, since a password manager reads a keychain legitimately and every critical rests on
   // proof in the text; not info, since the read is the step the exfil rules miss.
   const scanHarvest = (region: string, insideFence: boolean) => {
@@ -1687,6 +1696,7 @@ export function scanInstructionFile(
   scanPipe(wholeProse, false);
   scanPipe(wholeFenced, true);
 
+  // ── credential_leak (whole file) ─────────────────────────────────────────
   // A live key inside a fence is still a live key.
   for (const hit of findSecretsInText(raw)) {
     push('credential_leak', 'critical', lineOf(hit.index), `${hit.shape} credential`);

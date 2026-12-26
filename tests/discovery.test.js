@@ -308,6 +308,7 @@ const scan = (dir, home, env, scanGlobalCommonPaths) =>
   });
 const locationPaths = (d) => d.global_common_paths.locations.map((l) => l.path);
 
+// ── The directory walk ─────────────────────────────────────────────────────
 // A project holding a file of every kind the walk reads.
 const project = tmp('project');
 const projectPrompts = [
@@ -879,6 +880,7 @@ check(
   plain.dir,
 );
 
+// ── The global locations ───────────────────────────────────────────────────
 const both = scan(project, home);
 const bothPaths = promptPaths(both);
 const bothServers = serverNames(both);
@@ -946,6 +948,7 @@ check(
   `${promptPaths(overlap).length} instruction file(s)`,
 );
 
+// ── A named directory is walked as given, the home directory included ──────
 // The global locations leave out the download, the optional skills and the
 // transcripts. A walk of the home directory reads them, because the person
 // pointed the scan there. The result says so.
@@ -1181,6 +1184,7 @@ check(
   `${winLocs.length} location(s)`,
 );
 
+// ── Home overrides ─────────────────────────────────────────────────────────
 // Each variable replaces one default root. The default is not also read.
 const moved = tmp('moved');
 const codexHome = path.join(moved, 'codex');
@@ -1286,6 +1290,7 @@ check(
   'tilde, relative or empty resolution missed',
 );
 
+// ── Instruction files above the scanned directory ──────────────────────────
 // Codex, Grok, OpenCode and Antigravity load instruction files from every
 // directory between the working directory and the repository root.
 const outer = tmp('outer');
@@ -1333,6 +1338,7 @@ check(
   '',
 );
 
+// ── MCP config parsing ─────────────────────────────────────────────────────
 const jsoncRoot = tmp('jsonc');
 writeIn(
   jsoncRoot,
@@ -1390,6 +1396,7 @@ check(
   '',
 );
 
+// ── Claude Code local scope, and configs with no server map ────────────────
 // Local scope is Claude Code's default: `claude mcp add` writes the server
 // into the entry for the current project inside ~/.claude.json.
 const localRoot = tmp('claude-local');
@@ -1616,6 +1623,7 @@ check(
   JSON.stringify(dupServers),
 );
 
+// ── VS Code agent plugins in ~/.copilot/installed-plugins ─────────────────
 // VS Code agent plugins in ~/.copilot/installed-plugins:
 // <marketplace>/<plugin>/, and _direct/<plugin>/ for a Git URL install, each with
 // any of the Copilot manifests. com.github.copilot/ holds four prompt folders.
@@ -1669,6 +1677,7 @@ check(
   );
 }
 
+// ── The docs/coverage.md surface table ─────────────────────────────────────
 // The docs/coverage.md surface table:
 // Each example path in the table is planted and must be read: a `~/` path in the fake
 // home, read through the global locations, and any other path in the project.
@@ -1767,6 +1776,7 @@ check(
   unshown.length ? `no example of: ${unshown.join(', ')}` : treeKinds.join(', '),
 );
 
+// ── The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
 // The README coverage matrix: a HARNESS_SURFACES harness with no row, or a cell that disagrees with
 // its tree and MCP rows, fails here. Unchecked: instructions, found by name for every harness, and 🔴
 // versus —, which is about the agent, not the code.
@@ -1876,6 +1886,7 @@ check(
     `${matrixRows.length} agent(s), ${codeHarnesses.size} harness id(s), ${HARNESS_SURFACES.length} row(s)`,
 );
 
+// ── Through the real binary, with a fake HOME ──────────────────────────────
 const NOTICE =
   'home and global agent paths not checked (~/.claude.json, ~/.claude/, Claude Desktop config). ' +
   'Add --scan-global-common-paths to include them.';
@@ -2557,6 +2568,7 @@ for (const rel of SERVERS_FILES) {
   );
 }
 
+// ── VS Code user mcp.json, default and named profiles ──────────────────────
 // VS Code keeps a user-level mcp.json per profile, its servers under
 // `servers`, in JSONC. Read only with the flag, like every home location.
 const vsHome = tmp('vscode-home');

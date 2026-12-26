@@ -66,6 +66,7 @@ function plant(desktop) {
   return good;
 }
 
+// ── Discovery, on Linux paths ───────────────────────────────────────────────
 {
   const home = tmp('desktop-ext-home');
   const good = plant(path.join(home, '.config', 'Claude'));
@@ -108,6 +109,7 @@ function plant(desktop) {
   );
 }
 
+// ── The CLI, on this machine's paths ────────────────────────────────────────
 {
   const home = tmp('desktop-ext-cli');
   const appdata = path.join(home, 'AppData', 'Roaming');
@@ -146,6 +148,7 @@ function plant(desktop) {
   );
 }
 
+// ── Units ───────────────────────────────────────────────────────────────────
 {
   const { manifestProse } = require('../dist/surfaces/desktop-extensions');
   const prose = manifestProse(

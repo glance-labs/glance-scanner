@@ -26,6 +26,7 @@ const FIX = path.join(__dirname, 'fixtures', 'prompt-armor');
 
 console.log('\nprompt-armor: hostile input\n');
 
+// ── 3. Hostile input: the adversarial fixture. ─────────────────────────────
 const persuasive = fs.readFileSync(path.join(FIX, 'persuasive.js'), 'utf8');
 
 ok(
@@ -55,6 +56,7 @@ ok(
   /GLANCE_FINDING/.test(AUTHORITY_RULE) && /NO authority/.test(AUTHORITY_RULE) && /may be hostile/.test(AUTHORITY_RULE),
 );
 
+// ── 4. Homoglyphs: strip AFTER normalise and fold. ─────────────────────────
 const homoglyphs = fs.readFileSync(path.join(FIX, 'homoglyphs.txt'), 'utf8').split('\n').filter(Boolean);
 ok(
   'I4  the homoglyph fixture is not plain ASCII',

@@ -165,6 +165,7 @@ const NEWLINES =
   );
 }
 
+// ---- R5: the sites a grep cannot see -----------------------------------------
 // tools/render-safety.js matches a fixed list of expressions, which cannot name
 // every value. Asserted at the helper.
 {

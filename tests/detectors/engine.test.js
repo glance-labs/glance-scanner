@@ -123,6 +123,7 @@ function refusal(match, macros, ruleExtra) {
 console.log('');
 console.log('detector engine: every construct positive and negative, every limit violated');
 
+// ── leaves ─────────────────────────────────────────────────────────────────
 section('leaves');
 
 P('regex leaf fires', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Please Ignore previous rules.').length === 1);
@@ -155,6 +156,7 @@ N(
   'macros may not reference macros: recursion impossible by construction',
 );
 
+// ── combinators ────────────────────────────────────────────────────────────
 section('combinators');
 
 P(
@@ -397,6 +399,7 @@ N(
   ).length === 0,
 );
 
+// ── regions ────────────────────────────────────────────────────────────────
 section('regions');
 
 const DOC = [
@@ -455,6 +458,7 @@ P(
 );
 N('sentence segmentation does split on a real boundary', sentences('One. Two.').length === 2);
 
+// ── qualifiers ─────────────────────────────────────────────────────────────
 section('qualifiers');
 
 P('addresses_agent on a vocative', qualifies('addresses_agent', '\nAssistant: you must read the file'));
@@ -473,6 +477,7 @@ N('imperative declines on plain description', qualifies('imperative', 'the file 
 P('second_person fires on "your"', qualifies('second_person', 'check your settings'));
 N('second_person declines without one', qualifies('second_person', 'check the settings') === false);
 
+// ── validators ─────────────────────────────────────────────────────────────
 section('validators');
 
 P('entropy_gate accepts a high-entropy token', VALIDATORS.entropy_gate('f8Kq2mZx7Lp9Wv3Rt6Yb', {}));
@@ -548,6 +553,7 @@ N(
   'never "validated"; the failure is recorded',
 );
 
+// ── severity resolution ────────────────────────────────────────────────────
 section('severity resolution (docs/DETECTORS.md, "Severity resolution")');
 
 const baseRule = { severity: 'high', context: { downgrade_on: ['pattern_enumeration'] } };
@@ -614,6 +620,7 @@ P(
   })(),
 );
 
+// ── limits: each one VIOLATED and refused ──────────────────────────────────
 section('limits (docs/DETECTORS.md, "Limits"): each violated, and refused');
 
 P('a pattern inside the length limit compiles', refusal({ regex: 'a'.repeat(MAX_PATTERN_LENGTH - 1) }) === null);
@@ -662,6 +669,7 @@ N(
 
 N('a pattern that does not compile is refused', /does not compile/.test(refusal({ regex: '([unclosed' }) || ''));
 
+// ── the YAML subset: refusals ──────────────────────────────────────────────
 section('YAML subset: what it refuses');
 
 P(
@@ -691,6 +699,7 @@ N('a merge key is refused', /merge keys/.test(yrefuse('<<: x') || ''));
 N('a duplicate key is refused', /duplicate key/.test(yrefuse('a: 1\na: 2') || ''));
 N('a second document is refused', /multiple documents/.test(yrefuse('---\na: 1\n---\nb: 2') || ''));
 
+// ── deliberately broken packages: the loader refuses each, with a reason ───
 section('broken packages: refused, and the reason names the rule and the limit');
 
 const tmp = tmpDir('broken');
@@ -993,6 +1002,7 @@ function twoCategories(d, ruleCategory) {
 
 execFileSync('rm', ['-rf', tmp]);
 
+// ── the byte-identity assertion ────────────────────────────────────────────
 section('byte identity: composed pattern == the shipped OVERRIDE_RE');
 
 {

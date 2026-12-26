@@ -245,6 +245,8 @@ export function parseDocument(file: string, text: string): unknown {
     if (docs.length > 1) throw new Error('expected a single YAML document');
     return docs[0];
   }
+  // An empty or whitespace-only file holds nothing, as an empty YAML stream
+  // does above. It is not unparsed.
   if (isBlank(text)) return undefined;
   const errors: ParseError[] = [];
   const doc = parseJsonc(text, errors, { allowTrailingComma: true });
@@ -283,6 +285,8 @@ function parseMcpConfig(
   let doc: Record<string, unknown> | null;
   try {
     const text = fs.readFileSync(file, 'utf8');
+    // An empty file is read, with nothing in it: not unparsed, and not an
+    // MCP-only file with no server map either.
     if (isBlank(text)) return { entries: [], state: 'read', hooks: false };
     doc = asObject(parseDocument(file, text));
   } catch {

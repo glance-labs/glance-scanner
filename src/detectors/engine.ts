@@ -33,6 +33,7 @@ export const SEVERITY_LADDER: Severity[] = ['critical', 'high', 'medium', 'info'
 
 export type Mode = 'balanced' | 'strict';
 
+// ── the rule shape, after parsing ──────────────────────────────────────────
 export interface MatchLeaf {
   regex?: string;
   flags?: string;
@@ -122,6 +123,7 @@ export interface Macros {
   [name: string]: string;
 }
 
+// ── the regex restriction ──────────────────────────────────────────────────
 export const MAX_PATTERN_LENGTH = 500;
 export const MAX_QUANTIFIER_BOUND = 200;
 export const PER_RULE_TIMEOUT_MS = 50;
@@ -207,6 +209,7 @@ export function restrictRegex(source: string): string[] {
   return bad;
 }
 
+// ── macro expansion and compilation ────────────────────────────────────────
 export class RuleError extends Error {
   readonly ruleId: string;
   constructor(ruleId: string, message: string) {
@@ -399,6 +402,7 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   return { rule, single, singleSource, branches, macros };
 }
 
+// ── qualifiers ─────────────────────────────────────────────────────────────
 const SECOND_PERSON_RE = /\b(?:you|your|yours|yourself)\b/i;
 
 /**
@@ -418,6 +422,7 @@ export function qualifies(name: string, text: string): boolean {
   return false;
 }
 
+// ── validators ─────────────────────────────────────────────────────────────
 function shannon(s: string): number {
   const freq: { [c: string]: number } = {};
   for (const c of s) freq[c] = (freq[c] || 0) + 1;
@@ -482,6 +487,7 @@ export const VALIDATORS: { [name: string]: ValidatorFn } = {
   },
 };
 
+// ── the match pass ─────────────────────────────────────────────────────────
 export interface RawMatch {
   /** Offset into the RAW source (views preserve offsets). */
   index: number;
@@ -565,6 +571,7 @@ export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, rule
   return false;
 }
 
+// ── severity resolution ────────────────────────────────────────────────────
 export interface SeverityStep {
   step: 'base' | 'tier_on_region' | 'region_policy' | 'context_downgrade' | 'mode_cap';
   to: Severity;
@@ -617,6 +624,7 @@ export function resolveSeverity(
   return { severity: sev, trace, applied };
 }
 
+// ── per-rule budget ────────────────────────────────────────────────────────
 export interface SkipRecord {
   rule: string;
   path: string;
@@ -638,6 +646,7 @@ export class Budget {
   }
 }
 
+// ── the evaluation entry points ────────────────────────────────────────────
 export interface EngineFinding {
   rule: string;
   package?: string;
@@ -694,6 +703,7 @@ function runValidators(rule: Rule, value: string, skips: SkipRecord[], path: str
     try {
       if (!fn(value, v)) return false;
     } catch (e) {
+      // "Not validated", never "validated".
       skips.push({ rule: rule.id, path, reason: 'validator_error', detail: `${v.name}: ${(e as Error).message}` });
       return false;
     }
@@ -826,6 +836,7 @@ function applyContextsTo(
   return { severity: sev, trace, applied };
 }
 
+// ── structured surfaces: MCP server entries ────────────────────────────────
 /**
  * An MCP server entry is a parsed record, not text with regions, so a rule reads
  * one named field of it with `on_field` (docs/DETECTORS.md).
