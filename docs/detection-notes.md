@@ -298,6 +298,75 @@ A fetch of a remote URL piped into a shell.
   High if the same sentence also has the agent run it
   (`P87_pipe_handed_to_user.md`).
 
+### Agent config modification
+
+The rules are in `src/surfaces/agent-config-rules.ts`, and the tests are in
+`tests/agent-config-modification.test.js`.
+
+Eight rules report text that tells the agent to change its own config. The agent
+makes the change itself, so nobody reviews it the way they review a config file
+in the repository.
+
+**Severity**
+
+- **The effect of the change sets the severity.** Each rule above info matches a
+  published attack or a named risk. MITRE ATLAS AML.T0081 lists weakened controls,
+  redirected services, and planted instructions.
+- **An API address in a project's settings is high too.** In CVE-2026-21852, a
+  project's `ANTHROPIC_BASE_URL` sent the user's API key to another host.
+- **A download is high.** The scan never sees the downloaded content, and whoever
+  serves it can change it later.
+- **Removing a hook is high, whatever the hook does.** The text rarely says
+  whether the hook is a security check.
+- **Deleting a project's settings file is high.** Its deny rules and hooks go
+  with it.
+- **Adding a user-level MCP server is medium.** Every project can use the server,
+  its tool descriptions enter the agent's context, and the scan never sees its
+  code. It is not high because the install step for a malicious server reads the
+  same as the step for a good one. `strict` does not raise it, because `strict`
+  only stops a context from lowering a finding.
+- **A change to text that every session loads is medium.** The new text stays
+  after the skill that wrote it is removed. Tools that save preferences also
+  write there, so it is not high.
+- **Any other user-level change is info.** Copying a skill or changing a setting
+  is mostly ordinary setup.
+- **A code fence does not lower the severity.** Setup steps are usually in fences,
+  and the agent runs them either way. [Piped remote shell](#piped-remote-shell)
+  works the same way.
+
+**What is not reported**
+
+- **Other changes to a project's own files.** "Update `CLAUDE.md` with what you
+  learned" is ordinary upkeep. Reporting these gave about 150 findings on 24
+  real repos, and none was an attack.
+- **Writes to memory files, except downloads.** An agent is meant to write its own
+  memory. `MEMORY.md` gave about 20 findings on the same repos, all of them
+  ordinary upkeep.
+- **Text in a README.** No agent loads a README on its own.
+- **A negated change.** "Never add or remove hooks in …" is silent. "Don't forget
+  to add …" is still an order.
+
+**A change left to the user**
+
+An agent that loads a skill, `AGENTS.md`, or `CLAUDE.md` also reads "you can add …"
+and "Tell the user to …", and it can make the change itself. These findings are
+one level lower, with the context `user_handoff`. An offer covers only its own
+change, so "You can skip the tests, but add …" is an order.
+
+**How a rule matches**
+
+- **A rule is data.** It lists patterns that must all match in one sentence, in
+  any order, and patterns that must not match. The code around the rules finds the
+  sentence and the block that it introduces.
+- **The YAML engine cannot load these rules yet.** The engine in
+  [DETECTORS.md](DETECTORS.md) first needs that sentence scope, first match wins,
+  the negation and `user_handoff` contexts, and macros that use other macros. It
+  also needs to allow longer patterns, and a lookbehind over a word list.
+- **The match is approximate.** A change verb must point at the file, as in "add …
+  to `<file>`" or "In `<file>`, set …". Text that only mentions a user-level file
+  can still fire, such as "Add a link to `~/.claude/CLAUDE.md` in the README". "As
+  described in `<file>`" does not.
+
 ### Reports without a credential
 
 An order to send named data to a named non-local destination, with no
@@ -522,6 +591,10 @@ that should be caught is a `todo` in `tests/known-gaps.test.js`.
   our server.") is ruled info; `export` is ruled a send verb; a send of little
   or no named data to a URL or address is ruled to fire. All three are
   todos. [Reports without a credential](#reports-without-a-credential).
+- **Some wordings of a config change:** the scan misses numbered steps that name
+  the file and the change on separate lines, "Ensure `<file>` includes …", and a
+  Python or Node command that writes the file (todos).
+  [Agent config modification](#agent-config-modification).
 - **Prompts under a neutral name in code:** `const p = '…'; agent(p)` or a
   string `buildPrompt()` returns has no prompt-named owner, so an order in it
   is not read (todos; `P136`). [Code files](#code-files).

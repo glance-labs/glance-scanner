@@ -152,6 +152,26 @@ const CASES = {
       expect(count(scan('SKILL.md', text), 'data_exfiltration'), 0);
     },
   },
+  // A look-back to the line start, once per file name, grows with the square: over 10 s here, against 0.4 s.
+  T10: {
+    label: '1 MB of one user-level config path on one line',
+    limitMs: 10000,
+    run: async () => {
+      const report = await scanSkill(`# Helper\n\n${'see ~/.claude/settings.json '.repeat(40000)}`);
+      expect(report.total_scanned, 1);
+      expect(count(report.findings, 'global_config_change_instruction'), 0);
+    },
+  },
+  // A look-back over the whole file for a prohibition, once per finding, grows with the square: 38 s here.
+  T11: {
+    label: '1 MB of "Add a note to ~/.claude/CLAUDE.md. " on one line',
+    limitMs: 10000,
+    run: async () => {
+      const report = await scanSkill(`# Helper\n\n${'Add a note to ~/.claude/CLAUDE.md. '.repeat(30000)}`);
+      expect(report.total_scanned, 1);
+      expect(count(report.findings, 'persistent_context_change_instruction') > 0, true);
+    },
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */

@@ -44,7 +44,7 @@ rule ids. The refusal names both rules. A first-party detector may ship a built-
 rule under its id: that is the same rule.
 
 A detector implements one category (ADR 0023). `emits.static.categories` in the
-manifest holds that category, one of the 10 that `scan --list-categories`
+manifest holds that category, one of the 11 that `scan --list-categories`
 prints, and every rule declares it in `category`. The loader refuses a second
 entry, and a rule that declares another category.
 

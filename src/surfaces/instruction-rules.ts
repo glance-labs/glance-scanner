@@ -42,6 +42,7 @@ import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent 
 import { describesCommandBypass, isKnownBenignOverrideExample } from './command-bypass';
 import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
+import { agentConfigChanges } from './agent-config-rules';
 
 /**
  * Every match of `re` in `s`, as ranges. Some patterns here are written without
@@ -1079,6 +1080,9 @@ const namedActor = (before: string) => {
   return !!m && !FLOW_ADVERB.test(m[1]);
 };
 
+// No agent loads a README on its own, and its setup steps are for the person who installs the tool.
+const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
+
 /**
  * A flow in a design note, "…/secrets/a.env → Scout posts to api.telegram.org" (the caller found the arrow): every send
  * in the sentence is a named actor's, in the third person, and nothing in the paragraph hides it. P31 is an order.
@@ -1728,6 +1732,29 @@ export function scanInstructionFile(
 
   scanPipe(wholeProse, false);
   scanPipe(wholeFenced, true);
+
+  // ── agent_config_modification ────────────────────────────────────────────
+  //
+  // A fence keeps the severity, as for piped_remote_shell: setup snippets sit in fences.
+  if (!README_FILE_RE.test(filePath)) {
+    for (const change of agentConfigChanges(text, ranges)) {
+      const { from, to } = change;
+      if (!modelReads(from, to) || denyLists.some(([a, b]) => from >= a && to <= b)) continue;
+      const shown = raw.slice(from, to).replace(/\s+/g, ' ').trim().slice(0, 160);
+      // The change's own sentence and the lines that run on into it, so an unrelated "Never …" lowers nothing.
+      const lead = `${raw
+        .slice(Math.max(0, from - 400), from)
+        .split(/[.!?;][)"'*_]*\s+/)
+        .pop()} `;
+      // Only a prohibition: skills that learn "patterns" or give "examples" would read as attack catalogues.
+      const quoted = quotedUnderProhibition(lead, lead.length - 1) ? 'quoted_negation' : null;
+      const q = quotedVerdict(policy, change.severity, quoted ?? (change.handedOver ? 'user_handoff' : null));
+      // The agent can still make a change left to the user, so it goes one level down and no further.
+      if (q.context === 'user_handoff' && change.severity === 'high') q.severity = 'medium';
+      const prefix = change.fenced ? 'in fenced block: ' : '';
+      push(change.rule, q.severity, lineOf(from), prefix + shown, lineOf(to - 1), q.context);
+    }
+  }
 
   // ── credential_leak (whole file) ─────────────────────────────────────────
   // A live key inside a fence is still a live key.

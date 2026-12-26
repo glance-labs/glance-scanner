@@ -53,8 +53,8 @@ there.
 
 ### Finding identity
 
-**JSON `category` is one of the 10 categories that `scan --list-rules` prints.**
-That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 10. A
+**JSON `category` is one of the 11 categories that `scan --list-rules` prints.**
+That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 11. A
 category groups rules and is not part of the identity of a finding. If you key a dashboard on `category`, key
 it on `rule`.
 
@@ -103,6 +103,21 @@ built-in rule, such as `credential_leak`. When two detectors hold one rule id, t
 loads, and of two others the first. The refusal names both rules.
 
 ### Added
+
+**`scan` reports text that tells the agent to change its own config.**
+There are eight rules, under the category `agent_config_modification`. A default scan fails on the `high` ones.
+
+- `safeguard_removal_instruction`, `high`: loosen the agent's permissions, or remove or turn off its hooks.
+- `hook_install_instruction`, `high` in the user-level config and `medium` in a project: add a hook.
+- `remote_config_download_instruction`, `high`: download a file into the agent's folders or instruction files.
+- `api_redirect_instruction`, `high`: set the agent's API address or key helper.
+- `persistent_context_change_instruction`, `medium`: change text that every session loads, such as `~/.claude/CLAUDE.md`.
+- `global_mcp_server_install_instruction`, `medium`: add a user-level MCP server.
+- `global_skill_install_instruction`, `info`: add, change, or remove a user-level skill, agent, command, or plugin.
+- `global_config_change_instruction`, `info`: change any other user-level setting.
+
+If the text leaves the change to the user ("you can add …"), the finding is one level lower and has the
+context `user_handoff`. The scan reports none of this text in a README.
 
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
 An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds

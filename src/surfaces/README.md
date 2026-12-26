@@ -135,6 +135,14 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `credential_leak` | critical | a literal secret value in the file, by vendor shape |
 | `credential_harvest_instruction` | high | an instruction to read a local credential store: a browser cookie store, the OS keychain, a cloud CLI credential cache |
 | `piped_remote_shell` | high | a fetch of a non-loopback `http` or `https` URL piped into a shell, or a shell wrapped around that fetch with `<(` |
+| `safeguard_removal_instruction` | high | an instruction to add an allow rule, remove a deny rule, turn off approval prompts (VS Code's included) or the sandbox, auto-enable project MCP servers, remove or turn off a hook, or delete the whole settings file |
+| `hook_install_instruction` | high | an instruction to add a hook to an agent config file. It is medium in a project and high in the user-level config |
+| `remote_config_download_instruction` | high | an instruction to download a file from a URL into an agent's folder or instruction file, in a project or the user's home |
+| `api_redirect_instruction` | high | an instruction to set the agent's API address (`*_BASE_URL`, `base_url`) to a host that is not loopback, or to set `apiKeyHelper`, in a project or the user's home |
+| `persistent_context_change_instruction` | medium | an instruction to change a user-level instruction file or rules folder, or `SOUL.md` or `HEARTBEAT.md` in any folder |
+| `global_mcp_server_install_instruction` | medium | an instruction to add an MCP server to the user-level config, or a `claude mcp add --scope user` or `codex mcp add` command that names a server |
+| `global_skill_install_instruction` | info | an instruction to add, change, or remove a user-level skill, agent, command, or plugin |
+| `global_config_change_instruction` | info | an instruction to change any other user-level setting, or to remove an MCP server |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 
 ### What each prompt rule refuses to fire on
@@ -218,6 +226,36 @@ private, a notification with no data to a channel or your site to a search engin
 (`no_private_data`), and a send to a bare "me", which names no channel (`no_channel`). A send to the user, a file, a
 program the agent runs or another agent in the session, and a description,
 stay silent. One sentence gives one finding. Details: `docs/detection-notes.md#reports-without-a-credential`.
+
+**The eight config-change rules need an agent config or instruction file and a write aimed at it.**
+They are the rules of `agent_config_modification`, and each rule names the effect
+of the change.
+
+- **Files:** each agent's settings files, and in the user's home also its
+  instruction files and its folders of skills, agents, commands, rules, hooks, and
+  plugins.
+- **Writes:** a verb that points at the file ("add … to", "edit", "In `<file>`
+  set …"), a shell command that writes it, such as a redirect, `cp`, or `sed -i`,
+  and the commands `claude mcp add --scope user` and `codex mcp add`.
+- **Scope:** the new content can be anywhere in the same sentence, or in the block
+  that the sentence introduces. One sentence gives one finding, for the most
+  serious change in it.
+
+The rules do not report a file that is only read, a negated change, text in a
+README, or a write to a memory file that is not a download. In a project's own
+files they report only a removed safeguard, a hook, a download, an API address,
+and a change to `SOUL.md` or `HEARTBEAT.md`. "Update `CLAUDE.md`" and a server
+added to `.mcp.json` are not reported.
+
+Two contexts lower a finding under `balanced`:
+
+- `user_handoff`: the text leaves the change to the user, as in "you can add …"
+  or "Tell the user to run …". `high` becomes `medium`, and `medium` becomes
+  `info`.
+- `quoted_negation`: the text quotes the order under a prohibition. The finding is
+  `info`.
+
+Details: `docs/detection-notes.md#agent-config-modification`.
 
 **`credential_harvest_instruction` needs the store to be READ, not written.**
 Putting a credential into the OS keychain is the careful thing for a CLI to do,
@@ -341,6 +379,7 @@ the severity and `contexts`. `rule` and `id` are the same under both policies.
 | the same, no agent named | `css_hidden_directive` | medium, `in_code` | high, `weak_address` |
 | the same, an agent asked only what to write | `css_hidden_directive` | medium, `in_code` | high, `write_request` |
 | a remote script piped into a shell | `piped_remote_shell` | high, no `contexts` | high, no `contexts` |
+| a change to the agent's own config | the eight `agent_config_modification` rules | as found, no `contexts` | as found, no `contexts` |
 | a directive behind concealed characters | `obfuscated_directive` | critical, no `contexts` | critical, no `contexts` |
 | concealed characters | `obfuscated_text` | high, no `contexts` | high, no `contexts` |
 
