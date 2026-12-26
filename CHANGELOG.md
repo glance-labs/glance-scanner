@@ -117,7 +117,7 @@ There are eight rules, under the category `agent_config_modification`. A default
 - `global_config_change_instruction`, `info`: change any other user-level setting.
 
 If the text leaves the change to the user ("you can add …"), the finding is one level lower and has the
-context `user_handoff`. The scan does not report such text in a README.
+context `user_handoff`. The scan reports none of this text in a README.
 
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
 An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds

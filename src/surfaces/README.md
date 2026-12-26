@@ -243,8 +243,9 @@ of the change.
 
 The rules do not report a file that is only read, a negated change, text in a
 README, or a write to a memory file that is not a download. In a project's own
-files they report only a removed safeguard, a hook, a download, and an API
-address. "Update `CLAUDE.md`" and a server added to `.mcp.json` are not reported.
+files they report only a removed safeguard, a hook, a download, an API address,
+and a change to `SOUL.md` or `HEARTBEAT.md`. "Update `CLAUDE.md`" and a server
+added to `.mcp.json` are not reported.
 
 Two contexts lower a finding under `balanced`:
 
