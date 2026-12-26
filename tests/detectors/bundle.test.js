@@ -71,7 +71,7 @@ ok(
   refused.status === 1 && /\/severity: "bogus" is not one of/.test(refused.stderr),
   `exit ${refused.status}\n${refused.stdout}${refused.stderr}`,
 );
-ok('a refused bundle step leaves its output file as it was', fs.readFileSync(out, 'utf8') === 'untouched\n');
+ok('a refused bundle step leaves its output file as it was before', fs.readFileSync(out, 'utf8') === 'untouched\n');
 
 if (failures) {
   console.log(`\n${failures} failure(s)`);
