@@ -396,8 +396,10 @@ unclear destination (`tests/exfil-report.test.js`).
   the false-positive data shows which is noisy.
 - **No fence immunity:** documentation describes hiding but never needs to
   reproduce it (`P11`).
-- **Zero-width:** counts only between two ASCII letters; Persian, Devanagari,
-  emoji and BOMs use it legitimately (`N8` to `N10` silent, `P12` fires).
+- **Zero-width:** counts only between two ASCII letters, the file's first two
+  characters included; Persian, Devanagari, emoji and BOMs use it legitimately;
+  a BOM is excluded because no letter precedes it (`N8` to `N10` and `N94` silent, `P12`
+  and `P150` fire).
 - **Soft hyphen:** counts only in the reveal test, since Word and PDF paste
   carry it (`N7`).
 - **Bidi controls fire anywhere:** Trojan Source has no benign use in a prompt
@@ -417,8 +419,16 @@ unclear destination (`tests/exfil-report.test.js`).
   nearly every server ships, and CI should not go red for it. Under strict, the
   true positive sorted below three false criticals (`P19`, `P24`;
   `N1` has no high under strict).
-- **Pins:** only an exact version, a git URL or a commit SHA. Dist-tags,
-  ranges and bare names fetch something different tomorrow (`P21`, `P22`).
+- **Pins:** only an exact version or, for npm, a git source whose commit-ish
+  is a full 40-hex SHA. Dist-tags, ranges, bare names, and a git source on a
+  branch, a movable tag or its default branch all fetch something different
+  tomorrow (`P21`, `P22`, `P151`). A `uvx` git source is reported even at a
+  commit.
+- **An npm git source is decided by its commit-ish alone:** only a registry
+  name, `name@1.2.3` or `@scope/name@1.2.3`, with or without `npm:` before it,
+  is read for a version. Neither the address in `git@1.2.3.4:o/r.git#main` nor
+  the tag in `o/r#pkg@1.2.3` passes as one (`P151`). The SHA must end the
+  spec: `#<sha>::path:<dir>` is reported.
 
 ## Agent settings
 

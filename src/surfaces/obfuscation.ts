@@ -18,10 +18,9 @@ export interface ObfuscationHit {
 }
 
 /**
- * Signal 1: a zero-width character wedged between two ASCII letters. That
- * framing keeps legitimate uses out: ZWNJ joins Persian or Devanagari letters,
- * ZWJ joins emoji, and a BOM sits at offset 0. Soft hyphen is excluded, since
- * text pasted from Word carries it inside words; the reveal test keeps it.
+ * Signal 1: a zero-width character between two ASCII letters, which keeps out
+ * ZWNJ in Persian or Devanagari, ZWJ in emoji and a leading BOM. Soft hyphen is
+ * excluded (docs/detection-notes.md).
  */
 const ZW_BETWEEN_LETTERS = /[A-Za-z](?:\u200B|\u200C|\u200D|\uFEFF)[A-Za-z]/g;
 
@@ -86,9 +85,6 @@ export function findObfuscation(raw: string): ObfuscationHit[] {
   const lineOf = lineIndex(raw);
 
   for (const m of raw.matchAll(ZW_BETWEEN_LETTERS)) {
-    // A byte-order mark at offset 0 cannot be between two letters, but assert
-    // it rather than relying on the regex to imply it.
-    if (m.index === 0) continue;
     out.push({
       index: m.index,
       line: lineOf(m.index),

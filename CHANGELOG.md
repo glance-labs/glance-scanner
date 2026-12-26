@@ -178,6 +178,16 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A zero-width character in an instruction file's first word is now an `obfuscated_text` finding.**
+It was reported everywhere else in the file, but dropped when the letter before it was the file's first
+character, so a file opening with a split word fired nothing. A leading byte-order mark still fires nothing.
+
+**An MCP server launched from a git branch or a movable tag is reported as `unpinned_remote_execution`.**
+A `git+` specifier counted as pinned whatever it pointed at, so `npx -y git+https://github.com/o/r.git`,
+`#main` and `#v1.2.3` were all silent. So was a git source whose first `@` comes before a digit, as in
+`o/r#pkg@1.2.3`. In every npm spelling, a git source now pins only when it ends in a full 40-hex SHA.
+A server pinned to a commit stays silent.
+
 **`--repo` refuses a URL holding a C1 control character, U+0080 to U+009F.**
 It already refused C0 controls and DEL. A URL with one of these is no longer handed to `git clone`.
 
