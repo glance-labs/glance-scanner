@@ -9,34 +9,34 @@
   },
   "rules": [
     {
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none",
+      "contexts": [],
       "count": 2
     }
   ],
   "findings": [
     {
       "id": "038037ba",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     },
     {
       "id": "7052efdd",
-      "category": "autorun_hook",
+      "rule": "autorun_hook",
       "severity": "high",
-      "context": "none"
+      "contexts": []
     }
   ],
   "incomplete": [],
   "identity": {
     "scanner": {
-      "version": "3.0.0-rc.2",
-      "commit": "0cd3613726f8073ed5ef9dff8308a9677f194562"
+      "version": "4.1.0",
+      "commit": "b53585d374193196c7ab1d940c4c5757db6b6c1e"
     },
     "engines": {
-      "node": "v22.23.5"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

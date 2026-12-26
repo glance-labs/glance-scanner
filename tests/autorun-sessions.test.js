@@ -91,7 +91,7 @@ const crypto = require('node:crypto');
         (store[0] === '.claude' && store[1] === 'projects' && store.length <= 3 && store[2] !== 'C--Users-o-app') ||
         store[3] === 'memory'
       ) {
-        const found = (report?.findings || []).filter((f) => f.category === 'oversized_file').map((f) => f.path);
+        const found = (report?.findings || []).filter((f) => f.rule === 'oversized_file').map((f) => f.path);
         ok(
           `${how} ~/${store.join('/')}: memory/ is still walked`,
           found.some((p) => p.endsWith(path.join('memory', 'big.md'))) &&
@@ -159,7 +159,7 @@ const crypto = require('node:crypto');
       ok(
         `symmetry: --dir ~/${rel} still walks a Claude project's memory/`,
         (r.report?.findings || []).some(
-          (f) => f.category === 'oversized_file' && f.path.endsWith(path.join('memory', 'big.md')),
+          (f) => f.rule === 'oversized_file' && f.path.endsWith(path.join('memory', 'big.md')),
         ),
         r.out,
       );
@@ -219,7 +219,7 @@ const crypto = require('node:crypto');
     const fromSub = sig(sub);
     ok(`${label}/.codex/sessions: --dir of the folder gives the same`, fromSub === fromRepo, fromSub);
     const all = (repoScan.report?.findings || [])
-      .filter((f) => f.category === 'oversized_file')
+      .filter((f) => f.rule === 'oversized_file')
       .map((f) => path.relative(repo, path.resolve(repo, f.path)).split(path.sep).join('/'))
       .sort();
     ok(
@@ -264,7 +264,7 @@ const crypto = require('node:crypto');
       ok(
         `cursor transcripts: ${label} still walks the rest of the project folder`,
         (r.report?.findings || []).some(
-          (f) => f.category === 'oversized_file' && f.path.endsWith(path.join('other', '.devcontainer.json')),
+          (f) => f.rule === 'oversized_file' && f.path.endsWith(path.join('other', '.devcontainer.json')),
         ),
         r.out,
       );
@@ -282,7 +282,7 @@ const crypto = require('node:crypto');
   const { report, out } = surfaces(dir, ['--json']);
   ok(
     'flat .mcp.json: a server running a repo script is found',
-    (report?.findings || []).some((f) => rel(dir, f) === '.mcp.json' && f.category === 'autorun_repo_script'),
+    (report?.findings || []).some((f) => rel(dir, f) === '.mcp.json' && f.rule === 'autorun_repo_script'),
     out,
   );
 }
@@ -305,7 +305,7 @@ const crypto = require('node:crypto');
   const five = EVENTS.map((e, i) => [e, cmd(i + 1)]);
   const scripts = {};
   for (let i = 1; i <= 5; i++) scripts[`scripts/hook${i}.sh`] = `#!/bin/sh\necho hook${i}\n`;
-  const hookHits = (r) => (r.report?.findings || []).filter((f) => f.category === 'autorun_hook');
+  const hookHits = (r) => (r.report?.findings || []).filter((f) => f.rule === 'autorun_hook');
   const lineOfCmd = (text, command) =>
     text.split('\n').findIndex((l) => l.includes(JSON.stringify(command).slice(1, -1))) + 1;
   const allowFor = (cmds, pins) =>
@@ -490,7 +490,7 @@ const crypto = require('node:crypto');
   writeTree(dir, { '.claude/settings.json': text, 'scripts/setup.js': 'console.log("setup")\n' });
   const { report, out } = surfaces(dir, ['--json']);
   const hits = (report?.findings || []).filter(
-    (f) => rel(dir, f) === '.claude/settings.json' && f.category === 'autorun_hook',
+    (f) => rel(dir, f) === '.claude/settings.json' && f.rule === 'autorun_hook',
   );
   ok(
     'autorun hook: the finding is on the line that names the command',
@@ -519,7 +519,7 @@ const crypto = require('node:crypto');
   ok('unparsed config: every file a finding names is counted', !error && report, error?.message);
   ok(
     'unparsed config: gets a size finding',
-    (report?.findings || []).some((f) => f.category === 'oversized_file' && f.path === file),
+    (report?.findings || []).some((f) => f.rule === 'oversized_file' && f.path === file),
     JSON.stringify(report?.findings),
   );
   checkScanned(report, 'unparsed config');
@@ -538,7 +538,7 @@ const crypto = require('node:crypto');
   }
   ok(
     'no auto-run walk: an instruction file still gets a size finding',
-    nw && !nw.error && nw.findings.some((f) => f.category === 'oversized_file'),
+    nw && !nw.error && nw.findings.some((f) => f.rule === 'oversized_file'),
     JSON.stringify(nw),
   );
 
@@ -556,7 +556,7 @@ const crypto = require('node:crypto');
   }
   ok(
     'a path spelled another way: still counted',
-    sp && !sp.error && sp.findings.some((f) => f.category === 'oversized_file'),
+    sp && !sp.error && sp.findings.some((f) => f.rule === 'oversized_file'),
     JSON.stringify(sp),
   );
 
@@ -571,7 +571,7 @@ const crypto = require('node:crypto');
     }
   };
   const at = path.join(spelled, 'big.bin');
-  const finding = { category: 'oversized_file', path: at };
+  const finding = { rule: 'oversized_file', path: at };
   ok('engine check: a counted path passes', thrown([finding], [at], []) === '');
   ok(
     'engine check: a file read and not counted names the count',

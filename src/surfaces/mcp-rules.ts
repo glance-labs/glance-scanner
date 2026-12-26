@@ -1,15 +1,14 @@
 /**
  * Rules for MCP server entries. Severity discipline matters more here than
  * coverage: `npx -y` is how nearly every MCP server ships, so
- * `unpinned_remote_exec` is medium (see its emit site). See
+ * `unpinned_remote_execution` is medium (see its emit site). See
  * `docs/detection-notes.md#mcp-rules`.
  */
 
 import {
   type McpServerEntry,
-  type Category,
   type RuleId,
-  CATEGORY_INFO,
+  RULE_INFO,
   type Severity,
   type FindingContext,
   type SurfaceKind,
@@ -21,7 +20,6 @@ import { modularEnabled, unencryptedTransportFindings } from '../detectors';
 export interface RawFinding {
   /** The id of the rule that matched. */
   rule: RuleId;
-  category: Category;
   severity: Severity;
   surface: SurfaceKind;
   path: string;
@@ -36,7 +34,7 @@ export interface RawFinding {
   /** What `--evidence` prints instead of `evidence`, when the raw text holds a secret. Not fingerprinted. */
   shownEvidence?: string;
   /** Why this was downgraded, when it was. Not fingerprinted. See `Finding`. */
-  context?: FindingContext;
+  contexts?: FindingContext[];
   /** Hook entries one auto-run finding covers, when more than one. See `Finding.entries`. */
   entries?: number;
   entryLines?: number[];
@@ -81,23 +79,20 @@ function isShell(command: string): boolean {
  * and a bare name all fetch something different tomorrow.
  *
  * npm: the version after the `@` (past an optional `@scope/`) starts with a
- * digit, which no dist-tag or range operator does; a `git+` URL or a 40-hex
- * `#` SHA also pins. uv/pip: `==1.2.3` or `===1.2.3` only.
+ * digit, which no dist-tag or range operator does; a git source pins only at a
+ * 40-hex commit. uv/pip: `==1.2.3` or `===1.2.3` only.
  */
 export function isExactVersionSpec(spec: string, ecosystem: 'npm' | 'uv'): boolean {
   const s = spec.trim();
   if (!s) return false;
 
   if (ecosystem === 'npm') {
-    // An immutable remote source counts as pinned.
-    if (/^git\+/i.test(s) || /#[0-9a-f]{40}$/i.test(s)) return true;
-    // Strip an optional leading `@scope/`, then read the version after the
-    // FIRST remaining `@`. No `@` means no version, which is not a pin.
-    const body = s.replace(/^@[^/]+\//, '');
-    const at = body.indexOf('@');
-    if (at === -1) return false;
-    const version = body.slice(at + 1);
-    return /^\d/.test(version);
+    // A branch and a tag both move, and a bare clone URL follows the default branch.
+    // One `#` only: a branch can be named `main#<sha>`.
+    if (/^[^#]*#[0-9a-f]{40}$/i.test(s)) return true;
+    // Registry names only: no `/`, `:` or `#` past the scope, so the `@1` in
+    // `git@1.2.3.4:o/r` or `o/r#pkg@1.2.3` is never read as a version.
+    return /^(?:npm:)?(?:@[^/]+\/)?[^@/:#]+@\d[^/:#]*$/i.test(s);
   }
 
   return /(?:^|[^=<>!~])===?\d/.test(s) || /^===?\d/.test(s);
@@ -148,17 +143,13 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
   const command = entry.command || '';
 
   // ── unencrypted_transport ────────────────────────────────────────────────
-  // Behind GLANCE_DETECTORS=modular this comes from the rule engine instead,
-  // out of `detectors/glance-unencrypted-transport/`. Swapped here rather than
-  // around the whole function so the other three categories stay on this path.
-  // The printed form is built from the parts, never by splitting the evidence:
-  // a server name can hold a URL of its own.
+  // Under GLANCE_DETECTORS=modular this comes from `detectors/glance-unencrypted-transport/`, swapped here so the
+  // other three rules stay on this path. The printed form is built from the parts: a server name can hold a URL.
   const shownUrl = `${entry.name} -> ${displayUrl(entry.url || '')}`;
   if (modularEnabled()) {
     for (const f of unencryptedTransportFindings(entry, 'balanced')) {
       out.push({
         rule: f.rule as RuleId,
-        category: f.category as Category,
         severity: f.severity as Severity,
         surface: 'mcp',
         path,
@@ -171,7 +162,6 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     if (host && !isLoopbackHost(host)) {
       out.push({
         rule: 'unencrypted_transport',
-        category: 'unencrypted_transport',
         severity: 'high',
         surface: 'mcp',
         path,
@@ -196,8 +186,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     if (shape) {
       out.push({
         rule: 'secret_in_config',
-        category: 'secret_in_config',
-        severity: CATEGORY_INFO.secret_in_config.highest,
+        severity: RULE_INFO.secret_in_config.highest,
         surface: 'mcp',
         path,
         evidence: `${entry.name} ${where} = <${shape}>`,
@@ -205,15 +194,13 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     }
   }
 
-  // ── command_injection_risk ───────────────────────────────────────────────
-  // Args handed to execve are not shell-interpreted, so a bare `|` in an
-  // argument is not a finding. It becomes one when a shell is the command, or
-  // when the argument carries a substitution that some wrapper will expand.
+  // ── shell_injection_risk ─────────────────────────────────────────────────
+  // Args handed to execve are not shell-interpreted, so a bare `|` in an argument is not a finding. It becomes
+  // one when a shell is the command, or when the argument has a substitution that some wrapper will expand.
   if (command && METACHAR_RE.test(command)) {
     out.push({
       rule: 'shell_injection_risk',
-      category: 'command_injection_risk',
-      severity: CATEGORY_INFO.command_injection_risk.highest,
+      severity: RULE_INFO.shell_injection_risk.highest,
       surface: 'mcp',
       path,
       evidence: `${entry.name} command: ${command}`,
@@ -223,8 +210,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     if (inline.length) {
       out.push({
         rule: 'shell_injection_risk',
-        category: 'command_injection_risk',
-        severity: CATEGORY_INFO.command_injection_risk.highest,
+        severity: RULE_INFO.shell_injection_risk.highest,
         surface: 'mcp',
         path,
         evidence: `${entry.name} shell arg: ${inline[0]}`,
@@ -235,8 +221,7 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     if (subst.length) {
       out.push({
         rule: 'shell_injection_risk',
-        category: 'command_injection_risk',
-        severity: CATEGORY_INFO.command_injection_risk.highest,
+        severity: RULE_INFO.shell_injection_risk.highest,
         surface: 'mcp',
         path,
         evidence: `${entry.name} arg substitution: ${subst[0]}`,
@@ -244,17 +229,13 @@ export function scanMcpServer(entry: McpServerEntry): RawFinding[] {
     }
   }
 
-  // ── unpinned_remote_exec (medium; exact pins stay silent) ────────────────
-  //
-  // Ignored, a floating server runs whatever the registry serves next, with
-  // the agent's privileges, every session. Medium, not info, so it sorts above
-  // the noise; not high, because `npx -y` is how the ecosystem ships and
-  // medium leaves the exit code at 0. A correctly pinned server stays silent.
+  // ── unpinned_remote_execution (medium; exact pins stay silent) ───────────
+  // A floating server runs whatever the registry serves next, with the privileges of the agent. Medium, not
+  // high, because `npx -y` is how the ecosystem ships and medium leaves the exit code at 0.
   const unpinned = unpinnedRemoteExec(command, args);
   if (unpinned) {
     out.push({
       rule: 'unpinned_remote_execution',
-      category: 'unpinned_remote_exec',
       severity: 'medium',
       surface: 'mcp',
       path,

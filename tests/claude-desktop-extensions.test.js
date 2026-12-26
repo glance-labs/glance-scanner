@@ -134,7 +134,7 @@ function plant(desktop) {
   );
   ok(
     'DX7 the override reaches the MCP rules',
-    at.some((f) => f.category === 'unpinned_remote_exec'),
+    at.some((f) => f.rule === 'unpinned_remote_execution'),
     JSON.stringify(at),
   );
   const sarif = surfaces(tmp('desktop-ext-cli-sarif'), ['--sarif', '--evidence', '--scan-global-common-paths'], env);

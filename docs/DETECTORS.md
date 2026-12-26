@@ -4,7 +4,7 @@ Glance's built-in rules are moving from TypeScript to data. A rule is a YAML
 file; the engine that evaluates it lives in `src/detectors/` and is Apache-2.0, like
 the rest of the scanner.
 
-This is Phase 0a: the schema, the engine, the loader, and two categories
+This is Phase 0a: the schema, the engine, the loader, and two detectors
 migrated behind a flag. Everything here is real and runs. Nothing here is the
 default yet.
 
@@ -13,7 +13,7 @@ GLANCE_DETECTORS=modular     # opt in; default off
 ```
 
 With the flag off, the scanner runs the code it always did. With it on,
-`prompt_injection` and `unencrypted_transport` come from
+the five `prompt_injection` rules and `unencrypted_transport` come from
 `detectors/glance-prompt-injection/` and
 `detectors/glance-unencrypted-transport/` instead, and everything else stays on
 the legacy path. `tests/detectors/diff.test.js` asserts the two produce identical
@@ -42,6 +42,11 @@ built-in rule holds, and one with a rule id that a detector loaded before it
 holds. First-party detectors load first, so no other detector takes one of their
 rule ids. The refusal names both rules. A first-party detector may ship a built-in
 rule under its id: that is the same rule.
+
+A detector implements one category (ADR 0023). `emits.static.categories` in the
+manifest holds that category, one of the 10 that `scan --list-categories`
+prints, and every rule declares it in `category`. The loader refuses a second
+entry, and a rule that declares another category.
 
 ---
 
@@ -196,8 +201,9 @@ is recorded in `severity_trace`:
 2. **`tier_on_region`**: the first entry whose `region` is the pass's region and
    whose qualifier holds over the match's sentence replaces it.
 3. **`region_policy`**: on the code pass, the `fenced` block's severity replaces
-   the result so far. This runs before the contexts because the shipped path
-   composes them that way: a quoted directive in a fence is medium, then info.
+   the result so far, and the finding gets the context `in_code`. This runs
+   before the contexts because the shipped path composes them that way: a quoted
+   directive in a fence is medium, then info.
 4. **`context_downgrade`**: once per context in `downgrade_on` that holds and
    that `by_mode` allows in this mode. `one_step` moves one rung per context;
    `to_floor` goes straight to `info`. The floor is `info`, and a downgrade
@@ -344,11 +350,12 @@ ranges* — fenced blocks, inline spans and indented blocks together — and rel
 on there being no gap between the two. Expressing that with the narrower
 `fenced_block` would open one.
 
-**4. The fence policy is a category rewrite, which section 8 cannot express.**
-A directive inside a fence is reported as `fenced_directive` at medium under
-`balanced`, and as written under `strict`. That is `fenceVerdict()`, and it
-changes the *category*, not just the severity. Added as rule data — the `fenced`
-block — rather than reimplemented as engine code.
+**4. The fence policy sets a severity outright, which section 8 cannot
+express.** The scanner reports a match inside code at medium with the context
+`in_code` under `balanced`, and as written under `strict`. That is
+`fenceVerdict()`. It sets medium whatever severity the rule gave, and it changes
+neither the rule nor the category. A rule declares it as data, in the `fenced`
+block.
 
 **5. `unencrypted_transport` is not a "plain regex + regions rule".** Section 7
 of the rule spec says it is. It is not: there is no file text to region-split,
@@ -356,13 +363,12 @@ and the shipped rule reads `entry.url`, parses a hostname out of it and asks
 whether that hostname is loopback. Hence `on_field` and the `not_loopback`
 validator, which section 5 does not list.
 
-**6. The rule id is not yet part of the finding id.** Section 2 of the rule
+**6. The category is not part of the finding id.** Section 2 of the rule
 spec says finding ids are derived from `(rule id, category, normalized
-evidence)`. The shipped fingerprint is over `(category, content key, line,
-normalized evidence)`, with no rule id. ADR 0022 makes the rule a finding's
-identity, so the fingerprint moves to the rule id, and renaming a rule then
-gives its findings new ids. Until it moves, the finding id holds the category
-and no rule id.
+evidence)`. The shipped fingerprint is over `(rule id, content key, line,
+normalized evidence)`, with no category. `rule` and `id` identify a finding
+(ADR 0022). Renaming a rule gives its findings new ids, and moving a rule to
+another category does not.
 
 **7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
 code to be moved into the shared context library. There is no such function
@@ -385,7 +391,7 @@ checkout, and the bundle otherwise. `detector lint` and `detector test` need
 
 ## What is deliberately not here yet
 
-The remaining nine categories. The runtime plane. `directory.json`, signatures,
+Every other rule. The runtime plane. `directory.json`, signatures,
 certifications and trust tiers beyond the computed value. Contribution and
 directory instructions — that is Phase 1, and it should not be written until
 more than two packages have gone through this format.

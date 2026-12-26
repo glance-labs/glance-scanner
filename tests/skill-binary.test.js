@@ -9,9 +9,9 @@ const path = require('node:path');
 const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surfaces-run');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'skill-binary');
-const CAT = 'native_binary_in_skill';
+const RULE = 'native_binary_in_skill';
 const SENTINEL = 'GLANCE_TEST_SENTINEL_SECRET\n';
-const native = (report) => (report?.findings || []).filter((f) => f.category === CAT);
+const native = (report) => (report?.findings || []).filter((f) => f.rule === RULE);
 
 // 1. The fixture tree through the CLI: the six positives, the capped folder, no negative.
 {
@@ -36,9 +36,9 @@ const native = (report) => (report?.findings || []).filter((f) => f.category ===
   );
   ok('skill-binary: every finding is high', found.length > 0 && found.every((f) => f.severity === 'high'), out);
   ok(
-    'skill-binary: no other category fires on the fixture',
-    (report?.findings || []).every((f) => f.category === CAT),
-    JSON.stringify((report?.findings || []).filter((f) => f.category !== CAT)),
+    'skill-binary: no other rule fires on the fixture',
+    (report?.findings || []).every((f) => f.rule === RULE),
+    JSON.stringify((report?.findings || []).filter((f) => f.rule !== RULE)),
   );
   const ev = (p) => found.find((f) => rel(FIXTURE, f) === p)?.evidence || '';
   ok(

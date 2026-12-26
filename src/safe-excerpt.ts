@@ -48,7 +48,7 @@ interface ReportFinding {
   path?: unknown;
   line?: unknown;
   end_line?: unknown;
-  category?: unknown;
+  rule?: unknown;
   severity?: unknown;
   also_in?: unknown;
 }
@@ -135,7 +135,7 @@ export function excerpt(
   return {
     ok: true,
     lines: [
-      `finding ${renderField(f.id, 64)} (${renderField(f.category)}, ${renderField(f.severity)}) at ${where}${copies}`,
+      `finding ${renderField(f.id, 64)} (${renderField(f.rule)}, ${renderField(f.severity)}) at ${where}${copies}`,
       '',
       EXCERPT_RULE,
       '',

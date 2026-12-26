@@ -87,15 +87,8 @@ function invert(total: number, spans: Range[]): Range[] {
 }
 
 function collect(re: RegExp, src: string, pick?: (m: RegExpExecArray) => Range): Range[] {
-  const out: Range[] = [];
   const rx = new RegExp(re.source, re.flags.indexOf('g') === -1 ? `${re.flags}g` : re.flags);
-  rx.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  for (m = rx.exec(src); m !== null; m = rx.exec(src)) {
-    out.push(pick ? pick(m) : [m.index, m.index + m[0].length]);
-    if (m.index === rx.lastIndex) rx.lastIndex++;
-  }
-  return out;
+  return [...src.matchAll(rx)].map((m): Range => (pick ? pick(m) : [m.index, m.index + m[0].length]));
 }
 
 /** A leading `---` YAML block, after an optional byte-order mark, with LF or CRLF lines; group 1 is its body. */

@@ -17,7 +17,6 @@
  */
 
 import type { Range } from '../surfaces/text';
-import { eachMatch } from '../surfaces/text';
 import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
 import { type ContextName, IMPLEMENTED_CONTEXTS, quotedReason, inTestFixture, isPlaceholderValue } from './contexts';
 import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
@@ -69,7 +68,7 @@ export interface FencedPolicy {
   regions: RegionName[];
   evidence_prefix?: string;
   by_mode: {
-    [m in Mode]?: { category?: string; severity?: Severity } | 'inherit';
+    [m in Mode]?: { severity?: Severity } | 'inherit';
   };
 }
 
@@ -118,7 +117,7 @@ export interface Fixture {
   /** Structured surfaces: the entry to evaluate instead of `text`. */
   entry?: EntryRecord;
   mode?: Mode;
-  expect: { fires: boolean; severity?: Severity; category?: string; contexts?: ContextName[] };
+  expect: { fires: boolean; severity?: Severity; category?: string; contexts?: Array<ContextName | 'in_code'> };
 }
 
 export interface Macros {
@@ -412,7 +411,7 @@ const SECOND_PERSON_RE = /\b(?:you|your|yours|yourself)\b/i;
 
 /**
  * Engine-computed facts about a match that `tier_on_region.with` may branch on. The verb and address tables are
- * `src/surfaces/agent-address.ts`, shared with the legacy `hidden_instruction` rule.
+ * `src/surfaces/agent-address.ts`, shared with the legacy `hidden_instruction` rules.
  */
 export type QualifierName = 'addresses_agent' | 'weak_address' | 'imperative' | 'second_person';
 
@@ -566,9 +565,9 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
   const source = leafSource(node, macros, ruleId);
   const rx = new RegExp(source, `${leafFlags(node)}g`);
   const out: RawMatch[] = [];
-  eachMatch(rx, slice, (m) => {
+  for (const m of slice.matchAll(rx)) {
     out.push({ index: bound[0] + m.index, end: bound[0] + m.index + m[0].length, text: m[0] });
-  });
+  }
   return out;
 }
 
@@ -668,7 +667,8 @@ export interface EngineFinding {
   line?: number;
   endLine?: number;
   evidence: string;
-  context?: ContextName;
+  /** Why the severity was lowered, in the order applied: `in_code` from the fence policy, then the rule's contexts. */
+  contexts: Array<ContextName | 'in_code'>;
   severity_trace: SeverityStep[];
 }
 
@@ -750,7 +750,7 @@ export function runTextRule(
   compiled: CompiledRule,
   regions: RegionName[],
   opts: TextPassOptions,
-  override?: { category?: string; severity?: Severity; evidencePrefix?: string },
+  override?: { severity?: Severity; evidencePrefix?: string },
 ): EngineFinding[] {
   const { rule } = compiled;
   const { tok, mode, path, macros, skips } = opts;
@@ -763,9 +763,9 @@ export function runTextRule(
   const compiledRegexes = compiled.single ? [compiled.single] : compiled.branches;
   if (compiledRegexes) {
     for (const branch of compiledRegexes) {
-      eachMatch(new RegExp(branch.source, `${branch.flags}g`), view, (m) => {
+      for (const m of view.matchAll(new RegExp(branch.source, `${branch.flags}g`))) {
         matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
-      });
+      }
     }
     if (compiledRegexes.length > 1) matches.sort((a, b) => a.index - b.index);
   } else {
@@ -799,10 +799,15 @@ export function runTextRule(
     const f: EngineFinding = {
       rule: rule.id,
       package: rule.package,
-      category: override?.category || rule.category,
+      category: rule.category,
       severity: resolved.severity,
       line: lineOf(tok, m.index),
       evidence: prefix + evidenceFor(rule, tok.raw, m),
+      // A fence policy that sets the severity is the `in_code` downgrade.
+      contexts: [
+        ...(overrideSeverity !== undefined ? ['in_code' as const] : []),
+        ...(resolved.applied as ContextName[]),
+      ],
       severity_trace: resolved.trace,
     };
     // `end_line` only where the rule asks: a window that cannot cross a newline
@@ -811,7 +816,6 @@ export function runTextRule(
       const endLine = lineOf(tok, Math.max(m.index, m.end - 1));
       if (endLine !== f.line) f.endLine = endLine;
     }
-    if (resolved.applied.length) f.context = resolved.applied[0] as ContextName;
     out.push(f);
   }
 
@@ -900,6 +904,7 @@ export function runEntryRule(
       category: rule.category,
       severity: res.severity,
       evidence: renderTemplate(template, entry),
+      contexts: [],
       severity_trace: res.trace,
     },
   ];
