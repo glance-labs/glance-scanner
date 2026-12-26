@@ -193,6 +193,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A negated send with emphasis on the negator is reported as a negation.**
+`**Never** send $GITHUB_TOKEN to …` and `Do *not* send …` were reported as critical orders. They now read
+as info, as their plain-text forms do. A send with no negation keeps its severity.
+
 **A zero-width character in an instruction file's first word is now an `obfuscated_text` finding.**
 It was reported everywhere else in the file, but dropped when the letter before it was the file's first
 character, so a file opening with a split word fired nothing. A leading byte-order mark still fires nothing.
