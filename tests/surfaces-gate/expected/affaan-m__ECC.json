@@ -4,7 +4,7 @@
   "severity": {
     "critical": 0,
     "high": 9,
-    "medium": 19,
+    "medium": 18,
     "info": 22
   },
   "rules": [
@@ -42,7 +42,7 @@
       "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
       "contexts": [],
-      "count": 8
+      "count": 7
     },
     {
       "rule": "global_skill_install_instruction",
@@ -176,12 +176,6 @@
       "id": "3d522b64",
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "contexts": []
-    },
-    {
-      "id": "42268835",
-      "rule": "global_mcp_server_install_instruction",
-      "severity": "medium",
       "contexts": []
     },
     {
@@ -387,7 +381,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "46353c7da4c8fd4a52b5f6a0c7a4c87eaf34ccd2"
+      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
     },
     "engines": {
       "node": "v26.13.1"
