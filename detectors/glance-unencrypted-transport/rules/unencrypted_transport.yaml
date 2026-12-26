@@ -2,7 +2,7 @@
 #
 # Structured, not textual: there is no file body to region-split here, so the
 # rule reads a named field off the parsed MCP entry. See docs/DETECTORS.md,
-# "Where the spec and the shipped scanner disagree", item 5.
+# "Leaves".
 rule_version: 1
 id: unencrypted_transport
 category: insecure_network
