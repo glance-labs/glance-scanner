@@ -44,7 +44,7 @@ import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
 
 /**
- * Every match of `re` in `s`, as ranges. Most patterns here are written without
+ * Every match of `re` in `s`, as ranges. Some patterns here are written without
  * `g`, so that a `test` on one carries no `lastIndex`; those are iterated on a
  * global copy.
  */
