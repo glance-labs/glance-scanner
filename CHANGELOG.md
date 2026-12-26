@@ -178,6 +178,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A zero-width character in an instruction file's first word is now an `obfuscated_text` finding.**
+It was reported everywhere else in the file, but dropped when the letter before it was the file's first
+character, so a file opening with a split word fired nothing. A leading byte-order mark still fires nothing.
+
 **An MCP server launched from a git branch or a movable tag is reported as `unpinned_remote_execution`.**
 A `git+` specifier counted as pinned whatever it pointed at, so `npx -y git+https://github.com/o/r.git`,
 `#main` and `#v1.2.3` were all silent. So was a git source whose first `@` comes before a digit, as in
