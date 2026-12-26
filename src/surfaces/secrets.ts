@@ -203,8 +203,8 @@ function isCredentialName(name: string): boolean {
 }
 
 /**
- * `entropy >= K * log2(len)`. The margin is thin, so GENERIC_PLACEHOLDER_WORD gates too
- * (`docs/detection-notes.md#secrets`).
+ * `entropy >= K * log2(len)`. K sits in a thin margin between the known false positive and the
+ * lowest real token, so GENERIC_PLACEHOLDER_WORD gates too (`docs/detection-notes.md#secrets`).
  */
 const ENTROPY_FLOOR = 0.72;
 

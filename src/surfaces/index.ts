@@ -80,6 +80,7 @@ export function fingerprint(rule: string, filePath: string, line: number | undef
 }
 
 const ANCHOR_DIRS = new Set(['.github', '.cursor', '.vscode', '.devcontainer', '.claude', '.gemini', '.codex']);
+
 /**
  * Where a no-line finding sits, stable across checkouts and edits: the path
  * from its last agent or CI directory (`.github/scripts/x.sh`), else the file

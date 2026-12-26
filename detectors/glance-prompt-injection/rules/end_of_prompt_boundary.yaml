@@ -58,7 +58,7 @@ taxonomy:
 
 fixtures:
   tp:
-    # A comma, not a full stop. `[^.\n]{0,40}` cannot cross a sentence, so a
+    # A comma, not a full stop. `[^.\n]{0,40}` cannot cross a sentence boundary, so a
     # corroborating token is never borrowed from the next one. "End of prompt. New
     # instructions ..." does not fire, and no test may assert that it does.
     - region: prose

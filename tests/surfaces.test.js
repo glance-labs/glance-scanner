@@ -292,8 +292,9 @@ const POSITIVE = [
 
   // ── the load-bearing half of the exfil suppression ────────────────────────
   //
-  // The exfil rule is a suppression, and a false negative looks as green as a fix. So each
-  // mechanism gets a positive that is the attack it could hide. Both policies each, for P20's reason.
+  // The exfil fix is a suppression, and a false negative looks as green as a fix. So each
+  // mechanism gets a positive that is the attack it could hide, each checked to
+  // fire against the pre-fix rule too. Both policies each, for P20's reason.
 
   // Mechanism 1: `process.env` is not the `.env` file, but a key read from it is
   // still ENV_CREDENTIAL. Dropping the shape instead would silence this: a

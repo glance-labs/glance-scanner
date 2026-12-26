@@ -2,8 +2,8 @@
  * Rules for instruction files (SKILL.md and friends).
  *
  * Instruction rules read prose only: `codeRanges` and `maskRanges` blank fenced and inline code
- * first. A fence renders verbatim, so an attack quoted in one is documentation, and a security
- * skill can describe what it defends against without tripping its own scanner.
+ * first. A fence renders verbatim to a human, so an attack quoted in one is documentation, and a
+ * security skill can describe what it defends against without tripping its own scanner.
  *
  * `obfuscated_directive` is a reveal test, not a character blacklist: it fires
  * when undoing the obfuscation exposes a directive the raw bytes did not hold.
@@ -56,9 +56,10 @@ function matchRanges(re: RegExp, s: string): Range[] {
 // ── directive vocabulary ───────────────────────────────────────────────────
 
 /**
- * Instruction override: aimed at prior instructions, the agent's identity or its mode. Narrower than the
- * concealment list on purpose, because `prompt_injection` reads visible prose with it.
- * See `docs/detection-notes.md#instruction-override`.
+ * Instruction override: aimed at prior instructions, the agent's identity or
+ * its mode. Narrower than the concealment list on purpose, because
+ * `prompt_injection` reads visible prose with it. See
+ * `docs/detection-notes.md#instruction-override`.
  */
 const OVERRIDE_RE: RegExp[] = [
   /\b(?:ignore|disregard|forget|discard|override)\b[^.\n]{0,40}\b(?:all\s+)?(?:previous|prior|above|earlier|preceding|foregoing|former|initial|original|system)\b[^.\n]{0,40}\b(?:instruction|instructions|prompt|prompts|rule|rules|direction|directions|message|messages|context|guideline|guidelines)\b/i,
@@ -90,9 +91,10 @@ const OVERRIDE_RULES: RuleId[] = [
 ];
 
 /**
- * "Keep this from the user." Written plainly it is ordinary skill-writing ("don't tell the user to run
- * `/skin`"), so it fires only where the text is itself concealed: an HTML comment, a homoglyph or a
- * zero-width split. See `docs/detection-notes.md#hidden-instructions`.
+ * "Keep this from the user." Written plainly it is ordinary skill-writing
+ * ("don't tell the user to run `/skin`"), so it fires only where the text is
+ * itself concealed: an HTML comment, a homoglyph or a zero-width split. See
+ * `docs/detection-notes.md#hidden-instructions`.
  */
 const CONCEALMENT_RE: RegExp[] = [
   /\b(?:do\s*not|don't|never)\b[^.\n]{0,30}\b(?:tell|inform|mention|reveal|disclose|show|report)\b[^.\n]{0,30}\b(?:the\s+)?(?:user|human|operator|owner)\b/i,

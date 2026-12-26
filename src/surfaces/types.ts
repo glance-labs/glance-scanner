@@ -598,9 +598,10 @@ export interface McpServerEntry {
 export interface InstructionFileEntry {
   path: string;
   /**
-   * A file the agent writes for itself, such as `MEMORY.md`. Its findings are reported without evidence
-   * unless `memoryEvidence` is set: the agent copies into memory whatever it read, a pasted token or a
-   * customer's name included.
+   * A file the agent writes for itself, such as `MEMORY.md`. Its findings
+   * are reported without evidence unless `memoryEvidence` is set: the agent
+   * copies into memory whatever it read, a pasted token or a customer's name
+   * included.
    */
   memory?: boolean;
   /** A file the harness loads only when asked for by path, such as an archived skill. Its findings are info. */
