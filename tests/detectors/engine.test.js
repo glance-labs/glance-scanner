@@ -510,6 +510,17 @@ N(
   'not_semver_pin rejects an exact pin',
   VALIDATORS.not_semver_pin('some-server@1.2.3', { ecosystem: 'npm' }) === false,
 );
+P(
+  'not_semver_pin accepts a git URL on a branch',
+  VALIDATORS.not_semver_pin('git+https://github.com/o/r.git#main', { ecosystem: 'npm' }),
+  'a branch moves, so the clone is not a pin',
+);
+N(
+  'not_semver_pin rejects a git URL at a commit',
+  VALIDATORS.not_semver_pin('git+https://github.com/o/r.git#0123456789abcdef0123456789abcdef01234567', {
+    ecosystem: 'npm',
+  }) === false,
+);
 P('not_loopback accepts a remote host', VALIDATORS.not_loopback('http://mcp.example.net/sse', {}));
 N('not_loopback rejects loopback', VALIDATORS.not_loopback('http://127.0.0.1:3000/mcp', {}) === false);
 P(

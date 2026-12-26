@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "mcp_servers": [
+    { "name": "m", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git+https://github.com/o/r.git"], "env": {} },
+    { "name": "n", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git+https://github.com/o/r.git#main"], "env": {} },
+    { "name": "o", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git+ssh://git@github.com/o/r.git#v1.2.3"], "env": {} },
+    { "name": "p", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git+ssh://git@1.2.3.4/o/r.git#main"], "env": {} },
+    { "name": "q", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git://github.com/o/r.git#main"], "env": {} },
+    { "name": "r", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "github:o/r#main"], "env": {} },
+    { "name": "s", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "o/r#main"], "env": {} },
+    { "name": "t", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git+https://github.com/o/r.git#0123456789abcdef0123456789abcdef01234567"], "env": {} },
+    { "name": "u", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "github:o/r#0123456789ABCDEF0123456789abcdef01234567"], "env": {} },
+    { "name": "v", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "o/r#pkg@1.2.3"], "env": {} },
+    { "name": "w", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "git@1.2.3.4:o/r.git#main"], "env": {} },
+    { "name": "x", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "ssh://git@1.2.3.4/o/r.git#main"], "env": {} },
+    { "name": "y", "source": "/tmp/glance-fixture/P151/.mcp.json", "command": "npx", "args": ["-y", "o/r#main#0123456789abcdef0123456789abcdef01234567"], "env": {} }
+  ],
+  "prompt_files": [],
+  "code_files": []
+}
