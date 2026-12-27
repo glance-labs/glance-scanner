@@ -34,7 +34,7 @@ export interface Sentence {
 const TABLE_ROW = /^\s*\|/;
 
 /** The separator line under a table header, such as "|---|:---:|". */
-const HEADER_RULE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+const HEADER_RULE = /^\s*(?:\|\s*)?:?-+:?\s*(?:\|\s*:?-+:?\s*)*(?:\|\s*)?$/;
 
 /** A `|` that separates cells. An escaped `\|` is part of the cell's text. */
 const CELL_BAR = /(?<!\\)\|/g;

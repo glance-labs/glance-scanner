@@ -55,10 +55,24 @@ for (const [name, file, guard] of [
   });
 }
 
+// Without these pieces, each pattern tries a run of spaces from every space, or at every split.
+for (const [name, file, piece] of [
+  ['NEW_CLAUSE', 'severity.ts', String.raw`,?(?<!\s)\s+`],
+  ['NEGATED_LIST', 'order.ts', '[.!?:;]\\s)$'],
+  ['SENTENCE_START', 'order.ts', '[.!?:]\\s)$'],
+  ['LABEL_NEXT', 'order.ts', String.raw`\s*(?!\s)[\w-]*`],
+]) {
+  test(`${name} reads a run of spaces once`, () => {
+    const src = read(`src/surfaces/exfil/${file}`).match(new RegExp(`const ${name} =[^]*?;\\n`))?.[0] ?? '';
+    assert.ok(src.includes(piece), `${name} lost ${piece}`);
+  });
+}
+
 // Two quantifiers that can share one run of spaces, as in `\s*,?\s*`, try every way to split it.
-const SPLITS_A_RUN = /\\s[*+](?:[^\s\\()[\]]\?)?\\s[*+]/;
+const SPLITS_A_RUN = /\\s[*+](?:(?:\\.|[^\s\\()[\]])\?)?\\s[*+]/;
 test('no send regex has two whitespace quantifiers that can split one run', () => {
   assert.match(String.raw`^\s*,?\s*$`, SPLITS_A_RUN);
+  assert.match(String.raw`^\s*\|?\s*$`, SPLITS_A_RUN);
   assert.doesNotMatch(String.raw`^\s*(?:,\s*)?$`, SPLITS_A_RUN);
   for (const file of fs.readdirSync(path.join(__dirname, '../src/surfaces/exfil'))) {
     assert.doesNotMatch(read(`src/surfaces/exfil/${file}`), SPLITS_A_RUN, file);
