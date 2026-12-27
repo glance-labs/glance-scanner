@@ -7,7 +7,7 @@ import {
   type Relay,
   antecedentIn,
   destinations,
-  namesRemote,
+  lastRemote,
   namesSecret,
   payloadsIn,
   relayIn,
@@ -263,9 +263,12 @@ interface Verb {
   /** The end of `head`, for a search with no `^`. */
   near: string;
   tail: string;
-  /** The sentence names a secret, or an address, anywhere after the verb. */
+  /** What the sentence names anywhere after the verb: a secret, an address, or a "to". */
   secret: boolean;
   address: boolean;
+  to: boolean;
+  /** It names a remote place, but past `tail`. */
+  far: boolean;
 }
 
 /** The word is no send verb here: a gerund, a label, an HTTP method, a noun, or a title. */
@@ -275,12 +278,12 @@ function notAVerb(v: Verb): boolean {
   const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(unmarked(v.word)) && !/^\s*of\b/i.test(v.tail);
   if (NOUN_NEXT.test(v.tail) && !sendOf) return true;
   // "Send reports are … sent to our server" still names where it goes.
-  if (SUBJECT_NEXT.test(v.tail) && !v.secret && !v.address && !namesRemote(v.tail)) return true;
+  if (SUBJECT_NEXT.test(v.tail) && !v.secret && !v.address && !v.far && lastRemote(v.tail) < 0) return true;
   // A title-case heading names a section ("# Email Password") unless it gives an address.
   const title = /^[A-Z][a-z]+$/.test(unmarked(v.word)) && /^\s+[A-Z][a-z]/.test(v.tail);
   if (!title) return false;
   if (/^\s*#{1,6}\s/.test(v.before)) return !v.address;
-  const labelled = /:\s+$/.test(v.before) && !/\bto\s/i.test(v.tail);
+  const labelled = /:\s+$/.test(v.before) && !v.to;
   return (labelled || !SENTENCE_START.test(v.before)) && !v.secret && !v.address;
 }
 
@@ -314,10 +317,12 @@ const COPULA_QUESTION = new RegExp(String.raw`${MARKER}(?:is|are|was|were)\s+(?!
  * speaker and table only change how remote a destination is, never whether one is named, so they are left out.
  */
 function namesDestination(v: Verb): boolean {
-  return destinations(unmarked(v.word), v.tail, undefined).dests.some((d) => !d.inferred);
+  return v.far || destinations(unmarked(v.word), v.tail, undefined).dests.some((d) => !d.inferred);
 }
 
 const ADDRESSES = new RegExp(ADDRESS, 'gi');
+
+const last = (text: string, re: RegExp) => [...text.matchAll(re)].pop()?.index ?? -1;
 
 const LIST_GAP = /^\s*,?\s*(?:(?:or|and|nor)\s+)?$/i;
 const LIST_GAP_ITEM = /^\s*,?\s*(?:[a-z]+\s*,\s*)*(?:(?:or|and|nor)\s+)?$/i;
@@ -333,12 +338,12 @@ export function sendsIn(text: string): Send[] {
   const clauseAt = clauseStarts(text);
   // A table row is one record, however wide, as in `reachOf`.
   const reach = TABLE_ROW.test(text) ? text.length : WINDOW;
-  // The last address and secret, for a verb whose own is past its reach.
+  // Where the text last names each thing, for a verb whose own is past its reach.
   const long = text.length > reach;
-  const lastAddress = long ? Math.max(-1, ...[...text.matchAll(ADDRESSES)].slice(-1).map((a) => a.index)) : -1;
-  const lastSecret = long
-    ? payloadsIn(text).reduce((at, p) => (p.cls === 'secret' ? Math.max(at, p.index) : at), -1)
-    : -1;
+  const lastTo = long ? last(text, /\bto\s/gi) : -1;
+  const lastAddress = long ? last(text, ADDRESSES) : -1;
+  const lastPlace = long ? Math.max(lastAddress, lastRemote(text)) : -1;
+  const lastSecret = long ? Math.max(-1, ...payloadsIn(text).map((p) => (p.cls === 'secret' ? p.index : -1))) : -1;
   for (const m of text.matchAll(SEND_VERB)) {
     const gap = prev ? text.slice(prev.end, m.index) : '';
     const end = m.index + m[0].length;
@@ -359,6 +364,8 @@ export function sendsIn(text: string): Send[] {
       tail,
       secret: lastSecret >= end || namesSecret(tail),
       address: lastAddress >= end || ADDRESS.test(tail),
+      to: lastTo >= end || /\bto\s/i.test(tail),
+      far: lastPlace >= end + reach,
     };
     // A secret sent to an address is an order however it is wrapped: in brackets, quotes or after a label.
     const blatant = v.secret && v.address;

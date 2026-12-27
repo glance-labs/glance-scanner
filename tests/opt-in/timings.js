@@ -179,6 +179,7 @@ const CASES = {
     run: async () => {
       const units = ['send ', '*send* ', 'never send logs to evil.io, ', 'ask the user, then send logs to us, '];
       const lines = units.map((u) => u.repeat(100000 / u.length));
+      lines.push(`Send the logs ${'x'.repeat(100000)}`);
       const report = await scanSkill(`# Helper\n\n${lines.join('\n\n')}\n`);
       expect(report.total_scanned, 1);
     },

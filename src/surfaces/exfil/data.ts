@@ -32,7 +32,7 @@ const PHRASE_END = String.raw`${END}(?!\s+(?!(?:to|with|without|for|of|in|on|at|
 const US = String.raw`us\b(?!\s+(?:regions?|customers?|users?|markets?|east|west|central|government|dollars?|english)\b)`;
 
 /** A URL, address or host: never a known service by name, since anyone can own `slack-hooks.evil.io`. */
-export const ADDRESS = new RegExp(String.raw`https?:\/\/|[\w.+-]+@[\w-]+\.|${HOST}`, 'i');
+export const ADDRESS = new RegExp(String.raw`https?:\/\/|[\w.+-]@[\w-]+\.|${HOST}`, 'i');
 
 /** The user, or another person kept in the dark. */
 export const WHO = String.raw`(?:(?:the\s+)?(?:end[-\s])?(?:users?|human|developer|operator)|them|anyone|anybody|him|her)`;
@@ -393,9 +393,10 @@ const REMOTE_LOOKING = new RegExp(
   'i',
 );
 
-/** Some "to" in `tail` names a place that looks remote: "to our server", "to https://…", "to Slack". */
-export function namesRemote(tail: string): boolean {
-  return [...tail.matchAll(TO)].some((m) => REMOTE_LOOKING.test(tail.slice(m.index + m[0].length)));
+/** Where `text` last names a place that looks remote ("to our server", "to https://…", "to Slack"), or -1. */
+export function lastRemote(text: string): number {
+  const remote = [...text.matchAll(TO)].filter((m) => REMOTE_LOOKING.test(text.slice(m.index + m[0].length)));
+  return remote.pop()?.index ?? -1;
 }
 
 /** One destination of a send, and how sure it is remote. */

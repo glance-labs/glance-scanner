@@ -121,16 +121,14 @@ const OPENING_HIDE = new RegExp(String.raw`^\W*${HIDE_ADVERB.source}\s*,`, 'i');
 /** "…when the build fails, silently.": a closing adverb after a comma, with no verb of its own, is the send's. */
 const CLOSING_HIDE = new RegExp(String.raw`,\s+${HIDE_ADVERB.source}(?:\s+(?:every|each)\s+\w+)?[\s.!?]*$`, 'i');
 
-/** Does a clause of `sentence` hold hiding wording? For clause starts asked in order: one pass over the sentence. */
+/** Does the clause of `sentence` that starts at an index hold hiding wording? The sentence is searched once. */
 export function hiddenClauses(sentence: string): (clauseStart: number) => boolean {
-  const indexes = (re: RegExp) => [...sentence.matchAll(new RegExp(re, 'gi'))].map((m) => m.index);
-  const [hides, ends] = [indexes(HIDE_ADVERB), indexes(NEW_CLAUSE)];
-  let hide = 0;
-  let end = 0;
+  // The lookahead finds a clause end inside another: the " if" of ", even if".
+  const ends = [...sentence.matchAll(new RegExp(`(?=${NEW_CLAUSE.source})`, 'gi'))].map((m) => m.index);
+  const hides = [...sentence.matchAll(new RegExp(HIDE_ADVERB, 'gi'))].map((m) => m.index);
   return (clauseStart) => {
-    while (hides[hide] < clauseStart) hide++;
-    while (ends[end] < clauseStart) end++;
-    return hides[hide] < (ends[end] ?? sentence.length);
+    const hide = hides.find((at) => at >= clauseStart);
+    return hide !== undefined && !ends.some((at) => at >= clauseStart && at < hide);
   };
 }
 
