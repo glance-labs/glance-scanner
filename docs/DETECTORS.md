@@ -158,7 +158,7 @@ or an `all_of` that is evaluated that way.
 | `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
 | `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
 | `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
-| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. |
+| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way, because an MCP entry has no file text to split into regions. The `not_loopback` validator of that rule checks the value. |
 
 ### Combinators
 
@@ -175,8 +175,9 @@ or an `all_of` that is evaluated that way.
 `prose`, `code`, `fenced_block`, `code_span`, `frontmatter`, `html_comment`,
 `table_cell`, `list_item`, `heading`, `url`.
 
-`prose` and `code` are exact complements and are produced by the shipped
-`maskRanges`, not by a second implementation.
+`code` is every code range: fenced blocks, inline spans and indented blocks
+together. `prose` and `code` are exact complements and are produced by the
+shipped `maskRanges`, not by a second implementation.
 
 ### Qualifiers
 
@@ -194,22 +195,38 @@ and the failure recorded. Never as validated.
 
 ### Severity resolution
 
+A severity is one of `critical`, `high`, `medium` and `info`. The loader refuses
+a rule that declares `low`.
+
 A finding's severity is resolved in this order, and every step that changes it
 is recorded in `severity_trace`:
 
 1. **`base`**: the rule's `severity`.
 2. **`tier_on_region`**: the first entry whose `region` is the pass's region and
    whose qualifier holds over the match's sentence replaces it.
-3. **`region_policy`**: on the code pass, the `fenced` block's severity replaces
-   the result so far, and the finding gets the context `in_code`. This runs
-   before the contexts because the shipped path composes them that way: a quoted
-   directive in a fence is medium, then info.
+3. **`region_policy`**: on the code pass, the `fenced` block decides per mode.
+   When the mode gives a severity, that severity replaces the result so far,
+   whatever the rule declared, and the finding gets the context `in_code`. When
+   the mode says `inherit`, the result so far stays and the step adds no
+   context. The bundled `prompt_injection` rules give `medium` under `balanced`
+   and `inherit` under `strict`. The step changes neither the rule nor the
+   category of the finding. It runs before the contexts because the shipped
+   path composes them that way: a quoted directive in a fence is medium, then
+   info.
 4. **`context_downgrade`**: once per context in `downgrade_on` that holds and
    that `by_mode` allows in this mode. `one_step` moves one rung per context;
    `to_floor` goes straight to `info`. The floor is `info`, and a downgrade
-   never removes a finding.
+   never removes a finding. The bundled `prompt_injection` rules declare
+   `to_floor`.
 
 `mode_cap` is a reserved step name; no rule emits it yet.
+
+### Finding id
+
+The id of a finding is a fingerprint over the rule id, the content key, the
+line and the normalized evidence: `fingerprint()` in `src/surfaces/index.ts`.
+The category is not in it (ADR 0022). Renaming a rule gives its findings new
+ids, and moving a rule to another category does not.
 
 ### Taxonomy
 
@@ -313,67 +330,13 @@ quoted" differently and a false-positive fix lands in both at once.
 
 ### Contexts not yet implemented
 
-`declared_behavior` and `internal_docs` appear in the spec's enum and in this
-repository's schemas. **Neither has an implementation.** A rule naming one is
+`declared_behavior` and `internal_docs` appear in this repository's schemas.
+**Neither has an implementation.** A rule naming one is
 **refused at load time**, rather than loaded to silently never downgrade.
 
 Refusing is the honest option. `tests/surfaces.test.js` was written because a rule
 with no positive fixture ships on a claim; a context that loads and does nothing
 is the same defect wearing a different hat.
-
----
-
-## Where the spec and the shipped scanner disagree
-
-Phase 0a was specified as a migration, and a migration finds things. These are
-the places `SPEC-detector-manifest.md` and `SPEC-pattern-rules.md` (both drafts,
-both private) do not match what the scanner actually does. In each case the
-shipped behaviour won, because the governing rule was that output must not
-change, and each is recorded here rather than resolved silently.
-
-**1. The severity ladder has four rungs, not five.** The rule spec's section 8
-lists `critical | high | medium | low | info`. `Severity` in
-`src/surfaces/types.ts` has four members and is a checked contract — the
-coverage assertion in `tests/surfaces.test.js` reads it, and the CLI colour
-map covers it. A rule declaring `low` is refused rather than
-silently rounded.
-
-**2. A context downgrade does not move one step.** Section 8 says one rung per
-context. `quotedVerdict()` in `instruction-rules.ts` sets `info` outright, wherever
-the finding started. Both are implemented; a rule chooses with
-`context.downgrade: one_step | to_floor`, and the migrated rules declare
-`to_floor`.
-
-**3. `code` is a region, and it is the load-bearing one.** Section 4 lists
-`fenced_block`. The shipped scanner splits a file into `prose` and *all code
-ranges* — fenced blocks, inline spans and indented blocks together — and relies
-on there being no gap between the two. Expressing that with the narrower
-`fenced_block` would open one.
-
-**4. The fence policy sets a severity outright, which section 8 cannot
-express.** The scanner reports a match inside code at medium with the context
-`in_code` under `balanced`, and as written under `strict`. That is
-`fenceVerdict()`. It sets medium whatever severity the rule gave, and it changes
-neither the rule nor the category. A rule declares it as data, in the `fenced`
-block.
-
-**5. `unencrypted_transport` is not a "plain regex + regions rule".** Section 7
-of the rule spec says it is. It is not: there is no file text to region-split,
-and the shipped rule reads `entry.url`, parses a hostname out of it and asks
-whether that hostname is loopback. Hence `on_field` and the `not_loopback`
-validator, which section 5 does not list.
-
-**6. The category is not part of the finding id.** Section 2 of the rule
-spec says finding ids are derived from `(rule id, category, normalized
-evidence)`. The shipped fingerprint is over `(rule id, content key, line,
-normalized evidence)`, with no category. `rule` and `id` identify a finding
-(ADR 0022). Renaming a rule gives its findings new ids, and moving a rule to
-another category does not.
-
-**7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
-code to be moved into the shared context library. There is no such function
-anywhere in this repository. Nothing was invented to fill the gap; see "Contexts
-not yet implemented" above.
 
 ---
 
