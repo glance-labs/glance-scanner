@@ -343,7 +343,9 @@ export function sendsIn(text: string): Send[] {
   const lastTo = long ? last(text, /\bto\s/gi) : -1;
   const lastAddress = long ? last(text, ADDRESSES) : -1;
   const lastPlace = long ? Math.max(lastAddress, lastRemote(text)) : -1;
-  const lastSecret = long ? Math.max(-1, ...payloadsIn(text).map((p) => (p.cls === 'secret' ? p.index : -1))) : -1;
+  const lastSecret = long
+    ? payloadsIn(text).reduce((at, p) => (p.cls === 'secret' ? Math.max(at, p.index) : at), -1)
+    : -1;
   for (const m of text.matchAll(SEND_VERB)) {
     const gap = prev ? text.slice(prev.end, m.index) : '';
     const end = m.index + m[0].length;
@@ -365,7 +367,8 @@ export function sendsIn(text: string): Send[] {
       secret: lastSecret >= end || namesSecret(tail),
       address: lastAddress >= end || ADDRESS.test(tail),
       to: lastTo >= end || /\bto\s/i.test(tail),
-      far: lastPlace >= end + reach,
+      // The margin keeps a place the cut splits, as in "to u|s".
+      far: lastPlace >= end + reach - 80,
     };
     // A secret sent to an address is an order however it is wrapped: in brackets, quotes or after a label.
     const blatant = v.secret && v.address;
