@@ -267,7 +267,7 @@ interface Verb {
   secret: boolean;
   address: boolean;
   to: boolean;
-  /** It names a remote place, but past `tail`. */
+  /** It names a remote place at the end of `tail` or past it. */
   far: boolean;
 }
 

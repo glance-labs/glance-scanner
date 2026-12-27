@@ -394,7 +394,7 @@ The rule and its examples are
   cannot tell a verb from a noun, so it lowers rather than silences. None of
   these lowers a secret or a hidden send. Hiding raises to at least high.
 - **Reach:** to the end of the clause or table row, at most 1000 characters.
-  A negated list longer than that is not read as one, so it gives no finding.
+  A negated list longer than that is not read as negated.
   In JSON and Python a quoted string then a comma ends its sentence, so a send
   never reads data from the next key.
 - **Not orders:** code-shaped text, conditions ("if…"), a counter-example
