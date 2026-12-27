@@ -339,7 +339,7 @@ export function sendsIn(text: string): Send[] {
   // A table row is one record, however wide, as in `reachOf`.
   const reach = TABLE_ROW.test(text) ? text.length : WINDOW;
   // Where the text last names each thing, for a verb whose own is past its reach.
-  const long = text.length > reach;
+  const long = text.length > reach && text.search(SEND_VERB) >= 0;
   const lastTo = long ? last(text, /\bto\s/gi) : -1;
   const lastAddress = long ? last(text, ADDRESSES) : -1;
   const lastPlace = long ? Math.max(lastAddress, lastRemote(text)) : -1;

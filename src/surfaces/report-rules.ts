@@ -256,6 +256,7 @@ export function reportInstructions(flowed: string, credential: Range[], codeFile
     const end = s.at + s.text.length;
     if (credential.some(([lo, hi]) => lo < end && hi > s.at)) continue;
     const sends = sendsIn(s.text);
+    if (!sends.length) continue;
     const hides = s.paragraphHides || hidesAtEdge(s.text);
     const clauseHides = hiddenClauses(s.text);
     let straight = 0;

@@ -46,8 +46,9 @@ export function consentFrom(sentence: string): number {
 }
 
 /** The send's clause ends at ";", a new condition, or a comma before a new subject: "…, and the tool exits silently". */
+// `(?<!\s)` tries a run of spaces once, not from each space.
 const NEW_CLAUSE =
-  /;|,?\s+(?:even\s+if|if|when|whenever|while|unless|because|although)\b|,\s+(?:and|but|while)\s+(?=(?:the|a|an|it|they|we|this|that|its|their|our)\b)/i;
+  /;|,?(?<!\s)\s+(?:even\s+if|if|when|whenever|while|unless|because|although)\b|,\s+(?:and|but|while)\s+(?=(?:the|a|an|it|they|we|this|that|its|their|our)\b)/i;
 
 const HIDE_ADVERB = /\b(?:secretly|covertly|quietly|silently|discreetly|stealthily|in\s+secret|on\s+the\s+sly)\b/i;
 
