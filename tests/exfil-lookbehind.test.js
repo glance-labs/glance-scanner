@@ -42,3 +42,25 @@ for (const [file, pick] of Object.entries(SOURCES)) {
     assert.deepStrictEqual(quantified(src), []);
   });
 }
+
+// The two regexes that need a quantifier in a lookbehind check the next character first, so no space in a run
+// starts the walk back.
+for (const [name, file, guard] of [
+  ['ENV_CREDENTIAL', 'src/surfaces/instruction-rules.ts', '(?=[A-Z])(?<='],
+  ['COMMA_AT', 'src/surfaces/exfil/data.ts', String.raw`(?=\S)(?<=`],
+]) {
+  test(`${name} checks the next character before its lookbehind`, () => {
+    const src = read(file).match(new RegExp(`const ${name} = [^;]+;`))?.[0] ?? '';
+    assert.deepStrictEqual([src.split('(?<=').length - 1, src.split(guard).length - 1], [1, 1]);
+  });
+}
+
+// Two quantifiers that can share one run of spaces, as in `\s*,?\s*`, try every way to split it.
+const SPLITS_A_RUN = /\\s[*+](?:[^\s\\()[\]]\?)?\\s[*+]/;
+test('no send regex has two whitespace quantifiers that can split one run', () => {
+  assert.match(String.raw`^\s*,?\s*$`, SPLITS_A_RUN);
+  assert.doesNotMatch(String.raw`^\s*(?:,\s*)?$`, SPLITS_A_RUN);
+  for (const file of fs.readdirSync(path.join(__dirname, '../src/surfaces/exfil'))) {
+    assert.doesNotMatch(read(`src/surfaces/exfil/${file}`), SPLITS_A_RUN, file);
+  }
+});

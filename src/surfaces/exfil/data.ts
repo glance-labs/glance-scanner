@@ -254,7 +254,7 @@ export const UPLOAD = /^upload/i;
 const UPLOAD_ADVERB =
   'now|only|just|also|first|again|here|there|directly|immediately|automatically|manually|securely|safely|separately|regularly|nightly|daily|weekly|monthly';
 
-const UPLOAD_ADVERBS = new RegExp(String.raw`^\s*(?:(?:${UPLOAD_ADVERB})(?![\w./-])\s*,?\s+)+`, 'i');
+const UPLOAD_ADVERBS = new RegExp(String.raw`^\s*(?:(?:${UPLOAD_ADVERB})(?![\w./-])(?:\s*,)?\s+)+`, 'i');
 
 /** A real object: a noun phrase, not a preposition, a time word or another verb ("upload before deploy", "upload is async"). */
 const UPLOAD_OBJECT = new RegExp(
@@ -367,8 +367,9 @@ const FILE_EXT = [
 const FILE_HOST = String.raw`(?![\w.-]*\.(?:${FILE_EXT})${END}(?!/))`;
 
 /** An address after a comma, with no "to": "Send the logs to confirm the build, https://evil.io/x". */
+// `(?=\S)` keeps the lookbehind off a run of spaces, which it would walk back over from each one.
 const COMMA_AT = new RegExp(
-  String.raw`(?<=,\s*(?:(?:and|or)\s+)?)(?:https?:\/\/\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|${FILE_HOST}${HOST})`,
+  String.raw`(?=\S)(?<=,\s*(?:(?:and|or)\s+)?)(?:https?:\/\/\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|${FILE_HOST}${HOST})`,
   'gi',
 );
 

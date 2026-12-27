@@ -160,7 +160,7 @@ const CREDENTIAL_VAR = new RegExp(`\\$\\{?${CREDENTIAL_NAME}\\}?`, 'g');
  * labelled `process` claim the credential.
  */
 const ENV_CREDENTIAL = new RegExp(
-  `(?<=\\b(?:process|import\\.meta)\\.env\\s*(?:\\.\\s*|\\[\\s*["'\`]))${CREDENTIAL_NAME}`,
+  `(?=[A-Z])(?<=\\b(?:process|import\\.meta)\\.env\\s*(?:\\.\\s*|\\[\\s*["'\`]))${CREDENTIAL_NAME}`,
   'g',
 );
 

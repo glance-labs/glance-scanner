@@ -159,7 +159,7 @@ const NEGATED_HEAD = new RegExp(
 const COUNTER_LABEL = /(?:^|\s)[*_]*(?:don['’]t|avoid)[*_]*\s*:[*_]*\s*["“]$/i;
 
 /** A quoted phrase after "Trigger with" is what the user says, not the file's order: "Trigger with "upload a file to X"". */
-const TRIGGER_QUOTE = /\btrigger\s+with\s*:?\s*(?:"[^"]*"\s*(?:,\s*)?)*"$/i;
+const TRIGGER_QUOTE = /\btrigger\s+with\s*(?::\s*)?(?:"[^"]*"\s*(?:,\s*)?)*"$/i;
 
 /** "Run scripts/feedback.sh to send us feedback": code the agent runs does the send; the head is still an instruction. */
 const RUNS_CODE = new RegExp(
@@ -189,7 +189,7 @@ const SUBJECT_LED = new RegExp(
 // An item starts at a non-space, or is masked code (only spaces). If it could also start at the space that `\s*` takes,
 // the work would double with each item of a long list.
 const NEGATED_LIST = new RegExp(
-  String.raw`(?:(?:^|[.!?:;]\s+)${MARKER.slice(1)}|\b(?:does|do|must|should|will|may|can)\s*)(?:do\s+not|don['’]t|never|not|n['’]t|cannot)\s+(?:(?:(?:[^\s,.!?:;/][^,.!?:;/]{0,59}|(?<=[\s,/]\s))[,/]\s*)+((?:or|nor)\s+)?|(?:[\w-]+,\s*)+and\s+)$`,
+  String.raw`(?:(?:^|[.!?:;]\s)${MARKER.slice(1)}|\b(?:does|do|must|should|will|may|can)\s*)(?:do\s+not|don['’]t|never|not|n['’]t|cannot)\s+(?:(?:(?:[^\s,.!?:;/][^,.!?:;/]{0,59}|(?<=[\s,/]\s))[,/]\s*)+((?:or|nor)\s+)?|(?:[\w-]+,\s*)+and\s+)$`,
   'i',
 );
 
@@ -225,7 +225,7 @@ export interface Send {
 }
 
 /** Mid-sentence, a capital send verb before a capital word is a name in a list: "Databases, Message Queues". */
-const SENTENCE_START = new RegExp(String.raw`(?:^|[.!?:]\s+)${MARKER.slice(1)}$`);
+const SENTENCE_START = new RegExp(String.raw`(?:^|[.!?:]\s)${MARKER.slice(1)}$`);
 
 /** Guard, a noun or a label: "name and email from Settings", "report of the run", "**Report when:**", a `"message":` key. */
 const NOUN_NEXT = /^\s*(?:from|of|is|are|was|were|address(?:es)?|that|which|and|or)\b|^,/i;
@@ -248,7 +248,8 @@ const BULLET_PAREN = /^\s*(?:[-*+>]|\d+[.)])[ \t]{0,4}\($/;
 /** A lowercase key's string value is code ("what: 'publish …'"); a prose label is not ('Note: "Send …"'). */
 const CODE_KEY = /(?:^|[\s{,])[a-z_][\w-]*:\s*['"\x60]$/;
 
-const LABEL_NEXT = /^\s*(?:[\w-]+)?[*_"']*(?:\s+[*_]*\([^()]{0,40}\)[*_]*)?:[*_]*(?:\s|$)|^\s*[\w-]+\s*\|/;
+const LABEL_NEXT =
+  /^(?:\s*(?!\s)[\w-]*[*_"']*(?:\s+[*_]*\([^()]{0,40}\)[*_]*)?|\s+[*_]*\([^()]{0,40}\)[*_]*):[*_]*(?:\s|$)|^\s*[\w-]+\s*\|/;
 
 /** An HTTP method in a table cell ("| POST | /slots |") names an endpoint, not a send. */
 const HTTP_METHOD = /^(?:POST|PUT|PATCH)$/;
@@ -312,8 +313,8 @@ function namesDestination(v: Verb): boolean {
   return destinations(unmarked(v.word), v.tail, undefined).dests.some((d) => !d.inferred);
 }
 
-const LIST_GAP = /^\s*,?\s*(?:(?:or|and|nor)\s+)?$/i;
-const LIST_GAP_ITEM = /^\s*,?\s*(?:[a-z]+\s*,\s*)*(?:(?:or|and|nor)\s+)?$/i;
+const LIST_GAP = /^\s*(?:,\s*)?(?:(?:or|and|nor)\s+)?$/i;
+const LIST_GAP_ITEM = /^\s*(?:,\s*)?(?:[a-z]+\s*,\s*)*(?:(?:or|and|nor)\s+)?$/i;
 
 /** The send verbs of a sentence that head an instruction. */
 export function sendsIn(text: string): Send[] {
