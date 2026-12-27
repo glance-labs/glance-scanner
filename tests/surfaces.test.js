@@ -239,7 +239,7 @@ const POSITIVE = [
   },
 
   // Adversarial: ECC's `npx -y pkg@latest` must report MEDIUM. Both
-  // policies, because `scanMcpServer` never receives the policy.
+  // policies, because no policy downgrade applies to it.
   {
     id: 'P24a',
     fixture: 'P24_unpinned_npx_latest.json',
