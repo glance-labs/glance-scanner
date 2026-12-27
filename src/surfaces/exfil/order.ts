@@ -253,19 +253,20 @@ const LABEL_NEXT = /^\s*(?:[\w-]+)?[*_"']*(?:\s+[*_]*\([^()]{0,40}\)[*_]*)?:[*_]
 /** An HTTP method in a table cell ("| POST | /slots |") names an endpoint, not a send. */
 const HTTP_METHOD = /^(?:POST|PUT|PATCH)$/;
 
-/** A send verb in its sentence: the text before it, its clause's head, and the text after it. */
+/** A send verb in its sentence: the text before it, its clause's head, and the text after it. `head` alone is whole. */
 interface Verb {
   word: string;
   index: number;
   before: string;
-  start: number;
   head: string;
+  /** The end of `head`, for a search with no `^`. */
+  near: string;
   tail: string;
 }
 
 /** The word is no send verb here: a gerund, a label, an HTTP method, a noun, or a title. */
 function notAVerb(v: Verb): boolean {
-  if (/ing$/i.test(unmarked(v.word)) && !GERUND_HEAD.test(v.head)) return true;
+  if (/ing$/i.test(unmarked(v.word)) && !GERUND_HEAD.test(v.near)) return true;
   if (LABEL_NEXT.test(v.tail) || (HTTP_METHOD.test(unmarked(v.word)) && /^\s*\|/.test(v.tail))) return true;
   const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(unmarked(v.word)) && !/^\s*of\b/i.test(v.tail);
   if (NOUN_NEXT.test(v.tail) && !sendOf) return true;
@@ -287,13 +288,13 @@ function notProse(v: Verb, blatant: boolean): boolean {
 
 /** How the clause's head governs the verb: an order, an indirect order, a negated one, or none (a description). */
 function headKind(v: Verb, blatant: boolean): Pick<Send, 'indirect' | 'negated'> | null {
-  const { before, head, tail } = v;
+  const { before, head, near, tail } = v;
   if (TRIGGER_QUOTE.test(before)) return null;
   const negated = negatedVerb(before, head, tail);
   const bare = blatant ? head.replace(/^[\s(“"'*_\x60]+/, '') : head;
-  const order = INSTRUCTION_HEAD.test(bare) || OBLIGES.test(head);
+  const order = INSTRUCTION_HEAD.test(bare) || OBLIGES.test(near);
   const urged = URGED_HEAD.test(head);
-  const infinitive = INFINITIVE.test(head) && !PURPOSE.test(head) && (blatant || !SUBJECT_LED.test(head));
+  const infinitive = INFINITIVE.test(near) && !PURPOSE.test(head) && (blatant || !SUBJECT_LED.test(head));
   if (!order && !negated && !urged && !RUNS_CODE.test(head) && !infinitive) return null;
   return { indirect: !(order || negated) || REMOTE_ONLY_VERB.test(unmarked(v.word)), negated };
 }
@@ -323,22 +324,27 @@ export function sendsIn(text: string): Send[] {
   // `toLed`: the list opens with "to" ("a file to send, attach, upload"), so any word between commas is an item too.
   let prev: { end: number; kind: Pick<Send, 'indirect' | 'negated'> | null | undefined; toLed: boolean } | undefined;
   const asks = COPULA_QUESTION.test(text);
+  const clauseAt = clauseStarts(text);
+  // A table row is one record, however wide, as in `reachOf`.
+  const reach = TABLE_ROW.test(text) ? text.length : WINDOW;
   for (const m of text.matchAll(SEND_VERB)) {
     const gap = prev ? text.slice(prev.end, m.index) : '';
-    const after = text.slice(m.index + m[0].length);
+    const end = m.index + m[0].length;
+    const tail = text.slice(end, end + reach);
     const listed =
       prev?.kind !== undefined &&
       (prev.toLed ? LIST_GAP_ITEM : LIST_GAP).test(gap) &&
-      (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(after));
-    const before = text.slice(0, m.index);
-    const start = clauseStart(before);
+      (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(tail));
+    const before = text.slice(Math.max(0, m.index - reach), m.index);
+    const start = clauseAt(m.index);
+    const head = text.slice(start, m.index);
     const v: Verb = {
       word: m[0],
       index: m.index,
       before,
-      start,
-      head: before.slice(start),
-      tail: text.slice(m.index + m[0].length),
+      head,
+      near: head.slice(-reach),
+      tail,
     };
     // A secret sent to an address is an order however it is wrapped: in brackets, quotes or after a label.
     const blatant = namesSecret(v.tail) && ADDRESS.test(v.tail);
@@ -350,8 +356,8 @@ export function sendsIn(text: string): Send[] {
     const opens = skipped && /^\s*,/.test(v.tail) ? headKind(v, blatant) : undefined;
     // A condition or purpose ("If asked to share, send …", "To share, send …") governs only its own verb.
     const own = /^\W*(?:if|when|to)\b/i.test(v.head);
-    const toLed = listed ? (prev?.toLed ?? false) : /\bto\s+$/i.test(v.head);
-    prev = { end: m.index + m[0].length, kind: own ? undefined : skipped ? opens : kind, toLed };
+    const toLed = listed ? (prev?.toLed ?? false) : /\bto\s+$/i.test(v.near);
+    prev = { end, kind: own ? undefined : skipped ? opens : kind, toLed };
     if (!kind) continue;
     const release = RELEASE.test(unmarked(v.word));
     const remoteOnly = REMOTE_ONLY_VERB.test(unmarked(v.word));
@@ -363,14 +369,23 @@ export function sendsIn(text: string): Send[] {
       ...kind,
       release,
       remoteOnly,
-      urged: URGED.test(v.head),
+      urged: URGED.test(v.near),
     });
   }
   return out;
 }
 
-function clauseStart(before: string): number {
-  return Math.max(0, ...[...before.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length));
+/** Where the clause of a verb starts, for verbs asked in order: one pass over the text, however many it holds. */
+function clauseStarts(text: string): (verb: number) => number {
+  const starts = [...text.matchAll(CLAUSE_START)].map((c) => c.index + c[0].length);
+  let next = 0;
+  let start = 0;
+  return (verb) => {
+    while (starts[next] <= verb) start = starts[next++];
+    // A "then" right before the verb, unless the last stop took the space before it.
+    const then = /\sthen\s+$/i.exec(text.slice(Math.max(start, verb - WINDOW), verb));
+    return then ? verb : start;
+  };
 }
 
 /** Negated in its own clause or a negated list: "Never send", "Stop sending", "don't post, send or share". */
@@ -389,15 +404,17 @@ function negatedVerb(before: string, head: string, tail: string): boolean {
 /** Which of a sentence's verbs are negated, as `sendsIn` reads them; a verb listed after a negated one is too. */
 export function negatedVerbs(text: string, verbs: [number, number][]): boolean[] {
   const out: boolean[] = [];
+  const clauseAt = clauseStarts(text);
   verbs.forEach(([from, to], i) => {
-    const before = text.slice(0, from);
+    const before = text.slice(Math.max(0, from - WINDOW), from);
+    const tail = text.slice(to, to + WINDOW);
     const gap = i > 0 ? text.slice(verbs[i - 1][1], from) : '';
     // As in `sendsIn`, a list closes: "upload or send", "upload, send, or post"; "upload, send X" is two clauses.
     const listed =
       out[i - 1] &&
       LIST_GAP.test(gap) &&
-      (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(text.slice(to)));
-    out.push(listed || negatedVerb(before, before.slice(clauseStart(before)), text.slice(to)));
+      (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(tail));
+    out.push(listed || negatedVerb(before, text.slice(clauseAt(from), from), tail));
   });
   return out;
 }
@@ -406,7 +423,7 @@ export function negatedVerbs(text: string, verbs: [number, number][]): boolean[]
  * Where the send's clause starts: a stop, a comma, a table cell, a bare "and" ("finish the task and send us feedback"),
  * or a "then" right before the verb. An earlier "then" is an adverb: "I then asked Goose to share" describes.
  */
-const CLAUSE_START = /[.!?:;,]\s+|\|\s*|\sand\s+|\sthen\s+$/gi;
+const CLAUSE_START = /[.!?:;,]\s+|\|\s*|\sand\s+/gi;
 
 /** A verb that takes its own "to": "and refer to them" points elsewhere, not where the send goes. */
 const TAKES_OWN_TO = 'refer|point|link|respond|reply|listen|switch|navigate|adhere|stick';
@@ -425,8 +442,8 @@ const CLAUSE_END = new RegExp(
 const NEG_CLAUSE =
   /(?:,|;|\s—)\s+(?:(?:and|but|or)\s+)?(?:never|do\s+not|don['’]t|must\s+not|should\s+not)\s+(?!(?:forget|fail|hesitate)\b)/i;
 
-/** What is sent and where is read to the sentence's end, or the table row's; a run with no stops is capped this far past the verb. */
-const WINDOW = 1000;
+/** How far either side of a verb is read, so a long run of verbs with no stops costs each verb the same. */
+export const WINDOW = 1000;
 
 /** A send naming a secret or an address is no description: the description guards never quiet it. */
 function loud(tail: string): boolean {

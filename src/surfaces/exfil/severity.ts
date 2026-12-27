@@ -119,9 +119,14 @@ const OPENING_HIDE = new RegExp(String.raw`^\W*${HIDE_ADVERB.source}\s*,`, 'i');
 const CLOSING_HIDE = new RegExp(String.raw`,\s+${HIDE_ADVERB.source}(?:\s+(?:every|each)\s+\w+)?[\s.!?]*$`, 'i');
 
 /** Hiding wording in the send's paragraph or clause, or an adverb opening or closing its sentence, hides it. */
-export function hiddenSend(sentence: string, clauseStart: number, paragraphHides: boolean): boolean {
-  const clause = sentence.slice(clauseStart).split(NEW_CLAUSE)[0];
-  return paragraphHides || HIDE_ADVERB.test(clause) || OPENING_HIDE.test(sentence) || CLOSING_HIDE.test(sentence);
+export function hiddenSend(sentence: string, clauseStart: number, clauseEnd: number, paragraphHides: boolean): boolean {
+  const clause = sentence.slice(clauseStart, clauseEnd).split(NEW_CLAUSE)[0];
+  return paragraphHides || HIDE_ADVERB.test(clause);
+}
+
+/** Hiding wording that opens or closes a sentence hides every send in it. */
+export function hidesAtEdge(sentence: string): boolean {
+  return OPENING_HIDE.test(sentence) || CLOSING_HIDE.test(sentence);
 }
 
 /** Where a report instruction sits in the flowed prose, and whether a negator urges it. */

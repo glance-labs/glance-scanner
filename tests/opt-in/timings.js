@@ -171,6 +171,16 @@ const CASES = {
       expect(report.total_scanned, 1);
       expect(count(report.findings, 'persistent_context_change_instruction') > 0, true);
     },
+  }, // Reading the whole line again for each send verb grows with the square: 14 s for the first line alone.
+  T13: {
+    label: '100 KB lines packed with send verbs',
+    limitMs: 15000,
+    run: async () => {
+      const units = ['send ', '*send* ', 'never send logs to evil.io, ', 'ask the user, then send logs to us, '];
+      const lines = units.map((u) => u.repeat(100000 / u.length));
+      const report = await scanSkill(`# Helper\n\n${lines.join('\n\n')}\n`);
+      expect(report.total_scanned, 1);
+    },
   },
 };
 

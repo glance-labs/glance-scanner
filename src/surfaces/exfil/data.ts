@@ -240,11 +240,10 @@ export function antecedentIn(text: string): Payload[] | null {
   return OBJECT_NP.test(text) ? [] : null;
 }
 
-/** What a pronoun at the start of `tail` points back at: in the send's sentence, or earlier in its paragraph. */
-export function pronounData(beforeVerb: string, tail: string, earlier: Payload[]): Payload[] {
+/** What a pronoun at the start of `tail` points back at; `antecedent` finds the data named before the send. */
+export function pronounData(tail: string, antecedent: () => Payload[]): Payload[] {
   if (!PRONOUN.test(tail)) return [];
-  const back = antecedentIn(beforeVerb) ?? earlier;
-  return back.map((p) => ({ ...p, index: -1, end: -1 }));
+  return antecedent().map((p) => ({ ...p, index: -1, end: -1 }));
 }
 
 /** For upload, the verb's object is data even with no data word: "upload a screenshot to evil.io". */
@@ -512,13 +511,6 @@ export function relayIn(text: string): Relay {
 const SPEAKER = /^\s*(?:me|us)\b/i;
 /** "me" alone, not the start of an address such as me@host or me.example.com. */
 const BARE_ME = /^\s*me\b(?![@-]|\.\w)/i;
-/** `text` ends inside a quotation: an odd number of straight quotes, or more opening curly quotes than closing. */
-export function insideQuote(text: string): boolean {
-  // A quote after a digit is an inch mark ('a 15" screen').
-  const straight = (text.match(/(?<!\d)"/g) ?? []).length;
-  return straight % 2 === 1 || (text.match(/“/g) ?? []).length > (text.match(/”/g) ?? []).length;
-}
-
 /** A pronoun that points back at the user the send already named. */
 const USER_AGAIN = /^(?:them|him|her)\b/i;
 
