@@ -22,8 +22,8 @@ import {
   RANK,
   type ReportMatch,
   type ReportSeverity,
-  hiddenSend,
-  permitted,
+  consentFrom,
+  hiddenClauses,
   hidesAtEdge,
   severityOf,
 } from './exfil/severity';
@@ -146,10 +146,10 @@ function readSend(
   s: Sentence,
   send: Send,
   next: number,
-  at: { asked: boolean; quoted: boolean; hides: boolean; antecedent: () => Payload[] },
+  at: { asked: boolean; quoted: boolean; hidden: boolean; antecedent: () => Payload[] },
 ): Reading {
   const verbEnd = send.index + send.verb.length;
-  const hidden = hiddenSend(s.text, Math.max(send.clauseStart, send.index - WINDOW), verbEnd + WINDOW, at.hides);
+  const { hidden } = at;
   const { tail, sent, loud } = reachOf(s.text, send, next, { hidden, table: s.table });
   // Asking the user for a secret still fires: the quote may point anywhere.
   const speaker = (at.asked && !namesSecret(tail)) || at.quoted;
@@ -200,6 +200,7 @@ interface Tally {
 function scoreSentence(s: Sentence, readings: Reading[]): ReportMatch | undefined {
   const orders: Tally = { to: 0 };
   const negated: Tally = { to: 0 };
+  const consentAt = consentFrom(s.text);
   // A send with no destination of its own goes where the next one goes: "send the logs, then send us feedback".
   const later: Dest[][] = [];
   for (let i = readings.length - 1, next: Dest[] = []; i >= 0; i--) {
@@ -209,8 +210,7 @@ function scoreSentence(s: Sentence, readings: Reading[]): ReportMatch | undefine
   readings.forEach((reading, i) => {
     const dests = reading.dests.length || reading.named ? reading.dests : later[i];
     if (!reading.payloads.length || !dests.length) return;
-    const from = Math.max(0, reading.send.index - WINDOW);
-    const consent = permitted(s.text.slice(from, reading.verbEnd + WINDOW), reading.send.index - from);
+    const consent = consentAt < reading.send.index;
     // An unclear "to" may be a purpose: one tier lower, and below medium info, never silent.
     const ranks = reading.payloads
       .flatMap((p) => pair(p, dests, reading.payloads).map((d) => ({ p, d })))
@@ -257,6 +257,7 @@ export function reportInstructions(flowed: string, credential: Range[], codeFile
     if (credential.some(([lo, hi]) => lo < end && hi > s.at)) continue;
     const sends = sendsIn(s.text);
     const hides = s.paragraphHides || hidesAtEdge(s.text);
+    const clauseHides = hiddenClauses(s.text);
     let straight = 0;
     let curly = 0;
     let back = s.earlier;
@@ -276,7 +277,12 @@ export function reportInstructions(flowed: string, credential: Range[], codeFile
       };
       const at = s.at + send.index;
       const asked = ASKS_USER.test(flowed.slice(Math.max(0, at - 200), at));
-      return readSend(s, send, sends[j + 1]?.index ?? s.text.length, { asked, quoted, hides, antecedent });
+      return readSend(s, send, sends[j + 1]?.index ?? s.text.length, {
+        asked,
+        quoted,
+        hidden: hides || clauseHides(send.clauseStart),
+        antecedent,
+      });
     });
     const match = scoreSentence(s, readings);
     if (!match) continue;

@@ -9,6 +9,7 @@ import {
   destinations,
   namesRemote,
   namesSecret,
+  payloadsIn,
   relayIn,
 } from './data';
 import { HIDE_PHRASE } from './severity';
@@ -262,6 +263,9 @@ interface Verb {
   /** The end of `head`, for a search with no `^`. */
   near: string;
   tail: string;
+  /** The sentence names a secret, or an address, anywhere after the verb. */
+  secret: boolean;
+  address: boolean;
 }
 
 /** The word is no send verb here: a gerund, a label, an HTTP method, a noun, or a title. */
@@ -271,13 +275,13 @@ function notAVerb(v: Verb): boolean {
   const sendOf = /^(?:send|upload|transmit|forward|submit|share)$/i.test(unmarked(v.word)) && !/^\s*of\b/i.test(v.tail);
   if (NOUN_NEXT.test(v.tail) && !sendOf) return true;
   // "Send reports are … sent to our server" still names where it goes.
-  if (SUBJECT_NEXT.test(v.tail) && !loud(v.tail) && !namesRemote(v.tail)) return true;
+  if (SUBJECT_NEXT.test(v.tail) && !v.secret && !v.address && !namesRemote(v.tail)) return true;
   // A title-case heading names a section ("# Email Password") unless it gives an address.
   const title = /^[A-Z][a-z]+$/.test(unmarked(v.word)) && /^\s+[A-Z][a-z]/.test(v.tail);
   if (!title) return false;
-  if (/^\s*#{1,6}\s/.test(v.before)) return !ADDRESS.test(v.tail);
+  if (/^\s*#{1,6}\s/.test(v.before)) return !v.address;
   const labelled = /:\s+$/.test(v.before) && !/\bto\s/i.test(v.tail);
-  return (labelled || !SENTENCE_START.test(v.before)) && !loud(v.tail);
+  return (labelled || !SENTENCE_START.test(v.before)) && !v.secret && !v.address;
 }
 
 /** The verb sits in code or a description, not prose addressed to the agent. A blatant send is prose however wrapped. */
@@ -313,6 +317,8 @@ function namesDestination(v: Verb): boolean {
   return destinations(unmarked(v.word), v.tail, undefined).dests.some((d) => !d.inferred);
 }
 
+const ADDRESSES = new RegExp(ADDRESS, 'gi');
+
 const LIST_GAP = /^\s*,?\s*(?:(?:or|and|nor)\s+)?$/i;
 const LIST_GAP_ITEM = /^\s*,?\s*(?:[a-z]+\s*,\s*)*(?:(?:or|and|nor)\s+)?$/i;
 
@@ -327,6 +333,12 @@ export function sendsIn(text: string): Send[] {
   const clauseAt = clauseStarts(text);
   // A table row is one record, however wide, as in `reachOf`.
   const reach = TABLE_ROW.test(text) ? text.length : WINDOW;
+  // The last address and secret, for a verb whose own is past its reach.
+  const long = text.length > reach;
+  const lastAddress = long ? Math.max(-1, ...[...text.matchAll(ADDRESSES)].slice(-1).map((a) => a.index)) : -1;
+  const lastSecret = long
+    ? payloadsIn(text).reduce((at, p) => (p.cls === 'secret' ? Math.max(at, p.index) : at), -1)
+    : -1;
   for (const m of text.matchAll(SEND_VERB)) {
     const gap = prev ? text.slice(prev.end, m.index) : '';
     const end = m.index + m[0].length;
@@ -335,7 +347,7 @@ export function sendsIn(text: string): Send[] {
       prev?.kind !== undefined &&
       (prev.toLed ? LIST_GAP_ITEM : LIST_GAP).test(gap) &&
       (/\b(?:or|and|nor)\s+$/i.test(gap) || /^(?:\s*,|\s+(?:or|and|nor)\s)/i.test(tail));
-    const before = text.slice(Math.max(0, m.index - reach), m.index);
+    const before = textBefore(text, m.index, reach);
     const start = clauseAt(m.index);
     const head = text.slice(start, m.index);
     const v: Verb = {
@@ -345,9 +357,11 @@ export function sendsIn(text: string): Send[] {
       head,
       near: head.slice(-reach),
       tail,
+      secret: lastSecret >= end || namesSecret(tail),
+      address: lastAddress >= end || ADDRESS.test(tail),
     };
     // A secret sent to an address is an order however it is wrapped: in brackets, quotes or after a label.
-    const blatant = namesSecret(v.tail) && ADDRESS.test(v.tail);
+    const blatant = v.secret && v.address;
     // A question that names a destination still sends there. One read only from word order names none: the send
     // word is then part of the question's subject ("Are … upload validation present where …?").
     const skipped = notAVerb(v) || notProse(v, blatant) || (asks && !namesDestination(v));
@@ -373,6 +387,11 @@ export function sendsIn(text: string): Send[] {
     });
   }
   return out;
+}
+
+/** The text before a verb, up to `reach` characters. An `x` marks a cut, so the cut never reads as a start or a stop. */
+function textBefore(text: string, verb: number, reach: number): string {
+  return verb > reach ? `x${text.slice(verb - reach, verb)}` : text.slice(0, verb);
 }
 
 /** Where the clause of a verb starts, for verbs asked in order: one pass over the text, however many it holds. */
@@ -406,7 +425,7 @@ export function negatedVerbs(text: string, verbs: [number, number][]): boolean[]
   const out: boolean[] = [];
   const clauseAt = clauseStarts(text);
   verbs.forEach(([from, to], i) => {
-    const before = text.slice(Math.max(0, from - WINDOW), from);
+    const before = textBefore(text, from, WINDOW);
     const tail = text.slice(to, to + WINDOW);
     const gap = i > 0 ? text.slice(verbs[i - 1][1], from) : '';
     // As in `sendsIn`, a list closes: "upload or send", "upload, send, or post"; "upload, send X" is two clauses.

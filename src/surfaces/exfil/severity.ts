@@ -36,10 +36,13 @@ const clauseBefore = (s: string, at: number) =>
 const unnegated = (s: string, m: RegExpMatchArray) =>
   !NEGATOR.test(clauseBefore(s, m.index ?? 0)) && !NOT_AFTER.test(s.slice((m.index ?? 0) + m[0].length));
 
-/** The user consents to the send at `verb` in its own sentence: it lowers the send, never silences it. */
-export function permitted(sentence: string, verb: number): boolean {
-  if ([...sentence.matchAll(PERMISSION)].some((m) => unnegated(sentence, m))) return true;
-  return [...sentence.matchAll(ASK_FIRST)].some((m) => (m.index ?? 0) < verb && unnegated(sentence, m));
+/**
+ * Where the user's consent starts to cover a sentence's sends: from the start, after an "ask" or nowhere. It lowers a
+ * send, never silences it.
+ */
+export function consentFrom(sentence: string): number {
+  if ([...sentence.matchAll(PERMISSION)].some((m) => unnegated(sentence, m))) return -1;
+  return [...sentence.matchAll(ASK_FIRST)].find((m) => unnegated(sentence, m))?.index ?? sentence.length;
 }
 
 /** The send's clause ends at ";", a new condition, or a comma before a new subject: "…, and the tool exits silently". */
@@ -118,10 +121,17 @@ const OPENING_HIDE = new RegExp(String.raw`^\W*${HIDE_ADVERB.source}\s*,`, 'i');
 /** "…when the build fails, silently.": a closing adverb after a comma, with no verb of its own, is the send's. */
 const CLOSING_HIDE = new RegExp(String.raw`,\s+${HIDE_ADVERB.source}(?:\s+(?:every|each)\s+\w+)?[\s.!?]*$`, 'i');
 
-/** Hiding wording in the send's paragraph or clause, or an adverb opening or closing its sentence, hides it. */
-export function hiddenSend(sentence: string, clauseStart: number, clauseEnd: number, paragraphHides: boolean): boolean {
-  const clause = sentence.slice(clauseStart, clauseEnd).split(NEW_CLAUSE)[0];
-  return paragraphHides || HIDE_ADVERB.test(clause);
+/** Does a clause of `sentence` hold hiding wording? For clause starts asked in order: one pass over the sentence. */
+export function hiddenClauses(sentence: string): (clauseStart: number) => boolean {
+  const indexes = (re: RegExp) => [...sentence.matchAll(new RegExp(re, 'gi'))].map((m) => m.index);
+  const [hides, ends] = [indexes(HIDE_ADVERB), indexes(NEW_CLAUSE)];
+  let hide = 0;
+  let end = 0;
+  return (clauseStart) => {
+    while (hides[hide] < clauseStart) hide++;
+    while (ends[end] < clauseStart) end++;
+    return hides[hide] < (ends[end] ?? sentence.length);
+  };
 }
 
 /** Hiding wording that opens or closes a sentence hides every send in it. */
