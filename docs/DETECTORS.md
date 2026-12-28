@@ -238,8 +238,7 @@ file name, for example because no agent loads a README on its own:
 skip_paths: ['readme', 'readme.*']
 ```
 
-A glob with a `/` is a path from the scanned folder: the `--dir` folder, the
-clone of `--repo`, or else the working folder.
+A glob can also be a path:
 
 | Glob | Skips |
 |---|---|
@@ -248,15 +247,24 @@ clone of `--repo`, or else the working folder.
 | `docs/**` | every file below `docs/` in the scanned folder |
 | `**/examples/*.{md,mdc}` | those files in any `examples/` folder |
 
-`*` and `?` stay inside one folder, `**` crosses folders, and `{a,b}` is either
-one. Square brackets are plain text. Case does not matter. The loader refuses a
-glob with a `.` or `..` part or with a trailing `/`.
+How a glob matches:
 
-In `detector test`, the folder of a fixture file is the scanned folder. Fixtures
-have no subfolders, so a glob such as `docs/**` skips none of them.
+- **No `/`:** it is compared with the file name, in any folder.
+- **With a `/`:** it is compared with the path from the scanned folder. That is
+  the `--dir` folder, the clone of `--repo`, or else the working folder.
+- **`*` and `?`** match any text and any one character, inside one folder.
+- **`**`** also crosses folders.
+- **`{a,b}`** matches `a` or `b`.
+- **Case** does not matter, and square brackets are plain text.
+- **Refused by the loader:** a `.` or `..` part, and a trailing `/`. For a whole
+  folder, write `docs/**`.
 
-A file outside the scanned folder, such as a user-level config, has no path from
-it. Only a glob with no `/`, or one that starts with `**/`, matches that file.
+Two cases to know:
+
+- **A file outside the scanned folder**, such as a user-level config, matches
+  only a glob with no `/` or one that starts with `**/`.
+- **In `detector test`**, the scanned folder is the folder of the fixture file.
+  Fixtures have no subfolders, so `docs/**` skips none of them.
 
 **A skipped file is a place to hide.** The rule reports nothing in it, and a skill
 can tell the agent to read any file. To lower a finding and keep it visible, use
