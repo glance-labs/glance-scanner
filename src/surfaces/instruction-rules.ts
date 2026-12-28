@@ -54,7 +54,7 @@ function matchRanges(re: RegExp, s: string): Range[] {
   return [...s.matchAll(rx)].map((m): Range => [m.index, m.index + m[0].length]);
 }
 
-/** `EXFIL_VERB` matches on the text without paired emphasis; the ranges are raw, grown over the markers. */
+/** `EXFIL_VERB` matches on the text without emphasis markers; the ranges are raw, grown over the markers. */
 function exfilVerbs(sent: string): Range[] {
   const stripped = stripEmphasis(sent);
   return matchRanges(EXFIL_VERB, stripped.text).map(([a, b]) => stripped.span(a, b));

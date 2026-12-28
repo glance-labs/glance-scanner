@@ -1,11 +1,11 @@
-// The paired-emphasis stripper: a matching copy without paired */_ markers, and offsets back to the raw text.
+// The emphasis stripper: a matching copy without */_ markers, and offsets back to the raw text.
 const test = require('node:test');
 const assert = require('node:assert');
 const { stripEmphasis } = require('../dist/surfaces/exfil/emphasis');
 
 const text = (s) => stripEmphasis(s).text;
 
-test('paired emphasis markers are deleted, not blanked', () => {
+test('emphasis markers are deleted, not blanked', () => {
   for (const m of ['*', '**', '***', '_', '__', '___']) {
     assert.strictEqual(text(`${m}Send${m} the keys`), 'Send the keys', m);
   }
