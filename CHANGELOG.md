@@ -39,10 +39,10 @@ keys `owasp_llm_2025` and `owasp_agentic` are refused. A `fenced` block sets onl
 The loader refuses `license: MIT`, which it required before. Split a detector that declares more than one category into
 one detector for each.
 
-**A detector does not load when another rule has its rule id, or when its `match` fails one of three new checks.**
+**A detector does not load when another rule has its rule id, or when its `match` fails a stricter check.**
 Rule ids are global. A first-party detector wins over any other, and otherwise the first one loaded wins. In a `match`,
-each node needs exactly one pattern, `any_of`, or `all_of`. Only a child of a compiled sentence sequence may say
-`within: clause`. A child of such a sequence may not carry a `none_of`: put the `none_of` on the `all_of`.
+each node needs exactly one pattern, `any_of`, or `all_of`. A child of a compiled sentence sequence may not carry a
+`none_of`: put it on the `all_of`. `within: clause` is now refused inside a `none_of` too.
 
 ### Finding identity
 
