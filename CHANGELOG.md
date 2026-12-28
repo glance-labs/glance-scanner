@@ -147,6 +147,14 @@ A `none_of` on a branch of an `any_of` drops only the matches of that branch. A 
 `severity` in place of the one on the rule. Where two such branches match the same text, the scan reports the one
 written first.
 
+**A detector rule can lower a change that the text leaves to the user, with the context `user_handoff`.**
+"You can add …" and "Tell the user to …" hold it. `downgrade_by_context` sets how far each context lowers a finding,
+where `downgrade` sets one step for the whole rule.
+
+**A detector rule can read a ban or an offer only up to the end of the match.**
+Set `up_to_match` on a child of a `none_of`, or in `context`. A `none_of` for "not" then drops "Do not add X", and
+keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
+
 **A detector macro can use other macros, and take one as a parameter.**
 A `$NAME` inside a macro expands as a group. `with: { $FILE: $SETTINGS }` beside `macro` says which macro stands in
 for `$FILE`. The loader refuses a cycle, and checks the pattern limits after expansion.

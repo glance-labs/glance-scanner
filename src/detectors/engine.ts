@@ -17,7 +17,14 @@
 
 import type { Range } from '../surfaces/text';
 import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
-import { type ContextName, IMPLEMENTED_CONTEXTS, quotedReason, inTestFixture, isPlaceholderValue } from './contexts';
+import {
+  type ContextName,
+  IMPLEMENTED_CONTEXTS,
+  quotedReason,
+  inTestFixture,
+  handedToUser,
+  isPlaceholderValue,
+} from './contexts';
 import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
 import { AGENT_REF, IMPERATIVE_VERB, addressesAgent } from '../surfaces/agent-address';
 import { globToRegExp } from '../surfaces/script-operands';
@@ -59,6 +66,8 @@ export interface MatchLeaf {
   none_of?: MatchNode[];
   /** On a branch of the rule's `any_of` only: the severity of that branch's matches, in place of the rule's. */
   severity?: Severity;
+  /** On a child of a `none_of` only: read the sentence up to the end of the match, less the text in double quotes. */
+  up_to_match?: boolean;
 }
 
 export type MatchNode = MatchLeaf;
@@ -97,6 +106,10 @@ export interface Rule {
      * rules declare (docs/DETECTORS.md).
      */
     downgrade?: 'one_step' | 'to_floor';
+    /** The step of one context, in place of `downgrade`. */
+    downgrade_by_context?: { [context: string]: 'one_step' | 'to_floor' };
+    /** Read a prohibition or an offer only up to the end of the match, as `up_to_match` in `none_of` does. */
+    up_to_match?: boolean;
     tier_on_region?: { region: RegionName; with: string; severity: Severity }[];
     by_mode?: { [m in Mode]?: { downgrades: 'all' | string[] } };
   };
@@ -459,6 +472,18 @@ const misshapen = (n: MatchNode): boolean =>
 
 const kidsOf = (n: MatchNode): MatchNode[] => [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])];
 
+/** The contexts that `context.up_to_match` limits. */
+const LEAD_CONTEXTS = ['quoted_negation', 'user_handoff'];
+
+/** Does `n`, or a node below it, say `up_to_match` anywhere but on a child of a `none_of`? */
+function strayUpToMatch(n: MatchNode, read = false): boolean {
+  if (n.up_to_match !== undefined && !read) return true;
+  return (
+    [...(n.all_of || []), ...(n.any_of || [])].some((k) => strayUpToMatch(k)) ||
+    (n.none_of || []).some((k) => strayUpToMatch(k, true))
+  );
+}
+
 /** Refuse a bad pattern on any leaf of the tree. A tree builds its regexes only when it runs. */
 function checkLeaves(n: MatchNode, macros: Macros, ruleId: string): void {
   if (n.with && n.macro === undefined) throw new RuleError(ruleId, '`with` needs a `macro` beside it');
@@ -494,6 +519,9 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   if (straySeverity(rule.match)) {
     throw new RuleError(id, 'only a branch of the `any_of` directly under `match` may carry `severity`');
   }
+  if (strayUpToMatch(rule.match)) {
+    throw new RuleError(id, 'only a child of a `none_of` may say `up_to_match`');
+  }
   if (seq) {
     singleSource = seq.source;
     flags = seq.flags;
@@ -520,6 +548,14 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   for (const c of rule.context?.downgrade_on || []) {
     if (!IMPLEMENTED_CONTEXTS[c]) {
       throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);
+    }
+  }
+  if (rule.context?.up_to_match && !rule.context.downgrade_on?.some((c) => LEAD_CONTEXTS.includes(c))) {
+    throw new RuleError(id, `up_to_match needs ${LEAD_CONTEXTS.join(' or ')} in downgrade_on`);
+  }
+  for (const c of Object.keys(rule.context?.downgrade_by_context || {})) {
+    if (!rule.context?.downgrade_on?.includes(c)) {
+      throw new RuleError(id, `downgrade_by_context names "${c}", which downgrade_on does not list`);
     }
   }
 
@@ -694,17 +730,26 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
   return out;
 }
 
-/** `evalTree`, less the matches that the node's own `none_of` blocks in their sentence. */
-function evalFiltered(node: MatchNode, view: string, macros: Macros, ruleId: string, scope: Range): RawMatch[] {
-  return evalTree(node, view, macros, ruleId, scope).filter(
-    (m) => !noneOfBlocks(node, view, macros, ruleId, scopeSpan('sentence', view, m.index)),
-  );
+/** The sentence up to the end of a match, with the text in double quotes cut: those words are what gets written. */
+function leadOf(text: string, m: RawMatch): string {
+  const [start, end] = sentenceAt(text, m.index);
+  return text.slice(start, Math.min(end, m.end)).replace(/"[^"]*"/g, '""');
 }
 
-/** Does any `none_of` child match inside the scope? Evaluated last. */
-export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, ruleId: string, scope: Range): boolean {
+/** `evalTree`, less the matches that the node's own `none_of` blocks in their sentence. */
+function evalFiltered(node: MatchNode, view: string, macros: Macros, ruleId: string, scope?: Range): RawMatch[] {
+  return evalTree(node, view, macros, ruleId, scope).filter((m) => !noneOfBlocks(node, view, macros, ruleId, m));
+}
+
+/** Does any `none_of` child match in the sentence of `m`? Evaluated last. */
+export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, ruleId: string, m: RawMatch): boolean {
   if (!node.none_of) return false;
+  const scope = scopeSpan('sentence', view, m.index);
   for (const child of node.none_of) {
+    if (child.up_to_match) {
+      if (evalFiltered(child, leadOf(view, m), macros, ruleId).length) return true;
+      continue;
+    }
     if (evalFiltered(child, view, macros, ruleId, scope).length) return true;
   }
   return false;
@@ -729,9 +774,7 @@ function matchesOf({ rule, single, branches, macros }: CompiledRule, view: strin
 
 /** Does the `none_of` of the rule, or of the branch that matched, block this match in its sentence? */
 function blocked({ rule, macros }: CompiledRule, view: string, m: RawMatch): boolean {
-  return [rule.match, m.branch].some(
-    (n) => n?.none_of && noneOfBlocks(n, view, macros, rule.id, scopeSpan('sentence', view, m.index)),
-  );
+  return [rule.match, m.branch].some((n) => n?.none_of && noneOfBlocks(n, view, macros, rule.id, m));
 }
 
 // ── severity resolution ────────────────────────────────────────────────────
@@ -744,7 +787,9 @@ export interface SeverityStep {
 
 const FLOOR: Severity = SEVERITY_LADDER[SEVERITY_LADDER.length - 1];
 
-function downgrade(s: Severity, how: 'one_step' | 'to_floor'): Severity {
+/** Lower `s` by the step that `rule` sets for `context`. */
+function downgrade(s: Severity, rule: Rule, context: string): Severity {
+  const how = rule.context?.downgrade_by_context?.[context] ?? rule.context?.downgrade ?? 'one_step';
   if (how === 'to_floor') return FLOOR;
   const i = SEVERITY_LADDER.indexOf(s);
   return SEVERITY_LADDER[Math.min(i + 1, SEVERITY_LADDER.length - 1)];
@@ -775,12 +820,11 @@ export function resolveSeverity(
 
   const byMode = rule.context?.by_mode?.[mode] || { downgrades: 'all' as const };
   const allowed = byMode.downgrades;
-  const how = rule.context?.downgrade || 'one_step';
   const applied: string[] = [];
   for (const c of contexts) {
     const permitted = allowed === 'all' || (Array.isArray(allowed) && allowed.indexOf(c) !== -1);
     if (!permitted) continue;
-    sev = downgrade(sev, how);
+    sev = downgrade(sev, rule, c);
     applied.push(c);
     trace.push({ step: 'context_downgrade', to: sev, why: c });
   }
@@ -885,12 +929,17 @@ function runValidators(rule: Rule, value: string, skips: SkipRecord[], path: str
  * reason is one this rule accepts. `test_fixture` is a property of the path,
  * so it is checked separately.
  */
-function contextsFor(rule: Rule, tok: Tokenized, index: number, path: string): string[] {
+function contextsFor(rule: Rule, tok: Tokenized, m: RawMatch, path: string): string[] {
   const wanted = rule.context?.downgrade_on || [];
   if (!wanted.length) return [];
   const out: string[] = [];
-  const why = quotedReason(tok.raw, tok.code, index);
+  const lead = rule.context?.up_to_match ? leadOf(tok.raw, m) : undefined;
+  const why = quotedReason(tok.raw, tok.code, m.index, lead);
   if (why && wanted.indexOf(why) !== -1) out.push(why);
+  // One reason per match: a change that the text also forbids is not an offer.
+  if (!out.length && wanted.includes('user_handoff')) {
+    if (handedToUser(lead ?? tok.raw.slice(...sentenceAt(tok.raw, m.index)))) out.push('user_handoff');
+  }
   if (wanted.indexOf('test_fixture') !== -1 && inTestFixture(path)) out.push('test_fixture');
   return out;
 }
@@ -926,7 +975,7 @@ export function runTextRule(
     const region = regions.length === 1 ? regions[0] : null;
     const sentence = sentenceAt(tok.raw, m.index);
     const qualifierText = tok.raw.slice(sentence[0], sentence[1]);
-    const ctxs = contextsFor(rule, tok, m.index, path);
+    const ctxs = contextsFor(rule, tok, m, path);
     const based = m.branch?.severity ? { ...rule, severity: m.branch.severity } : rule;
     const res = resolveSeverity(based, mode, region, qualifierText, ctxs);
 
@@ -979,7 +1028,6 @@ function applyContextsTo(
 ): { severity: Severity; trace: SeverityStep[]; applied: string[] } {
   const byMode = rule.context?.by_mode?.[mode] || { downgrades: 'all' as const };
   const allowed = byMode.downgrades;
-  const how = rule.context?.downgrade || 'one_step';
   const trace: SeverityStep[] = [
     { step: 'base', to: rule.severity },
     { step: 'region_policy', to: start, why: 'code region' },
@@ -989,7 +1037,7 @@ function applyContextsTo(
   for (const c of contexts) {
     const permitted = allowed === 'all' || (Array.isArray(allowed) && allowed.indexOf(c) !== -1);
     if (!permitted) continue;
-    sev = downgrade(sev, how);
+    sev = downgrade(sev, rule, c);
     applied.push(c);
     trace.push({ step: 'context_downgrade', to: sev, why: c });
   }
