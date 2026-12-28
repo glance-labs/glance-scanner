@@ -387,8 +387,9 @@ function strayBlockScope(n: MatchNode, filters: string[], entryRule: boolean): s
     (k.within === 'sentence_and_block' || k.within === 'intro') && !reads.includes(k.within)
       ? k.within
       : strayBlockScope(k, [], entryRule);
-  // The text of a block introduces no block.
-  const corroborates = entryRule || n.within === 'sentence_and_block' ? [] : ['sentence_and_block'];
+  // The text of a block, or of its intro line, introduces no block.
+  const corroborates =
+    entryRule || n.within === 'sentence_and_block' || n.within === 'intro' ? [] : ['sentence_and_block'];
   return [
     ...(n.all_of || []).map((k, i) => check(k, i ? corroborates : [])),
     ...(n.any_of || []).map((k) => check(k, [])),

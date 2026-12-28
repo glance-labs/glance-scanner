@@ -436,6 +436,12 @@ N(
     'within: intro reads an indented line that starts with inline code',
     inCode(rm, '1. Step\n\n   `rm` is bad, never run this:\n   ```\n   rm -rf y\n   ```\n') === '',
   );
+  const step = (first, second) => `1.  ${first}\n\n    ${second}\n    \`\`\`\n    rm -rf y\n    \`\`\`\n`;
+  P(
+    'within: intro reads the line above a fence in a list step',
+    inCode(rm, step('Never skip', 'Run this:')) === 'high',
+  );
+  N('within: intro filters a fence in a list step', inCode(rm, step('Step', 'Never run this:')) === '');
   N('within: intro reads the last 400 characters of the line', inCode(rm, block(`${'x '.repeat(196)}never:`)) === '');
   P('within: intro does not read more', inCode(rm, block(`never ${'x '.repeat(200)}`)) === 'high');
   P('within: intro reads nothing for a match outside a block', fire(rm, 'Never:\nrm -rf y').length === 1);
@@ -477,6 +483,10 @@ N(
     { all_of: [{ within: 'sentence_and_block', regex: 'x' }, { regex: 'y' }] },
     { any_of: [{ within: 'sentence_and_block', regex: 'x' }, { regex: 'y' }] },
     { any_of: [{ regex: 'x', none_of: [{ within: 'intro', regex: 'y' }] }] },
+    {
+      regex: 'x',
+      none_of: [{ within: 'intro', all_of: [{ regex: 'y' }, { within: 'sentence_and_block', regex: 'z' }] }],
+    },
   ].every((m) => /nothing reads `within: (?:intro|sentence_and_block)`/.test(refusal(m) || '')),
 );
 

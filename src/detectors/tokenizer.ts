@@ -96,7 +96,7 @@ function collect(re: RegExp, src: string, pick?: (m: RegExpExecArray) => Range):
 /** A leading `---` YAML block, after an optional byte-order mark, with LF or CRLF lines; group 1 is its body. */
 export const FRONTMATTER_RE = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
-/** A code range that is a fence or an indented block. An indented line that starts with inline code is neither. */
+/** A code range that is a fence or an indented block. Inline code indented by less than four spaces is neither. */
 const BLOCK_RE = /^(?: {4}|\t|[ \t]*(?:`{3,}[^\n]*\n|~{3}))/;
 
 export function tokenize(raw: string): Tokenized {
@@ -179,7 +179,9 @@ export function viewOf(t: Tokenized, regions: RegionName[]): string {
 const BLOCK_REACH = 2000;
 const INTRO_REACH = 400;
 
-const blockHolding = (t: Tokenized, index: number) => t.blocks.find(([a, b]) => index >= a && index < b);
+// A list step indented by four spaces is one range with the fence in it, so the fence comes first.
+const blockHolding = (t: Tokenized, index: number) =>
+  [...t.regions.fenced_block, ...t.blocks].find(([a, b]) => index >= a && index < b);
 
 /**
  * The start of the block that a sentence introduces, or null: the body of the heredoc it opens, or the code block
