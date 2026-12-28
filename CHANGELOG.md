@@ -42,7 +42,8 @@ one detector for each.
 **A detector does not load when another rule has its rule id, or when its `match` fails a stricter check.**
 Rule ids are global. A first-party detector wins over any other, and otherwise the first one loaded wins. In a `match`,
 each node needs exactly one pattern, `any_of`, or `all_of`. A child of a compiled sentence sequence may not carry a
-`none_of`: put it on the `all_of`. `within: clause` is now refused inside a `none_of` too.
+`none_of`: put it on the `all_of`. `within: clause` is now refused inside a `none_of` too. The pattern limits now cover
+every pattern in a `match`, and find a nested quantifier such as `(?:(?:a+))+` at any depth of groups.
 
 ### Finding identity
 
@@ -153,6 +154,13 @@ where `downgrade` sets one step for the whole rule.
 **A detector rule can read a ban or an offer only up to the end of the match.**
 Set `up_to_match` on a child of a `none_of`, or in `context`. A `none_of` for "not" then drops "Do not add X", and
 keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
+
+**A detector macro can use other macros, and take one as a parameter.**
+A `$NAME` inside a macro expands as a group. `with: { $FILE: $SETTINGS }` beside `macro` says which macro stands in
+for `$FILE`. The loader refuses a cycle, and checks the pattern limits after expansion.
+
+**A detector rule can skip files, with `skip_paths`.**
+It takes globs that work as in a `.gitignore`, in any case. `readme.*` skips a README in any folder.
 
 ### Fixed
 

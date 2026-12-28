@@ -156,9 +156,45 @@ or an `all_of` that is evaluated that way.
 |---|---|
 | `regex` + `flags` | JS-flavoured, restricted (see limits). `i` and `u` only; `g` is the engine's. |
 | `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
-| `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
+| `macro: $NAME` | A fragment from `_shared.yaml`, which may use other macros. See [Macros](#macros). |
 | `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
 | `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way, because an MCP entry has no file text to split into regions. The `not_loopback` validator of that rule checks the value. |
+
+### Macros
+
+A macro may use another macro by its `$NAME`:
+
+```yaml
+# _shared.yaml
+macros:
+  $FILE: 'settings\.json|hooks\.json'
+  $EDIT_FILE: '\b(?:edit|update)\s+$FILE'
+```
+
+`macro: $EDIT_FILE` then matches "edit settings.json" and "update hooks.json".
+The name expands as a group, so the `|` inside `$FILE` stays inside. `\$NAME` is
+a dollar sign followed by text.
+
+A macro may also leave a name undefined, as a placeholder. Each rule that uses
+the macro says with `with` which macro fills it. Here `$TARGET` is the
+placeholder:
+
+```yaml
+# _shared.yaml
+macros:
+  $SETTINGS: 'settings\.json'
+  $HOOKS: 'hooks\.json'
+  $EDIT: '\b(?:edit|update)\s+$TARGET'   # no macro is named $TARGET
+
+# a rule
+match:
+  any_of:
+    - { macro: $EDIT, with: { $TARGET: $SETTINGS } }   # "edit settings.json"
+    - { macro: $EDIT, with: { $TARGET: $HOOKS } }      # "edit hooks.json"
+```
+
+The loader refuses a cycle, a name that neither the package nor `with` defines,
+and a `with` for a name that the macro does not use. The [limits](#limits) apply to the expanded pattern.
 
 ### Combinators
 
@@ -192,6 +228,47 @@ match:
 In a rule like this, one text can match two branches. Where the matches
 overlap, the engine reports only the branch written first, so list the most
 serious one first.
+
+### Paths
+
+`skip_paths` lists globs of files the rule does not read. Most rules need only a
+file name, for example because no agent loads a README on its own:
+
+```yaml
+skip_paths: ['readme', 'readme.*']
+```
+
+Each glob means what it means in a `.gitignore` at the root of the scanned
+folder. That is the `--dir` folder, the clone of `--repo`, or else the working
+folder.
+
+| Glob | Skips |
+|---|---|
+| `readme.*` | `README.md` in any folder |
+| `/readme.md` | `README.md` in the scanned folder only |
+| `examples/` | every file in any `examples/` folder |
+| `docs/api` | the file or folder `docs/api` in the scanned folder |
+| `**/docs/*.md` | the Markdown files of any `docs/` folder |
+
+Differences from `.gitignore`:
+
+- **Case does not matter:** `readme.md` also skips `README.md`.
+- **Refused by the loader:** `!` or `#` at the start, a space at the end, `[ab]`,
+  `{a,b}`, a backslash, and a `.` or `..` part. For `{a,b}`, list two globs.
+
+Two cases to know:
+
+- **A folder can match too**, as in `.gitignore`: `readme.*` also skips every file
+  in a folder named `readme.d`.
+- **A file outside the scanned folder**, such as a user-level config, matches by
+  its name only, as with `claude.md`.
+
+In `detector test`, the scanned folder is the folder of the fixture file.
+Fixtures have no subfolders, so `docs/` skips none of them.
+
+**A skipped file is a place to hide.** The rule reports nothing in it, and a skill
+can tell the agent to read any file. To lower a finding and keep it visible, use
+a [context](#contexts-and-what-a-downgrade-is-for).
 
 ### Regions
 
@@ -282,8 +359,8 @@ checked one. The bundled rules have none: `verify: []`.
 | quantifier bound | 200 |
 | open-ended quantifier (`{2,}`) | refused |
 | backreferences | refused |
-| nested unbounded quantifiers | refused |
-| lookbehind | fixed-width only |
+| nested unbounded quantifiers | refused, at any depth of groups |
+| lookbehind | fixed-width only; `^`, `$` and `\b` count as one character |
 | per rule, per file | 50 ms |
 | rule file | 32 KB |
 | `_shared.yaml` | 64 KB |

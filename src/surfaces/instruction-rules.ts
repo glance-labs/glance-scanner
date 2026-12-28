@@ -1070,7 +1070,7 @@ const namedActor = (before: string) => {
 };
 
 // No agent loads a README on its own, and its setup steps are for the person who installs the tool.
-const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
+export const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
 
 /**
  * A flow in a design note, "…/secrets/a.env → Scout posts to api.telegram.org" (the caller found the arrow): every send
@@ -1092,6 +1092,7 @@ export function scanInstructionFile(
   raw: string,
   policy: Policy = 'balanced',
   configRuns = false,
+  root?: string,
 ): RawFinding[] {
   // In code, a model reads the comments and prompt strings, not the identifiers between them: an order rule keeps a
   // match only where `modelReads` says a model reads it. Concealment and code rules read the whole file.
@@ -1154,7 +1155,7 @@ export function scanInstructionFile(
   // Override phrasing only; concealment phrasing fires below, on hidden text. Under GLANCE_DETECTORS=modular
   // these rules come from `detectors/glance-prompt-injection/`, swapped here so the other rules keep their order.
   if (modularEnabled()) {
-    for (const f of promptInjectionFindings(filePath, text, policy)) {
+    for (const f of promptInjectionFindings(filePath, text, policy, root)) {
       if (citesLabel(f.line as number) || !readsLine(f.line as number)) continue;
       const note = !f.contexts.length && citedAt(f.line as number) === 'note';
       const q = note ? quotedVerdict(policy, f.severity as Severity, 'quoted_negation') : { severity: f.severity };

@@ -1,7 +1,6 @@
 # Macros: regex FRAGMENTS that rules in this package use.
 #
-# A macro may not reference another macro, so recursion is impossible by
-# construction rather than by a depth counter (docs/DETECTORS.md, "Leaves").
+# A macro may use another by its $NAME (docs/DETECTORS.md, "Macros"). None here does.
 #
 # These are the vocabulary lists in `src/surfaces/instruction-rules.ts`, lifted out
 # character for character. That is not tidiness: `tests/detectors/engine.test.js`
