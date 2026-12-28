@@ -140,7 +140,7 @@ every child. One alternation, `(?:A|B)`, would not: a regex reports matches left
 to right without overlap, so a match of `B` that starts inside a match of `A`
 would be lost. `flags: i` on the `any_of` applies to every child but a leaf with
 `case: sensitive`. A compiled sequence reads no other flag, and a leaf child
-also keeps its own. A `none_of` on a child filters nothing.
+also keeps its own. A `none_of` on a branch filters that branch's matches.
 
 Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
 is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
@@ -191,9 +191,31 @@ and a `with` for a name that the macro does not use. The [limits](#limits) apply
 |---|---|
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
-| `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
+| `none_of` | no child matches in the sentence of the match. A **filter** on the node it is written on, evaluated last: the whole `match`, one branch of an `any_of`, or a node inside a tree. The loader refuses it on a child of a compiled sentence sequence; put it on the `all_of` |
+| `severity` | the severity of one branch of the `any_of` directly under `match`, in place of the rule's. The loader refuses it anywhere else |
 | `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
+
+A node needs exactly one of `any_of`, `all_of` and the leaves above. The loader
+refuses a node with none, such as a `none_of` alone, or with two.
+
+### One rule, two severities
+
+A branch of the `any_of` under `match` may set its own `severity`. A branch
+without one takes the rule's:
+
+```yaml
+severity: medium
+match:
+  any_of:
+    - severity: high
+      macro: $ADD_HOOK_IN_HOME
+    - macro: $ADD_HOOK
+```
+
+In a rule like this, one text can match two branches. Where the matches
+overlap, the engine reports only the branch written first, so list the most
+serious one first.
 
 ### Files
 
@@ -238,7 +260,7 @@ a rule that declares `low`.
 A finding's severity is resolved in this order, and every step that changes it
 is recorded in `severity_trace`:
 
-1. **`base`**: the rule's `severity`.
+1. **`base`**: the `severity` of the branch that matched, or else the rule's.
 2. **`tier_on_region`**: the first entry whose `region` is the pass's region and
    whose qualifier holds over the match's sentence replaces it.
 3. **`region_policy`**: on the code pass, the `fenced` block decides per mode.
