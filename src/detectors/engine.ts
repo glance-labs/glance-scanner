@@ -71,6 +71,8 @@ export interface MatchLeaf {
   any_of?: MatchNode[];
   all_of?: MatchNode[];
   none_of?: MatchNode[];
+  /** On a branch of the rule's `any_of` only: the severity of that branch's matches, in place of the rule's. */
+  severity?: Severity;
 }
 
 export type MatchNode = MatchLeaf;
@@ -362,10 +364,10 @@ export interface CompiledRule {
  */
 export function flagsIgnored(compiled: CompiledRule): boolean {
   const onCombinator = (n: MatchNode): boolean =>
-    ((n.any_of !== undefined || n.all_of !== undefined) && !!n.flags) ||
-    [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])].some(onCombinator);
+    ((n.any_of !== undefined || n.all_of !== undefined) && !!n.flags) || kidsOf(n).some(onCombinator);
   const { match } = compiled.rule;
-  return compiled.single || compiled.branches ? (match.none_of || []).some(onCombinator) : onCombinator(match);
+  if (!compiled.single && !compiled.branches) return onCombinator(match);
+  return [match, ...(match.any_of || [])].some((n) => (n.none_of || []).some(onCombinator));
 }
 
 /** Does `n`, or a node below it, say `within: clause` anywhere but on a child of a compiled sequence? */
@@ -378,22 +380,36 @@ function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolea
   );
 }
 
+/** `severity` belongs to a branch of the rule's own `any_of`. Anywhere else nothing reads it. */
+function straySeverity(match: MatchNode): boolean {
+  const holds = (n: MatchNode): boolean => n.severity !== undefined || kidsOf(n).some(holds);
+  const branches = match.any_of || [];
+  return (
+    match.severity !== undefined || kidsOf(match).some((n) => (branches.includes(n) ? kidsOf(n).some(holds) : holds(n)))
+  );
+}
+
+const PATTERN_KEYS = ['any_of', 'all_of', 'regex', 'literal', 'macro', 'word'] as const;
+
+/** Is there a node that names no pattern, or two? The engine reads one of them and drops the rest. */
+const misshapen = (n: MatchNode): boolean =>
+  PATTERN_KEYS.filter((k) => n[k] !== undefined).length !== 1 || kidsOf(n).some(misshapen);
+
+const kidsOf = (n: MatchNode): MatchNode[] => [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])];
+
 /**
- * The block scope that a node below `n` names where nothing reads it. `filters` is what a child of its `none_of`
- * may name: only the rule's own `none_of` runs. An entry has no blocks.
+ * The block scope that a node below `n` names where nothing reads it. `file` is false where there is no file to
+ * read: in an entry rule, and below a node that is matched in a block or in its intro line.
  */
-function strayBlockScope(n: MatchNode, filters: string[], entryRule: boolean): string | undefined {
-  const check = (k: MatchNode, reads: string[]): string | undefined =>
-    (k.within === 'sentence_and_block' || k.within === 'intro') && !reads.includes(k.within)
-      ? k.within
-      : strayBlockScope(k, [], entryRule);
-  // The text of a block, or of its intro line, introduces no block.
-  const corroborates =
-    entryRule || n.within === 'sentence_and_block' || n.within === 'intro' ? [] : ['sentence_and_block'];
+function strayBlockScope(n: MatchNode, file: boolean): string | undefined {
+  const check = (k: MatchNode, reads: string[]): string | undefined => {
+    const scoped = k.within === 'sentence_and_block' || k.within === 'intro';
+    return scoped && !(file && reads.includes(k.within as string)) ? k.within : strayBlockScope(k, file && !scoped);
+  };
   return [
-    ...(n.all_of || []).map((k, i) => check(k, i ? corroborates : [])),
+    ...(n.all_of || []).map((k, i) => check(k, i ? ['sentence_and_block'] : [])),
     ...(n.any_of || []).map((k) => check(k, [])),
-    ...(n.none_of || []).map((k) => check(k, filters)),
+    ...(n.none_of || []).map((k) => check(k, ['sentence_and_block', 'intro'])),
   ].find((stray) => stray);
 }
 
@@ -405,6 +421,9 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   // The regex restriction runs before the pattern is constructed, so a bad
   // pattern is refused with a reason naming the rule, not a bare SyntaxError.
   let flags = '';
+  if (misshapen(rule.match)) {
+    throw new RuleError(id, `each match node needs exactly one of ${PATTERN_KEYS.join(', ')}`);
+  }
   const seq = compileSentenceSeq(rule.match, macros, id);
   const branchSources = seq ? null : compileBranches(rule.match, macros, id);
   // Only a compiled sequence knows a clause. A tree does not, and every `none_of` is one.
@@ -412,15 +431,16 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   if (strayClause(rule.match, sequences)) {
     throw new RuleError(id, 'only a child of a compiled sentence sequence may say `within: clause`');
   }
+  // The joined pattern has no place for the filter of one child.
+  if (sequences.some((s) => (s.all_of || []).some((k) => k.none_of))) {
+    throw new RuleError(id, 'a child of a compiled sentence sequence may not carry `none_of`; put it on the `all_of`');
+  }
+  if (straySeverity(rule.match)) {
+    throw new RuleError(id, 'only a branch of the `any_of` directly under `match` may carry `severity`');
+  }
   const entryRule = rule.on_field !== undefined;
   if (entryRule && rule.context?.read_intro) throw new RuleError(id, 'a rule with on_field may not say `read_intro`');
-  // The wrapper covers a scope on `match` itself.
-  const { none_of, ...tree } = rule.match;
-  const stray = strayBlockScope(
-    { any_of: [tree], none_of },
-    entryRule ? [] : ['sentence_and_block', 'intro'],
-    entryRule,
-  );
+  const stray = strayBlockScope({ any_of: [rule.match] }, !entryRule);
   if (stray) throw new RuleError(id, `nothing reads \`within: ${stray}\` here (docs/DETECTORS.md)`);
   if (seq) {
     singleSource = seq.source;
@@ -552,6 +572,8 @@ export interface RawMatch {
   index: number;
   end: number;
   text: string;
+  /** The branch of the rule's `any_of` that matched. */
+  branch?: MatchNode;
 }
 
 function scopeSpan(scope: string, view: string, index: number): Range {
@@ -564,13 +586,13 @@ function scopeSpan(scope: string, view: string, index: number): Range {
 /** Does `node` match in the code block that `sentence` introduces? The block is read raw: the view may blank it. */
 function matchesInBlock(node: MatchNode, sentence: Range, macros: Macros, ruleId: string, tok?: Tokenized): boolean {
   const block = tok && node.within === 'sentence_and_block' ? introducedBlock(tok, sentence) : null;
-  return !!tok && !!block && evalTree(node, tok.raw.slice(...block), macros, ruleId).length > 0;
+  return !!tok && !!block && evalFiltered(node, tok.raw.slice(...block), macros, ruleId).length > 0;
 }
 
 /**
  * Evaluate a match tree that did not compile to a single regex, returning its
- * spans. `all_of`'s span is the union of its children's; `none_of` is evaluated
- * last, against the scope the enclosing node established.
+ * spans. `all_of`'s span is the union of its children's. The caller applies the
+ * `none_of` of `node` itself; `evalFiltered` does it for the nodes below.
  */
 export function evalTree(
   node: MatchNode,
@@ -585,13 +607,13 @@ export function evalTree(
 
   if (node.any_of) {
     const out: RawMatch[] = [];
-    for (const child of node.any_of) out.push(...evalTree(child, view, macros, ruleId, bound, tok));
+    for (const child of node.any_of) out.push(...evalFiltered(child, view, macros, ruleId, bound, tok));
     return out.sort((a, b) => a.index - b.index);
   }
 
   if (node.all_of) {
     const kids = node.all_of;
-    const first = evalTree(kids[0], view, macros, ruleId, bound, tok);
+    const first = evalFiltered(kids[0], view, macros, ruleId, bound, tok);
     const out: RawMatch[] = [];
     for (const anchor of first) {
       let lo = anchor.index;
@@ -600,7 +622,7 @@ export function evalTree(
       for (let i = 1; i < kids.length; i++) {
         const kid = kids[i];
         const inner = kid.within ? scopeSpan(kid.within, view, anchor.index) : blockAt(view, anchor.index);
-        const hits = evalTree(kid, view, macros, ruleId, inner, tok);
+        const hits = evalFiltered(kid, view, macros, ruleId, inner, tok);
         const gap = kid.max_gap;
         const near =
           typeof gap === 'number'
@@ -636,6 +658,20 @@ export function evalTree(
   return out;
 }
 
+/** `evalTree`, less the matches that the node's own `none_of` blocks. */
+function evalFiltered(
+  node: MatchNode,
+  view: string,
+  macros: Macros,
+  ruleId: string,
+  scope?: Range,
+  tok?: Tokenized,
+): RawMatch[] {
+  return evalTree(node, view, macros, ruleId, scope, tok).filter(
+    (m) => !noneOfBlocks(node, view, macros, ruleId, m.index, tok),
+  );
+}
+
 /** Does any `none_of` child match in the sentence at `index`, or in the text its `within` adds? Evaluated last. */
 export function noneOfBlocks(
   node: MatchNode,
@@ -643,19 +679,44 @@ export function noneOfBlocks(
   macros: Macros,
   ruleId: string,
   index: number,
-  tok: Tokenized,
+  tok?: Tokenized,
 ): boolean {
   if (!node.none_of) return false;
   const scope = scopeSpan('sentence', view, index);
   for (const child of node.none_of) {
     if (child.within === 'intro') {
-      if (evalTree(child, introOf(tok, index), macros, ruleId).length) return true;
+      if (evalFiltered(child, tok ? introOf(tok, index) : '', macros, ruleId).length) return true;
       continue;
     }
-    if (evalTree(child, view, macros, ruleId, scope, tok).length) return true;
+    if (evalFiltered(child, view, macros, ruleId, scope, tok).length) return true;
     if (matchesInBlock(child, scope, macros, ruleId, tok)) return true;
   }
   return false;
+}
+
+/** Every match of a compiled rule in `view`, each with the branch it came from. `blocked` applies the filters. */
+function matchesOf({ rule, single, branches, macros }: CompiledRule, view: string, tok?: Tokenized): RawMatch[] {
+  const run = (rx: RegExp): RawMatch[] =>
+    [...view.matchAll(new RegExp(rx.source, `${rx.flags}g`))].map((m) => ({
+      index: m.index,
+      end: m.index + m[0].length,
+      text: m[0],
+    }));
+  if (single) return run(single);
+  if (!rule.match.any_of) return evalTree(rule.match, view, macros, rule.id, undefined, tok);
+  return rule.match.any_of
+    .flatMap((branch, i) =>
+      (branches ? run(branches[i]) : evalTree(branch, view, macros, rule.id, undefined, tok)).map((m) => ({
+        ...m,
+        branch,
+      })),
+    )
+    .sort((a, b) => a.index - b.index);
+}
+
+/** Does the `none_of` of the rule, or of the branch that matched, block this match in its sentence? */
+function blocked({ rule, macros }: CompiledRule, view: string, m: RawMatch, tok?: Tokenized): boolean {
+  return [rule.match, m.branch].some((n) => n?.none_of && noneOfBlocks(n, view, macros, rule.id, m.index, tok));
 }
 
 // ── severity resolution ────────────────────────────────────────────────────
@@ -834,33 +895,18 @@ export function runTextRule(
   override?: { severity?: Severity; evidencePrefix?: string },
 ): EngineFinding[] {
   const { rule } = compiled;
-  const { tok, mode, path, macros, skips } = opts;
+  const { tok, mode, path, skips } = opts;
   const view = viewOf(tok, regions);
-  const out: EngineFinding[] = [];
+  const found: { m: RawMatch; f: EngineFinding }[] = [];
   const budget = new Budget();
   budget.start();
 
-  const matches: RawMatch[] = [];
-  const compiledRegexes = compiled.single ? [compiled.single] : compiled.branches;
-  if (compiledRegexes) {
-    for (const branch of compiledRegexes) {
-      for (const m of view.matchAll(new RegExp(branch.source, `${branch.flags}g`))) {
-        matches.push({ index: m.index, end: m.index + m[0].length, text: m[0] });
-      }
-    }
-    if (compiledRegexes.length > 1) matches.sort((a, b) => a.index - b.index);
-  } else {
-    matches.push(...evalTree(rule.match, view, macros, rule.id, undefined, tok));
-  }
-
-  for (const m of matches) {
+  for (const m of matchesOf(compiled, view, tok)) {
     if (budget.exceeded()) {
       skips.push({ rule: rule.id, path, reason: 'timeout', detail: `${budget.elapsed}ms` });
       break;
     }
-    if (rule.match.none_of && noneOfBlocks(rule.match, view, macros, rule.id, m.index, tok)) {
-      continue;
-    }
+    if (blocked(compiled, view, m, tok)) continue;
     if (opts.omit?.(m.index)) continue;
     if (!runValidators(rule, m.text, skips, path)) continue;
 
@@ -868,13 +914,14 @@ export function runTextRule(
     const sentence = sentenceAt(tok.raw, m.index);
     const qualifierText = tok.raw.slice(sentence[0], sentence[1]);
     const ctxs = contextsFor(rule, tok, m.index, path);
-    const res = resolveSeverity(rule, mode, region, qualifierText, ctxs);
+    const based = m.branch?.severity ? { ...rule, severity: m.branch.severity } : rule;
+    const res = resolveSeverity(based, mode, region, qualifierText, ctxs);
 
     // A region override (the fence policy) resolves before the context
     // downgrades, as the shipped path composes them, so a quoted directive in a
     // fence is medium-then-info, not high-then-medium. The corpus records it.
     const overrideSeverity = override?.severity;
-    const resolved = overrideSeverity !== undefined ? applyContextsTo(overrideSeverity, rule, mode, ctxs) : res;
+    const resolved = overrideSeverity !== undefined ? applyContextsTo(overrideSeverity, based, mode, ctxs) : res;
 
     const prefix = override?.evidencePrefix || '';
     const f: EngineFinding = {
@@ -897,10 +944,17 @@ export function runTextRule(
       const endLine = lineOf(tok, Math.max(m.index, m.end - 1));
       if (endLine !== f.line) f.endLine = endLine;
     }
-    out.push(f);
+    found.push({ m, f });
   }
 
-  return out;
+  if (!rule.match.any_of?.some((b) => b.severity)) return found.map(({ f }) => f);
+  // Where branches set severities, the branch written first wins an overlap, so one text gives one finding.
+  const kept: RawMatch[] = [];
+  for (const branch of rule.match.any_of) {
+    const own = found.map(({ m }) => m).filter((m) => m.branch === branch);
+    kept.push(...own.filter((m) => !kept.some((k) => m.index < k.end && k.index < m.end)));
+  }
+  return found.filter(({ m }) => kept.includes(m)).map(({ f }) => f);
 }
 
 /** Apply the context downgrades to a severity a region override already set; see runTextRule. */
@@ -968,15 +1022,14 @@ export function runEntryRule(
   if (raw === undefined || raw === null || raw === '') return [];
   const value = String(raw).trim();
 
-  let hit = false;
-  if (compiled.single) hit = compiled.single.test(value);
-  else if (compiled.branches) hit = compiled.branches.some((b) => b.test(value));
-  else hit = evalTree(rule.match, value, compiled.macros, rule.id).length > 0;
-  if (!hit) return [];
+  const hits = matchesOf(compiled, value).filter((m) => !blocked(compiled, value, m));
+  if (!hits.length) return [];
+  // The branch written first decides the severity.
+  const branch = rule.match.any_of?.find((b) => hits.some((m) => m.branch === b));
 
   if (!runValidators(rule, value, skips, path)) return [];
 
-  const res = resolveSeverity(rule, mode, null, value, []);
+  const res = resolveSeverity({ ...rule, severity: branch?.severity ?? rule.severity }, mode, null, value, []);
   const template = rule.evidence?.template || `{${field}}`;
   return [
     {

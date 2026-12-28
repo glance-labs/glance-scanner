@@ -187,9 +187,13 @@ files, so their text stays withheld without `--include-memory-evidence`. A sessi
 
 **A detector rule can match the same words in more than one order.**
 A rule whose `match` is an `any_of`, with each child a sentence sequence or a single pattern with no
-`within`, compiles to one pattern per child, and each pattern runs on its own. A `none_of` on a child
-filters nothing. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
+`within`, compiles to one pattern per child, and each pattern runs on its own. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
+
+**A branch of a detector rule can have its own `none_of` and `severity`.**
+A `none_of` on a branch of an `any_of` drops that branch's matches and no other's. A branch directly under
+`match` can set a `severity` in place of the rule's. Where two such branches match the same text, the one written
+first is reported. The loader refuses a `none_of` or a `severity` in a place where it would have no effect.
 
 **A detector rule can match a sentence together with the code block it introduces.**
 `within: sentence_and_block` reads the block below "Add this to `<file>`:", or the body of a heredoc. For a match inside

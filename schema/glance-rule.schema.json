@@ -245,7 +245,8 @@
         "max_gap": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Maximum characters between the previous child and this one. When paired with `within`, the character distance a `near` would give. An ordered all_of whose children all carry `within: sentence` (or `clause`) and a max_gap compiles to a single regex joined with `[^.\\n]{0,max_gap}` (`[^.;\\n]` for `clause`). An uncompiled `clause` is refused. This is how the shipped rules are written, so a migrated rule keeps its span, line and evidence." },
         "any_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
         "all_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
-        "none_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1, "description": "No child matches within the current scope. Evaluated last." }
+        "none_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1, "description": "No child matches in the sentence of the match. Filters the node it is written on: the whole match, or one branch of an any_of." },
+        "severity": { "$ref": "#/$defs/severity", "description": "Only on a branch of the any_of directly under match: the severity of what that branch matches, in place of the rule's. Where matches of two branches overlap, the branch written first is reported." }
       }
     },
 
