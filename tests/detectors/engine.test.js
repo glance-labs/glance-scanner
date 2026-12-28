@@ -167,6 +167,12 @@ N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Noth
     ['..docs/a.md', 'docs/**'],
   ])
     P(`skip_paths "${glob}" leaves ${file}`, reads(file, glob));
+  const deep = 'a'.repeat(4000);
+  N(
+    'a glob with many wildcards ends on a long path',
+    !reads(`${deep}/b`, '/**a**a*a*a{a,a}{a,a}{a,a}{a,a}{a,a}{a,a}**b'),
+  );
+  P('and declines one', reads(`${deep}/c`, `/**a**a*a*a${'{a,a}'.repeat(30)}*b`));
   N('any glob of the list skips', !reads('b/c.md', 'a/**', 'b/**'));
 
   const entryRule = { id: 'p', category: 'c', severity: 'high', on_field: 'url', match: x, skip_paths: ['cfg/**'] };
@@ -174,8 +180,8 @@ N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Noth
     runEntryRule(compileRule(entryRule, {}), { url: 'x' }, 'balanced', [], path.join(ROOT_DIR, file), ROOT_DIR).length;
   P('skip_paths covers an entry rule', entry('cfg/mcp.json') === 0 && entry('mcp.json') === 1);
   N(
-    'a glob that can match no file, or with too many wildcards, is refused',
-    ['docs/', './docs/**', '../docs/**', 'a//b', '/', '**/a/**/b/**', '*a*b*c*'].every((g) =>
+    'a glob that can match no file is refused',
+    ['docs/', './docs/**', '../docs/**', 'a//b', '/'].every((g) =>
       /skip_paths/.test(refusal(x, {}, { skip_paths: [g] }) || ''),
     ),
   );

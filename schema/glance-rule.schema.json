@@ -31,7 +31,7 @@
       "items": { "type": "string", "pattern": "^(?!!)(?:[^{}\\\\]|\\{[^{}]*\\})+$", "maxLength": 200 },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Globs of files the rule does not read, in any case. One with no `/` is compared with the file name, in any folder. One with a `/` is compared with the path from the scanned folder, or from the working folder for an inventory. `*` and `?` stay in one folder, `**` crosses folders, and `{a,b}` is either; at most two `**` and three `*`."
+      "description": "Globs of files the rule does not read, in any case. One with no `/` is compared with the file name, in any folder. One with a `/` is compared with the path from the scanned folder, or from the working folder for an inventory. `*` and `?` stay in one folder, `**` crosses folders, and `{a,b}` is either."
     },
 
     "regions": {

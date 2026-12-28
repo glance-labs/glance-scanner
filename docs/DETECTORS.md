@@ -237,9 +237,12 @@ clone of `--repo`, or else the working folder.
 | `docs/**` | every file below `docs/` in the scanned folder |
 | `**/examples/*.{md,mdc}` | those files in any `examples/` folder |
 
-`*` and `?` stay inside one folder, and `**` crosses folders. Case does not
-matter. The loader refuses a glob with more than two `**` or three `*`, with a
-`.` or `..` part, or with a trailing `/`.
+`*` and `?` stay inside one folder, `**` crosses folders, and `{a,b}` is either
+one. Square brackets are plain text. Case does not matter. The loader refuses a
+glob with a `.` or `..` part or with a trailing `/`.
+
+In `detector test`, the folder of a fixture file is the scanned folder. Fixtures
+have no subfolders, so a glob such as `docs/**` skips none of them.
 
 A file outside the scanned folder, such as a user-level config, has no path from
 it. Only a glob with no `/`, or one that starts with `**/`, matches that file.

@@ -28,7 +28,6 @@ import {
 } from './contexts';
 import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
 import { AGENT_REF, IMPERATIVE_VERB, addressesAgent } from '../surfaces/agent-address';
-import { globToRegExp } from '../surfaces/script-operands';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'info';
 
@@ -429,25 +428,64 @@ export interface CompiledRule {
 }
 
 interface PathGlob {
-  re: RegExp;
+  glob: string;
   /** A glob with no `/` is compared with the file's name, in any folder. */
   byName: boolean;
 }
 
 function pathGlob(glob: string, ruleId: string): PathGlob {
-  const refuse = (why: string): never => {
-    throw new RuleError(ruleId, `skip_paths "${glob}" ${why}`);
-  };
   // As in .gitignore, a leading `/` ties the glob to the root.
   const body = glob.replace(/^\//, '');
   if (body.split('/').some((part) => ['', '.', '..'].includes(part))) {
-    refuse('has an empty, `.` or `..` part, so it matches no file; for a folder, write `docs/**`');
+    const why = 'has an empty, `.` or `..` part, so it matches no file; for a folder, write `docs/**`';
+    throw new RuleError(ruleId, `skip_paths "${glob}" ${why}`);
   }
-  // Each wildcard multiplies the steps of a failed match, and the scanned tree chooses the path.
-  if (glob.split('**').length > 3 || glob.replace(/\*\*/g, '').split('*').length > 4) {
-    refuse('has more than two `**` or three `*`');
+  return { glob: body.toLowerCase(), byName: !glob.includes('/') };
+}
+
+const GLOB_TOKEN = /\*\*\/|\*\*|\*|\?|\{([^{}]*)\}|[^*?{]+/g;
+
+/**
+ * Where a match of `glob` can end in `text`, given where it can start: one mark for each offset. It makes one pass
+ * over `text` for each token. A regex can take minutes on a path that the scanned tree chose.
+ */
+function globEnds(glob: string, text: string, starts: Uint8Array): Uint8Array {
+  let at = starts;
+  for (const m of glob.matchAll(GLOB_TOKEN)) {
+    const next = new Uint8Array(at.length);
+    const first = at.indexOf(1);
+    if (first === -1) return at;
+    if (m[1] !== undefined) {
+      for (const either of m[1].split(',')) {
+        const ends = globEnds(either, text, at);
+        for (let i = first; i < ends.length; i++) next[i] |= ends[i];
+      }
+    } else if (m[0] === '**') {
+      next.fill(1, first);
+    } else {
+      let open = false;
+      for (let i = first; i < at.length; i++) {
+        if (m[0] === '**/') {
+          if (at[i] || text[i - 1] === '/') next[i] = 1;
+        } else if (m[0] === '*') {
+          open = !!at[i] || (open && text[i - 1] !== '/');
+          if (open) next[i] = 1;
+        } else if (at[i] && m[0] === '?') {
+          if (i < text.length && text[i] !== '/') next[i + 1] = 1;
+        } else if (at[i] && text.startsWith(m[0], i)) {
+          next[i + m[0].length] = 1;
+        }
+      }
+    }
+    at = next;
   }
-  return { re: globToRegExp(body), byName: !glob.includes('/') };
+  return at;
+}
+
+function globMatches(glob: string, text: string): boolean {
+  const starts = new Uint8Array(text.length + 1);
+  starts[0] = 1;
+  return globEnds(glob, text, starts)[text.length] === 1;
 }
 
 /** Does the rule skip the file at `file`? Its path counts from `root`; one outside `root` keeps its full path. */
@@ -457,7 +495,9 @@ export function skipsPath(compiled: CompiledRule, file: string, root: string): b
   const inside = relative(root, full);
   const outside = isAbsolute(inside) || inside.split(sep)[0] === '..';
   const shown = (outside ? full : inside).split(sep).join('/');
-  return compiled.skipPaths.some(({ re, byName }) => re.test(byName ? basename(full) : shown));
+  return compiled.skipPaths.some(({ glob, byName }) =>
+    globMatches(glob, (byName ? basename(full) : shown).toLowerCase()),
+  );
 }
 
 /**
