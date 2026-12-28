@@ -55,8 +55,9 @@ alert. Each new rule lists the retired ids in `deprecatedIds`.
 
 **Findings of 12 rules have a new `id`, because the `id` is now a hash over the rule.**
 They are the rules that replace the first five ids in the table. When two rules match one line, `scan` reports one
-finding for each. Findings of other rules keep the `id` they had before, with two exceptions: `credential_harvest_instruction` in code under
-`--policy balanced`, and `native_binary_in_skill` in a plugin whose whole `skills` folder is a link.
+finding for each. Findings of other rules keep the `id` they had before, with two exceptions:
+`credential_harvest_instruction` in code under `--policy balanced`, and `native_binary_in_skill` in a plugin whose
+whole `skills` folder is a link.
 
 **The SARIF fingerprint key of a `scan` result is `glanceFindingId/v2`.**
 Read this key to match a SARIF result to a `--json` finding. An `ai_analyze` result keeps `glanceFindingId/v1`.
