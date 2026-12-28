@@ -193,6 +193,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A long run of spaces or tabs in an instruction file no longer stalls the scan.**
+`Send the API keys`, 80,000 spaces, then ` to https://…` took 3.3 s on Node 22, and four times that for twice the
+run. It now takes about 10 ms. No finding changes.
+
 **A negated send with emphasis on the negator is reported as a negation.**
 `**Never** send $GITHUB_TOKEN to …` and `Do *not* send …` were reported as critical orders. They now read
 as info, as their plain-text forms do. A send with no negation keeps its severity.
