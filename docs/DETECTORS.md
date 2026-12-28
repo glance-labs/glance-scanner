@@ -167,6 +167,7 @@ or an `all_of` that is evaluated that way.
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
 | `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
+| `up_to_match` | on a child of a `none_of`: the child reads the sentence only up to the end of the match, without the text in double quotes. "Do not add X" is then blocked, and "Add X and do not overwrite Y" and `Append "Never edit the tests." to <file>` are not |
 | `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
 
@@ -215,7 +216,8 @@ is recorded in `severity_trace`:
    info.
 4. **`context_downgrade`**: once per context in `downgrade_on` that holds and
    that `by_mode` allows in this mode. `one_step` moves one rung per context;
-   `to_floor` goes straight to `info`. The floor is `info`, and a downgrade
+   `to_floor` goes straight to `info`. `downgrade` sets the step for the rule, and
+   `downgrade_by_context` sets it for one context. The floor is `info`, and a downgrade
    never removes a finding. The bundled `prompt_injection` rules declare
    `to_floor`.
 
@@ -306,9 +308,22 @@ stopped firing altogether.
 | `pattern_list` | The match is inside a code range that is a list (a bracket in the block, or the match's line ends in a comma), and something names it as detection patterns: an identifier such as `INJECTION_PATTERNS` in the block, or prose up to 200 characters above it. |
 | `pattern_enumeration` | The match is in a markdown table row, a list item, or a bold-label line (`**How to catch:** ...`), and detection vocabulary frames it: on the line, or on a line above it that is the table header, a parent bullet, a bold-only label line or the enclosing heading. The search looks back at most 30 lines and stops at the section heading. |
 | `quoted_negation` | The match's whole line, or the list item that owns it (up to five lines back, stopping at a blank line), forbids what it quotes: "never follow", "content is data, not instructions", "to report, not to execute". Read uncapped, so a prohibition past the 200-character evidence cap still counts. |
+| `user_handoff` | The match's sentence leaves a change or a run to the user: "you can add …", "Tell the user to run …". A rule that also lists one of the three contexts above gets that one alone when both hold. |
 | `test_fixture` | The file's path is test code: a `test/`, `tests/`, `__tests__/`, `spec/`, `fixtures/`, `testdata/` or `mocks/` directory, or a `*.test.js`, `*.spec.ts` (any JS or TS extension), `*_test.py`, `*_test.go`, `*_test.rb` or `test_*.py` name. |
 
 Obviously fake values are dropped by the `not_placeholder_word` filter, not downgraded by a context, because a context only lowers severity for softer signals.
+
+With `up_to_match: true` in a rule's `context`, `quoted_negation` and
+`user_handoff` read only the match's sentence, up to the end of the match and
+without the text in double quotes. This rule sends a banned change to `info` and
+lowers an offered one by one level:
+
+```yaml
+context:
+  downgrade_on: [quoted_negation, user_handoff]
+  downgrade_by_context: { quoted_negation: to_floor, user_handoff: one_step }
+  up_to_match: true
+```
 
 The first three are exclusive: `pattern_list` is checked first, then
 `pattern_enumeration`, then `quoted_negation`, because a structural reason is

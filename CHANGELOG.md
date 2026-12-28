@@ -191,6 +191,14 @@ A rule whose `match` is an `any_of`, with each child a sentence sequence or a si
 filters nothing. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
+**A detector rule can lower a change that the text leaves to the user, with the context `user_handoff`.**
+"You can add …" and "Tell the user to …" hold it. `downgrade_by_context` sets how far each context lowers a finding,
+where `downgrade` sets one step for the whole rule.
+
+**A detector rule can read a ban or an offer only up to the end of the match.**
+Set `up_to_match` on a child of a `none_of`, or in `context`. "Do not add X" then counts as a ban, and "Add X and do
+not overwrite Y" does not. Text in double quotes is ignored.
+
 ### Fixed
 
 **A line packed with send verbs no longer stalls the scan.**

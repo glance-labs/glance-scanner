@@ -390,7 +390,7 @@
       "description": "No `low`. `Severity` in src/surfaces/types.ts has four members and is a checked contract -- the coverage assertion in tests/surfaces.test.js reads it and the CLI colour map covers it -- so this engine has four. A rule or manifest declaring `low` is refused rather than silently rounded. See docs/DETECTORS.md, \"Severity resolution\"."
     },
     "contextName": {
-      "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "declared_behavior", "test_fixture", "internal_docs"],
+      "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "user_handoff", "declared_behavior", "test_fixture", "internal_docs"],
       "description": "Every context name the manifest format defines. Not all of these have an implementation in the shared context library; the loader refuses a rule naming one that does not, rather than loading it to silently never downgrade (docs/DETECTORS.md, \"Contexts not yet implemented\")."
     },
     "modeContexts": {

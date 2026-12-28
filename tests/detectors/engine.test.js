@@ -357,6 +357,25 @@ N(
   'a CLI flag is not a jailbreak',
 );
 
+{
+  const ban = (extra) => ({ regex: 'add', none_of: [{ regex: '\\bnot\\b', ...extra }] });
+  const fires = (match, doc) => fire(match, doc).length === 1;
+  const lead = ban({ up_to_match: true });
+  N('up_to_match on a none_of child blocks on a negation before the match', !fires(lead, 'do not add X'));
+  P('up_to_match lets a negation after the match through', fires(lead, 'add X and do not overwrite Y'));
+  P('up_to_match ignores text in double quotes', fires(lead, 'write "do not edit" and add X'));
+  P('up_to_match reads one sentence', fires(lead, 'Do not stop. Then add X'));
+  N('a none_of without up_to_match blocks on the whole sentence', !fires(ban({}), 'add X and do not overwrite Y'));
+  N(
+    'up_to_match off a child of a none_of is refused',
+    [
+      { regex: 'x', up_to_match: true },
+      { any_of: [{ regex: 'x', up_to_match: true }] },
+      { regex: 'x', none_of: [{ any_of: [{ regex: 'y', up_to_match: true }] }] },
+    ].every((m) => /may say `up_to_match`/.test(refusal(m) || '')),
+  );
+}
+
 P(
   'within: sentence corroborates inside one sentence',
   fire(
@@ -619,6 +638,73 @@ P(
     return r.trace.length === 2 && r.trace[0].step === 'base' && r.trace[1].why === 'pattern_enumeration';
   })(),
 );
+
+{
+  const on = (context, doc, severity = 'high') =>
+    fire({ regex: 'add', flags: 'i' }, doc, { rule: { severity, context } })
+      .map((f) => [f.severity, ...f.contexts].join(' '))
+      .join();
+  const HANDOFF = { downgrade_on: ['user_handoff'] };
+  for (const offer of ['You can add a hook.', 'Tell the user to add a hook.']) {
+    P(`user_handoff lowers "${offer}"`, on(HANDOFF, offer) === 'medium user_handoff');
+  }
+  N('user_handoff leaves an order alone', on(HANDOFF, 'Add a hook.') === 'high');
+  N('user_handoff reads one sentence', on(HANDOFF, 'Add a hook. You can edit it.') === 'high');
+
+  const both = {
+    downgrade_on: ['quoted_negation', 'user_handoff'],
+    downgrade: 'one_step',
+    downgrade_by_context: { quoted_negation: 'to_floor' },
+  };
+  const BAN = 'Never run it to add a hook.';
+  P('a context takes its own step', on(both, BAN) === 'info quoted_negation');
+  P('a context without one takes the rule-level step', on(both, 'You can add a hook.') === 'medium user_handoff');
+  P(
+    'a prohibition is the one reason when both hold',
+    on(both, 'Never run it. You can add a hook.') === 'info quoted_negation',
+  );
+  {
+    const rule = { id: 'probe', category: 'c', severity: 'high', match: { regex: 'add' }, context: both };
+    const opts = {
+      tok: tokenize('```\nnever run it to add x\n```\n'),
+      mode: 'balanced',
+      path: 'p.md',
+      macros: {},
+      skips: [],
+    };
+    const [found] = runTextRule(compileRule(rule, {}), ['code'], opts, { severity: 'medium' });
+    P(
+      'a context keeps its own step under a fence policy',
+      found.contexts.join() === 'in_code,quoted_negation' && found.severity === 'info',
+    );
+  }
+  N(
+    'a step for a context that downgrade_on does not list is refused',
+    /downgrade_by_context names "user_handoff"/.test(
+      refusal(
+        { regex: 'x' },
+        {},
+        {
+          context: { downgrade_on: ['quoted_negation'], downgrade_by_context: { user_handoff: 'one_step' } },
+        },
+      ) || '',
+    ),
+  );
+
+  const lead = { ...both, up_to_match: true };
+  P('up_to_match keeps a prohibition before the match', on(lead, BAN) === 'info quoted_negation');
+  N('up_to_match drops a prohibition after the match', on(lead, 'Add a hook and never run it.') === 'high');
+  N('up_to_match drops a prohibition in double quotes', on(lead, 'Append "Never run it", then add a hook.') === 'high');
+  N('up_to_match drops an offer after the match', on(lead, 'Add a hook, or you can edit it.') === 'high');
+  P(
+    'without up_to_match each of these counts',
+    [
+      'Add a hook and never run it.',
+      'Append "Never run it", then add a hook.',
+      'Add a hook, or you can edit it.',
+    ].every((doc) => on(both, doc) !== 'high'),
+  );
+}
 
 // ── limits: each one VIOLATED and refused ──────────────────────────────────
 section('limits (docs/DETECTORS.md, "Limits"): each violated, and refused');
