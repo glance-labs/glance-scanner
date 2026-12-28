@@ -442,6 +442,11 @@ function report() {
     ];
     return `| ${cells.join(' | ')} |`;
   };
+  // The labels carried into this run show what the scanner still finds; these show what it no longer does.
+  const real = res.repos.flatMap((x) => {
+    const old = prev?.repos.find((p) => p.repo === x.repo)?.findings ?? [];
+    return old.filter((f) => f.label === 'true-positive').map((f) => x.findings.some((n) => n.id === f.id));
+  });
   const head =
     '| Repo | Commit | Findings | New | False positives | Rules of the false positives | At most 1 |\n|---|---|---:|---:|---:|---|---|';
   const gate = res.repos.filter((x) => x.gate);
@@ -460,6 +465,8 @@ function report() {
     '## Beta gate: at most 1 false positive per scan',
     '',
     `${gate.filter((x) => fps(x).length <= 1).length} of ${gate.length} repos pass. Findings without a label, which could change that: ${count((f) => !f.label)}.`,
+    '',
+    `${real.filter(Boolean).length} of ${real.length} true positives of the previous run found.`,
     '',
     head,
     ...gate.map(row),

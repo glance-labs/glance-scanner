@@ -385,7 +385,8 @@ function addAll(t, runDir, reports) {
     rep.status === 0 &&
       /\| acme\/one \| `[0-9a-f]{7}` \| 3 \| 1 \| 2 \| `override_prior_instructions` ×2 \| no \|/.test(md) &&
       /\| acme\/two \| `[0-9a-f]{7}` \| 1 \| 0 \| 0 \| {2}\| yes \|/.test(md) &&
-      /1 of 2 repos pass\. Findings without a label, which could change that: 0\./.test(md),
+      /1 of 2 repos pass\. Findings without a label, which could change that: 0\./.test(md) &&
+      /3 of 3 true positives of the previous run found\./.test(md),
     md,
   );
   ok(
@@ -409,6 +410,15 @@ function addAll(t, runDir, reports) {
     'FB45 a run named by date and time carries labels from a date-only run of the same day',
     timed[0].status === 0 && f3.by === 'carried' && f3.from === '2026-02-01',
     timed[0].out + JSON.stringify(f3),
+  );
+
+  const run4 = path.join(t.fp, 'surfaces', '2026-02-02');
+  addAll(t, run4, [['acme/one', A.dir, surfacesReport(A.dir, [])]]);
+  const worse = run(t, ['report', '--run', run4]);
+  ok(
+    'FB54 a true positive the scanner no longer finds lowers the score',
+    worse.status === 0 && /0 of 1 true positives of the previous run found\./.test(worse.out),
+    worse.out,
   );
 }
 
