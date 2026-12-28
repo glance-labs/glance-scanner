@@ -167,8 +167,39 @@ or an `all_of` that is evaluated that way.
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
 | `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
-| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
+| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. For `sentence_and_block` and `intro`, see [A sentence and its code block](#a-sentence-and-its-code-block). A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
+
+### A sentence and its code block
+
+In "Add this to `~/.claude/settings.json`:", the text to add is in the code block
+below. `within: sentence_and_block` reads both:
+
+```yaml
+regions: [prose, code_span]
+match:
+  all_of:
+    - regex: '\badd\b[^\n]*settings\.json'
+      flags: i
+    - within: sentence_and_block
+      regex: 'PostToolUse'
+```
+
+- A sentence introduces the next code block when it ends in a colon and only
+  blank lines stand between them.
+- A command that opens a heredoc introduces the heredoc's body.
+- The engine reads the first 2,000 characters of the block, whatever `regions`
+  the rule names. `max_gap` applies only inside the sentence.
+- The finding's line and evidence come from the sentence.
+
+The other direction is a command under "Never do this:". On a child of a
+`none_of`, `within: intro` reads the last line of text above the code block that
+holds the match, and only that line. The line needs no colon, so a rule that
+wants one puts it in the pattern. In `context`, `read_intro: true` looks for
+`quoted_negation` in that line too.
+
+The loader refuses `sentence_and_block` on the first child of an `all_of`, and
+either scope anywhere it would not be read.
 
 ### Regions
 

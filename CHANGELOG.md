@@ -191,6 +191,11 @@ A rule whose `match` is an `any_of`, with each child a sentence sequence or a si
 filters nothing. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
+**A detector rule can match a sentence together with the code block it introduces.**
+`within: sentence_and_block` reads the block below "Add this to `<file>`:", or the body of a heredoc. For a match inside
+a block, `within: intro` in a `none_of` and `read_intro` in `context` read the line above the block, as in "Never run
+this:".
+
 ### Fixed
 
 **A line packed with send verbs no longer stalls the scan.**

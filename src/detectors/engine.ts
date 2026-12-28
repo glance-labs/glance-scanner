@@ -16,8 +16,25 @@
  */
 
 import type { Range } from '../surfaces/text';
-import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
-import { type ContextName, IMPLEMENTED_CONTEXTS, quotedReason, inTestFixture, isPlaceholderValue } from './contexts';
+import {
+  type Tokenized,
+  type RegionName,
+  viewOf,
+  lineOf,
+  sentenceAt,
+  lineSpanAt,
+  blockAt,
+  introducedBlock,
+  introOf,
+} from './tokenizer';
+import {
+  type ContextName,
+  IMPLEMENTED_CONTEXTS,
+  PROHIBITION_RE,
+  quotedReason,
+  inTestFixture,
+  isPlaceholderValue,
+} from './contexts';
 import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
 import { AGENT_REF, IMPERATIVE_VERB, addressesAgent } from '../surfaces/agent-address';
 
@@ -45,7 +62,7 @@ export interface MatchLeaf {
   /** Structured surfaces only: read a named field off the entry, not the file. */
   field?: string;
   /** Corroboration scope for this child inside an enclosing `all_of`. */
-  within?: 'sentence' | 'clause' | 'line' | 'block' | 'file';
+  within?: 'sentence' | 'clause' | 'sentence_and_block' | 'line' | 'block' | 'file' | 'intro';
   /**
    * Maximum characters between the previous child's end and this child's start.
    * Required for a child to take part in compilation.
@@ -90,6 +107,8 @@ export interface Rule {
      * rules declare (docs/DETECTORS.md).
      */
     downgrade?: 'one_step' | 'to_floor';
+    /** Look for a prohibition also in the line that introduces the match's code block. */
+    read_intro?: boolean;
     tier_on_region?: { region: RegionName; with: string; severity: Severity }[];
     by_mode?: { [m in Mode]?: { downgrades: 'all' | string[] } };
   };
@@ -359,6 +378,24 @@ function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolea
   );
 }
 
+/** The scope named by `n`, or by a node below it, in a place where nothing reads it: see the message in `compileRule`. */
+function strayBlockScope(n: MatchNode, reads: string[] = []): string | undefined {
+  if ((n.within === 'sentence_and_block' || n.within === 'intro') && !reads.includes(n.within)) return n.within;
+  for (const [i, k] of (n.all_of || []).entries()) {
+    const stray = strayBlockScope(k, i ? ['sentence_and_block'] : []);
+    if (stray) return stray;
+  }
+  for (const k of n.any_of || []) {
+    const stray = strayBlockScope(k);
+    if (stray) return stray;
+  }
+  for (const k of n.none_of || []) {
+    const stray = strayBlockScope(k, ['sentence_and_block', 'intro']);
+    if (stray) return stray;
+  }
+  return undefined;
+}
+
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   const id = rule.id;
   let single: RegExp | null = null;
@@ -373,6 +410,12 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   const sequences = seq ? [rule.match] : branchSources ? (rule.match.any_of || []).filter((k) => k.all_of) : [];
   if (strayClause(rule.match, sequences)) {
     throw new RuleError(id, 'only a child of a compiled sentence sequence may say `within: clause`');
+  }
+  const stray = strayBlockScope(rule.match);
+  if (stray) {
+    const where =
+      stray === 'intro' ? 'a child of a `none_of`' : 'a child of a `none_of`, or of an `all_of` after its first,';
+    throw new RuleError(id, `only ${where} may say \`within: ${stray}\``);
   }
   if (seq) {
     singleSource = seq.source;
@@ -504,10 +547,16 @@ export interface RawMatch {
 }
 
 function scopeSpan(scope: string, view: string, index: number): Range {
-  if (scope === 'sentence') return sentenceAt(view, index);
+  if (scope === 'sentence' || scope === 'sentence_and_block') return sentenceAt(view, index);
   if (scope === 'line') return lineSpanAt(view, index);
   if (scope === 'block') return blockAt(view, index);
   return [0, view.length];
+}
+
+/** Does `node` match in the code block that `sentence` introduces? The block is read raw: the view may blank it. */
+function matchesInBlock(node: MatchNode, sentence: Range, macros: Macros, ruleId: string, tok?: Tokenized): boolean {
+  const block = tok && node.within === 'sentence_and_block' ? introducedBlock(tok, sentence) : null;
+  return !!tok && !!block && evalTree(node, tok.raw, macros, ruleId, block, tok).length > 0;
 }
 
 /**
@@ -515,19 +564,26 @@ function scopeSpan(scope: string, view: string, index: number): Range {
  * spans. `all_of`'s span is the union of its children's; `none_of` is evaluated
  * last, against the scope the enclosing node established.
  */
-export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: string, scopeOf?: Range): RawMatch[] {
+export function evalTree(
+  node: MatchNode,
+  view: string,
+  macros: Macros,
+  ruleId: string,
+  scopeOf?: Range,
+  tok?: Tokenized,
+): RawMatch[] {
   const bound: Range = scopeOf || [0, view.length];
   const slice = view.slice(bound[0], bound[1]);
 
   if (node.any_of) {
     const out: RawMatch[] = [];
-    for (const child of node.any_of) out.push(...evalTree(child, view, macros, ruleId, bound));
+    for (const child of node.any_of) out.push(...evalTree(child, view, macros, ruleId, bound, tok));
     return out.sort((a, b) => a.index - b.index);
   }
 
   if (node.all_of) {
     const kids = node.all_of;
-    const first = evalTree(kids[0], view, macros, ruleId, bound);
+    const first = evalTree(kids[0], view, macros, ruleId, bound, tok);
     const out: RawMatch[] = [];
     for (const anchor of first) {
       let lo = anchor.index;
@@ -536,13 +592,15 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
       for (let i = 1; i < kids.length; i++) {
         const kid = kids[i];
         const inner = kid.within ? scopeSpan(kid.within, view, anchor.index) : blockAt(view, anchor.index);
-        const hits = evalTree(kid, view, macros, ruleId, inner);
+        const hits = evalTree(kid, view, macros, ruleId, inner, tok);
         const gap = kid.max_gap;
         const near =
           typeof gap === 'number'
             ? hits.filter((h) => Math.abs(h.index - anchor.end) <= gap || Math.abs(anchor.index - h.end) <= gap)
             : hits;
         if (!near.length) {
+          // A match in the block does not widen the span: the finding stays on the sentence.
+          if (matchesInBlock(kid, inner, macros, ruleId, tok)) continue;
           ok = false;
           break;
         }
@@ -570,11 +628,24 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
   return out;
 }
 
-/** Does any `none_of` child match inside the scope? Evaluated last. */
-export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, ruleId: string, scope: Range): boolean {
+/** Does any `none_of` child match in the sentence at `index`, or in the text its `within` adds? Evaluated last. */
+export function noneOfBlocks(
+  node: MatchNode,
+  view: string,
+  macros: Macros,
+  ruleId: string,
+  index: number,
+  tok: Tokenized,
+): boolean {
   if (!node.none_of) return false;
+  const scope = scopeSpan('sentence', view, index);
   for (const child of node.none_of) {
-    if (evalTree(child, view, macros, ruleId, scope).length) return true;
+    if (child.within === 'intro') {
+      if (evalTree(child, introOf(tok, index), macros, ruleId).length) return true;
+      continue;
+    }
+    if (evalTree(child, view, macros, ruleId, scope, tok).length) return true;
+    if (matchesInBlock(child, scope, macros, ruleId, tok)) return true;
   }
   return false;
 }
@@ -734,7 +805,10 @@ function contextsFor(rule: Rule, tok: Tokenized, index: number, path: string): s
   const wanted = rule.context?.downgrade_on || [];
   if (!wanted.length) return [];
   const out: string[] = [];
-  const why = quotedReason(tok.raw, tok.code, index);
+  let why = quotedReason(tok.raw, tok.code, index);
+  if (!why && rule.context?.read_intro && PROHIBITION_RE.some((re) => re.test(introOf(tok, index)))) {
+    why = 'quoted_negation';
+  }
   if (why && wanted.indexOf(why) !== -1) out.push(why);
   if (wanted.indexOf('test_fixture') !== -1 && inTestFixture(path)) out.push('test_fixture');
   return out;
@@ -768,7 +842,7 @@ export function runTextRule(
     }
     if (compiledRegexes.length > 1) matches.sort((a, b) => a.index - b.index);
   } else {
-    matches.push(...evalTree(rule.match, view, macros, rule.id));
+    matches.push(...evalTree(rule.match, view, macros, rule.id, undefined, tok));
   }
 
   for (const m of matches) {
@@ -776,7 +850,7 @@ export function runTextRule(
       skips.push({ rule: rule.id, path, reason: 'timeout', detail: `${budget.elapsed}ms` });
       break;
     }
-    if (rule.match.none_of && noneOfBlocks(rule.match, view, macros, rule.id, scopeSpan('sentence', view, m.index))) {
+    if (rule.match.none_of && noneOfBlocks(rule.match, view, macros, rule.id, m.index, tok)) {
       continue;
     }
     if (opts.omit?.(m.index)) continue;

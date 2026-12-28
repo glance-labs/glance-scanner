@@ -71,6 +71,8 @@ export interface Tokenized {
   regions: { [K in RegionName]: Range[] };
   /** 0-based offset at which each 1-based line starts. `lineStarts[0]` is 0. */
   lineStarts: number[];
+  /** Fenced and indented code blocks, in offset order: `code` without the inline spans. */
+  blocks: Range[];
   /** Language tag of each fenced block, parallel to `regions.fenced_block`. */
   fenceLangs: string[];
 }
@@ -139,6 +141,7 @@ export function tokenize(raw: string): Tokenized {
   return {
     raw,
     code,
+    blocks: code.filter(([a, b]) => raw[a] !== '`' || /^`{3,}[^\n]*\n/.test(raw.slice(a, b))),
     lineStarts,
     fenceLangs,
     regions: {
@@ -167,6 +170,41 @@ export function viewOf(t: Tokenized, regions: RegionName[]): string {
   const spans: Range[] = [];
   for (const r of regions) for (const s of t.regions[r]) spans.push(s);
   return maskRanges(t.raw, spans, true);
+}
+
+// The furthest the text around a code block is read (ADR 0003).
+const BLOCK_REACH = 2000;
+const INTRO_REACH = 400;
+
+const blockHolding = (t: Tokenized, index: number) => t.blocks.find(([a, b]) => index >= a && index < b);
+
+/**
+ * The start of the block that a sentence introduces, or null: the body of the heredoc it opens, or the code block
+ * below it when it ends in a colon and only blank lines stand between.
+ */
+export function introducedBlock(t: Tokenized, [start, end]: Range): Range | null {
+  const sentence = t.raw.slice(start, end);
+  const heredoc = /(?<!<)<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1/.exec(sentence);
+  if (heredoc) {
+    const from = t.raw.indexOf('\n', start + heredoc.index) + 1;
+    if (!from) return null;
+    const to = Math.min(from + BLOCK_REACH, blockHolding(t, start + heredoc.index)?.[1] ?? t.raw.length);
+    const close = t.raw.slice(from, to).search(new RegExp(`^[ \\t]*${heredoc[2]}[ \\t]*$`, 'm'));
+    return [from, close === -1 ? to : from + close];
+  }
+  // A closing `**` may follow the colon.
+  if (!/:[*_]*\s*$/.test(sentence)) return null;
+  const next = t.blocks.find(([a]) => a >= end);
+  if (!next || t.raw.slice(end, next[0]).trim()) return null;
+  return [next[0], Math.min(next[1], next[0] + BLOCK_REACH)];
+}
+
+/** The last line of text above the code block that holds an offset, or '' outside a block. */
+export function introOf(t: Tokenized, index: number): string {
+  const block = blockHolding(t, index);
+  if (!block) return '';
+  const above = t.raw.slice(Math.max(0, block[0] - INTRO_REACH), block[0]).trimEnd();
+  return above.slice(above.lastIndexOf('\n') + 1);
 }
 
 /** 1-based line number of an offset. Binary search over `lineStarts`. */
