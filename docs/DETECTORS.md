@@ -296,7 +296,7 @@ checked one. The bundled rules have none: `verify: []`.
 | open-ended quantifier (`{2,}`) | refused |
 | backreferences | refused |
 | nested unbounded quantifiers | refused, at any depth of groups |
-| lookbehind | fixed-width only |
+| lookbehind | fixed-width only; `^`, `$` and `\b` count as one character |
 | per rule, per file | 50 ms |
 | rule file | 32 KB |
 | `_shared.yaml` | 64 KB |

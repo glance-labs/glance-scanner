@@ -718,7 +718,7 @@ N('a nested unbounded quantifier is refused', /nested unbounded quantifier/.test
 P('fixed-width lookbehind compiles', refusal({ regex: '(?<!-)\\bleak\\b' }) === null);
 for (const regex of ['(?:(?:a+))+b', '(?:x|(?:a*c)y)*', '((a+)?b)+'])
   N(`a quantifier nested in a deeper group is refused: ${regex}`, /nested unbounded/.test(refusal({ regex }) || ''));
-for (const regex of ['(?<!(?:no|never) )x', '(?<!a?)x', '(?<=a{1,3})x', '(?<!ab|c)x'])
+for (const regex of ['(?<!(?:no|never) )x', '(?<!a?)x', '(?<=a{1,3})x', '(?<!ab|c)x', '(?<=|a)x', '(?<!a|)x'])
   N(`a lookbehind of more than one width is refused: ${regex}`, /variable-width/.test(refusal({ regex }) || ''));
 for (const regex of [
   '(?<=^|\\s)x',
@@ -727,6 +727,7 @@ for (const regex of [
   '(?:a\\+|[+*])+',
   '(?:a+b)?',
   '(?:a+b){2}',
+  '(?:(?!\\s*end).)*',
 ])
   P(`a safe group compiles: ${regex}`, refusal({ regex }) === null);
 N('variable-width lookbehind is refused', /variable-width lookbehind/.test(refusal({ regex: '(?<!ab+)x' }) || ''));
