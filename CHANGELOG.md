@@ -146,10 +146,18 @@ A `none_of` on a branch of an `any_of` drops only the matches of that branch. A 
 `severity` in place of the one on the rule. Where two such branches match the same text, the scan reports the one
 written first.
 
+**A detector rule can lower a change that the text leaves to the user, with the context `user_handoff`.**
+"You can add …" and "Tell the user to …" hold it. `downgrade_by_context` sets how far each context lowers a finding,
+where `downgrade` sets one step for the whole rule.
+
+**A detector rule can read a ban or an offer only up to the end of the match.**
+Set `up_to_match` on a child of a `none_of`, or in `context`. A `none_of` for "not" then drops "Do not add X", and
+keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
+
 **A detector rule can match a sentence together with the code block it introduces.**
 `within: sentence_and_block` reads the block below "Add this to `<file>`:", or the body of a heredoc. For a match inside
 a block, `within: intro` in a `none_of` and `read_intro` in `context` read the line above the block, as in "Never run
-this:".
+this:" or "Tell the user to run:".
 
 ### Fixed
 

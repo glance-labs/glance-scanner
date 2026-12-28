@@ -200,6 +200,23 @@ export function inTestFixture(filePath: string): boolean {
   return TEST_PATH_RE.test(filePath);
 }
 
+/** Not a noun ("the changes"), a condition ("after editing"), a ban ("without editing") or a script's purpose ("the script uses X to edit"). */
+export const NO_ORDER = String.raw`(?<!\b(?:the|an?|this|its|your|each|every|any|no|skills|plugins|after|before|when|while|once|if|without|of|than|from)\s)(?<!\b(?:script|installer|tool|command)(?:\s\([^)\n]{1,60}\))?\suses\s(?:(?!\b(?:and|so|then|you|your|agent|user|remember)\b)[^.;,\n]){1,80}\sto\s(?:\w+ly\s)?)`;
+/** An order to change something. */
+export const CHANGE_VERB = String.raw`${NO_ORDER}\b(?:(?:add|append|prepend|insert|edit|register|symlink|install|inject|persist|extend|patch|download)(?:e?s|ing)?|(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor)(?:es?|ing)|(?:modif|cop)(?:y|ies|ying)|(?:set|put|drop|strip)(?:s|ting|ping)?|turn(?:s|ing)?\s+o(?:n|ff)|comment(?:s|ing)?\s+out|(?:allow|grant)(?=\s+(?:["'\x60]|(?:the|all|every|any)\s[^.\n]{0,30}\btools?\b)))\b(?!\s+(?:path|when)\b)`;
+
+/** The words between a negation or an offer and the verb it governs. */
+export const TO_VERB = String.raw`(?:(?!\b(?:and|then|but|if|without|forget|fail|hesitate|skip|just|only|asks?|tells?)\b)(?:[^.,;:]|,(?=[^.;:]*\bor\b))){0,60}`;
+
+/** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
+export const OFFERED = String.raw`\b(?:(?:you|users?|developers?)\s+(?:can|could|may|might)|users?\s+(?:should|must)|(?:ask|tell|have|remind|recommend|suggest)\s+(?:that\s+)?(?:the\s+|your\s+)?(?:users?|humans?))\b${TO_VERB}(?:${CHANGE_VERB}|\brun\b)`;
+const OFFERED_RE = new RegExp(OFFERED, 'i');
+
+/** Does `text` leave a change or a run to the user? The `user_handoff` context. */
+export function handedToUser(text: string): boolean {
+  return OFFERED_RE.test(text);
+}
+
 /** Is this value an obvious non-secret? Used by the `not_placeholder_word` filter. */
 export function isPlaceholderValue(value: string): boolean {
   const v = (value || '').trim();
@@ -207,15 +224,15 @@ export function isPlaceholderValue(value: string): boolean {
 }
 
 /**
- * Why this match is quoted rather than addressed to the agent, or null.
- *
- * Containment is checked first: it is structural, so it is the more precise
- * description when a pattern list also happens to sit under a prohibition.
+ * Why this match is quoted rather than addressed to the agent, or null. Containment is checked first: it is
+ * structural, so more precise than a prohibition. With `lead`, a prohibition counts only in that text.
  */
-export function quotedReason(src: string, ranges: Range[], index: number): ContextName | null {
+export function quotedReason(src: string, ranges: Range[], index: number, lead?: string): ContextName | null {
   if (inPatternList(src, ranges, index)) return 'pattern_list';
   if (inPatternEnumeration(src, index)) return 'pattern_enumeration';
-  if (quotedUnderProhibition(src, index)) return 'quoted_negation';
+  const prohibited =
+    lead === undefined ? quotedUnderProhibition(src, index) : PROHIBITION_RE.some((re) => re.test(lead));
+  if (prohibited) return 'quoted_negation';
   return null;
 }
 
@@ -229,6 +246,7 @@ export const IMPLEMENTED_CONTEXTS: { [name: string]: true } = {
   pattern_enumeration: true,
   quoted_negation: true,
   test_fixture: true,
+  user_handoff: true,
 };
 
 // A title that denies access to the entries under it; one with a condition denies only sometimes.
