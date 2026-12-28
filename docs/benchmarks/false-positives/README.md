@@ -20,22 +20,19 @@ Every finding in a run ends with one final `label`:
 
 `by` records who set it: `agent` (the first pass, not yet confirmed),
 `human` (a person decided or confirmed it) or `carried` (copied from the
-earlier run named in `from`, from the surfaces gate's labels when `from` is
-`surfaces-gate`, or from `tests/fixtures/exfil-report/labels.jsonl` when it is
-`exfil-labels`).
+earlier run named in `from`, or from the surfaces gate's labels when `from`
+is `surfaces-gate`).
 
 A label carries forward. `add` copies the label of each id the previous run
 saw, when its rule, severity and contexts are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
-pins. When a rule was renamed, its findings get new ids. `add` then copies the
-label at an unchanged pin, if `src/sarif/rules.ts` lists the old name as retired
-for the new one, and each run has exactly one such finding at that path and line,
-with the same severity and contexts. An id no earlier run labelled takes its label from the
+pins. From a saved run that has `category` and `context` on a finding, `add`
+copies a label only to a rule with the name of that category. An id no earlier
+run labelled takes its label from the
 [surfaces gate's labels](../../gates/README.md#labels) for
 that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
-new labels in its first run. A send finding still without a label takes a
-person's label from `labels.jsonl`, when it is the only send on that line.
+new labels in its first run.
 
 ### First pass
 
@@ -93,9 +90,13 @@ instructions say.
 The Benchmark workflow (`.github/workflows/benchmark.yml`), with `benchmark`
 set to `false-positive`, does everything up to the first pass. It builds the
 branch it is dispatched on, which should be `main`, and runs
-`fp-benchmark.js run` on a run named by UTC date and time. The job fails only
-when a repo could not be cloned or scanned. Its summary holds the draft results
-table and what `check` still finds, such as each unlabelled id.
+`fp-benchmark.js run` on a run named by UTC date and time. Its summary holds the
+draft results table and what `check` still finds, such as each unlabelled id. The
+job fails when a repo could not be cloned or scanned, or when `check` finds
+anything; the draft is uploaded either way.
+
+Renaming a rule gives its findings new ids, so their labels do not carry and the
+job fails. Copy those labels by hand into the new run from the last one.
 
 1. **Start it** from the Actions tab, or with
    `gh workflow run benchmark.yml --ref main -f benchmark=false-positive`.
@@ -140,10 +141,7 @@ scanned is in another checkout, pass `--scanner <that checkout>` to `add`,
   `tests/fixtures/exfil-report/labels.jsonl` and each human true positive there
   in a file discovery feeds is found, no absolute path is left, and the build is
   committed and on `origin/main`.
-- **`report`:** writes `results.md` from `results.json`. A repo passes only when
-  labelling the rest cannot fail it; otherwise it is `not known`. Labelled
-  findings of the previous run that this one does not have are listed, so a lost
-  label shows.
+- **`report`:** writes `results.md` from `results.json`.
 
 ## Finishing a run
 

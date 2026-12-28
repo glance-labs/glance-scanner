@@ -1,7 +1,7 @@
 # The benchmarks, up to what needs a person. `false-positive`: the surfaces
 # false-positive benchmark (docs/benchmarks/false-positives/README.md), which scans
-# every repo in the corpus and uploads the draft run. It reports and never enforces:
-# it fails only when a repo could not be scanned.
+# every repo in the corpus and uploads the draft run. It enforces no false-positive
+# rate: it fails when a repo could not be scanned, or a finding has no label.
 name: Benchmark
 
 on:
@@ -50,13 +50,14 @@ jobs:
         env:
           RUN: ${{ steps.run.outputs.dir }}
         run: |
+          node tools/fp-benchmark.js check --run "$RUN" > "$RUNNER_TEMP/check.txt" || echo "CHECK_FAILED=1" >> "$GITHUB_ENV"
           {
             if [ -f "$RUN/results.md" ]; then cat "$RUN/results.md"; fi
             echo
             echo '## Left to label and check'
             echo
             echo '```'
-            node tools/fp-benchmark.js check --run "$RUN" || true
+            cat "$RUNNER_TEMP/check.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the draft run
@@ -66,3 +67,9 @@ jobs:
           name: fp-benchmark-${{ steps.run.outputs.name }}
           path: ${{ steps.run.outputs.dir }}
           if-no-files-found: ignore
+      # Last, so the draft is there to label. A renamed rule gives its findings new ids, which have no label.
+      - name: Fail on what is left to label or fix
+        if: always() && env.CHECK_FAILED
+        run: |
+          cat "$RUNNER_TEMP/check.txt"
+          exit 1
