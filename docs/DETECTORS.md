@@ -249,13 +249,14 @@ A glob can also be a path:
 
 How a glob matches:
 
+- **Case does not matter:** `readme.md` also skips `README.md`.
 - **No `/`:** it is compared with the file name, in any folder.
 - **With a `/`:** it is compared with the path from the scanned folder. That is
   the `--dir` folder, the clone of `--repo`, or else the working folder.
 - **`*` and `?`** match any text and any one character, inside one folder.
 - **`**`** also crosses folders.
 - **`{a,b}`** matches `a` or `b`.
-- **Case** does not matter, and square brackets are plain text.
+- **`[` and `]`** are plain text.
 - **Refused by the loader:** a `.` or `..` part, and a trailing `/`. For a whole
   folder, write `docs/**`.
 
