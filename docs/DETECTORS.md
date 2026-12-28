@@ -7,7 +7,7 @@ Six rules have a YAML form: the five `prompt_injection` rules in
 `detectors/glance-prompt-injection/`, and `unencrypted_transport` in
 `detectors/glance-unencrypted-transport/`. No other rule has one.
 
-The scanner runs the YAML form only when the environment sets this:
+A scan runs the YAML form only when the environment sets this:
 
 ```
 GLANCE_DETECTORS=modular     # opt in; default off
@@ -324,7 +324,7 @@ finding stays visible and machine-readable and only comes off the top of the
 report.
 
 They live in `src/detectors/contexts.ts`, which the TypeScript rules import too.
-That is one implementation, not two, so the two paths cannot answer "is this
+That is one implementation, not two, so the two engines cannot answer "is this
 quoted" differently and a false-positive fix lands in both at once.
 
 ### Contexts not yet implemented
