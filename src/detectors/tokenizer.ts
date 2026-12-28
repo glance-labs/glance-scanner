@@ -96,6 +96,9 @@ function collect(re: RegExp, src: string, pick?: (m: RegExpExecArray) => Range):
 /** A leading `---` YAML block, after an optional byte-order mark, with LF or CRLF lines; group 1 is its body. */
 export const FRONTMATTER_RE = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
+/** A code range that is a fence or an indented block. An indented line that starts with inline code is neither. */
+const BLOCK_RE = /^(?: {4}|\t|[ \t]*(?:`{3,}[^\n]*\n|~{3}))/;
+
 export function tokenize(raw: string): Tokenized {
   const code = codeRanges(raw);
 
@@ -141,7 +144,7 @@ export function tokenize(raw: string): Tokenized {
   return {
     raw,
     code,
-    blocks: code.filter(([a, b]) => raw[a] !== '`' || /^`{3,}[^\n]*\n/.test(raw.slice(a, b))),
+    blocks: code.filter(([a, b]) => BLOCK_RE.test(raw.slice(a, b))),
     lineStarts,
     fenceLangs,
     regions: {
@@ -184,13 +187,24 @@ const blockHolding = (t: Tokenized, index: number) => t.blocks.find(([a, b]) => 
  */
 export function introducedBlock(t: Tokenized, [start, end]: Range): Range | null {
   const sentence = t.raw.slice(start, end);
-  const heredoc = /(?<!<)<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1/.exec(sentence);
-  if (heredoc) {
-    const from = t.raw.indexOf('\n', start + heredoc.index) + 1;
+  // In an inline code span, `cat <<EOF` is a mention.
+  const mention = (at: number) => t.code.some((r) => at >= r[0] && at < r[1]) && !blockHolding(t, at);
+  const heredocs = [...sentence.matchAll(/(?<!<)<<-?[ \t]*(?:\\|(['"]?))([A-Za-z_][\w-]*)\1/g)].filter(
+    (m) => !mention(start + m.index),
+  );
+  if (heredocs.length) {
+    const at = start + heredocs[0].index;
+    const from = t.raw.indexOf('\n', at) + 1;
     if (!from) return null;
-    const to = Math.min(from + BLOCK_REACH, blockHolding(t, start + heredoc.index)?.[1] ?? t.raw.length);
-    const close = t.raw.slice(from, to).search(new RegExp(`^[ \\t]*${heredoc[2]}[ \\t]*$`, 'm'));
-    return [from, close === -1 ? to : from + close];
+    const body = t.raw.slice(from, Math.min(from + BLOCK_REACH, blockHolding(t, at)?.[1] ?? t.raw.length));
+    // Several heredocs on one line follow each other.
+    let to = 0;
+    for (const m of heredocs) {
+      const close = new RegExp(`^[ \\t]*${m[2]}[ \\t]*\\r?$`, 'm').exec(body.slice(to));
+      if (!close) return [from, from + body.length];
+      to += close.index + close[0].length;
+    }
+    return [from, from + to];
   }
   // A closing `**` may follow the colon.
   if (!/:[*_]*\s*$/.test(sentence)) return null;

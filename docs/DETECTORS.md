@@ -189,17 +189,19 @@ match:
   blank lines stand between them.
 - A command that opens a heredoc introduces the heredoc's body.
 - The engine reads the first 2,000 characters of the block, whatever `regions`
-  the rule names. `max_gap` applies only inside the sentence.
+  the rule names. `max_gap` applies only inside the sentence. A node with its own
+  children looks for them in the block's text.
 - The finding's line and evidence come from the sentence.
 
 The other direction is a command under "Never do this:". On a child of a
 `none_of`, `within: intro` reads the last line of text above the code block that
-holds the match, and only that line. The line needs no colon, so a rule that
-wants one puts it in the pattern. In `context`, `read_intro: true` looks for
-`quoted_negation` in that line too.
+holds the match, up to its last 400 characters. The line needs no colon, so a
+rule that wants one puts it in the pattern. In `context`, `read_intro: true`
+looks for `quoted_negation` in that line too.
 
 The loader refuses `sentence_and_block` on the first child of an `all_of`, and
-either scope anywhere it would not be read.
+either scope anywhere it would not be read: a `none_of` below the rule's own, or
+a rule with `on_field`.
 
 ### Regions
 

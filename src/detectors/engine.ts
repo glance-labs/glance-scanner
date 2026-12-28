@@ -378,22 +378,22 @@ function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolea
   );
 }
 
-/** The scope named by `n`, or by a node below it, in a place where nothing reads it: see the message in `compileRule`. */
-function strayBlockScope(n: MatchNode, reads: string[] = []): string | undefined {
-  if ((n.within === 'sentence_and_block' || n.within === 'intro') && !reads.includes(n.within)) return n.within;
-  for (const [i, k] of (n.all_of || []).entries()) {
-    const stray = strayBlockScope(k, i ? ['sentence_and_block'] : []);
-    if (stray) return stray;
-  }
-  for (const k of n.any_of || []) {
-    const stray = strayBlockScope(k);
-    if (stray) return stray;
-  }
-  for (const k of n.none_of || []) {
-    const stray = strayBlockScope(k, ['sentence_and_block', 'intro']);
-    if (stray) return stray;
-  }
-  return undefined;
+/**
+ * The block scope that a node below `n` names where nothing reads it. `filters` is what a child of its `none_of`
+ * may name: only the rule's own `none_of` runs. An entry has no blocks.
+ */
+function strayBlockScope(n: MatchNode, filters: string[], entryRule: boolean): string | undefined {
+  const check = (k: MatchNode, reads: string[]): string | undefined =>
+    (k.within === 'sentence_and_block' || k.within === 'intro') && !reads.includes(k.within)
+      ? k.within
+      : strayBlockScope(k, [], entryRule);
+  // The text of a block introduces no block.
+  const corroborates = entryRule || n.within === 'sentence_and_block' ? [] : ['sentence_and_block'];
+  return [
+    ...(n.all_of || []).map((k, i) => check(k, i ? corroborates : [])),
+    ...(n.any_of || []).map((k) => check(k, [])),
+    ...(n.none_of || []).map((k) => check(k, filters)),
+  ].find((stray) => stray);
 }
 
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
@@ -411,12 +411,16 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   if (strayClause(rule.match, sequences)) {
     throw new RuleError(id, 'only a child of a compiled sentence sequence may say `within: clause`');
   }
-  const stray = strayBlockScope(rule.match);
-  if (stray) {
-    const where =
-      stray === 'intro' ? 'a child of a `none_of`' : 'a child of a `none_of`, or of an `all_of` after its first,';
-    throw new RuleError(id, `only ${where} may say \`within: ${stray}\``);
-  }
+  const entryRule = rule.on_field !== undefined;
+  if (entryRule && rule.context?.read_intro) throw new RuleError(id, 'a rule with on_field may not say `read_intro`');
+  // The wrapper covers a scope on `match` itself.
+  const { none_of, ...tree } = rule.match;
+  const stray = strayBlockScope(
+    { any_of: [tree], none_of },
+    entryRule ? [] : ['sentence_and_block', 'intro'],
+    entryRule,
+  );
+  if (stray) throw new RuleError(id, `nothing reads \`within: ${stray}\` here (docs/DETECTORS.md)`);
   if (seq) {
     singleSource = seq.source;
     flags = seq.flags;
@@ -559,7 +563,7 @@ function scopeSpan(scope: string, view: string, index: number): Range {
 /** Does `node` match in the code block that `sentence` introduces? The block is read raw: the view may blank it. */
 function matchesInBlock(node: MatchNode, sentence: Range, macros: Macros, ruleId: string, tok?: Tokenized): boolean {
   const block = tok && node.within === 'sentence_and_block' ? introducedBlock(tok, sentence) : null;
-  return !!tok && !!block && evalTree(node, tok.raw, macros, ruleId, block, tok).length > 0;
+  return !!tok && !!block && evalTree(node, tok.raw.slice(...block), macros, ruleId).length > 0;
 }
 
 /**

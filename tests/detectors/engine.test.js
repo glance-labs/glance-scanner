@@ -389,6 +389,23 @@ N(
   P('sentence_and_block reads the body of a heredoc', lines(add(), heredoc()) === '2');
   N('a heredoc body ends at its closing word', lines(add(), "cat <<'EOF' >> f # add\nx\nEOF\nPostToolUse\n") === '');
   const fenced = { all_of: [{ regex: 'cat' }, { within: 'sentence_and_block', regex: 'after' }] };
+  P('the evidence is the sentence', fire(add(), `Now add this:\n\n${FENCE}`)[0].evidence === 'Now add this:');
+  P(
+    "sentence_and_block reads a line's second heredoc",
+    lines(add(), 'cat <<A >a; cat <<B >b # add\nx\nA\nPostToolUse\nB\n') === '1',
+  );
+  P(
+    'a heredoc word may be quoted and hold a hyphen',
+    lines(add(), "cat <<'END-X' # add\nPostToolUse\nEND-X\n") === '1',
+  );
+  N(
+    'a heredoc in inline code is a mention',
+    lines(add(), 'do not add it with `cat <<EOF`.\n\nText.\n\nPostToolUse') === '',
+  );
+  const inner = { within: 'sentence_and_block', all_of: [{ regex: 'aa' }, { regex: 'bb' }] };
+  const pair = { all_of: [{ regex: 'add' }, inner] };
+  P('a tree may match in the block', lines(pair, 'add this:\n```\naa bb\n```\n') === '1');
+  N('a tree in the block does not reach the text after it', lines(pair, 'add this:\n```\naa\n```\nbb\n') === '');
   N('an unclosed heredoc ends with its fence', lines(fenced, '```\ncat <<EOF\nx\n```\nafter\n') === '');
 
   const ban = { regex: 'add', none_of: [{ within: 'sentence_and_block', regex: 'dry-run' }] };
@@ -415,6 +432,12 @@ N(
   N('within: intro filters a command under "Never do this:"', inCode(rm, block('Never do this:')) === '');
   P('within: intro leaves a command under "Run this:"', inCode(rm, block('Run this:')) === 'high');
   P('within: intro reads one line', inCode(rm, block('Never stop.\nRun this:')) === 'high');
+  N(
+    'within: intro reads an indented line that starts with inline code',
+    inCode(rm, '1. Step\n\n   `rm` is bad, never run this:\n   ```\n   rm -rf y\n   ```\n') === '',
+  );
+  N('within: intro reads the last 400 characters of the line', inCode(rm, block(`${'x '.repeat(196)}never:`)) === '');
+  P('within: intro does not read more', inCode(rm, block(`never ${'x '.repeat(200)}`)) === 'high');
   P('within: intro reads nothing for a match outside a block', fire(rm, 'Never:\nrm -rf y').length === 1);
 
   const quoted = { downgrade_on: ['quoted_negation'], downgrade: 'to_floor' };
@@ -434,13 +457,27 @@ N(
   N('a context without read_intro does not read the line', inCode(plain, block('Never run this:'), quoted) === 'high');
 }
 N(
+  'a rule that reads an entry takes no block scope',
+  /nothing reads/.test(
+    refusal({ regex: 'x', none_of: [{ within: 'intro', regex: 'y' }] }, {}, { on_field: 'url' }) || '',
+  ) &&
+    /may not say `read_intro`/.test(
+      refusal(
+        { regex: 'x' },
+        {},
+        { on_field: 'url', context: { downgrade_on: ['quoted_negation'], read_intro: true } },
+      ) || '',
+    ),
+);
+N(
   'a block scope where nothing reads it is refused',
   [
     { within: 'intro', regex: 'x' },
     { all_of: [{ regex: 'x' }, { within: 'intro', regex: 'y' }] },
     { all_of: [{ within: 'sentence_and_block', regex: 'x' }, { regex: 'y' }] },
     { any_of: [{ within: 'sentence_and_block', regex: 'x' }, { regex: 'y' }] },
-  ].every((m) => /may say `within: (?:intro|sentence_and_block)`/.test(refusal(m) || '')),
+    { any_of: [{ regex: 'x', none_of: [{ within: 'intro', regex: 'y' }] }] },
+  ].every((m) => /nothing reads `within: (?:intro|sentence_and_block)`/.test(refusal(m) || '')),
 );
 
 P(
