@@ -98,7 +98,8 @@ scanner lowers the score and does not fail the job: fewer repos pass, or fewer
 true positives of the previous run are found. The draft is uploaded either way.
 
 Renaming a rule gives its findings new ids, so their labels do not carry and the
-job fails. Copy those labels by hand into the new run from the last one.
+job fails. Copy those labels by hand into the new run from the last one, and say
+in its Notes that the true positives found dropped because of the rename.
 
 1. **Start it** from the Actions tab, or with
    `gh workflow run benchmark.yml --ref main -f benchmark=false-positive`.
