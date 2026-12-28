@@ -438,6 +438,9 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
       })
     : null;
 
+  if (rule.context?.read_intro && !rule.context.downgrade_on?.includes('quoted_negation')) {
+    throw new RuleError(id, 'read_intro needs quoted_negation in downgrade_on');
+  }
   for (const c of rule.context?.downgrade_on || []) {
     if (!IMPLEMENTED_CONTEXTS[c]) {
       throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);

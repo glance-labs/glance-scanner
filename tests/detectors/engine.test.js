@@ -418,6 +418,10 @@ N(
   P('within: intro reads nothing for a match outside a block', fire(rm, 'Never:\nrm -rf y').length === 1);
 
   const quoted = { downgrade_on: ['quoted_negation'], downgrade: 'to_floor' };
+  N(
+    'read_intro without quoted_negation is refused',
+    /read_intro needs/.test(refusal({ regex: 'x' }, {}, { context: { read_intro: true } }) || ''),
+  );
   const plain = { regex: 'rm -rf' };
   P(
     'read_intro lowers a command under a prohibition',
