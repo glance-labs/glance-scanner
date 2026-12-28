@@ -324,14 +324,14 @@ export function test(dir: string): LintResult {
       for (const entry of inv.mcp_servers || []) {
         for (const compiled of pkg.rules) {
           if (!compiled.rule.on_field) continue;
-          found.push(...runEntryRule(compiled, entry, mode, skips, file));
+          found.push(...runEntryRule(compiled, entry, mode, skips, file, path.dirname(file)));
         }
       }
       return found;
     }
     const raw = fs.readFileSync(file, 'utf8');
     const tok = tokenize(raw);
-    const opts = { tok, mode, path: file, macros: pkg.macros, skips };
+    const opts = { tok, mode, path: file, root: path.dirname(file), macros: pkg.macros, skips };
     for (const compiled of pkg.rules) {
       if (compiled.rule.on_field) continue;
       found.push(...runTextRule(compiled, compiled.rule.regions || ['prose'], opts));

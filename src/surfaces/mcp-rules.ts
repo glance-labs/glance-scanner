@@ -135,7 +135,7 @@ function argValue(arg: string, prev: string | undefined): [string, string?] {
   return prev && /^--?[A-Za-z]/.test(prev) && !prev.includes('=') ? [arg, prev] : [arg];
 }
 
-export function scanMcpServer(entry: McpServerEntry, policy: Policy): RawFinding[] {
+export function scanMcpServer(entry: McpServerEntry, policy: Policy, root?: string): RawFinding[] {
   const out: RawFinding[] = [];
   const path = entry.source;
   const args = entry.args || [];
@@ -146,7 +146,7 @@ export function scanMcpServer(entry: McpServerEntry, policy: Policy): RawFinding
   // other three rules stay on this path. The printed form is built from the parts: a server name can hold a URL.
   const shownUrl = `${entry.name} -> ${displayUrl(entry.url || '')}`;
   if (modularEnabled()) {
-    for (const f of unencryptedTransportFindings(entry, policy)) {
+    for (const f of unencryptedTransportFindings(entry, policy, root)) {
       out.push({
         rule: f.rule as RuleId,
         severity: f.severity as Severity,

@@ -25,7 +25,8 @@ import {
 } from './types';
 import { scanMcpServer, type RawFinding } from './mcp-rules';
 import { scanSettingsText } from './settings';
-import { scanInstructionFile } from './instruction-rules';
+import { README_FILE_RE, scanInstructionFile } from './instruction-rules';
+import { rulesSkipping } from '../detectors';
 import { canonical } from './text';
 import { DEFAULT_POLICY, findPlantedConfigs, plantedConfigWarnings } from './config';
 import { holdsAutorun, scanAutorun } from './autorun';
@@ -222,6 +223,8 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
         followOutside,
       })
     : null;
+  // With no scanned folder, as for --inventory, paths count from the working folder.
+  const root = opts.autorunDir ?? process.cwd();
   const autorun =
     opts.autorunDir && tree
       ? scanAutorun(opts.autorunDir, tree, {
@@ -305,7 +308,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       mcpFile = { source: s.source, scanned: startFileLog(opts.onVerbose, s.source, 'mcp'), failed: false };
     }
     try {
-      raws.push(...scanMcpServer(s, policy));
+      raws.push(...scanMcpServer(s, policy, root));
       scannedPaths.add(s.source);
     } catch (e) {
       // A malformed entry must not take the scan down. Skipping it is one
@@ -323,7 +326,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   // the same file, and its findings are the same findings.
   const contentKey: Record<string, string> = {};
   // Findings per content, scanned once: a copy gets them under its own path. The key holds all the rules
-  // read from a path, extension and test folder, so a copy never takes findings read another way.
+  // read from a path: extension, test folder, README name and skipped paths. A copy never takes findings read another way.
   const byContent = new Map<string, RawFinding[]>();
   // Each real file is read once, and each way of reading and rating it is judged once: many links can lead to one.
   const hashes = new Map<string, string>();
@@ -350,9 +353,18 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       const relinked = relinkedKeys.has(fileKey(p.path));
       // Not `path.extname`, which finds none in `.sh`.
       const ext = /\.[^.]*$/.exec(path.basename(p.path).toLowerCase())?.[0];
-      const key = [contentKey[p.path], ext, TEST_PATH_RE.test(p.path), configRun, manifest].join(':');
+      const key = [
+        contentKey[p.path],
+        ext,
+        TEST_PATH_RE.test(p.path),
+        README_FILE_RE.test(p.path),
+        configRun,
+        manifest,
+        rulesSkipping(p.path, root),
+      ].join(':');
       const found =
-        byContent.get(key) || scanInstructionFile(p.path, manifest ? manifestProse(read()) : read(), policy, configRun);
+        byContent.get(key) ||
+        scanInstructionFile(p.path, manifest ? manifestProse(read()) : read(), policy, configRun, root);
       byContent.set(key, found);
       const secrecy = p.memory ? 'memory' : '';
       const lowered = p.archived ? 'archived' : p.test_fixture ? 'test' : '';

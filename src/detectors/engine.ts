@@ -15,6 +15,7 @@
  * and this file only runs regexes over a string.
  */
 
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Range } from '../surfaces/text';
 import {
   type Tokenized,
@@ -58,6 +59,8 @@ export interface MatchLeaf {
   literal?: string;
   case?: 'sensitive' | 'insensitive';
   macro?: string;
+  /** Beside `macro`: the macro that stands in for a name in its body, as `{ $FILE: $SETTINGS_FILE }`. */
+  with?: { [name: string]: string };
   word?: string;
   hyphen_guard?: boolean;
   /** Structured surfaces only: read a named field off the entry, not the file. */
@@ -99,6 +102,8 @@ export interface Rule {
   category: string;
   severity: Severity;
   surfaces: string[];
+  /** Globs of files the rule does not read, such as `README.*` or `docs/**`. */
+  skip_paths?: string[];
   regions?: RegionName[];
   /** Structured surfaces: the entry field this rule reads, trimmed. */
   on_field?: string;
@@ -160,6 +165,71 @@ export const MAX_RULES_PER_PACKAGE = 200;
 export const MAX_RULE_FILE_BYTES = 32 * 1024;
 export const MAX_SHARED_FILE_BYTES = 64 * 1024;
 
+/** A character class, an escape, a group opening, a bounded quantifier, or one character. */
+const REGEX_TOKEN =
+  /\[(?:\\[\s\S]|[^\]\\])*\]|\\(?:u\{[^}]*\}|u[\da-fA-F]{4}|x[\da-fA-F]{2}|[pP]\{[^}]*\}|c[A-Za-z]|k<[^>]*>|[\s\S])|\((?:\?(?:<?[=!]|:|<[^>]*>))?|\{(\d+)(,\d*)?\}|[\s\S]/g;
+
+/**
+ * Two shapes, read at any depth of groups: an unbounded quantifier on a group that holds another, as `(a+)+` or
+ * `(?:(?:a+))+`, and a lookbehind whose width varies.
+ */
+function badGroups(source: string): string[] {
+  const bad = new Set<string>();
+  interface Group {
+    open: string;
+    at: number;
+    /** The width of each finished branch. NaN when it varies. */
+    branches: number[];
+    width: number;
+    unbounded: boolean;
+  }
+  const group = (open: string, at: number): Group => ({ open, at, branches: [], width: 0, unbounded: false });
+  const stack = [group('', 0)];
+  // The last atom, which a quantifier applies to.
+  let last = { width: 0, unbounded: false };
+  for (const m of source.matchAll(REGEX_TOKEN)) {
+    const t = m[0];
+    const g = stack[stack.length - 1];
+    if (t[0] === '(') {
+      stack.push(group(t, m.index));
+    } else if (t === ')' && stack.length > 1) {
+      stack.pop();
+      const width = g.branches.every((w) => w === g.width) ? g.width : Number.NaN;
+      if (g.open.startsWith('(?<=') || g.open.startsWith('(?<!')) {
+        if (Number.isNaN(width))
+          bad.add(`variable-width lookbehind is not allowed: ${source.slice(g.at, m.index + 1)}`);
+      }
+      // A lookaround matches no text, so the engine never retries what is inside it.
+      last = /[=!]$/.test(g.open) ? { width: 0, unbounded: false } : { width, unbounded: g.unbounded };
+      const outer = stack[stack.length - 1];
+      outer.width += last.width;
+      outer.unbounded ||= last.unbounded;
+    } else if (t === '|') {
+      g.branches.push(g.width);
+      g.width = 0;
+    } else if (t === '*' || t === '+') {
+      if (last.unbounded) {
+        bad.add('nested unbounded quantifier (a group with + or * inside, quantified with + or *)');
+      }
+      g.unbounded = true;
+      g.width = Number.NaN;
+      last = { width: 0, unbounded: false };
+    } else if (t === '?') {
+      // After a quantifier this makes it lazy, and the width is settled already.
+      if (last.width) g.width = Number.NaN;
+    } else if (m[1] !== undefined) {
+      const fixed = m[2] === undefined || m[2] === `,${m[1]}`;
+      g.width = fixed ? g.width + last.width * (Number(m[1]) - 1) : Number.NaN;
+      last = { width: 0, unbounded: false };
+    } else {
+      // `^` counts as one character, so `(?<=^|\s)` is one width.
+      last = { width: 1, unbounded: false };
+      g.width += 1;
+    }
+  }
+  return [...bad];
+}
+
 /**
  * Refuse a pattern that can behave badly, by shape rather than by measurement.
  *
@@ -206,28 +276,7 @@ export function restrictRegex(source: string): string[] {
     }
   }
 
-  // Nested unbounded quantifiers: a quantified group whose body itself carries
-  // an unbounded quantifier. `(a+)+` and `(a*)*` are the classic shapes.
-  const nested = /\((?:\?:)?[^()]*[+*][^()]*\)\s*[+*]/;
-  if (nested.test(source)) {
-    bad.push('nested unbounded quantifier (a group with + or * inside, quantified with + or *)');
-  }
-
-  // Lookbehind must be fixed width. A variable-width body is one carrying a
-  // quantifier or an alternation of unequal-length branches.
-  const lb = /\(\?<[=!]((?:[^()\\]|\\.)*)\)/g;
-  let l: RegExpExecArray | null;
-  for (l = lb.exec(source); l !== null; l = lb.exec(source)) {
-    const body = l[1];
-    if (/[+*?]|\{\d+,/.test(body)) {
-      bad.push(`variable-width lookbehind is not allowed: ${l[0]}`);
-    } else if (body.indexOf('|') !== -1) {
-      const widths = body.split('|').map((p) => p.replace(/\\./g, 'x').length);
-      if (widths.some((w) => w !== widths[0])) {
-        bad.push(`lookbehind alternation branches differ in width: ${l[0]}`);
-      }
-    }
-  }
+  bad.push(...badGroups(source));
 
   try {
     new RegExp(source);
@@ -253,21 +302,45 @@ function escapeLiteral(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** A `$NAME` in a macro. An escaped `\$`, or one in a character class, is a dollar sign. */
+const MACRO_TOKEN = /\\.|\[(?:\\.|[^\]\\])*\]|\$[A-Z][A-Z0-9_]*/gs;
+
+/** Does this macro body use another macro? */
+export const usesMacros = (body: string): boolean => (body.match(MACRO_TOKEN) || []).some((t) => t[0] === '$');
+
 /**
- * The regex source a leaf contributes, macros expanded. Macros are fragments
- * that may not reference other macros, so expansion cannot recurse by construction.
+ * A macro's fragment, with each `$NAME` in it expanded as a group, or as the macro that `given` names for it.
+ * `open` holds the macros being expanded, to refuse a cycle. The length limit at every level keeps a chain of
+ * doubling macros small.
  */
+function expandMacro(
+  name: string,
+  macros: Macros,
+  ruleId: string,
+  given: { [name: string]: string } = {},
+  open: string[] = [],
+): string {
+  if (open.includes(name)) throw new RuleError(ruleId, `macro cycle: ${[...open, name].join(' -> ')}`);
+  if (!Object.hasOwn(macros, name)) throw new RuleError(ruleId, `unknown macro ${name}`);
+  const unused = new Set(Object.keys(given));
+  const body = macros[name].replace(MACRO_TOKEN, (token) => {
+    if (token[0] !== '$') return token;
+    unused.delete(token);
+    // The value is a macro of the package, so `given` does not reach into it.
+    if (Object.hasOwn(given, token)) return `(?:${expandMacro(given[token], macros, ruleId)})`;
+    return `(?:${expandMacro(token, macros, ruleId, {}, [...open, name])})`;
+  });
+  if (unused.size) throw new RuleError(ruleId, `macro ${name} does not use ${[...unused].join(', ')} from \`with\``);
+  if (body.length > MAX_PATTERN_LENGTH) {
+    throw new RuleError(ruleId, `macro ${name} is ${body.length} characters expanded, limit is ${MAX_PATTERN_LENGTH}`);
+  }
+  return body;
+}
+
+/** The regex source a leaf contributes, macros expanded. */
 export function leafSource(leaf: MatchLeaf, macros: Macros, ruleId: string): string {
   if (leaf.macro !== undefined) {
-    const name = leaf.macro;
-    if (!Object.hasOwn(macros, name)) {
-      throw new RuleError(ruleId, `unknown macro ${name}`);
-    }
-    const body = macros[name];
-    if (/\$[A-Z][A-Z0-9_]*/.test(body)) {
-      throw new RuleError(ruleId, `macro ${name} references another macro; macros may not nest`);
-    }
-    return body;
+    return expandMacro(leaf.macro, macros, ruleId, leaf.with);
   }
   if (leaf.regex !== undefined) return leaf.regex;
   if (leaf.literal !== undefined) return escapeLiteral(leaf.literal);
@@ -363,6 +436,63 @@ export interface CompiledRule {
    */
   branches: RegExp[] | null;
   macros: Macros;
+  /** `skip_paths`, compiled. */
+  skipPaths: PathGlob[];
+}
+
+interface PathGlob {
+  glob: string;
+  /** Written with a trailing `/`: it names a folder only. */
+  folder: boolean;
+}
+
+/** Each glob means what it means in a `.gitignore`, in any case. */
+function pathGlob(written: string, ruleId: string): PathGlob {
+  const folder = written.endsWith('/');
+  const parts = written.replace(/\/$/, '').split('/');
+  // A `/` at the start or in the middle ties the glob to the root.
+  if (parts.length === 1) parts.unshift('**');
+  else if (parts[0] === '') parts.shift();
+  if (parts.some((part) => ['', '.', '..'].includes(part))) {
+    throw new RuleError(ruleId, `skip_paths "${written}" has an empty, \`.\` or \`..\` part, so it matches no file`);
+  }
+  // `**` crosses folders only as a whole part.
+  const glob = parts.map((part) => (/^\*{2,}$/.test(part) ? '**' : part.replace(/\*+/g, '*'))).join('/');
+  return { glob: glob.toLowerCase(), folder };
+}
+
+/**
+ * Does `glob` match `file` or a folder that holds it? `at` marks each offset where a match of the tokens so far can
+ * end, so each token is one pass over the path. A regex can take minutes on a path that the scanned tree chose.
+ */
+function globMatches({ glob, folder }: PathGlob, file: string): boolean {
+  let at = new Uint8Array(file.length + 1);
+  at[0] = 1;
+  for (const [token] of glob.matchAll(/\*\*\/|\*\*|\*|\?|[^*?]+/g)) {
+    const next = new Uint8Array(at.length);
+    let open = false;
+    for (let i = 0; i < at.length; i++) {
+      if (token[0] === '*') {
+        // `**/` stops after a `/`, `*` stops before one, and `**` stops anywhere.
+        open = !!at[i] || (open && (token !== '*' || file[i - 1] !== '/'));
+        if (open && (token !== '**/' || at[i] || file[i - 1] === '/')) next[i] = 1;
+      } else if (at[i] && (token === '?' ? i < file.length && file[i] !== '/' : file.startsWith(token, i))) {
+        next[i + token.length] = 1;
+      }
+    }
+    at = next;
+  }
+  return at.some((mark, i) => mark && (file[i] === '/' || (!folder && i === file.length)));
+}
+
+/** Does the rule skip the file at `file`? Its path counts from `root`. Outside `root`, only its name counts. */
+export function skipsPath(compiled: CompiledRule, file: string, root: string): boolean {
+  if (!compiled.skipPaths.length) return false;
+  const full = resolve(root, file);
+  const inside = relative(root, full);
+  const outside = isAbsolute(inside) || inside.split(sep)[0] === '..';
+  const shown = (outside ? basename(full) : inside.split(sep).join('/')).toLowerCase();
+  return compiled.skipPaths.some((g) => (!outside || g.glob.startsWith('**/')) && globMatches(g, shown));
 }
 
 /**
@@ -415,6 +545,16 @@ function strayUpToMatch(n: MatchNode, read = false): boolean {
     [...(n.all_of || []), ...(n.any_of || [])].some((k) => strayUpToMatch(k)) ||
     (n.none_of || []).some((k) => strayUpToMatch(k, true))
   );
+}
+
+/** Refuse a bad pattern on any leaf of the tree. A tree builds its regexes only when it runs. */
+function checkLeaves(n: MatchNode, macros: Macros, ruleId: string): void {
+  if (n.with && n.macro === undefined) throw new RuleError(ruleId, '`with` needs a `macro` beside it');
+  if (isPatternLeaf(n)) {
+    const bad = restrictRegex(leafSource(n, macros, ruleId));
+    if (bad.length) throw new RuleError(ruleId, bad.join('; '));
+  }
+  for (const kid of kidsOf(n)) checkLeaves(kid, macros, ruleId);
 }
 
 /**
@@ -488,6 +628,8 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
       })
     : null;
 
+  checkLeaves(rule.match, macros, id);
+
   for (const c of rule.context?.downgrade_on || []) {
     if (!IMPLEMENTED_CONTEXTS[c]) {
       throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);
@@ -504,7 +646,14 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     }
   }
 
-  return { rule, single, singleSource, branches, macros };
+  return {
+    rule,
+    single,
+    singleSource,
+    branches,
+    macros,
+    skipPaths: (rule.skip_paths || []).map((g) => pathGlob(g, id)),
+  };
 }
 
 // ── qualifiers ─────────────────────────────────────────────────────────────
@@ -854,8 +1003,10 @@ export interface EngineFinding {
 export interface TextPassOptions {
   tok: Tokenized;
   mode: Mode;
-  /** Used only by the `test_fixture` context. */
+  /** Read by `skip_paths` and by the `test_fixture` context. */
   path: string;
+  /** The folder that `skip_paths` counts from. The working folder when absent. */
+  root?: string;
   macros: Macros;
   skips: SkipRecord[];
   /** When set, a match at this raw offset is not a finding. */
@@ -943,6 +1094,7 @@ export function runTextRule(
 ): EngineFinding[] {
   const { rule } = compiled;
   const { tok, mode, path, skips } = opts;
+  if (skipsPath(compiled, path, opts.root ?? '')) return [];
   const view = viewOf(tok, regions);
   const found: { m: RawMatch; f: EngineFinding }[] = [];
   const budget = new Budget();
@@ -1060,8 +1212,10 @@ export function runEntryRule(
   mode: Mode,
   skips: SkipRecord[],
   path: string,
+  root = '',
 ): EngineFinding[] {
   const { rule } = compiled;
+  if (skipsPath(compiled, path, root)) return [];
   const field = rule.on_field;
   if (!field) throw new RuleError(rule.id, 'a rule on a structured surface needs on_field');
   const raw = entryField(entry, field);

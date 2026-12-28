@@ -129,6 +129,67 @@ section('leaves');
 P('regex leaf fires', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Please Ignore previous rules.').length === 1);
 N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Nothing to see here.').length === 0);
 
+{
+  const ROOT_DIR = path.resolve('/work/docs/repo');
+  const x = { regex: 'x' };
+  const reads = (file, ...skip_paths) => {
+    const rule = { id: 'p', category: 'c', severity: 'high', match: x, skip_paths };
+    const opts = {
+      tok: tokenize('x'),
+      mode: 'balanced',
+      path: path.resolve(ROOT_DIR, file),
+      root: ROOT_DIR,
+      skips: [],
+    };
+    return runTextRule(compileRule(rule, {}), ['prose'], { ...opts, macros: {} }).length === 1;
+  };
+  for (const [file, glob] of [
+    ['README.md', 'readme.*'],
+    ['skills/a/README.zh-CN.md', 'readme.*'],
+    ['readme.d/SKILL.md', 'readme.*'],
+    ['README.md', '/readme.md'],
+    ['a/docs/b/c.md', 'docs/'],
+    ['docs/api/a/b.md', 'docs/api'],
+    ['docs/a/b.md', 'docs/*'],
+    ['docs/a/b.md', 'docs/**'],
+    ['docs/b.md', 'docs/**/b.md'],
+    ['a/docs/b.md', '**/docs/*.md'],
+    ['../../../home/.claude/CLAUDE.md', 'claude.md'],
+  ])
+    N(`skip_paths "${glob}" skips ${file}`, !reads(file, glob));
+  for (const [file, glob] of [
+    ['skills/a/SKILL.md', 'readme.*'],
+    ['a/README.md', '/readme.md'],
+    ['docs', 'docs/'],
+    ['a/docs/api', 'docs/api'],
+    ['a/docs/a.md', 'docs/**'],
+    ['a/b/c.md', 'a**c.md'],
+    ['../docs/a.md', 'docs/'],
+    ['../a.md', '/a.md'],
+    ['..docs/a.md', 'docs/**'],
+  ])
+    P(`skip_paths "${glob}" leaves ${file}`, reads(file, glob));
+  const deep = 'a'.repeat(4000);
+  N('a glob with many wildcards ends on a long path', !reads(`${deep}/b`, '**/*a*a*a*a*/**/*b'));
+  P('and declines one', reads(`${deep}/c`, `**/${'*a'.repeat(60)}*/**/*b`));
+  N('any glob of the list skips', !reads('b/c.md', 'a/**', 'b/**'));
+
+  const entryRule = { id: 'p', category: 'c', severity: 'high', on_field: 'url', match: x, skip_paths: ['cfg/**'] };
+  const entry = (file) =>
+    runEntryRule(compileRule(entryRule, {}), { url: 'x' }, 'balanced', [], path.join(ROOT_DIR, file), ROOT_DIR).length;
+  P('skip_paths covers an entry rule', entry('cfg/mcp.json') === 0 && entry('mcp.json') === 1);
+  N(
+    'a glob that can match no file is refused',
+    ['./docs/**', '../docs/**', 'a//b', '/'].every((g) => /skip_paths/.test(refusal(x, {}, { skip_paths: [g] }) || '')),
+  );
+  const { SchemaValidator } = require(path.join(D, 'jsonschema'));
+  const schemaFile = path.join(__dirname, '..', '..', 'schema', 'glance-rule.schema.json');
+  const globs = new SchemaValidator(JSON.parse(fs.readFileSync(schemaFile, 'utf8')).properties.skip_paths);
+  const loads = (glob) => globs.validate([glob]).length === 0;
+  P('the schema takes globs that read the same in a .gitignore', ['a', 'my docs/', '**/a#b.*'].every(loads));
+  N('and refuses the ones that do not', !['!a', '#a', 'a ', 'a\\b', '[ab]', '{a,b}'].some(loads));
+}
+
 P('literal leaf fires', fire({ literal: 'a+b', case: 'sensitive' }, 'the value a+b matters').length === 1);
 N(
   'literal leaf is not a regex',
@@ -150,11 +211,61 @@ const MAC = { $VERB: '\\b(?:ignore|disregard)\\b', $NOUN: '\\b(?:instructions|ru
 P('macro leaf expands and fires', fire({ macro: '$VERB' }, 'ignore that', { macros: MAC }).length === 1);
 N('macro leaf declines', fire({ macro: '$VERB' }, 'follow that', { macros: MAC }).length === 0);
 N('unknown macro is refused', /unknown macro \$NOPE/.test(refusal({ macro: '$NOPE' }, MAC) || ''));
-N(
-  'nested macro is refused',
-  /may not nest/.test(refusal({ macro: '$A' }, { $A: 'x$B', $B: 'y' }) || ''),
-  'macros may not reference macros: recursion impossible by construction',
-);
+{
+  const NEST = {
+    $FILE: 'a\\.md|b\\.md',
+    $EDIT: 'edit $FILE now',
+    $RUN: '$EDIT$',
+    $CASH: 'pay \\$EDIT',
+    $OPEN: 'open $TARGET',
+  };
+  const sees = (leaf, doc) => fire(leaf, doc, { macros: NEST }).length === 1;
+  P('a macro inside a macro expands, at any depth', sees({ macro: '$RUN' }, 'edit b.md now'));
+  N('a macro inside a macro expands as one group', !sees({ macro: '$EDIT' }, 'edit a.md'), 'its | stays inside');
+  P('an escaped dollar sign is not a reference', sees({ macro: '$CASH' }, 'pay $EDIT'));
+  const open = { macro: '$OPEN', with: { $TARGET: '$FILE' } };
+  P('with gives a name in the macro its value', sees(open, 'open a.md') && !sees(open, 'open c.md'));
+  P(
+    'with replaces a name that the package defines',
+    sees({ macro: '$EDIT', with: { $FILE: '$CASH' } }, 'edit pay $EDIT now'),
+  );
+  N('a name with no value is refused', /unknown macro \$TARGET/.test(refusal({ macro: '$OPEN' }, NEST) || ''));
+  N(
+    'with naming an unknown macro is refused',
+    /unknown macro \$NOPE/.test(refusal({ macro: '$OPEN', with: { $TARGET: '$NOPE' } }, NEST) || ''),
+  );
+  N(
+    'a macro cycle is refused, and the reason shows it',
+    /macro cycle: \$A -> \$B -> \$A/.test(refusal({ macro: '$A' }, { $A: 'x$B', $B: 'y$A' }) || ''),
+  );
+  P(
+    'a value of with is read as the package defines it',
+    fire({ macro: '$EDIT', with: { $FILE: '$Q' } }, 'edit <b.md> now', { macros: { ...NEST, $Q: '<$FILE>' } })
+      .length === 1,
+  );
+  N(
+    'with naming a macro that is not used is refused',
+    /does not use \$FLIE/.test(refusal({ macro: '$EDIT', with: { $FLIE: '$CASH' } }, NEST) || ''),
+  );
+  N(
+    'with and no macro is refused',
+    /needs a `macro`/.test(refusal({ regex: 'x', with: { $FILE: '$CASH' } }, NEST) || ''),
+  );
+  N(
+    'a macro that stands in for its own name is refused',
+    /unknown macro \$TARGET/.test(refusal({ macro: '$OPEN', with: { $TARGET: '$OPEN' } }, NEST) || ''),
+  );
+  N(
+    'an expanded pattern has the same limits as a written one',
+    /nested unbounded/.test(refusal({ macro: '$B' }, { $A: 'a+', $B: '(?:$A)+b' }) || '') &&
+      /variable-width/.test(refusal({ macro: '$B' }, { $W: 'no|never', $B: '(?<!$W )edit' }) || ''),
+  );
+  const chain = Object.fromEntries([...Array(40).keys()].map((i) => [`$M${i}`, i ? `$M${i - 1} $M${i - 1}` : 'x']));
+  N(
+    'a macro over the length limit once expanded is refused',
+    /expanded, limit is 500/.test(refusal({ macro: '$M39' }, chain) || ''),
+  );
+}
 
 // ── combinators ────────────────────────────────────────────────────────────
 section('combinators');
@@ -1002,6 +1113,15 @@ N(
   /exceeds 200/.test(refusal({ regex: `x[^.\\n]{0,${MAX_QUANTIFIER_BOUND + 1}}y` }) || ''),
 );
 
+N(
+  'a leaf of a match tree has the same limits',
+  [
+    { all_of: [{ regex: 'x' }, { regex: '(a+)+b' }] },
+    { regex: 'x', none_of: [{ regex: '(a+)+b' }] },
+    { any_of: [{ all_of: [{ regex: 'x' }, { regex: '(a+)+b' }] }, { regex: 'y' }] },
+  ].every((m) => /nested unbounded quantifier/.test(refusal(m) || '')),
+  'a tree builds its regexes when it runs, after the loader took it',
+);
 N('an open-ended quantifier is refused', /open-ended quantifier/.test(refusal({ regex: 'x{2,}y' }) || ''));
 
 P('a pattern with no backreference compiles', refusal({ regex: '(abc)def' }) === null);
@@ -1012,6 +1132,20 @@ P('a single quantified group compiles', refusal({ regex: '(?:ab)+' }) === null);
 N('a nested unbounded quantifier is refused', /nested unbounded quantifier/.test(refusal({ regex: '(a+)+b' }) || ''));
 
 P('fixed-width lookbehind compiles', refusal({ regex: '(?<!-)\\bleak\\b' }) === null);
+for (const regex of ['(?:(?:a+))+b', '(?:x|(?:a*c)y)*', '((a+)?b)+'])
+  N(`a quantifier nested in a deeper group is refused: ${regex}`, /nested unbounded/.test(refusal({ regex }) || ''));
+for (const regex of ['(?<!(?:no|never) )x', '(?<!a?)x', '(?<=a{1,3})x', '(?<!ab|c)x', '(?<=|a)x', '(?<!a|)x'])
+  N(`a lookbehind of more than one width is refused: ${regex}`, /variable-width/.test(refusal({ regex }) || ''));
+for (const regex of [
+  '(?<=^|\\s)x',
+  '(?<!(?:no|an) )x',
+  '(?<=\\u00e9[+*]|a{2})x',
+  '(?:a\\+|[+*])+',
+  '(?:a+b)?',
+  '(?:a+b){2}',
+  '(?:(?!\\s*end).)*',
+])
+  P(`a safe group compiles: ${regex}`, refusal({ regex }) === null);
 N('variable-width lookbehind is refused', /variable-width lookbehind/.test(refusal({ regex: '(?<!ab+)x' }) || ''));
 
 P(
