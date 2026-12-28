@@ -10,9 +10,10 @@ git log.
 ### Breaking
 
 **A link or an `@path` import that leads out of the scanned folder makes the scan exit 2.**
-The scan names the file and does not open it. This covers instruction files, agent folders, plugins, skills, and
-scripts that an auto-run config runs, and any link to a credential, session, or history file. Scan a folder that
-holds both ends, or pass `--follow-outside-symlinks`. To accept the file as unscanned, pass `--allow-incomplete`.
+The scan names the file and does not open it. This covers instruction files, MCP and settings configs, agent folders,
+plugins, skills, and scripts that an auto-run config runs. Scan a folder that holds both ends, or pass
+`--follow-outside-symlinks`. A link to a credential, session, or history file is never opened, wherever it leads:
+remove it, or pass `--allow-incomplete`.
 
 **A baseline entry takes `rule` in place of `category`.**
 `scan` exits 2 on an entry in `.glance/baseline.yml` that has `category`. Rewrite each entry with the `rule` and
@@ -33,6 +34,10 @@ select what `fenced_directive` selected before, filter on `in_code`.
 The block has four lists, which may be empty: `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas`, and `cwe`. The
 keys `owasp_llm_2025` and `owasp_agentic` are refused. A `fenced` block sets only a severity, such as
 `balanced: { severity: medium }`. In the `.expected.json` of a fixture, write `contexts`. `context` is ignored.
+
+**A detector manifest needs `license: Apache-2.0`, and one category.**
+The loader refuses `license: MIT`, which it required before. Split a detector that declares more than one category into
+one detector for each.
 
 **A detector does not load when another rule has its rule id, or when it misuses `within: clause`.**
 Rule ids are global. A first-party detector wins over any other, and otherwise the first one loaded wins.
@@ -98,7 +103,8 @@ reports none of this text in a README.
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
 It is `critical` when every tool call runs unasked, such as `bypassPermissions` in `.claude/settings.json`, and
-`medium` when only file edits do. It covers Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, and VS Code.
+`medium` when only file edits do. In Codex, `approval_policy = "never"` or `sandbox_mode = "danger-full-access"` alone
+is `high`. It covers Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, and VS Code.
 
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, and `SKILL.md`.**
 An agent reads an imported file as part of the file that imports it, so the scan now does too. It never opens an
@@ -125,7 +131,8 @@ A file outside a project is read only with `--scan-global-common-paths`.
 - **OpenCode and Pi:** plugins and extensions, in a project and in the user folders. In code, the prompt rules read
   comments and prompt strings only.
 - **VS Code:** `*.prompt.md` files in `.github/prompts` and the user `prompts` folders, the user instruction and agent
-  files, agent plugins in `~/.copilot/installed-plugins`, and the memories Copilot Chat saves.
+  files, and the memories Copilot Chat saves. Agent plugins are read in `~/.copilot/installed-plugins`, and in a project
+  that holds `.github/plugin/plugin.json`.
 - **VS Code and Visual Studio:** the `servers` map in the `.mcp.json` of a project, and in `mcp.json` under
   `.vscode`, `.vs`, or `.cursor`.
 
@@ -173,7 +180,7 @@ The scan treated it as a move to the home folder, so in `cd tools; cd ..; cd -; 
 **`--repo` refuses a URL that holds a C1 control character, U+0080 to U+009F.**
 It already refused C0 controls and DEL.
 
-**The minimum Node version is 22.12, not 22.5, and the package declares it in `engines`.**
+**The stated minimum Node version is 22.12, not 22.5, and the package declares it in `engines`.**
 On an older Node, the command stops with `ERR_REQUIRE_ESM` and exit 1 before it scans anything. Upgrade Node, or run
 the container image.
 
