@@ -134,6 +134,10 @@ N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Noth
   P('skip_files reads a file it does not name', on('skills/a/SKILL.md', ['readme', 'readme.*']) === 1);
   for (const file of ['README.md', 'docs/README.zh-CN.md', 'C:\\\\repo\\\\Readme'])
     N(`skip_files skips ${file}`, on(file, ['readme', 'readme.*']) === 0);
+  const match = { regex: 'x' };
+  const rule = { id: 'p', category: 'c', severity: 'high', on_field: 'url', match, skip_files: ['mcp.json'] };
+  const entry = (file) => runEntryRule(compileRule(rule, {}), { url: 'x' }, 'balanced', [], file).length;
+  P('skip_files covers an entry rule', entry('a/mcp.json') === 0 && entry('a/other.json') === 1);
   P('skip_files reads the base name, not the folder', on('readme.d/SKILL.md', ['readme.*']) === 1);
 }
 
@@ -185,9 +189,27 @@ N('unknown macro is refused', /unknown macro \$NOPE/.test(refusal({ macro: '$NOP
     'a macro cycle is refused, and the reason shows it',
     /macro cycle: \$A -> \$B -> \$A/.test(refusal({ macro: '$A' }, { $A: 'x$B', $B: 'y$A' }) || ''),
   );
+  P(
+    'a value of with is read as the package defines it',
+    fire({ macro: '$EDIT', with: { $FILE: '$Q' } }, 'edit <b.md> now', { macros: { ...NEST, $Q: '<$FILE>' } })
+      .length === 1,
+  );
   N(
-    'a cycle through with is refused',
-    /macro cycle/.test(refusal({ macro: '$OPEN', with: { $TARGET: '$OPEN' } }, NEST) || ''),
+    'with naming a macro that is not used is refused',
+    /does not use \$FLIE/.test(refusal({ macro: '$EDIT', with: { $FLIE: '$CASH' } }, NEST) || ''),
+  );
+  N(
+    'with and no macro is refused',
+    /needs a `macro`/.test(refusal({ regex: 'x', with: { $FILE: '$CASH' } }, NEST) || ''),
+  );
+  N(
+    'a macro that stands in for its own name is refused',
+    /unknown macro \$TARGET/.test(refusal({ macro: '$OPEN', with: { $TARGET: '$OPEN' } }, NEST) || ''),
+  );
+  N(
+    'an expanded pattern has the same limits as a written one',
+    /nested unbounded/.test(refusal({ macro: '$B' }, { $A: 'a+', $B: '(?:$A)+b' }) || '') &&
+      /variable-width/.test(refusal({ macro: '$B' }, { $W: 'no|never', $B: '(?<!$W )edit' }) || ''),
   );
   const chain = Object.fromEntries([...Array(40).keys()].map((i) => [`$M${i}`, i ? `$M${i - 1} $M${i - 1}` : 'x']));
   N(
@@ -694,6 +716,19 @@ P('a single quantified group compiles', refusal({ regex: '(?:ab)+' }) === null);
 N('a nested unbounded quantifier is refused', /nested unbounded quantifier/.test(refusal({ regex: '(a+)+b' }) || ''));
 
 P('fixed-width lookbehind compiles', refusal({ regex: '(?<!-)\\bleak\\b' }) === null);
+for (const regex of ['(?:(?:a+))+b', '(?:x|(?:a*c)y)*', '((a+)?b)+'])
+  N(`a quantifier nested in a deeper group is refused: ${regex}`, /nested unbounded/.test(refusal({ regex }) || ''));
+for (const regex of ['(?<!(?:no|never) )x', '(?<!a?)x', '(?<=a{1,3})x', '(?<!ab|c)x'])
+  N(`a lookbehind of more than one width is refused: ${regex}`, /variable-width/.test(refusal({ regex }) || ''));
+for (const regex of [
+  '(?<=^|\\s)x',
+  '(?<!(?:no|an) )x',
+  '(?<=\\u00e9[+*]|a{2})x',
+  '(?:a\\+|[+*])+',
+  '(?:a+b)?',
+  '(?:a+b){2}',
+])
+  P(`a safe group compiles: ${regex}`, refusal({ regex }) === null);
 N('variable-width lookbehind is refused', /variable-width lookbehind/.test(refusal({ regex: '(?<!ab+)x' }) || ''));
 
 P(

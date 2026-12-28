@@ -182,8 +182,8 @@ match:
     - { macro: $EDITS, with: { $FILE: $HOOKS } }
 ```
 
-The loader refuses a cycle, and a name that neither the package nor `with`
-defines. The [limits](#limits) apply to the expanded pattern.
+The loader refuses a cycle, a name that neither the package nor `with` defines,
+and a `with` for a name that the macro does not use. The [limits](#limits) apply to the expanded pattern.
 
 ### Combinators
 
@@ -295,7 +295,7 @@ checked one. The bundled rules have none: `verify: []`.
 | quantifier bound | 200 |
 | open-ended quantifier (`{2,}`) | refused |
 | backreferences | refused |
-| nested unbounded quantifiers | refused |
+| nested unbounded quantifiers | refused, at any depth of groups |
 | lookbehind | fixed-width only |
 | per rule, per file | 50 ms |
 | rule file | 32 KB |

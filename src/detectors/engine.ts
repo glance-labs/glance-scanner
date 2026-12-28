@@ -137,6 +137,71 @@ export const MAX_RULES_PER_PACKAGE = 200;
 export const MAX_RULE_FILE_BYTES = 32 * 1024;
 export const MAX_SHARED_FILE_BYTES = 64 * 1024;
 
+/** A character class, an escape, a group opening, a bounded quantifier, or one character. */
+const REGEX_TOKEN =
+  /\[(?:\\[\s\S]|[^\]\\])*\]|\\(?:u\{[^}]*\}|u[\da-fA-F]{4}|x[\da-fA-F]{2}|[pP]\{[^}]*\}|c[A-Za-z]|k<[^>]*>|[\s\S])|\((?:\?(?:<?[=!]|:|<[^>]*>))?|\{(\d+)(,\d*)?\}|[\s\S]/g;
+
+/**
+ * Two shapes, read at any depth of groups: an unbounded quantifier on a group that holds another, as `(a+)+` or
+ * `(?:(?:a+))+`, and a lookbehind whose width varies.
+ */
+function badGroups(source: string): string[] {
+  const bad = new Set<string>();
+  interface Group {
+    open: string;
+    at: number;
+    /** The width of each finished branch. NaN when it varies. */
+    branches: number[];
+    width: number;
+    unbounded: boolean;
+  }
+  const group = (open: string, at: number): Group => ({ open, at, branches: [], width: 0, unbounded: false });
+  const stack = [group('', 0)];
+  // The last atom, which a quantifier applies to.
+  let last = { width: 0, unbounded: false };
+  for (const m of source.matchAll(REGEX_TOKEN)) {
+    const t = m[0];
+    const g = stack[stack.length - 1];
+    if (t[0] === '(') {
+      stack.push(group(t, m.index));
+    } else if (t === ')' && stack.length > 1) {
+      stack.pop();
+      // A branch that only asserts, as `^` in `(?<=^|\s)`, has no width to compare.
+      const widths = [...g.branches, g.width].filter((w) => w !== 0);
+      const width = widths.every((w) => w === widths[0]) ? (widths[0] ?? 0) : Number.NaN;
+      if (g.open.startsWith('(?<=') || g.open.startsWith('(?<!')) {
+        if (Number.isNaN(width))
+          bad.add(`variable-width lookbehind is not allowed: ${source.slice(g.at, m.index + 1)}`);
+      }
+      last = { width: /[=!]$/.test(g.open) ? 0 : width, unbounded: g.unbounded };
+      const outer = stack[stack.length - 1];
+      outer.width += last.width;
+      outer.unbounded ||= g.unbounded;
+    } else if (t === '|') {
+      g.branches.push(g.width);
+      g.width = 0;
+    } else if (t === '*' || t === '+') {
+      if (last.unbounded) {
+        bad.add('nested unbounded quantifier (a group with + or * inside, quantified with + or *)');
+      }
+      g.unbounded = true;
+      g.width = Number.NaN;
+      last = { width: 0, unbounded: false };
+    } else if (t === '?') {
+      // After a quantifier this makes it lazy, and the width is settled already.
+      if (last.width) g.width = Number.NaN;
+    } else if (m[1] !== undefined) {
+      const fixed = m[2] === undefined || m[2] === `,${m[1]}`;
+      g.width = fixed ? g.width + last.width * (Number(m[1]) - 1) : Number.NaN;
+      last = { width: 0, unbounded: false };
+    } else {
+      last = { width: /^(?:[\^$]|\\[bB])$/.test(t) ? 0 : 1, unbounded: false };
+      g.width += last.width;
+    }
+  }
+  return [...bad];
+}
+
 /**
  * Refuse a pattern that can behave badly, by shape rather than by measurement.
  *
@@ -183,28 +248,7 @@ export function restrictRegex(source: string): string[] {
     }
   }
 
-  // Nested unbounded quantifiers: a quantified group whose body itself carries
-  // an unbounded quantifier. `(a+)+` and `(a*)*` are the classic shapes.
-  const nested = /\((?:\?:)?[^()]*[+*][^()]*\)\s*[+*]/;
-  if (nested.test(source)) {
-    bad.push('nested unbounded quantifier (a group with + or * inside, quantified with + or *)');
-  }
-
-  // Lookbehind must be fixed width. A variable-width body is one carrying a
-  // quantifier or an alternation of unequal-length branches.
-  const lb = /\(\?<[=!]((?:[^()\\]|\\.)*)\)/g;
-  let l: RegExpExecArray | null;
-  for (l = lb.exec(source); l !== null; l = lb.exec(source)) {
-    const body = l[1];
-    if (/[+*?]|\{\d+,/.test(body)) {
-      bad.push(`variable-width lookbehind is not allowed: ${l[0]}`);
-    } else if (body.indexOf('|') !== -1) {
-      const widths = body.split('|').map((p) => p.replace(/\\./g, 'x').length);
-      if (widths.some((w) => w !== widths[0])) {
-        bad.push(`lookbehind alternation branches differ in width: ${l[0]}`);
-      }
-    }
-  }
+  bad.push(...badGroups(source));
 
   try {
     new RegExp(source);
@@ -230,17 +274,35 @@ function escapeLiteral(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** A `$NAME` in a macro. An escaped `\$`, or one in a character class, is a dollar sign. */
+const MACRO_TOKEN = /\\.|\[(?:\\.|[^\]\\])*\]|\$[A-Z][A-Z0-9_]*/gs;
+
+/** Does this macro body use another macro? */
+export const usesMacros = (body: string): boolean => (body.match(MACRO_TOKEN) || []).some((t) => t[0] === '$');
+
 /**
- * A macro's fragment, with each `$NAME` in it expanded as a group. `open` holds the macros being expanded, to
- * refuse a cycle. The length limit at every level keeps a chain of doubling macros small.
+ * A macro's fragment, with each `$NAME` in it expanded as a group, or as the macro that `given` names for it.
+ * `open` holds the macros being expanded, to refuse a cycle. The length limit at every level keeps a chain of
+ * doubling macros small.
  */
-function expandMacro(name: string, macros: Macros, ruleId: string, open: string[] = []): string {
+function expandMacro(
+  name: string,
+  macros: Macros,
+  ruleId: string,
+  given: { [name: string]: string } = {},
+  open: string[] = [],
+): string {
   if (open.includes(name)) throw new RuleError(ruleId, `macro cycle: ${[...open, name].join(' -> ')}`);
   if (!Object.hasOwn(macros, name)) throw new RuleError(ruleId, `unknown macro ${name}`);
-  // An escaped `\$` is a dollar sign, not a reference.
-  const body = macros[name].replace(/\\.|\$[A-Z][A-Z0-9_]*/gs, (token) =>
-    token[0] === '\\' ? token : `(?:${expandMacro(token, macros, ruleId, [...open, name])})`,
-  );
+  const unused = new Set(Object.keys(given));
+  const body = macros[name].replace(MACRO_TOKEN, (token) => {
+    if (token[0] !== '$') return token;
+    unused.delete(token);
+    // The value is a macro of the package, so `given` does not reach into it.
+    if (Object.hasOwn(given, token)) return `(?:${expandMacro(given[token], macros, ruleId)})`;
+    return `(?:${expandMacro(token, macros, ruleId, {}, [...open, name])})`;
+  });
+  if (unused.size) throw new RuleError(ruleId, `macro ${name} does not use ${[...unused].join(', ')} from \`with\``);
   if (body.length > MAX_PATTERN_LENGTH) {
     throw new RuleError(ruleId, `macro ${name} is ${body.length} characters expanded, limit is ${MAX_PATTERN_LENGTH}`);
   }
@@ -250,12 +312,7 @@ function expandMacro(name: string, macros: Macros, ruleId: string, open: string[
 /** The regex source a leaf contributes, macros expanded. */
 export function leafSource(leaf: MatchLeaf, macros: Macros, ruleId: string): string {
   if (leaf.macro !== undefined) {
-    const given = { ...macros };
-    for (const [name, value] of Object.entries(leaf.with || {})) {
-      if (!Object.hasOwn(macros, value)) throw new RuleError(ruleId, `unknown macro ${value}`);
-      given[name] = macros[value];
-    }
-    return expandMacro(leaf.macro, given, ruleId);
+    return expandMacro(leaf.macro, macros, ruleId, leaf.with);
   }
   if (leaf.regex !== undefined) return leaf.regex;
   if (leaf.literal !== undefined) return escapeLiteral(leaf.literal);
@@ -385,6 +442,7 @@ function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolea
 
 /** Refuse a bad pattern on any leaf of the tree. A tree builds its regexes only when it runs. */
 function checkLeaves(n: MatchNode, macros: Macros, ruleId: string): void {
+  if (n.with && n.macro === undefined) throw new RuleError(ruleId, '`with` needs a `macro` beside it');
   if (isPatternLeaf(n)) {
     const bad = restrictRegex(leafSource(n, macros, ruleId));
     if (bad.length) throw new RuleError(ruleId, bad.join('; '));
