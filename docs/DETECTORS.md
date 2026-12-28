@@ -166,10 +166,13 @@ or an `all_of` that is evaluated that way.
 |---|---|
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
-| `none_of` | no child matches in the sentence of the match. A **filter** on the node it is written on, evaluated last: the whole `match`, or one branch of an `any_of`. The loader refuses it on a child of a compiled sentence sequence; put it on the `all_of` |
+| `none_of` | no child matches in the sentence of the match. A **filter** on the node it is written on, evaluated last: the whole `match`, one branch of an `any_of`, or a node inside a tree. The loader refuses it on a child of a compiled sentence sequence; put it on the `all_of` |
 | `severity` | the severity of one branch of the `any_of` directly under `match`, in place of the rule's. The loader refuses it anywhere else |
 | `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
+
+A node needs exactly one of `any_of`, `all_of` and the leaves above. The loader
+refuses a node with none, such as a `none_of` alone, or with two.
 
 ### One rule, two severities
 

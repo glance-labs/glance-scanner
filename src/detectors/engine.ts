@@ -347,7 +347,8 @@ export function flagsIgnored(compiled: CompiledRule): boolean {
   const onCombinator = (n: MatchNode): boolean =>
     ((n.any_of !== undefined || n.all_of !== undefined) && !!n.flags) || kidsOf(n).some(onCombinator);
   const { match } = compiled.rule;
-  return compiled.single || compiled.branches ? (match.none_of || []).some(onCombinator) : onCombinator(match);
+  if (!compiled.single && !compiled.branches) return onCombinator(match);
+  return [match, ...(match.any_of || [])].some((n) => (n.none_of || []).some(onCombinator));
 }
 
 /** Does `n`, or a node below it, say `within: clause` anywhere but on a child of a compiled sequence? */
@@ -369,6 +370,12 @@ function straySeverity(match: MatchNode): boolean {
   );
 }
 
+const PATTERN_KEYS = ['any_of', 'all_of', 'regex', 'literal', 'macro', 'word'] as const;
+
+/** Is there a node that names no pattern, or two? The engine reads one of them and drops the rest. */
+const misshapen = (n: MatchNode): boolean =>
+  PATTERN_KEYS.filter((k) => n[k] !== undefined).length !== 1 || kidsOf(n).some(misshapen);
+
 const kidsOf = (n: MatchNode): MatchNode[] => [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])];
 
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
@@ -379,6 +386,9 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
   // The regex restriction runs before the pattern is constructed, so a bad
   // pattern is refused with a reason naming the rule, not a bare SyntaxError.
   let flags = '';
+  if (misshapen(rule.match)) {
+    throw new RuleError(id, `each match node needs exactly one of ${PATTERN_KEYS.join(', ')}`);
+  }
   const seq = compileSentenceSeq(rule.match, macros, id);
   const branchSources = seq ? null : compileBranches(rule.match, macros, id);
   // Only a compiled sequence knows a clause. A tree does not, and every `none_of` is one.
@@ -806,14 +816,9 @@ export function runTextRule(
   const { rule } = compiled;
   const { tok, mode, path, skips } = opts;
   const view = viewOf(tok, regions);
-  const out: EngineFinding[] = [];
+  const found: { m: RawMatch; f: EngineFinding }[] = [];
   const budget = new Budget();
   budget.start();
-
-  // Where branches set severities, the first branch in the rule wins an overlap, so one text gives one finding.
-  const order = rule.match.any_of?.some((b) => b.severity) ? rule.match.any_of : [];
-  const rank = (m: RawMatch) => (m.branch ? order.indexOf(m.branch) : -1);
-  let last: RawMatch | undefined;
 
   for (const m of matchesOf(compiled, view)) {
     if (budget.exceeded()) {
@@ -858,15 +863,17 @@ export function runTextRule(
       const endLine = lineOf(tok, Math.max(m.index, m.end - 1));
       if (endLine !== f.line) f.endLine = endLine;
     }
-    if (last && m.index < last.end) {
-      if (rank(m) > rank(last)) continue;
-      if (rank(m) < rank(last)) out.pop();
-    }
-    last = m;
-    out.push(f);
+    found.push({ m, f });
   }
 
-  return out;
+  if (!rule.match.any_of?.some((b) => b.severity)) return found.map(({ f }) => f);
+  // Where branches set severities, the branch written first wins an overlap, so one text gives one finding.
+  const kept: RawMatch[] = [];
+  for (const branch of rule.match.any_of) {
+    const own = found.map(({ m }) => m).filter((m) => m.branch === branch);
+    kept.push(...own.filter((m) => !kept.some((k) => m.index < k.end && k.index < m.end)));
+  }
+  return found.filter(({ m }) => kept.includes(m)).map(({ f }) => f);
 }
 
 /** Apply the context downgrades to a severity a region override already set; see runTextRule. */

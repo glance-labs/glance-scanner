@@ -357,6 +357,29 @@ N(
   'a CLI flag is not a jailbreak',
 );
 
+N(
+  'a node with no pattern, or with two, is refused',
+  [
+    { all_of: [{ regex: 'x' }, { none_of: [{ regex: 'y' }] }] },
+    { any_of: [{ regex: 'x' }, { none_of: [{ regex: 'y' }] }] },
+    { all_of: [{ regex: 'x' }], any_of: [{ regex: 'y' }] },
+    { regex: 'x', literal: 'y' },
+  ].every((m) => /exactly one of/.test(refusal(m) || '')),
+);
+P(
+  "flags on a combinator in a branch's none_of are reported",
+  flagsIgnored(
+    compileRule(
+      {
+        id: 'probe',
+        category: 'c',
+        severity: 'high',
+        match: { any_of: [{ regex: 'add', none_of: [{ flags: 'i', any_of: [{ regex: 'x' }] }] }] },
+      },
+      {},
+    ),
+  ),
+);
 {
   // The second branch needs no word order, so it never compiles, and the whole match is evaluated as a tree.
   const ADD = { regex: 'add', none_of: [{ regex: 'draft' }] };
@@ -404,6 +427,19 @@ N(
     'a branch that its none_of blocks does not hide the next one',
     severities({ any_of: [{ ...HOME, none_of: [{ regex: 'draft' }] }, PROJECT] }, 'add a draft to ~/hooks') ===
       'medium',
+  );
+  const [first, second, third] = ['cc dd', 'bb cc', 'aa bb'].map((regex) => ({ regex }));
+  P(
+    'a match that loses an overlap hides nothing else',
+    severities({ any_of: [{ ...first, severity: 'high' }, second, { ...third, severity: 'info' }] }, 'aa bb cc dd') ===
+      'info,high',
+  );
+  P(
+    'a match wins against every match it overlaps',
+    severities(
+      { any_of: [{ severity: 'high', regex: 'ee' }, { all_of: [{ regex: 'aa|bb' }, { regex: 'ee' }] }] },
+      'aa bb ee',
+    ) === 'high',
   );
   P(
     'matches that do not overlap are each reported',
