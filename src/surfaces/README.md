@@ -964,8 +964,8 @@ the files the tree holds under `tree_config`, with `ignored` true or false.
 
 ## Policy, and where it may come from
 
-`--policy balanced|strict`. The CLI defaults to `balanced`. An agent-side adapter or an
-informational scan can choose to pass `strict` instead.
+`--policy balanced|strict`. The CLI defaults to `balanced`. An agent-side
+adapter or an informational scan can choose to pass `strict` instead.
 
 **There is no `off` level, and asking for one is an error rather than a silent
 fallback.** A level that silences a category is the first thing a person
