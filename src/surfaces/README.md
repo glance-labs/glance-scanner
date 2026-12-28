@@ -413,8 +413,8 @@ concealment survives and the downgrade path cannot swallow it. Each finding is
 judged on its own span, so a plainly visible directive elsewhere in the same
 comment still downgrades on its own merits.
 
-An agent consuming raw markdown never sees a fence, which is why Part B passes
-`strict`.
+An agent consuming raw markdown never sees a fence, so an agent-side adapter or
+an informational scan can choose to pass `strict`.
 
 **Known and accepted:** a plain fenced HTML comment remains a bypass under
 `balanced`. It is the same bypass plain fenced text already has, so the split
@@ -964,8 +964,8 @@ the files the tree holds under `tree_config`, with `ignored` true or false.
 
 ## Policy, and where it may come from
 
-`--policy balanced|strict`. The CLI defaults to `balanced`; Part B passes
-`strict`.
+`--policy balanced|strict`. The CLI defaults to `balanced`. An agent-side adapter or an
+informational scan can choose to pass `strict` instead.
 
 **There is no `off` level, and asking for one is an error rather than a silent
 fallback.** A level that silences a category is the first thing a person
