@@ -726,6 +726,58 @@ function addAll(t, runDir, reports) {
   );
 }
 
+// FB62: a label never moves to a finding that may be another one.
+{
+  const medium = (rule, line, id) => sf(A.dir, id, rule, 'medium', '.mcp.json', line);
+  const was = medium('unpinned_remote_exec', 3, 'old00001');
+  const now = medium('unpinned_remote_execution', 3, 'new00001');
+  const cases = [
+    ['the renamed rule at the same place', [was], [now], true],
+    ['a new id under an unchanged rule', [{ ...was, rule: now.rule }], [now], false],
+    ['another line', [{ ...was, line: 4 }], [now], false],
+    ['another file', [{ ...was, path: path.join(A.dir, 'b.json') }], [now], false],
+    ['another severity', [{ ...was, severity: 'high' }], [now], false],
+    ['another context', [{ ...was, contexts: ['quoted_negation'] }], [now], false],
+    ['two old findings there', [was, { ...was, id: 'old00002' }], [now], false],
+    ['two new findings there', [was], [now, { ...now, id: 'new00002' }], false],
+    ['another pin', [was], [now], false, '0'.repeat(40)],
+  ];
+  const wrong = cases.filter(([, before, after, carries, commit], i) => {
+    const t = tree(`place-${i}`);
+    const [run1, run2] = ['2026-01-01', '2026-02-01'].map((n) => path.join(t.fp, 'surfaces', n));
+    addAll(t, run1, [['acme/one', A.dir, surfacesReport(A.dir, before)]]);
+    labelAll(run1);
+    if (commit)
+      edit(run1, (d) => {
+        d.repos[0].commit = commit;
+      });
+    addAll(t, run2, [['acme/one', A.dir, surfacesReport(A.dir, after)]]);
+    return (repoOf(run2, 'acme/one').findings[0].label === 'true-positive') !== carries;
+  });
+  ok(
+    'FB62 a label moves to a new id only for a renamed rule, at one place, in one pin',
+    !wrong.length,
+    wrong.map(([name]) => name).join(', '),
+  );
+}
+
+// FB63: a repo the newest run lacks is compared with the last run that has it.
+{
+  const t = tree('skipped');
+  const at = (n) => path.join(t.fp, 'surfaces', n);
+  const lost = sf(A.dir, 'lost0001', 'autorun_hook', 'high', 'dir/lost.md', 2);
+  addAll(t, at('2026-01-01'), [['acme/one', A.dir, surfacesReport(A.dir, [lost])]]);
+  labelAll(at('2026-01-01'));
+  addAll(t, at('2026-02-01'), [['acme/two', B.dir, surfacesReport(B.dir, [])]]);
+  addAll(t, at('2026-03-01'), [['acme/one', A.dir, surfacesReport(A.dir, [])]]);
+  const md = run(t, ['report', '--run', at('2026-03-01')]).out;
+  ok(
+    'FB63 a lost label shows when the newest run lacks the repo',
+    /\| acme\/one \| dir\/lost\.md \| 2 \| `autorun_hook` \| true-positive \|/.test(md),
+    md,
+  );
+}
+
 // FB46-FB51: check holds the run to the human rows of the exfil-report labels.jsonl.
 {
   const P = clone('plugins');
@@ -748,6 +800,30 @@ function addAll(t, runDir, reports) {
       'orchestrate/skills/orchestrate/scripts/cli/comments.ts',
       56,
     );
+
+  const h = withRepos('human-carry', [pin('mattpocock/skills', M)]);
+  const copied = (name, findings) => {
+    const dir = path.join(h.fp, 'surfaces', name);
+    addAll(h, dir, [['mattpocock/skills', M.dir, surfacesReport(M.dir, findings)]]);
+    return repoOf(dir, 'mattpocock/skills').findings;
+  };
+  const other = [
+    [{ ...logic(M.dir, 'x1'), severity: 'high' }],
+    [{ ...logic(M.dir, 'x2'), rule: 'override_prior_instructions' }],
+    [logic(M.dir, 'x3'), { ...logic(M.dir, 'x4'), rule: 'credential_exfiltration_instruction' }],
+  ].flatMap((f, i) => copied(`2026-01-0${i + 1}`, f));
+  const [first] = copied('2026-02-01', [logic(M.dir)]);
+  const [again] = copied('2026-03-01', [logic(M.dir)]);
+  ok(
+    "FB64 a send finding takes a person's label from labels.jsonl, and the next run names the run it came from",
+    first.label === 'true-positive' && first.from === 'exfil-labels' && first.note && again.from === '2026-02-01',
+    JSON.stringify([first, again]),
+  );
+  ok(
+    'FB65 another severity, another rule or two sends on the line wait for a label',
+    other.length === 4 && other.every((f) => f.label === null),
+    JSON.stringify(other),
+  );
 
   const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('mattpocock/skills', M)]);
   const run1 = path.join(t.fp, 'surfaces', '2026-01-01');

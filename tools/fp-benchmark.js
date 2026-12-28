@@ -178,39 +178,44 @@ const sameRule = (o, f) =>
   ruleOf(o) === ruleOf(f) || deprecatedIdsFor(`surfaces/${ruleOf(f)}`).includes(`surfaces/${ruleOf(o)}`);
 
 /**
- * The finding of an older entry that is `f`. A new id scheme or a renamed rule changes the id, so at one commit the
- * place decides, when a single finding of each run is there.
+ * The finding of an older entry that is `f`. A renamed rule changes the id, so at one commit the place decides, when a
+ * single finding of each run is there. Under an unchanged rule name, a new id is another finding.
  */
 function earlierOf(old, entry, f) {
   const byId = old.findings.find((o) => o.id === f.id);
   if (byId || old.commit !== entry.commit) return byId;
-  const twin = (a, b) => a.path === b.path && a.line === b.line && alike(a, b);
+  const twin = (a, b) => a.path === b.path && a.line === b.line;
   const was = old.findings.filter((o) => twin(o, f) && sameRule(o, f));
   const now = entry.findings.filter((x) => was[0] && twin(was[0], x) && sameRule(was[0], x));
-  return was.length === 1 && now.length === 1 ? was[0] : undefined;
+  return was.length === 1 && now.length === 1 && ruleOf(was[0]) !== ruleOf(f) ? was[0] : undefined;
 }
 
-/** Copy labels from the newest earlier run that scanned this repo, for findings that did not change. */
-function carry(r, entry) {
+/** The newest earlier run that scanned this repo, and what it recorded. */
+function lastScan(r, repo) {
   for (const name of earlierRuns(r)) {
     const prev = readJson(path.join(path.dirname(r.run), name, 'results.json'), `${name}/results.json`);
-    const old = prev.repos.find((x) => x.repo === entry.repo);
-    if (!old) continue;
-    for (const f of entry.findings) {
-      const o = earlierOf(old, entry, f);
-      if (!o?.label || !alike(o, f) || !sameRule(o, f)) continue;
-      Object.assign(f, {
-        triage: o.triage,
-        agent_label: o.agent_label,
-        label: o.label,
-        by: 'carried',
-        from: o.by === 'carried' ? o.from : name,
-      });
-      if (o.note) f.note = o.note;
-    }
-    return { name, old };
+    const old = prev.repos.find((x) => x.repo === repo);
+    if (old) return { name, old };
   }
   return { name: null, old: null };
+}
+
+/** Copy labels from that run, for findings that did not change. Returns its name. */
+function carry(r, entry) {
+  const { name, old } = lastScan(r, entry.repo);
+  for (const f of old ? entry.findings : []) {
+    const o = earlierOf(old, entry, f);
+    if (!o?.label || !alike(o, f) || !sameRule(o, f)) continue;
+    Object.assign(f, {
+      triage: o.triage,
+      agent_label: o.agent_label,
+      label: o.label,
+      by: 'carried',
+      from: o.by === 'carried' && o.from !== HUMAN_FROM ? o.from : name,
+    });
+    if (o.note) f.note = o.note;
+  }
+  return name;
 }
 
 /** The surfaces gate's labels for a repo, by id; empty when the gate has none. */
@@ -225,7 +230,7 @@ function carryGate(entry) {
   const labels = gateLabels(entry.repo);
   for (const f of entry.findings) {
     const l = sameGateLabel(labels, f);
-    if (!f.label && l) Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM });
+    if (!f.label && l) Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM, note: l.note });
   }
 }
 
@@ -255,7 +260,15 @@ const humanLabel = (h) => (h.label === 'TP' ? 'true-positive' : 'false-positive'
 function carryHuman(entry) {
   for (const f of entry.findings) {
     const h = !f.label && humanRow(entry.repo, f);
-    if (h) Object.assign(f, { label: humanLabel(h), by: 'carried', from: HUMAN_FROM, note: h.note });
+    // A row names a line, not a finding: with two sends there, a person decides.
+    const sends = entry.findings.filter((x) => SENDS.includes(ruleOf(x)) && x.path === f.path && x.line === f.line);
+    if (!h || sends.length > 1) continue;
+    Object.assign(f, {
+      label: humanLabel(h),
+      by: 'carried',
+      from: HUMAN_FROM,
+      note: h.note || `labels.jsonl row ${h.n}`,
+    });
   }
 }
 
@@ -299,7 +312,7 @@ function add() {
     raw: `raw/${rawName(repo)}`,
     findings: normalize(report, roots),
   };
-  const { name: prevName } = carry(r, entry);
+  const prevName = carry(r, entry);
   const fromRuns = entry.findings.filter((f) => f.label).length;
   carryGate(entry);
   const fromGate = entry.findings.filter((f) => f.from === GATE_FROM).length;
@@ -466,9 +479,7 @@ function report() {
   const r = openRun();
   const res = readJson(r.file, 'results.json');
   const prevName = earlierRuns(r)[0];
-  const prev = prevName
-    ? readJson(path.join(path.dirname(r.run), prevName, 'results.json'), `${prevName}/results.json`)
-    : null;
+  const before = new Map(res.repos.map((x) => [x.repo, lastScan(r, x.repo).old]));
   const all = res.repos.flatMap((x) => x.findings);
   const count = (pred) => all.filter(pred).length;
   const tally = (fs_) => {
@@ -482,9 +493,8 @@ function report() {
     if (fps(x).length > 1) return 'no';
     return fps(x).length + open(x).length > 1 ? 'not known' : 'yes';
   };
-  const before = (x) => prev?.repos.find((p) => p.repo === x.repo);
   const row = (x) => {
-    const old = before(x);
+    const old = before.get(x.repo);
     const rules = tally(fps(x))
       .map(([k, n]) => `\`${field(k)}\` ×${n}`)
       .join(', ');
@@ -509,8 +519,9 @@ function report() {
 
   const waiting = gate.filter((x) => verdict(x) === 'not known').length;
   const gone = res.repos.flatMap((x) => {
-    const kept = new Set(before(x) ? x.findings.map((f) => earlierOf(before(x), x, f)) : []);
-    return (before(x)?.findings || []).filter((o) => o.label && !kept.has(o)).map((o) => ({ ...o, repo: x.repo }));
+    const old = before.get(x.repo);
+    const kept = new Set(old ? x.findings.map((f) => earlierOf(old, x, f)) : []);
+    return (old?.findings || []).filter((o) => o.label && !kept.has(o)).map((o) => ({ ...o, repo: x.repo }));
   });
 
   const lines = [
@@ -545,7 +556,8 @@ function report() {
       ? [
           '| Repo | File | Line | Rule | Label |\n|---|---|---:|---|---|',
           ...gone.map(
-            (o) => `| ${o.repo} | ${field(o.path)} | ${o.line ?? ''} | \`${field(ruleOf(o))}\` | ${o.label} |`,
+            (o) =>
+              `| ${o.repo} | ${o.path.split('/').map(field).join('/')} | ${o.line ?? ''} | \`${field(ruleOf(o))}\` | ${o.label} |`,
           ),
         ]
       : ['None.']),

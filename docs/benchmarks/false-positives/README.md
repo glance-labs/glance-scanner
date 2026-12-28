@@ -27,16 +27,15 @@ earlier run named in `from`, from the surfaces gate's labels when `from` is
 A label carries forward. `add` copies the label of each id the previous run
 saw, when its rule, severity and contexts are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
-pins. When the id is new because its rule was renamed or ids are built another
-way, `add` still copies the label at an unchanged pin: the path, line, severity
-and contexts must match, with one finding there in each run, and the rule must be
-the same or list the old name as retired in `src/sarif/rules.ts`. A send finding
-no earlier run labelled takes a person's label from `labels.jsonl`. An id no
-earlier run labelled takes its label from the
+pins. When a rule was renamed, its findings get new ids. `add` then copies the
+label at an unchanged pin, if `src/sarif/rules.ts` lists the old name as retired
+for the new one, and each run has exactly one such finding with that path, line,
+severity and contexts. An id no earlier run labelled takes its label from the
 [surfaces gate's labels](../../gates/README.md#labels) for
 that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
-new labels in its first run.
+new labels in its first run. A send finding still without a label takes a
+person's label from `labels.jsonl`, when it is the only send on that line.
 
 ### First pass
 
