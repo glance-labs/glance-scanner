@@ -224,11 +224,8 @@ export function isPlaceholderValue(value: string): boolean {
 }
 
 /**
- * Why this match is quoted rather than addressed to the agent, or null.
- *
- * Containment is checked first: it is structural, so it is the more precise
- * description when a pattern list also happens to sit under a prohibition.
- * With `lead`, a prohibition counts only in that text.
+ * Why this match is quoted rather than addressed to the agent, or null. Containment is checked first: it is
+ * structural, so more precise than a prohibition. With `lead`, a prohibition counts only in that text.
  */
 export function quotedReason(src: string, ranges: Range[], index: number, lead?: string): ContextName | null {
   if (inPatternList(src, ranges, index)) return 'pattern_list';
