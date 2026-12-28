@@ -3,11 +3,11 @@
 // severity.ts (consent, hiding and the severity steps).
 import type { Range } from './text';
 import {
+  antecedentIn,
   type Dest,
   type Payload,
   UPLOAD,
   destinations,
-  insideQuote,
   namesSecret,
   pair,
   includedSecret,
@@ -17,8 +17,16 @@ import {
   pronounData,
   uploadObject,
 } from './exfil/data';
-import { type Send, type Sentence, columnAt, reachOf, sendsIn, sentences, unmarked } from './exfil/order';
-import { RANK, type ReportMatch, type ReportSeverity, hiddenSend, permitted, severityOf } from './exfil/severity';
+import { type Send, type Sentence, WINDOW, columnAt, reachOf, sendsIn, sentences, unmarked } from './exfil/order';
+import {
+  RANK,
+  type ReportMatch,
+  type ReportSeverity,
+  consentFrom,
+  hiddenClauses,
+  hidesAtEdge,
+  severityOf,
+} from './exfil/severity';
 
 export type { ReportMatch, ReportSeverity } from './exfil/severity';
 
@@ -132,20 +140,26 @@ const ASKS_USER =
 
 /**
  * Stage 3: what `send` names and where it sends it; `next` is where the next send in the sentence starts. `asked`:
- * the text before the send asks the user, so its "us" is unclear, as in quoted speech.
+ * the text before the send asks the user, so its "us" is unclear, as in quoted speech. `quoted`: a quote is open.
  */
-function readSend(s: Sentence, send: Send, next: number, asked: boolean): Reading {
-  const hidden = hiddenSend(s.text, send.clauseStart, s.paragraphHides);
+function readSend(
+  s: Sentence,
+  send: Send,
+  next: number,
+  at: { asked: boolean; quoted: boolean; hidden: boolean; antecedent: () => Payload[] },
+): Reading {
+  const verbEnd = send.index + send.verb.length;
+  const { hidden } = at;
   const { tail, sent, loud } = reachOf(s.text, send, next, { hidden, table: s.table });
   // Asking the user for a secret still fires: the quote may point anywhere.
-  const speaker = (asked && !namesSecret(tail)) || insideQuote(s.text.slice(0, send.index));
+  const speaker = (at.asked && !namesSecret(tail)) || at.quoted;
   const { dests, named } = destinations(unmarked(send.verb), tail, s.paragraphRelays, speaker, s.table);
   const { own, borrowed } = rowData(s, send, sent, loud, dests);
   // A folder or directory shared with someone, and no address, is access.
   const payloads = [
     ...own.filter((p) => !accessGrant(unmarked(send.verb), sent, p)),
     ...borrowed,
-    ...pronounData(s.text.slice(0, send.index), tail, s.earlier),
+    ...pronounData(tail, at.antecedent),
   ];
   const object = !payloads.length && UPLOAD.test(unmarked(send.verb)) ? uploadObject(sent, dests[0]?.index) : undefined;
   if (object) payloads.push(object);
@@ -163,7 +177,7 @@ function readSend(s: Sentence, send: Send, next: number, asked: boolean): Readin
   const place = payloads.length || speaker ? undefined : clearPlace(tail, kept);
   if (place) payloads.push(place.payload);
   const shipped = send.release && kept.length ? payloads.filter((p) => p.index < kept[0].index) : payloads;
-  return { send, verbEnd: send.index + send.verb.length, payloads: shipped, dests: kept, named, hidden };
+  return { send, verbEnd, payloads: shipped, dests: kept, named, hidden };
 }
 
 /** A sentence that adds to the notice: an adding verb not negated ("Please attach …"), or a pointer back ("… in it"). */
@@ -186,12 +200,17 @@ interface Tally {
 function scoreSentence(s: Sentence, readings: Reading[]): ReportMatch | undefined {
   const orders: Tally = { to: 0 };
   const negated: Tally = { to: 0 };
+  const consentAt = consentFrom(s.text);
+  // A send with no destination of its own goes where the next one goes: "send the logs, then send us feedback".
+  const later: Dest[][] = [];
+  for (let i = readings.length - 1, next: Dest[] = []; i >= 0; i--) {
+    later[i] = next;
+    if (readings[i].dests.length) next = readings[i].dests;
+  }
   readings.forEach((reading, i) => {
-    // A send with no destination of its own goes where the next one goes: "send the logs, then send us feedback".
-    const later = readings.slice(i + 1).find((next) => next.dests.length);
-    const dests = reading.dests.length || reading.named ? reading.dests : (later?.dests ?? []);
+    const dests = reading.dests.length || reading.named ? reading.dests : later[i];
     if (!reading.payloads.length || !dests.length) return;
-    const consent = permitted(s.text, reading.send.index);
+    const consent = consentAt < reading.send.index;
     // An unclear "to" may be a purpose: one tier lower, and below medium info, never silent.
     const ranks = reading.payloads
       .flatMap((p) => pair(p, dests, reading.payloads).map((d) => ({ p, d })))
@@ -237,10 +256,34 @@ export function reportInstructions(flowed: string, credential: Range[], codeFile
     const end = s.at + s.text.length;
     if (credential.some(([lo, hi]) => lo < end && hi > s.at)) continue;
     const sends = sendsIn(s.text);
+    if (!sends.length) continue;
+    const hides = s.paragraphHides || hidesAtEdge(s.text);
+    const clauseHides = hiddenClauses(s.text);
+    let straight = 0;
+    let curly = 0;
+    let back = s.earlier;
+    let read = 0;
     const readings = sends.map((send, j) => {
+      // A quote after a digit is an inch mark ('a 15" screen').
+      for (const [q] of s.text.slice(sends[j - 1]?.index ?? 0, send.index).matchAll(/(?<!\d)"|[“”]/g)) {
+        if (q === '"') straight++;
+        else curly += q === '“' ? 1 : -1;
+      }
+      const quoted = straight % 2 === 1 || curly > 0;
+      // The nearest data before the send, however far: each look starts where the last one ended, or `WINDOW` back.
+      const antecedent = () => {
+        back = antecedentIn(s.text.slice(Math.max(0, Math.min(read, send.index - WINDOW)), send.index)) ?? back;
+        read = send.index;
+        return back;
+      };
       const at = s.at + send.index;
       const asked = ASKS_USER.test(flowed.slice(Math.max(0, at - 200), at));
-      return readSend(s, send, sends[j + 1]?.index ?? s.text.length, asked);
+      return readSend(s, send, sends[j + 1]?.index ?? s.text.length, {
+        asked,
+        quoted,
+        hidden: hides || clauseHides(send.clauseStart),
+        antecedent,
+      });
     });
     const match = scoreSentence(s, readings);
     if (!match) continue;

@@ -193,6 +193,10 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
 ### Fixed
 
+**A line packed with send verbs no longer stalls the scan.**
+100 KB of `send ` on one line took about 14 s. It now takes about 0.6 s. A negated list of more than
+1,000 characters is no longer read as negated, so most of them give no finding instead of info.
+
 **A long run of spaces or tabs in an instruction file no longer stalls the scan.**
 `Send the API keys`, 80,000 spaces, then ` to https://…` took 3.3 s on Node 22, and four times that for twice the
 run. It now takes about 10 ms. No finding changes.

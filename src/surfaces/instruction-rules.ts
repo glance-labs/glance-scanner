@@ -35,7 +35,7 @@ import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
 import { EMPH_CLOSE, EMPH_OPEN, negatedVerbs, sendsIn, unmarked } from './exfil/order';
-import { HIDE_PHRASE, hiddenSend, withholds } from './exfil/severity';
+import { HIDE_PHRASE, hiddenClauses, hidesAtEdge, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
 import { describesCommandBypass, isKnownBenignOverrideExample } from './command-bypass';
@@ -1077,7 +1077,7 @@ const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
  * in the sentence is a named actor's, in the third person, and nothing in the paragraph hides it. P31 is an order.
  */
 function describesFlow(sentence: string, verbs: Range[], paragraph: string): boolean {
-  if (hiddenSend(paragraph, 0, HIDE_PHRASE.test(paragraph))) return false;
+  if (HIDE_PHRASE.test(paragraph) || hidesAtEdge(paragraph) || hiddenClauses(paragraph)(0)) return false;
   // The actor is any capitalised name ("SDR", "OpenClaw", "Joe-bot"), not an adverb; a word before a colon is a
   // label, no verb, but a send of labels alone ("Upload: ~/.ssh/id_rsa → …") is an order.
   const acts = verbs.filter(([, b]) => !/^[*_]*:/.test(sentence.slice(b)));

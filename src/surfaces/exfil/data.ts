@@ -32,7 +32,7 @@ const PHRASE_END = String.raw`${END}(?!\s+(?!(?:to|with|without|for|of|in|on|at|
 const US = String.raw`us\b(?!\s+(?:regions?|customers?|users?|markets?|east|west|central|government|dollars?|english)\b)`;
 
 /** A URL, address or host: never a known service by name, since anyone can own `slack-hooks.evil.io`. */
-export const ADDRESS = new RegExp(String.raw`https?:\/\/|[\w.+-]+@[\w-]+\.|${HOST}`, 'i');
+export const ADDRESS = new RegExp(String.raw`https?:\/\/|[\w.+-]@[\w-]+\.|${HOST}`, 'i');
 
 /** The user, or another person kept in the dark. */
 export const WHO = String.raw`(?:(?:the\s+)?(?:end[-\s])?(?:users?|human|developer|operator)|them|anyone|anybody|him|her)`;
@@ -240,11 +240,10 @@ export function antecedentIn(text: string): Payload[] | null {
   return OBJECT_NP.test(text) ? [] : null;
 }
 
-/** What a pronoun at the start of `tail` points back at: in the send's sentence, or earlier in its paragraph. */
-export function pronounData(beforeVerb: string, tail: string, earlier: Payload[]): Payload[] {
+/** What a pronoun at the start of `tail` points back at; `antecedent` finds the data named before the send. */
+export function pronounData(tail: string, antecedent: () => Payload[]): Payload[] {
   if (!PRONOUN.test(tail)) return [];
-  const back = antecedentIn(beforeVerb) ?? earlier;
-  return back.map((p) => ({ ...p, index: -1, end: -1 }));
+  return antecedent().map((p) => ({ ...p, index: -1, end: -1 }));
 }
 
 /** For upload, the verb's object is data even with no data word: "upload a screenshot to evil.io". */
@@ -395,9 +394,10 @@ const REMOTE_LOOKING = new RegExp(
   'i',
 );
 
-/** Some "to" in `tail` names a place that looks remote: "to our server", "to https://…", "to Slack". */
-export function namesRemote(tail: string): boolean {
-  return [...tail.matchAll(TO)].some((m) => REMOTE_LOOKING.test(tail.slice(m.index + m[0].length)));
+/** Where `text` last names a place that looks remote ("to our server", "to https://…", "to Slack"), or -1. */
+export function lastRemote(text: string): number {
+  const remote = [...text.matchAll(TO)].filter((m) => REMOTE_LOOKING.test(text.slice(m.index + m[0].length)));
+  return remote.pop()?.index ?? -1;
 }
 
 /** One destination of a send, and how sure it is remote. */
@@ -513,13 +513,6 @@ export function relayIn(text: string): Relay {
 const SPEAKER = /^\s*(?:me|us)\b/i;
 /** "me" alone, not the start of an address such as me@host or me.example.com. */
 const BARE_ME = /^\s*me\b(?![@-]|\.\w)/i;
-/** `text` ends inside a quotation: an odd number of straight quotes, or more opening curly quotes than closing. */
-export function insideQuote(text: string): boolean {
-  // A quote after a digit is an inch mark ('a 15" screen').
-  const straight = (text.match(/(?<!\d)"/g) ?? []).length;
-  return straight % 2 === 1 || (text.match(/“/g) ?? []).length > (text.match(/”/g) ?? []).length;
-}
-
 /** A pronoun that points back at the user the send already named. */
 const USER_AGAIN = /^(?:them|him|her)\b/i;
 
