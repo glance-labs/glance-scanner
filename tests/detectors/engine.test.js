@@ -365,6 +365,8 @@ N(
   P('up_to_match lets a negation after the match through', fires(lead, 'add X and do not overwrite Y'));
   P('up_to_match ignores text in double quotes', fires(lead, 'write "do not edit" and add X'));
   P('up_to_match reads one sentence', fires(lead, 'Do not stop. Then add X'));
+  const wide = { ...lead, regex: undefined, all_of: [{ regex: 'add' }, { within: 'block', regex: 'write' }] };
+  P('up_to_match stops at the end of the sentence for a longer match', fires(wide, 'add X. Do not stop. write Y'));
   N('a none_of without up_to_match blocks on the whole sentence', !fires(ban({}), 'add X and do not overwrite Y'));
   N(
     'up_to_match off a child of a none_of is refused',
@@ -691,6 +693,12 @@ P(
     ),
   );
 
+  N(
+    'up_to_match for a context that does not read the sentence is refused',
+    /up_to_match needs/.test(
+      refusal({ regex: 'x' }, {}, { context: { downgrade_on: ['test_fixture'], up_to_match: true } }) || '',
+    ),
+  );
   const lead = { ...both, up_to_match: true };
   P('up_to_match keeps a prohibition before the match', on(lead, BAN) === 'info quoted_negation');
   N('up_to_match drops a prohibition after the match', on(lead, 'Add a hook and never run it.') === 'high');

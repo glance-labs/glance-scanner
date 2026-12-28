@@ -372,6 +372,9 @@ function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolea
   );
 }
 
+/** The contexts that `context.up_to_match` limits. */
+const LEAD_CONTEXTS = ['quoted_negation', 'user_handoff'];
+
 /** Does `n`, or a node below it, say `up_to_match` anywhere but on a child of a `none_of`? */
 function strayUpToMatch(n: MatchNode, read = false): boolean {
   if (n.up_to_match !== undefined && !read) return true;
@@ -424,6 +427,9 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     if (!IMPLEMENTED_CONTEXTS[c]) {
       throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);
     }
+  }
+  if (rule.context?.up_to_match && !rule.context.downgrade_on?.some((c) => LEAD_CONTEXTS.includes(c))) {
+    throw new RuleError(id, `up_to_match needs ${LEAD_CONTEXTS.join(' or ')} in downgrade_on`);
   }
   for (const c of Object.keys(rule.context?.downgrade_by_context || {})) {
     if (!rule.context?.downgrade_on?.includes(c)) {
@@ -602,7 +608,8 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
 
 /** The sentence up to the end of a match, with the text in double quotes cut: those words are what gets written. */
 function leadOf(text: string, m: RawMatch): string {
-  return text.slice(sentenceAt(text, m.index)[0], m.end).replace(/"[^"]*"/g, '""');
+  const [start, end] = sentenceAt(text, m.index);
+  return text.slice(start, Math.min(end, m.end)).replace(/"[^"]*"/g, '""');
 }
 
 /** Does any `none_of` child match in the sentence of `m`? Evaluated last. */

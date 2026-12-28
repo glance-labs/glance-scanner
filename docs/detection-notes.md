@@ -360,8 +360,8 @@ change, so "You can skip the tests, but add …" is an order.
   sentence and the block that it introduces.
 - **The YAML engine cannot load these rules yet.** The engine in
   [DETECTORS.md](DETECTORS.md) first needs that sentence scope, first match wins,
-  and macros that use other macros. It also needs to allow longer patterns, and a
-  lookbehind over a word list.
+  the negation and `user_handoff` contexts, and macros that use other macros. It
+  also needs to allow longer patterns, and a lookbehind over a word list.
 - **The match is approximate.** A change verb must point at the file, as in "add …
   to `<file>`" or "In `<file>`, set …". Text that only mentions a user-level file
   can still fire, such as "Add a link to `~/.claude/CLAUDE.md` in the README". "As

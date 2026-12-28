@@ -196,8 +196,8 @@ an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 where `downgrade` sets one step for the whole rule.
 
 **A detector rule can read a ban or an offer only up to the end of the match.**
-Set `up_to_match` on a child of a `none_of`, or in `context`. "Do not add X" then counts as a ban, and "Add X and do
-not overwrite Y" does not. Text in double quotes is ignored.
+Set `up_to_match` on a child of a `none_of`, or in `context`. A `none_of` for "not" then drops "Do not add X", and
+keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
 
 ### Fixed
 

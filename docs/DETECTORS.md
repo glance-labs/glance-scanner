@@ -313,10 +313,19 @@ stopped firing altogether.
 
 Obviously fake values are dropped by the `not_placeholder_word` filter, not downgraded by a context, because a context only lowers severity for softer signals.
 
+The first three are exclusive: `pattern_list` is checked first, then
+`pattern_enumeration`, then `quoted_negation`, because a structural reason is
+the more precise one. In the engine, `test_fixture` can hold alongside any of
+them, but no shipped rule lists it in `downgrade_on`, so the engine never
+applies it; the surfaces scan applies it to instruction findings itself. Why
+each is shaped as it is, and the fixtures that pin it:
+`docs/detection-notes.md`, "Contexts".
+
 With `up_to_match: true` in a rule's `context`, `quoted_negation` and
 `user_handoff` read only the match's sentence, up to the end of the match and
-without the text in double quotes. This rule sends a banned change to `info` and
-lowers an offered one by one level:
+without the text in double quotes. A line break ends the sentence. This rule
+lowers "Never run it to add a hook" to `info`, and "You can add a hook" by one
+level:
 
 ```yaml
 context:
@@ -325,13 +334,8 @@ context:
   up_to_match: true
 ```
 
-The first three are exclusive: `pattern_list` is checked first, then
-`pattern_enumeration`, then `quoted_negation`, because a structural reason is
-the more precise one. In the engine, `test_fixture` can hold alongside any of
-them, but no shipped rule lists it in `downgrade_on`, so the engine never
-applies it; the surfaces scan applies it to instruction findings itself. Why
-each is shaped as it is, and the fixtures that pin it:
-`docs/detection-notes.md`, "Contexts".
+"Do not add a hook" is not `quoted_negation`, which needs a verb such as "run" or
+"follow". To drop a plain negation, use a `none_of` with `up_to_match`.
 
 Every one of these is **attacker-controllable**. A payload can wrap itself in a
 prohibition, sit in a table under a heading reading "Attack patterns", or be
