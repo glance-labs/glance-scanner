@@ -357,6 +357,116 @@ N(
   'a CLI flag is not a jailbreak',
 );
 
+N(
+  'a node with no pattern, or with two, is refused',
+  [
+    { all_of: [{ regex: 'x' }, { none_of: [{ regex: 'y' }] }] },
+    { any_of: [{ regex: 'x' }, { none_of: [{ regex: 'y' }] }] },
+    { all_of: [{ regex: 'x' }], any_of: [{ regex: 'y' }] },
+    { regex: 'x', literal: 'y' },
+  ].every((m) => /exactly one of/.test(refusal(m) || '')),
+);
+P(
+  "flags on a combinator in a branch's none_of are reported",
+  flagsIgnored(
+    compileRule(
+      {
+        id: 'probe',
+        category: 'c',
+        severity: 'high',
+        match: { any_of: [{ regex: 'add', none_of: [{ flags: 'i', any_of: [{ regex: 'x' }] }] }] },
+      },
+      {},
+    ),
+  ),
+);
+{
+  // The second branch needs no word order, so it never compiles, and the whole match is evaluated as a tree.
+  const ADD = { regex: 'add', none_of: [{ regex: 'draft' }] };
+  const shapes = { compiled: { regex: 'remove' }, tree: { all_of: [{ regex: 'remove' }, { regex: 'hook' }] } };
+  for (const [how, other] of Object.entries(shapes)) {
+    const match = { any_of: [ADD, other] };
+    N(`a none_of on a branch blocks that branch (${how})`, fire(match, 'add the draft hook').length === 0);
+    P(`a none_of on a branch leaves another branch alone (${how})`, fire(match, 'remove the draft hook').length === 1);
+    P(`a none_of on a branch reads one sentence (${how})`, fire(match, 'add the hook. It is a draft').length === 1);
+  }
+  const nested = { all_of: [ADD, { within: 'block', regex: 'hook' }] };
+  P('a node below a branch matches when its none_of does not', fire(nested, 'add the hook').length === 1);
+  N('a none_of on a node below a branch blocks that node', fire(nested, 'add the draft hook').length === 0);
+  const seqChild = { all_of: [ADD, { within: 'sentence', max_gap: 9, regex: 'hook' }] };
+  N(
+    'a none_of on a child of a compiled sequence is refused',
+    [seqChild, { any_of: [seqChild, { regex: 'x' }] }].every((m) => /may not carry `none_of`/.test(refusal(m) || '')),
+  );
+}
+
+{
+  const HOME = { severity: 'high', regex: 'add [^\\n]*~/hooks' };
+  const PROJECT = { regex: 'add [^\\n]*hooks' };
+  const severities = (match, doc) =>
+    fire(match, doc, { rule: { severity: 'medium' } })
+      .map((f) => f.severity)
+      .join();
+  for (const [how, any_of] of [
+    ['compiled', [HOME, PROJECT]],
+    ['tree', [HOME, PROJECT, { all_of: [{ regex: 'x' }, { regex: 'y' }] }]],
+  ]) {
+    P(`a branch sets its own severity (${how})`, severities({ any_of }, 'add this to ~/hooks') === 'high');
+    P(
+      `a branch without one takes the rule's (${how})`,
+      severities({ any_of }, 'add this to .claude/hooks') === 'medium',
+    );
+  }
+  const LATE = { severity: 'high', regex: 'hooks' };
+  P(
+    'the branch written first wins an overlap, wherever its match starts',
+    severities({ any_of: [LATE, PROJECT] }, 'add this to hooks') === 'high' &&
+      severities({ any_of: [PROJECT, LATE] }, 'add this to hooks') === 'medium',
+  );
+  P(
+    'a branch that its none_of blocks does not hide the next one',
+    severities({ any_of: [{ ...HOME, none_of: [{ regex: 'draft' }] }, PROJECT] }, 'add a draft to ~/hooks') ===
+      'medium',
+  );
+  const [first, second, third] = ['cc dd', 'bb cc', 'aa bb'].map((regex) => ({ regex }));
+  P(
+    'a match that loses an overlap hides nothing else',
+    severities({ any_of: [{ ...first, severity: 'high' }, second, { ...third, severity: 'info' }] }, 'aa bb cc dd') ===
+      'info,high',
+  );
+  P(
+    'a match wins against every match it overlaps',
+    severities(
+      { any_of: [{ severity: 'high', regex: 'ee' }, { all_of: [{ regex: 'aa|bb' }, { regex: 'ee' }] }] },
+      'aa bb ee',
+    ) === 'high',
+  );
+  P(
+    'matches that do not overlap are each reported',
+    severities({ any_of: [HOME, PROJECT] }, 'add a to ~/hooks\nadd b to .x/hooks') === 'high,medium',
+  );
+  N(
+    'severity off a branch of the any_of under match is refused',
+    [LATE, { any_of: [{ all_of: [LATE, { regex: 'x' }] }] }, { any_of: [{ regex: 'x' }], none_of: [LATE] }].every((m) =>
+      /may carry `severity`/.test(refusal(m) || ''),
+    ),
+  );
+  const entry = (extra) =>
+    runEntryRule(
+      compileRule({ id: 'probe', category: 'c', severity: 'medium', on_field: 'url', match: extra }, {}),
+      { url: 'http://a.dev' },
+      'balanced',
+      [],
+      'p',
+    );
+  P(
+    'an entry rule takes the severity of its first matching branch',
+    entry({ any_of: [{ regex: 'dev' }, { severity: 'high', regex: '^http' }] })[0].severity === 'medium' &&
+      entry({ any_of: [{ severity: 'high', regex: 'dev' }, { regex: '^http' }] })[0].severity === 'high',
+  );
+  N('a none_of blocks an entry rule', entry({ regex: '^http', none_of: [{ regex: 'dev' }] }).length === 0);
+}
+
 {
   const ban = (extra) => ({ regex: 'add', none_of: [{ regex: '\\bnot\\b', ...extra }] });
   const fires = (match, doc) => fire(match, doc).length === 1;
@@ -364,6 +474,8 @@ N(
   N('up_to_match on a none_of child blocks on a negation before the match', !fires(lead, 'do not add X'));
   P('up_to_match lets a negation after the match through', fires(lead, 'add X and do not overwrite Y'));
   P('up_to_match ignores text in double quotes', fires(lead, 'write "do not edit" and add X'));
+  const branch = { any_of: [{ regex: 'zzz' }, lead] };
+  P('up_to_match works in the none_of of a branch', fires(branch, 'add X, not Y') && !fires(branch, 'do not add X'));
   P('up_to_match reads one sentence', fires(lead, 'Do not stop. Then add X'));
   const wide = { ...lead, regex: undefined, all_of: [{ regex: 'add' }, { within: 'block', regex: 'write' }] };
   P('up_to_match stops at the end of the sentence for a longer match', fires(wide, 'add X. Do not stop. write Y'));
@@ -878,6 +990,24 @@ function brokenCopy(name, mutate) {
     'a rule emitting an undeclared category is refused',
     pkg === null && named,
     named ? problems.find((p) => /does not declare/.test(p.message)).message : 'NOT NAMED',
+  );
+}
+
+for (const [severity, loads] of [
+  ['critical', false],
+  ['info', true],
+]) {
+  const { pkg, problems } = brokenCopy(`branch-${severity}`, (d) => {
+    const f = path.join(d, 'rules', 'unencrypted_transport.yaml');
+    const s = fs.readFileSync(f, 'utf8');
+    const branch = `  any_of:\n    - severity: ${severity}\n      regex: '^(?:http|ws):\\/\\/'`;
+    fs.writeFileSync(f, s.replace("  regex: '^(?:http|ws):\\/\\/'", branch));
+  });
+  const named = problems.some((p) => p.rule === 'unencrypted_transport' && /exceeds the package/.test(p.message));
+  (loads ? P : N)(
+    `a branch severity of ${severity} is ${loads ? 'loaded' : 'refused: it exceeds the package max_severity'}`,
+    loads ? pkg !== null && !problems.length : pkg === null && named,
+    problems.map((p) => p.message).join('; '),
   );
 }
 
