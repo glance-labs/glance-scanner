@@ -10,10 +10,10 @@ git log.
 ### Breaking
 
 **A link or an `@path` import that leads out of the scanned folder makes the scan exit 2.**
-The scan names the file and does not open it. This covers instruction files, MCP and settings configs, agent folders,
-plugins, skills, and scripts that an auto-run config runs. Scan a folder that holds both ends, or pass
-`--follow-outside-symlinks`. A link to a credential, session, or history file is never opened, wherever it leads:
-remove it, or pass `--allow-incomplete`.
+This covers instruction files, MCP and settings configs, agent folders, plugins, skills, and scripts that an auto-run
+config runs. Scan a folder that holds both ends, or pass `--follow-outside-symlinks`. A link to a session or history
+file, or to a credential file the scan knows, such as `.env` or an SSH key, exits 2 wherever it leads: remove it. To
+accept any of these links as unscanned, pass `--allow-incomplete`.
 
 **A baseline entry takes `rule` in place of `category`.**
 `scan` exits 2 on an entry in `.glance/baseline.yml` that has `category`. Rewrite each entry with the `rule` and
@@ -107,13 +107,13 @@ It is `critical` when every tool call runs unasked, such as `bypassPermissions` 
 is `high`. It covers Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, and VS Code.
 
 **`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, and `SKILL.md`.**
-An agent reads an imported file as part of the file that imports it, so the scan now does too. It never opens an
-imported credential file.
+An agent reads an imported file as part of the file that imports it, so the scan now does too. It skips an import of a
+credential file it knows, such as `.env` or an SSH key.
 
 **`scan --follow-outside-symlinks` reads agent files linked or imported from outside the scanned folder.**
-It reads each one as if it were in the folder, and never opens a credential or session file. The flag does not work
-with `--repo` or `--inventory`. With `--scan-global-common-paths`, links in a global folder may lead out of that folder
-without this flag.
+It reads each one as if it were in the folder, but still opens no session file and no credential file it knows. The
+flag does not work with `--repo` or `--inventory`. With `--scan-global-common-paths`, links in a global folder may
+lead out of that folder without this flag.
 
 **Every finding names the rule that matched, and `scan --list-rules` prints every rule by category.**
 `--json` has `rule` in `findings`, `allowed`, and `baselined`. SARIF has `glance/rule` on each result. A SARIF rule has
