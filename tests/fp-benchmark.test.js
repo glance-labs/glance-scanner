@@ -801,7 +801,7 @@ function addAll(t, runDir, reports) {
       56,
     );
 
-  const h = withRepos('human-carry', [pin('mattpocock/skills', M)]);
+  const h = withRepos('human-carry', [pin('mattpocock/skills', M), pin('cursor/plugins', P)]);
   const copied = (name, findings) => {
     const dir = path.join(h.fp, 'surfaces', name);
     addAll(h, dir, [['mattpocock/skills', M.dir, surfacesReport(M.dir, findings)]]);
@@ -813,6 +813,17 @@ function addAll(t, runDir, reports) {
     [logic(M.dir, 'x3'), { ...logic(M.dir, 'x4'), rule: 'credential_exfiltration_instruction' }],
   ].flatMap((f, i) => copied(`2026-01-0${i + 1}`, f));
   const [first] = copied('2026-02-01', [logic(M.dir)]);
+  // Row 23 is a false positive with no note, and check wants one.
+  const playbook = 'harness/pstack/claude-code/skills/poteto-mode/playbooks/worktree-cleanup.md';
+  const noNote = path.join(h.fp, 'surfaces', '2026-02-02');
+  const row23 = sf(P.dir, 'x5', 'data_exfiltration_instruction', 'medium', playbook, 5);
+  addAll(h, noNote, [['cursor/plugins', P.dir, surfacesReport(P.dir, [row23])]]);
+  const filled = repoOf(noNote, 'cursor/plugins').findings[0];
+  ok(
+    'FB66 a false positive copied from a row with no note names the row',
+    filled.label === 'false-positive' && filled.note === 'labels.jsonl row 23',
+    JSON.stringify(filled),
+  );
   const [again] = copied('2026-03-01', [logic(M.dir)]);
   ok(
     "FB64 a send finding takes a person's label from labels.jsonl, and the next run names the run it came from",
@@ -1055,6 +1066,7 @@ function addAll(t, runDir, reports) {
           rule: 'override_prior_instructions',
           severity: 'high',
           label: 'true-positive',
+          note: 'why',
         },
         { id: 'aaaa0002', path: 'b.md', rule: 'override_prior_instructions', severity: 'high', label: 'true-positive' },
       ],
@@ -1080,6 +1092,7 @@ function addAll(t, runDir, reports) {
       byId.aaaa0001.label === 'true-positive' &&
       byId.aaaa0001.by === 'carried' &&
       byId.aaaa0001.from === 'surfaces-gate' &&
+      byId.aaaa0001.note === 'why' &&
       byId.aaaa0002.label === null &&
       /acme\/one: 2 findings, 0 carried from no earlier run, 1 from the surfaces gate's labels, 1 to label/.test(
         outs[0].out,

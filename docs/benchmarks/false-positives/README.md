@@ -29,8 +29,8 @@ saw, when its rule, severity and contexts are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
 pins. When a rule was renamed, its findings get new ids. `add` then copies the
 label at an unchanged pin, if `src/sarif/rules.ts` lists the old name as retired
-for the new one, and each run has exactly one such finding with that path, line,
-severity and contexts. An id no earlier run labelled takes its label from the
+for the new one, and each run has exactly one such finding at that path and line,
+with the same severity and contexts. An id no earlier run labelled takes its label from the
 [surfaces gate's labels](../../gates/README.md#labels) for
 that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
