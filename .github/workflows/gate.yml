@@ -1,5 +1,5 @@
-# The regression gate (docs/gates/README.md). On demand, or called by
-# another workflow before a release; never on push: it needs the network.
+# The regression gate (docs/gates/README.md). On demand, or called by CI on
+# every pull request and push to main. It needs the network for the clones.
 name: Regression Gate
 
 on:
@@ -31,7 +31,7 @@ permissions:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -40,6 +40,14 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci && npm run build
+      # The clones only, keyed on their pins and the repo asked for, so a one-repo
+      # run never stands in for the whole corpus. Reports and results are written fresh.
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/gate
+            !${{ runner.temp }}/gate/*.json
+          key: surfaces-gate-${{ inputs.repo || 'all' }}-${{ hashFiles('tests/surfaces-gate/corpus.json') }}
       # The inputs go through env, never pasted into the script.
       - env:
           MODE: ${{ inputs.mode }}

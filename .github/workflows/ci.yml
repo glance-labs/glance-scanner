@@ -1,11 +1,11 @@
 # Server-side enforcement of the public/private boundary.
-# The pre-push hook is advisory; this is not. It runs on every push and PR and
-# cannot be bypassed by a session that skipped installing hooks.
+# The pre-push hook is advisory; this is not. It runs on every PR and push to main
+# and cannot be bypassed by a session that skipped installing hooks.
 name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   # release.yml calls it on the tag. prepare-release dispatches it, because a PR
   # that GITHUB_TOKEN opens triggers no pull_request run.
@@ -71,16 +71,24 @@ jobs:
   # The repo ruleset's required status check is `build-and-test`.
   build-and-test:
     if: always()
-    needs: [test, image]
+    needs: [test, image, gate]
     runs-on: ubuntu-latest
     steps:
-      - if: needs.test.result != 'success' || needs.image.result != 'success'
+      - if: needs.test.result != 'success' || needs.image.result != 'success' || needs.gate.result != 'success'
         env:
           TEST: ${{ needs.test.result }}
           IMAGE: ${{ needs.image.result }}
+          GATE: ${{ needs.gate.result }}
         run: |
-          echo "::error::The checks, a test shard or the image did not pass: test $TEST, image $IMAGE"
+          echo "::error::The checks, a test shard, the image or the gate did not pass: test $TEST, image $IMAGE, gate $GATE"
           exit 1
+
+  # The regression gate (docs/gates/README.md): a pull request that changes what
+  # `scan` reports records the new tests/surfaces-gate/expected/ itself.
+  gate:
+    uses: ./.github/workflows/gate.yml
+    with:
+      mode: run
 
   # Builds the Dockerfile and checks the image as docs/guides/docker.md describes it.
   # Required through build-and-test, so a Dependabot base-image bump cannot merge red.
