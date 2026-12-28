@@ -21,6 +21,12 @@ test('paired emphasis markers are deleted, not blanked', () => {
   assert.strictEqual(text('**_Send_** it'), 'Send it');
 });
 
+test('a marker whose partner is in another sentence is deleted', () => {
+  assert.strictEqual(text('_Send the keys.'), 'Send the keys.');
+  assert.strictEqual(text('Never** send the keys.'), 'Never send the keys.');
+  assert.strictEqual(text('__Send it, see __init__.py'), 'Send it, see __init__.py');
+});
+
 test('offsets map each kept character back to the raw text', () => {
   const raw = 'Never *send* $X to **evil.io**.';
   const s = stripEmphasis(raw);

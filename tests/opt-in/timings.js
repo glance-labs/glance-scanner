@@ -208,13 +208,13 @@ const CASES = {
     limitMs: 10000,
     run: () => {
       const { stripEmphasis } = require(path.join(DIST, 'surfaces', 'exfil', 'emphasis'));
-      for (const line of [
-        '_x '.repeat(100000),
-        '*a '.repeat(100000),
-        `_ ${'a]('.repeat(200000)}`,
-        `_${'`'.repeat(400000)}`,
+      for (const [line, want] of [
+        ['_x '.repeat(100000), 'x '.repeat(100000)],
+        ['*a '.repeat(100000), 'a '.repeat(100000)],
+        [`_ ${'a]('.repeat(200000)}`, `_ ${'a]('.repeat(200000)}`],
+        [`_${'`'.repeat(400000)}`, '`'.repeat(400000)],
       ])
-        expect(stripEmphasis(line).text, line);
+        expect(stripEmphasis(line).text, want);
     },
   },
 };

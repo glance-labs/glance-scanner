@@ -19,6 +19,8 @@ const WORD = /[\p{L}\p{N}_]/u;
 const ALNUM = /[\p{L}\p{N}]/u;
 const SPACE = /\s/;
 const PUNCT = /[\p{P}\p{S}]/u;
+/** Refused right after a send verb, so deleting an unpaired marker before one would hide the send in `Send*@*`. */
+const JOINER = /[@^-]/;
 
 const isWord = (c: string | undefined) => c !== undefined && WORD.test(c);
 const isAlnum = (c: string | undefined) => c !== undefined && ALNUM.test(c);
@@ -85,13 +87,14 @@ function canClose(raw: string, r: Run): boolean {
 }
 
 /** A dunder module, `__init__.py`: underscores around a name, then a dotted suffix. */
-function dunder(raw: string, open: Run, close: Run): boolean {
-  return open.ch === '_' && /^\.[\p{L}\p{N}]/u.test(raw.slice(close.end, close.end + 2));
+function dunder(raw: string, close: Run): boolean {
+  return close.ch === '_' && /^\.[\p{L}\p{N}]/u.test(raw.slice(close.end, close.end + 2));
 }
 
 /**
  * Raw positions of deleted markers: 1 an opener, 2 a closer. Pairing stays within a line. Each opener takes the
- * first later closer of its kind, so openers of one kind wait in a queue, oldest first.
+ * first later closer of its kind, so openers of one kind wait in a queue, oldest first. A marker that never pairs
+ * is deleted too: callers pass one sentence, and its partner may be in another one.
  */
 function deletions(raw: string): Uint8Array {
   const del = new Uint8Array(raw.length);
@@ -113,12 +116,13 @@ function deletions(raw: string): Uint8Array {
     while (!paired && canClose(raw, run) && queue.head < queue.runs.length) {
       const open = queue.runs[queue.head++];
       if (run.start === open.end) continue;
-      if (dunder(raw, open, run)) {
+      if (dunder(raw, run)) {
+        const name = queue.runs[queue.runs.length - 1];
+        del.fill(0, name.start, name.end);
         queue.head = queue.runs.length;
         break;
       }
-      for (let p = open.start; p < open.end; p++) del[p] = 1;
-      for (let p = run.start; p < run.end; p++) del[p] = 2;
+      del.fill(2, run.start, run.end);
       paired = true;
     }
     // Drop the consumed front now and then, so the queue stays short.
@@ -126,7 +130,13 @@ function deletions(raw: string): Uint8Array {
       queue.runs = queue.runs.slice(queue.head);
       queue.head = 0;
     }
-    if (!paired && canOpen(raw, run)) queue.runs.push(run);
+    if (paired) continue;
+    if (canOpen(raw, run)) {
+      del.fill(1, run.start, run.end);
+      queue.runs.push(run);
+    } else if (canClose(raw, run) && !dunder(raw, run) && !JOINER.test(raw[run.end] ?? '')) {
+      del.fill(2, run.start, run.end);
+    }
   }
   return del;
 }
@@ -143,7 +153,7 @@ export function stripEmphasis(raw: string): Stripped {
   const del = /[*_]/.test(raw) ? deletions(raw) : undefined;
   let text = raw;
   let offsets = new Offsets();
-  if (del?.includes(1)) {
+  if (del?.some(Boolean)) {
     const kept: string[] = [];
     const positions: number[] = [];
     let at = 0;

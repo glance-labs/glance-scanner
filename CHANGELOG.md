@@ -191,8 +191,8 @@ those sends give no finding instead of `info`.
 
 **Emphasis on a send verb, or on a word before it, no longer changes the finding.**
 `_Send_ the API keys to https://…` and `**Always** send the API keys to https://…` were silent, and are now
-`critical`. `**Never** send $GITHUB_TOKEN to …` and `Never *send* …` were `critical`, and are now `info`.
-`*send*@x` is read as the handle `send@x`, and gives no finding.
+`critical`. `**Never** send $GITHUB_TOKEN to …` and `Never *send* $GITHUB_TOKEN to …` were `critical`, and are now
+`info`. `*send*@x` was `critical`. It is now read as the handle `send@x`, and gives no finding.
 
 **An MCP server launched from a git branch or a movable tag is reported as `unpinned_remote_execution`.**
 `npx -y git+https://github.com/o/r.git`, `#main`, `#v1.2.3`, and `o/r#pkg@1.2.3` were all silent. A git source now
