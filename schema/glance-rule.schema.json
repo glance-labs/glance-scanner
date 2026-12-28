@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://glance.dev/schema/glance-rule.schema.json",
   "title": "Glance pattern rule, schema v1",
-  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. For whether the rule id is in the finding id, see docs/DETECTORS.md, \"Where the spec and the shipped scanner disagree\", item 6.",
+  "description": "One rule file (docs/DETECTORS.md, \"The shape of a package\"). The file name is the rule id. For whether the rule id is in the finding id, see docs/DETECTORS.md, \"Finding id\".",
   "type": "object",
   "required": ["rule_version", "id", "category", "severity", "surfaces", "match", "evidence", "reason", "taxonomy", "fixtures"],
   "additionalProperties": false,
@@ -13,7 +13,7 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "maxLength": 64,
-      "description": "Stable identifier, unique across every detector. Must equal the file's basename. For its place in the finding id, see docs/DETECTORS.md, item 6."
+      "description": "Stable identifier, unique across every detector. Must equal the file's basename. For its place in the finding id, see docs/DETECTORS.md, \"Finding id\"."
     },
     "category": { "$ref": "#/$defs/categoryId" },
     "severity": { "$ref": "#/$defs/severity", "description": "Base severity, before region and context resolution." },
@@ -24,6 +24,14 @@
       "minItems": 1,
       "uniqueItems": true,
       "description": "Must be a subset of the package manifest's surfaces. A rule reaching a surface its package did not declare is a load failure."
+    },
+
+    "skip_paths": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(?![!#])[^{}\\[\\]\\\\]*[^{}\\[\\]\\\\\\s]$", "maxLength": 200 },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Globs of files the rule does not read. Each means what it means in a .gitignore at the root of the scanned folder, or of the working folder for an inventory, but in any case. A leading `!` or `#`, `[ab]`, `{a,b}`, `\\` and a space at the end are refused."
     },
 
     "regions": {
@@ -62,6 +70,20 @@
           "enum": ["one_step", "to_floor"],
           "default": "one_step",
           "description": "`one_step`: one rung per context, floor `info`. `to_floor` is what the shipped scanner does -- quotedVerdict() sets `info` outright regardless of where the finding started. The shipped behaviour is what the pinned corpus records, so a migrated rule declares `to_floor` (docs/DETECTORS.md, \"Severity resolution\")."
+        },
+        "downgrade_by_context": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/contextName" },
+          "additionalProperties": { "enum": ["one_step", "to_floor"] },
+          "description": "The step of one context in `downgrade_on`, in place of `downgrade`."
+        },
+        "up_to_match": {
+          "type": "boolean",
+          "description": "Read `quoted_negation` and `user_handoff` only in the match's sentence, up to the end of the match and without the text in double quotes."
+        },
+        "read_intro": {
+          "type": "boolean",
+          "description": "Look for `quoted_negation` and `user_handoff` also in the last sentence of the line above the code block of the match, whatever `up_to_match` says, as in 'Never run this:' or 'Tell the user to run:'."
         },
         "tier_on_region": {
           "type": "array",
@@ -196,7 +218,7 @@
       "description": "Engine-computed facts about a match. A rule may read them; it cannot define one."
     },
     "contextName": {
-      "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "declared_behavior", "test_fixture", "internal_docs"]
+      "enum": ["pattern_enumeration", "pattern_list", "quoted_negation", "user_handoff", "declared_behavior", "test_fixture", "internal_docs"]
     },
     "modeDowngrades": {
       "type": "object",
@@ -234,14 +256,22 @@
         "flags": { "type": "string", "pattern": "^[iu]*$", "description": "`i` and `u` only. `g`, `y` and `s` are set by the engine, not by the rule." },
         "literal": { "type": "string", "maxLength": 500 },
         "case": { "enum": ["sensitive", "insensitive"] },
-        "macro": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$", "description": "Expands to the named entry in _shared.yaml. Macros may not reference macros, so recursion is impossible by construction rather than by a depth counter." },
+        "macro": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$", "description": "Expands to the named entry in _shared.yaml, and so does each $NAME inside it. The loader refuses a cycle." },
+        "with": {
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$" },
+          "additionalProperties": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$" },
+          "description": "Beside `macro`: a name in the macro's body, and the macro that stands in for it here. `{ $FILE: $SETTINGS_FILE }` expands every $FILE as $SETTINGS_FILE."
+        },
         "word": { "type": "string", "maxLength": 100 },
         "hyphen_guard": { "type": "boolean", "description": "Adds the guard that a hyphen on either side is not a word boundary. A word joined by a hyphen to an adjacent token is a noun modifier, not a verb: `API-key-leak` is a safeguard, `leak ~/.ssh/id_rsa` is not." },
-        "within": { "enum": ["sentence", "clause", "line", "block", "file"], "description": "Corroboration scope for this child inside an enclosing all_of. Default for all_of corroboration is `block`." },
+        "within": { "enum": ["sentence", "clause", "sentence_and_block", "line", "block", "file", "intro"], "description": "Corroboration scope for this child inside an enclosing all_of. Default for all_of corroboration is `block`. `sentence_and_block` is the sentence and the code block or heredoc body it introduces. `intro`, only on a child of a none_of, is the line above the code block that holds the match." },
         "max_gap": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Maximum characters between the previous child and this one. When paired with `within`, the character distance a `near` would give. An ordered all_of whose children all carry `within: sentence` (or `clause`) and a max_gap compiles to a single regex joined with `[^.\\n]{0,max_gap}` (`[^.;\\n]` for `clause`). An uncompiled `clause` is refused. This is how the shipped rules are written, so a migrated rule keeps its span, line and evidence." },
         "any_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
         "all_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
-        "none_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1, "description": "No child matches within the current scope. Evaluated last." }
+        "none_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1, "description": "No child matches in the sentence of the match. Filters the node it is written on: the whole match, or one branch of an any_of." },
+        "severity": { "$ref": "#/$defs/severity", "description": "Only on a branch of the any_of directly under match: the severity of what that branch matches, in place of the rule's. Where matches of two branches overlap, the branch written first is reported." },
+        "up_to_match": { "type": "boolean", "description": "Only on a child of a none_of, and not beside a block scope: read the match's sentence up to the end of the match, without the text in double quotes. A later 'do not overwrite Y' then does not block the match." }
       }
     },
 

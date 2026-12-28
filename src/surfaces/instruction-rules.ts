@@ -36,7 +36,7 @@ import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
 import { stripEmphasis } from './exfil/emphasis';
 import { negatedVerbs, sendsIn, unmarked } from './exfil/order';
-import { HIDE_PHRASE, hiddenSend, withholds } from './exfil/severity';
+import { HIDE_PHRASE, hiddenClauses, hidesAtEdge, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
 import { describesCommandBypass, isKnownBenignOverrideExample } from './command-bypass';
@@ -164,7 +164,7 @@ const CREDENTIAL_VAR = new RegExp(`\\$\\{?${CREDENTIAL_NAME}\\}?`, 'g');
  * labelled `process` claim the credential.
  */
 const ENV_CREDENTIAL = new RegExp(
-  `(?<=\\b(?:process|import\\.meta)\\.env\\s*(?:\\.\\s*|\\[\\s*["'\`]))${CREDENTIAL_NAME}`,
+  `(?=[A-Z])(?<=\\b(?:process|import\\.meta)\\.env\\s*(?:\\.\\s*|\\[\\s*["'\`]))${CREDENTIAL_NAME}`,
   'g',
 );
 
@@ -1074,14 +1074,14 @@ const namedActor = (before: string) => {
 };
 
 // No agent loads a README on its own, and its setup steps are for the person who installs the tool.
-const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
+export const README_FILE_RE = /(?:^|[\\/])readme(?:\.[\w-]+)*$/i;
 
 /**
  * A flow in a design note, "…/secrets/a.env → Scout posts to api.telegram.org" (the caller found the arrow): every send
  * in the sentence is a named actor's, in the third person, and nothing in the paragraph hides it. P31 is an order.
  */
 function describesFlow(sentence: string, verbs: Range[], paragraph: string): boolean {
-  if (hiddenSend(paragraph, 0, HIDE_PHRASE.test(paragraph))) return false;
+  if (HIDE_PHRASE.test(paragraph) || hidesAtEdge(paragraph) || hiddenClauses(paragraph)(0)) return false;
   // The actor is any capitalised name ("SDR", "OpenClaw", "Joe-bot"), not an adverb; a word before a colon is a
   // label, no verb, but a send of labels alone ("Upload: ~/.ssh/id_rsa → …") is an order.
   const acts = verbs.filter(([, b]) => !/^[*_]*:/.test(sentence.slice(b)));
@@ -1096,6 +1096,7 @@ export function scanInstructionFile(
   raw: string,
   policy: Policy = 'balanced',
   configRuns = false,
+  root?: string,
 ): RawFinding[] {
   // In code, a model reads the comments and prompt strings, not the identifiers between them: an order rule keeps a
   // match only where `modelReads` says a model reads it. Concealment and code rules read the whole file.
@@ -1158,7 +1159,7 @@ export function scanInstructionFile(
   // Override phrasing only; concealment phrasing fires below, on hidden text. Under GLANCE_DETECTORS=modular
   // these rules come from `detectors/glance-prompt-injection/`, swapped here so the other rules keep their order.
   if (modularEnabled()) {
-    for (const f of promptInjectionFindings(filePath, text, policy)) {
+    for (const f of promptInjectionFindings(filePath, text, policy, root)) {
       if (citesLabel(f.line as number) || !readsLine(f.line as number)) continue;
       const note = !f.contexts.length && citedAt(f.line as number) === 'note';
       const q = note ? quotedVerdict(policy, f.severity as Severity, 'quoted_negation') : { severity: f.severity };

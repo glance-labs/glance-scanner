@@ -5,9 +5,10 @@ fails when the result changes. A repo a person has labelled is also held to
 its [labels](#labels), and the run reports how it scores against them.
 
 It checks counts per rule, severity and contexts, and each finding's id, on
-the surfaces gate corpus. Run it after any change to what `scan` reports, and
-before a release. It needs the network and takes minutes, so it is not in
-`npm test`.
+the surfaces gate corpus. CI runs it on every pull request and push to
+`main`, beside the tests, with the clones cached on the corpus's pins, and a
+release runs it through CI. It needs the network and takes minutes, so it is
+not in `npm test`. Run it yourself after any change to what `scan` reports.
 
 ## Contents
 

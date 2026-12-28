@@ -359,9 +359,13 @@ change, so "You can skip the tests, but add …" is an order.
   any order, and patterns that must not match. The code around the rules finds the
   sentence and the block that it introduces.
 - **The YAML engine cannot load these rules yet.** The engine in
-  [DETECTORS.md](DETECTORS.md) first needs that sentence scope, first match wins,
-  the negation and `user_handoff` contexts, and macros that use other macros. It
-  also needs to allow longer patterns, and a lookbehind over a word list.
+  [DETECTORS.md](DETECTORS.md) still needs:
+  - A list of rules where the first match in a sentence wins.
+  - Sentences that run over a wrapped line, and that do not end at a full stop
+    inside double quotes.
+  - Patterns over 500 characters, and a lookbehind over a word list.
+  - The repeated group `(?:-\w+\s+)*`, which the loader refuses, or a rewrite of
+    the pattern that uses it.
 - **The match is approximate.** A change verb must point at the file, as in "add …
   to `<file>`" or "In `<file>`, set …". Text that only mentions a user-level file
   can still fire, such as "Add a link to `~/.claude/CLAUDE.md` in the README". "As
@@ -394,6 +398,7 @@ The rule and its examples are
   cannot tell a verb from a noun, so it lowers rather than silences. None of
   these lowers a secret or a hidden send. Hiding raises to at least high.
 - **Reach:** to the end of the clause or table row, at most 1000 characters.
+  A negated list longer than that is not read as negated.
   In JSON and Python a quoted string then a comma ends its sentence, so a send
   never reads data from the next key.
 - **Not orders:** code-shaped text, conditions ("if…"), a counter-example

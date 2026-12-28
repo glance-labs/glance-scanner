@@ -20,6 +20,7 @@ import {
   compileRule,
   RuleError,
   restrictRegex,
+  usesMacros,
   MAX_RULES_PER_PACKAGE,
   MAX_RULE_FILE_BYTES,
   MAX_SHARED_FILE_BYTES,
@@ -167,7 +168,8 @@ function loadMacros(dir: string, manifest: Manifest, problems: LoadProblem[], pk
   const macros: Macros = {};
   for (const name of Object.keys(doc.macros)) {
     const body: string = doc.macros[name];
-    const bad = restrictRegex(body);
+    // One that uses another macro is a pattern only once a rule expands it, and `compileRule` checks that.
+    const bad = usesMacros(body) ? [] : restrictRegex(body);
     if (bad.length) {
       problems.push({ package: pkgId, file: rel, message: `macro ${name}: ${bad.join('; ')}` });
       continue;
@@ -361,12 +363,13 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
       });
       failed = true;
     }
-    if (severityRank(rule.severity) > severityRank(maxSev)) {
+    for (const severity of [rule.severity, ...(rule.match.any_of || []).flatMap((b) => b.severity ?? [])]) {
+      if (severityRank(severity) <= severityRank(maxSev)) continue;
       problems.push({
         package: pkgId,
         file: rel,
         rule: rule.id,
-        message: `severity ${rule.severity} exceeds the package max_severity ${maxSev}`,
+        message: `severity ${severity} exceeds the package max_severity ${maxSev}`,
       });
       failed = true;
     }

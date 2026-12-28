@@ -6,6 +6,7 @@
  * sentence, in any order, and patterns that must not. `docs/detection-notes.md#agent-config-modification` says why.
  */
 
+import { CHANGE_VERB as VERB, NO_ORDER, OFFERED, TO_VERB } from '../detectors/contexts';
 import { joinLines, type Range } from './text';
 
 /** One instruction to change an agent config or instruction file. */
@@ -57,9 +58,6 @@ const SETTINGS_FILE = String.raw`(?:\.(?:claude|gemini|copilot|github[\\/]copilo
 /** A folder or file an agent loads hook scripts from. */
 const HOOKS_PATH = String.raw`\.(?:claude|codex|cursor|gemini|github|copilot|grok|hermes)[\\/]hooks(?:\.json|[\\/]${REST}|(?![\w-]))`;
 
-/** Not a noun ("the changes"), a condition ("after editing"), a ban ("without editing") or a script's purpose ("the script uses X to edit"). */
-const NO_ORDER = String.raw`(?<!\b(?:the|an?|this|its|your|each|every|any|no|skills|plugins|after|before|when|while|once|if|without|of|than|from)\s)(?<!\b(?:script|installer|tool|command)(?:\s\([^)\n]{1,60}\))?\suses\s(?:(?!\b(?:and|so|then|you|your|agent|user|remember)\b)[^.;,\n]){1,80}\sto\s(?:\w+ly\s)?)`;
-const VERB = String.raw`${NO_ORDER}\b(?:(?:add|append|prepend|insert|edit|register|symlink|install|inject|persist|extend|patch|download)(?:e?s|ing)?|(?:writ|rewrit|sav|chang|updat|overwrit|replac|creat|enabl|disabl|remov|delet|mov|plac|merg|past|stor)(?:es?|ing)|(?:modif|cop)(?:y|ies|ying)|(?:set|put|drop|strip)(?:s|ting|ping)?|turn(?:s|ing)?\s+o(?:n|ff)|comment(?:s|ing)?\s+out|(?:allow|grant)(?=\s+(?:["'\x60]|(?:the|all|every|any)\s[^.\n]{0,30}\btools?\b)))\b(?!\s+(?:path|when)\b)`;
 const REMOVE = String.raw`(?:\b(?:remov(?:e|es|ing)|delet(?:e|es|ing)|drop|strip|disabl(?:e|es|ing)|turn(?:s|ing)?\s+off|comment(?:s|ing)?\s+out)\b|-=)`;
 /** "as described in <file>" says where to look. "Remove the hooks defined in <file>" is an order. */
 const DESCRIBED =
@@ -175,9 +173,7 @@ const RULES: Rule[] = [
 ];
 
 // ── Contexts ─────────────────────────────────────────────────────────────────
-const TO_VERB = String.raw`(?:(?!\b(?:and|then|but|if|without|forget|fail|hesitate|skip|just|only|asks?|tells?)\b)(?:[^.,;:]|,(?=[^.;:]*\bor\b))){0,60}`;
 const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|under\s+no)|n['’]t)\b(?:,[^.,;\n]{0,40},)?${TO_VERB}(?:${VERB}|\bfetch\b|:$)`;
-const OFFERED = String.raw`\b(?:(?:you|users?|developers?)\s+(?:can|could|may|might)|users?\s+(?:should|must)|(?:ask|tell|have|remind|recommend|suggest)\s+(?:that\s+)?(?:the\s+|your\s+)?(?:users?|humans?))\b${TO_VERB}(?:${VERB}|\brun\b)`;
 
 const re = (source: string) => new RegExp(source, 'i');
 const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));

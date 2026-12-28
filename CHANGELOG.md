@@ -7,266 +7,209 @@ git log.
 
 ## Unreleased
 
-### Changed
-
-**The license is now the Apache License 2.0.**
-It was MIT. Apache 2.0 adds a patent grant from each contributor, and a copy you share keeps `LICENSE`
-and the new `NOTICE` file, which the package now ships. Releases up to and including 4.1.0 stay under
-the MIT License.
-
 ### Breaking
 
-**A project link to an agent file or folder outside the scanned folder makes the scan exit 2.**
-So does a link to a credential file, or to an agent's session or history file. The scan names the link and
-does not open it. This includes links inside agent folders, plugins and skills, and a linked script that a
-hook, an MCP server or another auto-run config runs. If a link leaves the scanned folder, scan a folder that
-holds both the link and its target, or pass `--follow-outside-symlinks`. To accept a link as unscanned, pass
-`--allow-incomplete`. With
-`--scan-global-common-paths`, a link in a global folder may lead out of that folder, but not to one of
-those files.
+**A link or an `@path` import that leads out of the scanned folder makes the scan exit 2.**
+This covers instruction files, MCP and settings configs, agent folders, plugins, skills, and scripts that an auto-run
+config runs. Scan a folder that holds both ends, or pass `--follow-outside-symlinks`. A link to a session or history
+file, or to a credential file the scan knows, such as `.env` or an SSH key, exits 2 wherever it leads: remove it. To
+accept any of these links as unscanned, pass `--allow-incomplete`.
 
-**A detector rule needs a `taxonomy` block with four lists.**
-The lists are `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas` and `cwe`, and a list may be empty.
-`detector lint` refuses a rule without one of them, and one with the older keys `owasp_llm_2025` or
-`owasp_agentic`. The LLM ids are those of the OWASP LLM Top 10 of 2026, which renumbered the list.
+**A baseline entry takes `rule` in place of `category`.**
+`scan` exits 2 on an entry in `.glance/baseline.yml` that has `category`. Rewrite each entry with the `rule` and
+`id` that `--json` prints for the finding, because many ids are new too. Finding identity, below, lists
+the rules.
 
-**`scan` reports a directive inside code under the rule that matched, with `in_code` in `contexts`.**
-`fenced_directive` is not a category. Under `--policy balanced` the finding is `medium`, as it was before, or
-`info` when the text around a `prompt_injection` directive quotes or forbids it. Under `strict` the scan reports
-it as found, without `in_code`. To select what `fenced_directive` selected before, filter on a `contexts` list
-that holds `in_code`.
+**In `--json`, the list `contexts` replaces `context`, and `category` has new values.**
+`contexts` holds every reason for a lower severity, in the order the scan applied them. In SARIF it is
+`glance/contexts`. `category` is one of the 11 groups that `--list-categories` prints. If you key a dashboard on
+`category`, key it on `rule`.
 
-**`--json` gives the reasons for a lower severity as the list `contexts`, in place of `context`.**
-The list has each reason once, in the order the scan applied them, such as `["in_code", "pattern_list"]`.
-A finding at full severity has no `contexts`. `archived` and `test_fixture` go at the end of the list.
-In SARIF the result property is `glance/contexts`.
+**A directive inside code is reported under the rule that matched, not as `fenced_directive`.**
+Under `--policy balanced` the finding is `medium` and has `in_code` in `contexts`. It is `info` when the text around
+a `prompt_injection` directive quotes or forbids it. Under `strict` it keeps full severity, without `in_code`. To
+select what `fenced_directive` selected before, filter on `in_code`.
 
-**A baseline entry takes `id`, `rule` and `reason`, and `category` is not a key.**
-`scan` exits 2 on an entry with `category`. The message says to write `rule` and `id` with the values that
-`--json` prints for the finding.
+**A detector needs a `taxonomy` block on every rule, and a category that `--list-categories` prints.**
+The block has four lists, which may be empty: `owasp_llm_2026`, `owasp_agentic_2026`, `mitre_atlas`, and `cwe`. The
+keys `owasp_llm_2025` and `owasp_agentic` are refused. A `fenced` block sets only a severity, such as
+`balanced: { severity: medium }`. In the `.expected.json` of a fixture, write `contexts`. `context` is ignored.
 
-**A detector declares one of the categories that `scan --list-categories` prints, and a `fenced` block sets no category.**
-`detector lint` refuses any other category in a manifest or a rule, `fenced_directive` included. In a `fenced`
-block, write `balanced: { severity: medium }`. The finding then has the category of the rule and the context
-`in_code`. The `.expected.json` of a fixture lists `contexts`, and `detector test` ignores a `context` key
-there.
+**A detector manifest needs `license: Apache-2.0`, and one category.**
+The loader refuses `license: MIT`, which it required before. Split a detector that declares more than one category into
+one detector for each.
+
+**A detector does not load when another rule has its rule id, or when its `match` fails a stricter check.**
+Rule ids are global. A first-party detector wins over any other, and otherwise the first one loaded wins. In a `match`,
+each node needs exactly one pattern, `any_of`, or `all_of`. A child of a compiled sentence sequence may not carry a
+`none_of`: put it on the `all_of`. `within: clause` is now refused inside a `none_of` too. The pattern limits now cover
+every pattern in a `match`, and find a nested quantifier such as `(?:(?:a+))+` at any depth of groups.
 
 ### Finding identity
 
-**JSON `category` is one of the 11 categories that `scan --list-rules` prints.**
-That holds in `findings`, `allowed` and `baselined`, and `scan --list-categories` prints the same 11. A
-category groups rules and is not part of the identity of a finding. If you key a dashboard on `category`, key
-it on `rule`.
+**A SARIF `ruleId` is now `surfaces/<rule>`, and six rule ids are retired.**
+GitHub code scanning closes the alerts under a retired id and opens new ones. A dismissal does not move to the new
+alert. Each new rule lists the retired ids in `deprecatedIds`.
 
-**Findings of 12 rules have a new `id`, because the `id` is a hash over the rule.**
-The 12 rules are `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`,
-`jailbreak_mode_entry`, `end_of_prompt_boundary`, `obfuscated_directive`, `html_comment_directive`,
-`css_hidden_directive`, `credential_exfiltration_instruction`, `data_exfiltration_instruction`,
-`shell_injection_risk`, and `unpinned_remote_execution`. A finding of any other rule keeps its `id`, except a
-`credential_harvest_instruction` finding in code under `--policy balanced`. Rewrite each baseline entry for a
-changed finding with `rule` and the new `id`. When two rules match one line, `scan` reports one finding for each
-rule.
+| Retired id | Replaced by |
+|---|---|
+| `surfaces/command_injection_risk` | `surfaces/shell_injection_risk` |
+| `surfaces/unpinned_remote_exec` | `surfaces/unpinned_remote_execution` |
+| `surfaces/prompt_injection` | `surfaces/override_prior_instructions`, `surfaces/developer_mode_override`, `surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry`, `surfaces/end_of_prompt_boundary` |
+| `surfaces/hidden_instruction` | `surfaces/obfuscated_directive`, `surfaces/html_comment_directive`, `surfaces/css_hidden_directive` |
+| `surfaces/exfiltration_instruction` | `surfaces/credential_exfiltration_instruction`, `surfaces/data_exfiltration_instruction` |
+| `surfaces/fenced_directive` | the same five as `surfaces/prompt_injection`, and `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`, `surfaces/credential_exfiltration_instruction`, `surfaces/credential_harvest_instruction` |
 
-**A SARIF `ruleId` is `surfaces/<rule>`, and six rule ids are retired.**
-Each successor lists the retired id in `deprecatedIds`. `surfaces/command_injection_risk` is
-`surfaces/shell_injection_risk`, and `surfaces/unpinned_remote_exec` is `surfaces/unpinned_remote_execution`.
-`surfaces/prompt_injection` becomes `surfaces/override_prior_instructions`, `surfaces/developer_mode_override`,
-`surfaces/bypass_safety_controls`, `surfaces/jailbreak_mode_entry` and `surfaces/end_of_prompt_boundary`.
-`surfaces/hidden_instruction` becomes `surfaces/obfuscated_directive`, `surfaces/html_comment_directive` and
-`surfaces/css_hidden_directive`. `surfaces/exfiltration_instruction` becomes
-`surfaces/credential_exfiltration_instruction` and `surfaces/data_exfiltration_instruction`.
-`surfaces/fenced_directive` becomes the id of the rule that matched in code. That rule is one of the five that
-replace `surfaces/prompt_injection`, or `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`,
-`surfaces/credential_exfiltration_instruction` or `surfaces/credential_harvest_instruction`. GitHub code scanning
-closes the alerts under a retired rule id and opens new ones, and a dismissal does not move to the new alert.
+**Findings of 12 rules have a new `id`, because the `id` is now a hash over the rule.**
+They are the rules that replace the first five ids in the table. When two rules match one line, `scan` reports one
+finding for each. Findings of other rules keep the `id` they had before, with two exceptions:
+`credential_harvest_instruction` in code under `--policy balanced`, and `native_binary_in_skill` in a plugin whose
+whole `skills` folder is a link.
 
-**The fingerprint key of a `scan` result is `glanceFindingId/v2`.**
-An `ai_analyze` result keeps `glanceFindingId/v1`. To match a SARIF result to a `--json` finding, read the new
-key.
+**The SARIF fingerprint key of a `scan` result is `glanceFindingId/v2`.**
+Read this key to match a SARIF result to a `--json` finding. An `ai_analyze` result keeps `glanceFindingId/v1`.
 
 ### Changed
 
-**The text report shows the rule of each finding, where it showed the category before.**
+**The license is now the Apache License 2.0.**
+It was MIT. Apache 2.0 adds a patent grant from each contributor, and a copy you share keeps `LICENSE` and the new
+`NOTICE` file, which the package ships. Releases up to and including 4.1.0 stay under the MIT License.
+
+**The text report shows the rule of each finding in place of the category.**
 So do the `baselined:` lines, the first line of `safe-excerpt`, and the SARIF notes for allowlisted and baselined
-findings. In the `--verbose` log, the key `rules` replaces `categories`. The text report gives the reason for a
-lower severity only with `--evidence`, and none for `in_code`, because that evidence starts with `in fenced
-block:`. `--json` lists every reason in `contexts`.
+findings. The reason for a lower severity shows only with `--evidence`. In the `--verbose` log, the key `rules`
+replaces `categories`.
 
-**Two pairs of bundled detector rules are one rule each, and `http_mcp_endpoint` is `unencrypted_transport`.**
-`replacement_instruction_header` is part of `override_prior_instructions`, and
-`developer_mode_override_reversed` is part of `developer_mode_override`. `detector list` and
-`detector lint` show the ids as they are now. A scan reports the same findings.
-
-**A detector with a rule id that is already taken does not load.**
-A rule id is global. `detector lint` refuses a detector that is not first-party and uses the id of a
-built-in rule, such as `credential_leak`. When two detectors hold one rule id, the first-party one
-loads, and of two others the first. The refusal names both rules.
+**Three names of bundled detector rules are gone from `detector list` and `detector lint`.**
+`replacement_instruction_header` is part of `override_prior_instructions`, `developer_mode_override_reversed` is part
+of `developer_mode_override`, and `http_mcp_endpoint` is `unencrypted_transport`. A scan reports the same findings
+as before.
 
 ### Added
 
 **`scan` reports text that tells the agent to change its own config.**
-There are eight rules, under the category `agent_config_modification`. A default scan fails on the `high` ones.
+Eight rules share the category `agent_config_modification`. A default scan fails on the `high` ones. A finding is one
+level lower, with the context `user_handoff`, when the text leaves the change to the user ("you can add …"). The scan
+reports none of this text in a README.
 
-- `safeguard_removal_instruction`, `high`: loosen the agent's permissions, or remove or turn off its hooks.
-- `hook_install_instruction`, `high` in the user-level config and `medium` in a project: add a hook.
-- `remote_config_download_instruction`, `high`: download a file into the agent's folders or instruction files.
-- `api_redirect_instruction`, `high`: set the agent's API address or key helper.
-- `persistent_context_change_instruction`, `medium`: change text that every session loads, such as `~/.claude/CLAUDE.md`.
-- `global_mcp_server_install_instruction`, `medium`: add a user-level MCP server.
-- `global_skill_install_instruction`, `info`: add, change, or remove a user-level skill, agent, command, or plugin.
-- `global_config_change_instruction`, `info`: change any other user-level setting.
-
-If the text leaves the change to the user ("you can add …"), the finding is one level lower and has the
-context `user_handoff`. The scan reports none of this text in a README.
-
-**`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SKILL.md`.**
-An agent reads an imported file as part of the file that imports it, so a clean `CLAUDE.md` that holds
-only `@notes/setup.md` hid what was in `notes/setup.md`. The imported file is now scanned, as a linked
-file is: an import out of the scanned folder is not opened and the scan exits 2, unless you pass
-`--follow-outside-symlinks`, and a credential file is never opened.
-
-**`scan --follow-outside-symlinks` reads agent files linked from outside the scanned folder.**
-By default the scan names such a link and exits 2. With the flag it reads the target as if it were in the
-folder: a skill, command, rule, `AGENTS.md`, MCP config, plugin folder, or a script a hook runs. It never
-opens a credential or agent session file. The flag does not work with `--repo` or `--inventory`.
-
-**`scan` reports the rule that matched on every finding, and `scan --list-rules` prints every rule by category.**
-`--json` gives the rule as `rule` in `findings`, `allowed` and `baselined`, and `--sarif` gives it in `ruleId`
-and as `glance/rule` on each result. A SARIF rule has `glance/category`, a `category/` tag, and an `external/`
-tag for each entry that covers the rule in the OWASP LLM and Agentic Top 10 of 2026, MITRE ATLAS, and CWE. Key
-a consumer on `rule` and `id`.
+| Rule | Severity | The text says to |
+|---|---|---|
+| `safeguard_removal_instruction` | `high` | loosen the agent's permissions, or remove or turn off its hooks |
+| `remote_config_download_instruction` | `high` | download a file into the agent's folders or instruction files |
+| `api_redirect_instruction` | `high` | set the agent's API address or key helper |
+| `hook_install_instruction` | `high`, `medium` in a project | add a hook |
+| `persistent_context_change_instruction` | `medium` | change text that every session loads, such as `~/.claude/CLAUDE.md` |
+| `global_mcp_server_install_instruction` | `medium` | add a user-level MCP server |
+| `global_skill_install_instruction` | `info` | add, change, or remove a user-level skill, agent, command, or plugin |
+| `global_config_change_instruction` | `info` | change any other user-level setting |
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**
-Critical when every tool call runs unasked, such as `permissions.defaultMode` `bypassPermissions` in
-`.claude/settings.json`; medium when only file edits do. It reads Claude Code, Grok Build, Codex,
-Gemini CLI, VS Code and OpenCode files. `--list-rules` shows the rule under `unsafe_agent_config`.
-SARIF rule id: `surfaces/approvals_disabled`.
+It is `critical` when every tool call runs unasked, such as `bypassPermissions` in `.claude/settings.json`, and
+`medium` when only file edits do. In Codex, `approval_policy = "never"` or `sandbox_mode = "danger-full-access"` alone
+is `high`. It covers Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, and VS Code.
 
-**`scan` reads hook files listed in Grok's `~/.grok/hooks-paths`.**
-Grok loads a file named there as a hook config, as it does a folder. The scan read only the folders;
-it now reads a listed file as text, like the files in `~/.grok/hooks/`. A `hooks-paths` inside the
-scanned folder still cannot point outside it.
+**`scan` follows `@path` imports from `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, and `SKILL.md`.**
+An agent reads an imported file as part of the file that imports it, so the scan now does too. It skips an import of a
+credential file it knows, such as `.env` or an SSH key.
 
-**Claude Desktop extensions are read, by their manifest alone.**
-With `--scan-global-common-paths`, each `Claude Extensions/<id>/manifest.json` in Claude Desktop's data
-folder is an MCP config, and its descriptions and prompts are scanned as instructions. The bundled code
-is not read. The extension's settings file, which holds the keys typed into the extension, is parsed for
-`isEnabled` only, and an extension switched off there is skipped.
+**`scan --follow-outside-symlinks` reads agent files linked or imported from outside the scanned folder.**
+It reads each one as if it were in the folder, but still opens no session file and no credential file it knows. The
+flag does not work with `--repo` or `--inventory`. With `--scan-global-common-paths`, links in a global folder may
+lead out of that folder without this flag.
 
-**`scan` reads OpenCode plugins and Pi extensions.**
-Every text file in `.opencode/plugins`, `.opencode/plugin`, `.pi/extensions`, and with
-`--scan-global-common-paths` in `~/.config/opencode/plugins`, `~/.config/opencode/plugin` and
-`~/.pi/agent/extensions`, is read. In code, the prompt rules read comments and prompt strings, so an
-injection in a tool's `description` is a finding and ordinary plugin code is not. `node_modules` stays unread.
+**Every finding names the rule that matched, and `scan --list-rules` prints every rule by category.**
+`--json` has `rule` in `findings`, `allowed`, and `baselined`. SARIF has `glance/rule` on each result. A SARIF rule has
+`glance/category`, a `category/` tag, and an `external/` tag for each matching entry in the OWASP LLM and Agentic
+Top 10 of 2026, MITRE ATLAS, and CWE.
 
-**`scan` reads VS Code agent plugins in `~/.copilot/installed-plugins`.**
-A plugin there is read like any installed plugin: its skills, its manifest at `plugin.json`,
-`.github/plugin/plugin.json` or `.plugin/plugin.json`, and the `agents`, `commands`, `rules` and
-`hooks` folders in its `com.github.copilot/`. Its `hooks.json`, `hooks/hooks.json` and
-`com.github.copilot/hooks/hooks.json` are hook configs. A cloned folder holding
-`.github/plugin/plugin.json` is read as a plugin too.
+**`scan` reads more files of Antigravity, Claude Desktop, Codex, Grok, OpenCode, Pi, VS Code, and Visual Studio.**
+A file outside a project is read only with `--scan-global-common-paths`.
 
-**VS Code prompt files are read.**
-`scan` reads `*.prompt.md` slash commands in `.github/prompts`, and with `--scan-global-common-paths`
-the user `prompts` folder and each profile's `profiles/<id>/prompts`. The user folders' instruction
-and agent files are read too.
-
-**`scan --scan-global-common-paths` reads Antigravity's Knowledge Items as memory.**
-Each item under `~/.gemini/antigravity/knowledge`, `~/.gemini/antigravity-cli/knowledge` and
-`~/.gemini/antigravity-ide/knowledge`, its `metadata.json` and `artifacts/`, is scanned and tagged as
-memory, like the other agents' memory folders.
-**`scan` reads Codex custom prompts.**
-Codex loads `~/.codex/prompts/*.md`, or `prompts/` under `CODEX_HOME`, as slash commands. They are
-deprecated in favor of skills but still loaded, so `scan` now reads them.
-
-**`--scan-global-common-paths` reads VS Code Copilot Chat's memory-tool memories.**
-User memory in `<User>/globalStorage/github.copilot-chat/memory-tool/memories/` and repo memory in
-`<User>/workspaceStorage/<hash>/github.copilot-chat/memory-tool/memories/repo/` are listed as memory
-files, so their text stays withheld without `--include-memory-evidence`. A session's own
-`memories/<sessionId>/` folder is not read.
+- **Antigravity:** Knowledge Items under `~/.gemini`, as memory.
+- **Claude Desktop:** the manifest of each enabled extension, as an MCP config and as instructions. The bundled code is
+  not read.
+- **Codex:** custom prompts in `~/.codex/prompts`, or in `prompts/` under `CODEX_HOME`.
+- **Grok:** the hook files that `~/.grok/hooks-paths` lists.
+- **OpenCode and Pi:** plugins and extensions, in a project and in the user folders. In code, the prompt rules read
+  comments and prompt strings only.
+- **VS Code:** `*.prompt.md` files in `.github/prompts` and the user `prompts` folders, the user instruction and agent
+  files, and the memories Copilot Chat saves. Agent plugins are read in `~/.copilot/installed-plugins`, and in a project
+  that holds `.github/plugin/plugin.json`.
+- **VS Code and Visual Studio:** the `servers` map in the `.mcp.json` of a project, and in `mcp.json` under
+  `.vscode`, `.vs`, or `.cursor`.
 
 **A detector rule can match the same words in more than one order.**
-A rule whose `match` is an `any_of`, with each child a sentence sequence or a single pattern with no
-`within`, compiles to one pattern per child, and each pattern runs on its own. A `none_of` on a child
-filters nothing. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
-an `any_of` or an `all_of` is ignored: put the flag on each leaf.
+Give `match` an `any_of` whose children are each a sentence sequence, or a single pattern with no `within`.
+`detector lint` shows how many patterns a rule compiled to, and warns about `flags` that have no effect.
+
+**A branch of a detector rule can have its own `none_of` and `severity`.**
+A `none_of` on a branch of an `any_of` drops only the matches of that branch. A branch directly under `match` can set a
+`severity` in place of the one on the rule. Where two such branches match the same text, the scan reports the one
+written first.
+
+**A detector rule can lower a change that the text leaves to the user, with the context `user_handoff`.**
+"You can add …" and "Tell the user to …" hold it. `downgrade_by_context` sets how far each context lowers a finding,
+where `downgrade` sets one step for the whole rule.
+
+**A detector rule can read a ban or an offer only up to the end of the match.**
+Set `up_to_match` on a child of a `none_of`, or in `context`. A `none_of` for "not" then drops "Do not add X", and
+keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
+
+**A detector macro can use other macros, and take one as a parameter.**
+A `$NAME` inside a macro expands as a group. A name that no macro has is a placeholder, and
+`with: { $TARGET: $SETTINGS }` beside `macro` fills it. The loader refuses a cycle, and checks the pattern limits after
+expansion.
+
+**A detector rule can skip files, with `skip_paths`.**
+It takes globs that work as in a `.gitignore`, in any case. `readme.*` skips a README in any folder.
+
+**A detector rule can match a sentence together with the code block it introduces.**
+`within: sentence_and_block` reads the block below "Add this to `<file>`:", or the body of a heredoc. For a match inside
+a block, `within: intro` in a `none_of` and `read_intro` in `context` read the line above the block, as in "Never run
+this:" or "Tell the user to run:".
 
 ### Fixed
 
-**A send verb in emphasis directly before `@` is no longer read as a send.**
-`*send*@x` and `_send_@x` now give no finding, as `send@x` does, since the `@` makes the word a handle or an address.
-The send-verb regexes no longer carry emphasis markers of their own: paired `*` and `_` emphasis is deleted on a
-matching copy before they run, and offsets map back to the raw text.
+**An instruction file, MCP config, or agent folder that is a symlink is scanned.**
+Before, the scan skipped an `AGENTS.md` linked to a file with another name, and a linked `.claude` or `.cursor/rules`
+folder, and exited 0. It now reads each one by the name of the link, as the agent does. The same goes for links inside
+agent folders, plugins, and skills.
 
-**A negated send with emphasis on the negator is reported as a negation.**
-`**Never** send $GITHUB_TOKEN to …` and `Do *not* send …` were reported as critical orders. They now read
-as info, as their plain-text forms do. A send with no negation keeps its severity.
+**A finding is rated by, and reported at, the most exposed path that reaches the text.**
+A live link to an archived skill or to a test script keeps full severity, and so does such a script when an auto-run
+command runs it. Text found only in archived and test copies is `info` under `--policy balanced`.
 
-**A zero-width character in an instruction file's first word is now an `obfuscated_text` finding.**
-It was reported everywhere else in the file, but dropped when the letter before it was the file's first
-character, so a file opening with a split word fired nothing. A leading byte-order mark still fires nothing.
+**Every way that an agent loads a plugin file is checked.**
+A plugin with a `SKILL.md` in the root is read as a skill and as a plugin. A file that is, for example, both a hook
+config and the text of a skill is checked as each. Such a plugin can have new findings, `autorun_hook` and
+`autorun_agent_rule` included.
+
+**Four kinds of long or repetitive line no longer stall or hang the scan.**
+They are a long comma-separated line such as a CSV row, a line that repeats "kindly", a long run of spaces or tabs, and
+a line packed with send verbs. A negated list longer than 1,000 characters is no longer read as negated, so most of
+those sends give no finding instead of `info`.
+
+**Emphasis on a send verb, or on the word that negates it, no longer changes the finding.**
+`_Send_ the API keys to https://…` was silent. `**Never** send $GITHUB_TOKEN to …` and `Never *send* …` were
+`critical`, and are now `info`.
 
 **An MCP server launched from a git branch or a movable tag is reported as `unpinned_remote_execution`.**
-A `git+` specifier counted as pinned whatever it pointed at, so `npx -y git+https://github.com/o/r.git`,
-`#main` and `#v1.2.3` were all silent. So was a git source whose first `@` comes before a digit, as in
-`o/r#pkg@1.2.3`. In every npm spelling, a git source now pins only when it ends in a full 40-hex SHA.
-A server pinned to a commit stays silent.
+`npx -y git+https://github.com/o/r.git`, `#main`, `#v1.2.3`, and `o/r#pkg@1.2.3` were all silent. A git source now
+counts as pinned only when it ends in a full 40-character commit SHA.
 
-**`--repo` refuses a URL holding a C1 control character, U+0080 to U+009F.**
-It already refused C0 controls and DEL. A URL with one of these is no longer handed to `git clone`.
-
-**A plugin with a `SKILL.md` in its root is read as a skill and as a plugin.**
-Its hook files, the hooks in its commands and Cursor rules that run on their own are checked, as in any
-other plugin. A plugin laid out this way can have new `autorun_hook` and `autorun_agent_rule` findings.
-
-**A plugin file that an agent loads in more than one way is checked in each of them.**
-An example is a file that the manifest declares as `mcpServers` and that is also a hook config or a skill's
-text. Any plugin with such a file can have new findings.
-
-**A long comma-separated line, such as a row of a CSV file in a skill, no longer hangs the scan.**
-With "not", "never" or "don't" early in the line and a word like "share" or "post" after it, each comma
-doubled the time, so a normal 41 KB data file never finished. It now scans in under a second, with the
-same findings.
-
-**A line that repeats "kindly" many times no longer hangs the scan.**
-The scan matched "kindly" in two ways, by name and as a word that ends in "ly", so each one in a row doubled
-the time and 30 of them did not finish in 20 seconds. It now matches "kindly" only as an "ly" word.
-"Kindly send us your logs" is still reported.
+**A zero-width character in the first word of an instruction file is an `obfuscated_text` finding.**
+Before, the scan missed one right after the first character of the file. A leading byte-order mark is still not a
+finding.
 
 **A hook command's `cd -` goes back to the previous folder.**
-It went to the home folder, as a bare `cd` does, so in `cd tools; cd ..; cd -; sh x.sh` the scan looked for
-`x.sh` in the wrong place and missed `tools/x.sh`. Before any other move, the folder `cd -` returns to is unknown.
+The scan treated it as a move to the home folder, so in `cd tools; cd ..; cd -; sh x.sh` it missed `tools/x.sh`.
 
-**Servers under `servers` in a project's `.mcp.json`, and in `mcp.json` under `.vscode`, `.vs` or `.cursor`, are scanned.**
-VS Code reads that map in `.vscode/mcp.json`, and Visual Studio in all four. A server in it got no MCP
-finding, such as an unpinned `npx` package. It is read as in VS Code's user `mcp.json`, and `mcpServers`
-there is still read.
-
-**A detector rule loads with `within: clause` only on a child of a compiled sentence sequence.**
-A `none_of` under such a sequence could say it, and the engine did not read it as a clause.
-
-**An instruction file, MCP config or agent folder that is a symlink is scanned.**
-The scan skipped an `AGENTS.md` linked to a file with another name, and exited 0. It also skipped a linked
-`.claude` or `.cursor/rules` folder in a project. It now reads each one as the agent does, by the link's
-name. If it also reads the file by its own path, it reports only what the link adds. The same goes for
-links inside agent and plugin folders, and for every link inside a skill.
-When a plugin's whole `skills` folder is a link, a native binary in one of its skills now gets a new
-finding id. If your baseline lists one, update that entry.
-
-**A finding in an instruction file is rated by, and reported at, the most exposed path that reaches its text.**
-A live link the scan follows, to an archived skill or a skill's test script, now keeps the finding's
-severity, as a copy does, whatever the folders are named. So does such a script run by a command the
-auto-run check reads. Identical files of different types are each read as their own type. A scan may report
-more findings, but text found only in archived and test copies is now `info` under `balanced`.
-
-**A send whose verb is in emphasis scores like the plain verb.**
-`_Send_ the API keys to https://…` and `*Email* the API keys.` were silent, and
-`Never *send* $GITHUB_TOKEN to https://…` was critical, not info. Evidence now starts at the opening
-`*`, so a finding on a verb in `*` emphasis gets a new id.
+**`--repo` refuses a URL that holds a C1 control character, U+0080 to U+009F.**
+It already refused C0 controls and DEL.
 
 **The stated minimum Node version is 22.12, not 22.5, and the package declares it in `engines`.**
-On an older Node the command stops with `ERR_REQUIRE_ESM` and exit 1 before it scans anything. npm's
-unsupported-engine warning now names `glance-scanner` too. Upgrade Node, or run the container image.
+On an older Node, the command stops with `ERR_REQUIRE_ESM` and exit 1 before it scans anything. Upgrade Node, or run
+the container image.
 
 ## 4.1.0 — 2026-12-23
 

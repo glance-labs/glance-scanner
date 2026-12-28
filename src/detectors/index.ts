@@ -11,7 +11,15 @@ import { discover, type LoadResult, type LoadedPackage } from './loader';
 import { tokenize } from './tokenizer';
 import { describesCommandBypass, isKnownBenignOverrideExample } from '../surfaces/command-bypass';
 import type { McpServerEntry } from '../surfaces/types';
-import { runTextRule, runEntryRule, type EngineFinding, type Mode, type SkipRecord, type FencedPolicy } from './engine';
+import {
+  runTextRule,
+  runEntryRule,
+  skipsPath,
+  type EngineFinding,
+  type Mode,
+  type SkipRecord,
+  type FencedPolicy,
+} from './engine';
 
 /** Is the modular path on? Read per call: tests flip it between scans. */
 export function modularEnabled(): boolean {
@@ -41,15 +49,25 @@ function packageFor(category: string): LoadedPackage | undefined {
 /** Skips recorded by the last modular pass, for the JSON report. */
 export const skips: SkipRecord[] = [];
 
+/** The rules of the modular path that skip this file: two copies of one text can differ in them. */
+export function rulesSkipping(filePath: string, root: string): string {
+  if (!modularEnabled()) return '';
+  const rules = loaded().packages.flatMap((p) => p.rules);
+  return rules
+    .filter((r) => skipsPath(r, filePath, root))
+    .map((r) => r.rule.id)
+    .join();
+}
+
 /**
  * The `prompt_injection` rules for one file, from the modular path. Two passes, in the shipped order:
  * every rule over `prose`, then every rule over `code`, so the findings interleave alike.
  */
-export function promptInjectionFindings(filePath: string, raw: string, mode: Mode): EngineFinding[] {
+export function promptInjectionFindings(filePath: string, raw: string, mode: Mode, root?: string): EngineFinding[] {
   const pkg = packageFor('prompt_injection');
   if (!pkg) return [];
   const tok = tokenize(raw);
-  const shared = { tok, mode, path: filePath, macros: pkg.macros, skips };
+  const shared = { tok, mode, path: filePath, root, macros: pkg.macros, skips };
   // Prose only. A copy in code is reported under the fence policy.
   const prose = {
     ...shared,
@@ -78,12 +96,12 @@ export function promptInjectionFindings(filePath: string, raw: string, mode: Mod
 }
 
 /** The `insecure_network` rules for one MCP entry, from the modular path. */
-export function unencryptedTransportFindings(entry: McpServerEntry, mode: Mode): EngineFinding[] {
+export function unencryptedTransportFindings(entry: McpServerEntry, mode: Mode, root?: string): EngineFinding[] {
   const pkg = packageFor('insecure_network');
   if (!pkg) return [];
   const out: EngineFinding[] = [];
   for (const compiled of pkg.rules) {
-    out.push(...runEntryRule(compiled, entry, mode, skips, String(entry.source || '')));
+    out.push(...runEntryRule(compiled, entry, mode, skips, String(entry.source || ''), root));
   }
   return out;
 }

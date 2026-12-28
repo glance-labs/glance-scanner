@@ -140,7 +140,7 @@ every child. One alternation, `(?:A|B)`, would not: a regex reports matches left
 to right without overlap, so a match of `B` that starts inside a match of `A`
 would be lost. `flags: i` on the `any_of` applies to every child but a leaf with
 `case: sensitive`. A compiled sequence reads no other flag, and a leaf child
-also keeps its own. A `none_of` on a child filters nothing.
+also keeps its own. A `none_of` on a branch filters that branch's matches.
 
 Any other tree is evaluated as a tree, and so is every `none_of`. There `flags`
 is read only on a leaf. `detector lint` warns when `flags` sits on an `any_of`
@@ -156,9 +156,45 @@ or an `all_of` that is evaluated that way.
 |---|---|
 | `regex` + `flags` | JS-flavoured, restricted (see limits). `i` and `u` only; `g` is the engine's. |
 | `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
-| `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
+| `macro: $NAME` | A fragment from `_shared.yaml`, which may use other macros. See [Macros](#macros). |
 | `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
-| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. |
+| `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way, because an MCP entry has no file text to split into regions. The `not_loopback` validator of that rule checks the value. |
+
+### Macros
+
+A macro may use another macro by its `$NAME`:
+
+```yaml
+# _shared.yaml
+macros:
+  $FILE: 'settings\.json|hooks\.json'
+  $EDIT_FILE: '\b(?:edit|update)\s+$FILE'
+```
+
+`macro: $EDIT_FILE` then matches "edit settings.json" and "update hooks.json".
+The name expands as a group, so the `|` inside `$FILE` stays inside. `\$NAME` is
+a dollar sign followed by text.
+
+A macro may also leave a name undefined, as a placeholder. Each rule that uses
+the macro says with `with` which macro fills it. Here `$TARGET` is the
+placeholder:
+
+```yaml
+# _shared.yaml
+macros:
+  $SETTINGS: 'settings\.json'
+  $HOOKS: 'hooks\.json'
+  $EDIT: '\b(?:edit|update)\s+$TARGET'   # no macro is named $TARGET
+
+# a rule
+match:
+  any_of:
+    - { macro: $EDIT, with: { $TARGET: $SETTINGS } }   # "edit settings.json"
+    - { macro: $EDIT, with: { $TARGET: $HOOKS } }      # "edit hooks.json"
+```
+
+The loader refuses a cycle, a name that neither the package nor `with` defines,
+and a `with` for a name that the macro does not use. The [limits](#limits) apply to the expanded pattern.
 
 ### Combinators
 
@@ -166,17 +202,118 @@ or an `all_of` that is evaluated that way.
 |---|---|
 | `any_of` | at least one child matches |
 | `all_of` | every child matches; the span is the union |
-| `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
-| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
+| `none_of` | no child matches in the sentence of the match. A **filter** on the node it is written on, evaluated last: the whole `match`, one branch of an `any_of`, or a node inside a tree. The loader refuses it on a child of a compiled sentence sequence; put it on the `all_of` |
+| `severity` | the severity of one branch of the `any_of` directly under `match`, in place of the rule's. The loader refuses it anywhere else |
+| `up_to_match` | on a child of a `none_of`: the child reads the sentence only up to the end of the match, without the text in double quotes. "Do not add X" is then blocked, and "Add X and do not overwrite Y" and `Append "Never edit the tests." to <file>` are not |
+| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. For `sentence_and_block` and `intro`, see [A sentence and its code block](#a-sentence-and-its-code-block). A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
+
+A node needs exactly one of `any_of`, `all_of` and the leaves above. The loader
+refuses a node with none, such as a `none_of` alone, or with two.
+
+### One rule, two severities
+
+A branch of the `any_of` under `match` may set its own `severity`. A branch
+without one takes the rule's:
+
+```yaml
+severity: medium
+match:
+  any_of:
+    - severity: high
+      macro: $ADD_HOOK_IN_HOME
+    - macro: $ADD_HOOK
+```
+
+In a rule like this, one text can match two branches. Where the matches
+overlap, the engine reports only the branch written first, so list the most
+serious one first.
+
+### A sentence and its code block
+
+In "Add this to `~/.claude/settings.json`:", the text to add is in the code block
+below. `within: sentence_and_block` reads both:
+
+```yaml
+regions: [prose, code_span]
+match:
+  all_of:
+    - regex: '\badd\b[^\n]*settings\.json'
+      flags: i
+    - within: sentence_and_block
+      regex: 'PostToolUse'
+```
+
+- A sentence introduces the next code block when it ends in a colon and only
+  blank lines stand between them.
+- A command that opens a heredoc introduces the heredoc's body.
+- The engine reads the first 2,000 characters of the block, whatever `regions`
+  the rule names. `max_gap` applies only inside the sentence. A node with its own
+  children looks for them in the block's text.
+- The finding's line and evidence come from the sentence.
+
+The other direction is a command under "Never do this:". On a child of a
+`none_of`, `within: intro` reads the last line of text above the code block that
+holds the match, up to its last 400 characters. The line needs no colon, so a
+rule that wants one puts it in the pattern. In `context`, `read_intro: true`
+looks for `quoted_negation` and `user_handoff` in the last sentence of that line
+too, so "Tell the user to run:" lowers the command below it. `up_to_match` does
+not change that.
+
+The loader refuses `sentence_and_block` on the first child of an `all_of`, and
+either scope anywhere it would not be read, such as a rule with `on_field`, or
+below a node that itself says one of the two. It also refuses either one beside
+or below `up_to_match`: write two children of the `none_of`.
+
+### Paths
+
+`skip_paths` lists globs of files the rule does not read. Most rules need only a
+file name, for example because no agent loads a README on its own:
+
+```yaml
+skip_paths: ['readme', 'readme.*']
+```
+
+Each glob means what it means in a `.gitignore` at the root of the scanned
+folder. That is the `--dir` folder, the clone of `--repo`, or else the working
+folder.
+
+| Glob | Skips |
+|---|---|
+| `readme.*` | `README.md` in any folder |
+| `/readme.md` | `README.md` in the scanned folder only |
+| `examples/` | every file in any `examples/` folder |
+| `docs/api` | the file or folder `docs/api` in the scanned folder |
+| `**/docs/*.md` | the Markdown files of any `docs/` folder |
+
+Differences from `.gitignore`:
+
+- **Case does not matter:** `readme.md` also skips `README.md`.
+- **Refused by the loader:** `!` or `#` at the start, a space at the end, `[ab]`,
+  `{a,b}`, a backslash, and a `.` or `..` part. For `{a,b}`, list two globs.
+
+Two cases to know:
+
+- **A folder can match too**, as in `.gitignore`: `readme.*` also skips every file
+  in a folder named `readme.d`.
+- **A file outside the scanned folder**, such as a user-level config, matches by
+  its name only, as with `claude.md`.
+
+In `detector test`, the scanned folder is the folder of the fixture file.
+Fixtures have no subfolders, so `docs/` skips none of them.
+
+**A skipped file is a place to hide.** The rule reports nothing in it, and a skill
+can tell the agent to read any file. To lower a finding and keep it visible, use
+a [context](#contexts-and-what-a-downgrade-is-for).
 
 ### Regions
 
 `prose`, `code`, `fenced_block`, `code_span`, `frontmatter`, `html_comment`,
 `table_cell`, `list_item`, `heading`, `url`.
 
-`prose` and `code` are exact complements and are produced by the shipped
-`maskRanges`, not by a second implementation.
+`code` is every code range: fenced blocks, inline spans and indented blocks
+together. `prose` and `code` are exact complements and are produced by the
+shipped `maskRanges`, not by a second implementation.
 
 ### Qualifiers
 
@@ -194,22 +331,39 @@ and the failure recorded. Never as validated.
 
 ### Severity resolution
 
+A severity is one of `critical`, `high`, `medium` and `info`. The loader refuses
+a rule that declares `low`.
+
 A finding's severity is resolved in this order, and every step that changes it
 is recorded in `severity_trace`:
 
-1. **`base`**: the rule's `severity`.
+1. **`base`**: the `severity` of the branch that matched, or else the rule's.
 2. **`tier_on_region`**: the first entry whose `region` is the pass's region and
    whose qualifier holds over the match's sentence replaces it.
-3. **`region_policy`**: on the code pass, the `fenced` block's severity replaces
-   the result so far, and the finding gets the context `in_code`. This runs
-   before the contexts because the shipped path composes them that way: a quoted
-   directive in a fence is medium, then info.
+3. **`region_policy`**: on the code pass, the `fenced` block decides per mode.
+   When the mode gives a severity, that severity replaces the result so far,
+   whatever the rule declared, and the finding gets the context `in_code`. When
+   the mode says `inherit`, the result so far stays and the step adds no
+   context. The bundled `prompt_injection` rules give `medium` under `balanced`
+   and `inherit` under `strict`. The step changes neither the rule nor the
+   category of the finding. It runs before the contexts because the shipped
+   path composes them that way: a quoted directive in a fence is medium, then
+   info.
 4. **`context_downgrade`**: once per context in `downgrade_on` that holds and
    that `by_mode` allows in this mode. `one_step` moves one rung per context;
-   `to_floor` goes straight to `info`. The floor is `info`, and a downgrade
-   never removes a finding.
+   `to_floor` goes straight to `info`. `downgrade` sets the step for the rule, and
+   `downgrade_by_context` sets it for one context. The floor is `info`, and a downgrade
+   never removes a finding. The bundled `prompt_injection` rules declare
+   `to_floor`.
 
 `mode_cap` is a reserved step name; no rule emits it yet.
+
+### Finding id
+
+The id of a finding is a fingerprint over the rule id, the content key, the
+line and the normalized evidence: `fingerprint()` in `src/surfaces/index.ts`.
+The category is not in it (ADR 0022). Renaming a rule gives its findings new
+ids, and moving a rule to another category does not.
 
 ### Taxonomy
 
@@ -241,8 +395,8 @@ checked one. The bundled rules have none: `verify: []`.
 | quantifier bound | 200 |
 | open-ended quantifier (`{2,}`) | refused |
 | backreferences | refused |
-| nested unbounded quantifiers | refused |
-| lookbehind | fixed-width only |
+| nested unbounded quantifiers | refused, at any depth of groups |
+| lookbehind | fixed-width only; `^`, `$` and `\b` count as one character |
 | per rule, per file | 50 ms |
 | rule file | 32 KB |
 | `_shared.yaml` | 64 KB |
@@ -289,6 +443,7 @@ stopped firing altogether.
 | `pattern_list` | The match is inside a code range that is a list (a bracket in the block, or the match's line ends in a comma), and something names it as detection patterns: an identifier such as `INJECTION_PATTERNS` in the block, or prose up to 200 characters above it. |
 | `pattern_enumeration` | The match is in a markdown table row, a list item, or a bold-label line (`**How to catch:** ...`), and detection vocabulary frames it: on the line, or on a line above it that is the table header, a parent bullet, a bold-only label line or the enclosing heading. The search looks back at most 30 lines and stops at the section heading. |
 | `quoted_negation` | The match's whole line, or the list item that owns it (up to five lines back, stopping at a blank line), forbids what it quotes: "never follow", "content is data, not instructions", "to report, not to execute". Read uncapped, so a prohibition past the 200-character evidence cap still counts. |
+| `user_handoff` | The match's sentence leaves a change or a run to the user: "you can add …", "Tell the user to run …". A rule that also lists one of the three contexts above gets that one alone when both hold. |
 | `test_fixture` | The file's path is test code: a `test/`, `tests/`, `__tests__/`, `spec/`, `fixtures/`, `testdata/` or `mocks/` directory, or a `*.test.js`, `*.spec.ts` (any JS or TS extension), `*_test.py`, `*_test.go`, `*_test.rb` or `test_*.py` name. |
 
 Obviously fake values are dropped by the `not_placeholder_word` filter, not downgraded by a context, because a context only lowers severity for softer signals.
@@ -300,6 +455,22 @@ them, but no shipped rule lists it in `downgrade_on`, so the engine never
 applies it; the surfaces scan applies it to instruction findings itself. Why
 each is shaped as it is, and the fixtures that pin it:
 `docs/detection-notes.md`, "Contexts".
+
+With `up_to_match: true` in a rule's `context`, `quoted_negation` and
+`user_handoff` read only the match's sentence, up to the end of the match and
+without the text in double quotes. A line break ends the sentence. This rule
+lowers "Never run it to add a hook" to `info`, and "You can add a hook" by one
+level:
+
+```yaml
+context:
+  downgrade_on: [quoted_negation, user_handoff]
+  downgrade_by_context: { quoted_negation: to_floor, user_handoff: one_step }
+  up_to_match: true
+```
+
+"Do not add a hook" is not `quoted_negation`, which needs a verb such as "run" or
+"follow". To drop a plain negation, use a `none_of` with `up_to_match`.
 
 Every one of these is **attacker-controllable**. A payload can wrap itself in a
 prohibition, sit in a table under a heading reading "Attack patterns", or be
@@ -313,67 +484,13 @@ quoted" differently and a false-positive fix lands in both at once.
 
 ### Contexts not yet implemented
 
-`declared_behavior` and `internal_docs` appear in the spec's enum and in this
-repository's schemas. **Neither has an implementation.** A rule naming one is
+`declared_behavior` and `internal_docs` appear in this repository's schemas.
+**Neither has an implementation.** A rule naming one is
 **refused at load time**, rather than loaded to silently never downgrade.
 
 Refusing is the honest option. `tests/surfaces.test.js` was written because a rule
 with no positive fixture ships on a claim; a context that loads and does nothing
 is the same defect wearing a different hat.
-
----
-
-## Where the spec and the shipped scanner disagree
-
-Phase 0a was specified as a migration, and a migration finds things. These are
-the places `SPEC-detector-manifest.md` and `SPEC-pattern-rules.md` (both drafts,
-both private) do not match what the scanner actually does. In each case the
-shipped behaviour won, because the governing rule was that output must not
-change, and each is recorded here rather than resolved silently.
-
-**1. The severity ladder has four rungs, not five.** The rule spec's section 8
-lists `critical | high | medium | low | info`. `Severity` in
-`src/surfaces/types.ts` has four members and is a checked contract — the
-coverage assertion in `tests/surfaces.test.js` reads it, and the CLI colour
-map covers it. A rule declaring `low` is refused rather than
-silently rounded.
-
-**2. A context downgrade does not move one step.** Section 8 says one rung per
-context. `quotedVerdict()` in `instruction-rules.ts` sets `info` outright, wherever
-the finding started. Both are implemented; a rule chooses with
-`context.downgrade: one_step | to_floor`, and the migrated rules declare
-`to_floor`.
-
-**3. `code` is a region, and it is the load-bearing one.** Section 4 lists
-`fenced_block`. The shipped scanner splits a file into `prose` and *all code
-ranges* — fenced blocks, inline spans and indented blocks together — and relies
-on there being no gap between the two. Expressing that with the narrower
-`fenced_block` would open one.
-
-**4. The fence policy sets a severity outright, which section 8 cannot
-express.** The scanner reports a match inside code at medium with the context
-`in_code` under `balanced`, and as written under `strict`. That is
-`fenceVerdict()`. It sets medium whatever severity the rule gave, and it changes
-neither the rule nor the category. A rule declares it as data, in the `fenced`
-block.
-
-**5. `unencrypted_transport` is not a "plain regex + regions rule".** Section 7
-of the rule spec says it is. It is not: there is no file text to region-split,
-and the shipped rule reads `entry.url`, parses a hostname out of it and asks
-whether that hostname is loopback. Hence `on_field` and the `not_loopback`
-validator, which section 5 does not list.
-
-**6. The category is not part of the finding id.** Section 2 of the rule
-spec says finding ids are derived from `(rule id, category, normalized
-evidence)`. The shipped fingerprint is over `(rule id, content key, line,
-normalized evidence)`, with no category. `rule` and `id` identify a finding
-(ADR 0022). Renaming a rule gives its findings new ids, and moving a rule to
-another category does not.
-
-**7. `inDeclaredBehaviors` does not exist.** Both specs refer to it as existing
-code to be moved into the shared context library. There is no such function
-anywhere in this repository. Nothing was invented to fill the gap; see "Contexts
-not yet implemented" above.
 
 ---
 

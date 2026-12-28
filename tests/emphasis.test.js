@@ -96,13 +96,3 @@ test('nested _**...**_ emphasis reads as on main, with the same finding ids', as
     'data_exfiltration_instruction:critical:756be7c0',
   );
 });
-
-test('a 40 KB line of unpaired markers strips in linear time', () => {
-  for (const pat of ['_x ', '*a ']) {
-    const line = pat.repeat(Math.ceil(40000 / pat.length));
-    const t = performance.now();
-    assert.strictEqual(text(line), line);
-    const ms = performance.now() - t;
-    assert.ok(ms < 200, `${JSON.stringify(pat)} took ${ms.toFixed(0)} ms`);
-  }
-});
