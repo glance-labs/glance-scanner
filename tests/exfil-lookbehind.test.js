@@ -32,7 +32,7 @@ test('the check finds a quantifier, and passes a fixed-width body', () => {
 // `EXFIL_VERB` alone: other regexes in its file are not send verbs.
 const SOURCES = {
   'src/surfaces/exfil/order.ts': (src) => src,
-  'src/surfaces/instruction-rules.ts': (src) => src.match(/const EXFIL_VERB = [^;]+;/)?.[0] ?? '',
+  'src/surfaces/instruction-rules.ts': (src) => src.match(/const EXFIL_VERB\s*=[^;]+;/)?.[0] ?? '',
 };
 
 for (const [file, pick] of Object.entries(SOURCES)) {

@@ -34,7 +34,8 @@ import { toolDenyLists } from './deny-list';
 import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
-import { EMPH_CLOSE, EMPH_OPEN, negatedVerbs, sendsIn, unmarked } from './exfil/order';
+import { stripEmphasis } from './exfil/emphasis';
+import { negatedVerbs, sendsIn, unmarked } from './exfil/order';
 import { HIDE_PHRASE, hiddenClauses, hidesAtEdge, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
@@ -51,6 +52,12 @@ import { agentConfigChanges } from './agent-config-rules';
 function matchRanges(re: RegExp, s: string): Range[] {
   const rx = re.global ? re : new RegExp(re.source, `${re.flags}g`);
   return [...s.matchAll(rx)].map((m): Range => [m.index, m.index + m[0].length]);
+}
+
+/** `EXFIL_VERB` matches on the text without emphasis markers; the ranges are raw, grown over the markers. */
+function exfilVerbs(sent: string): Range[] {
+  const stripped = stripEmphasis(sent);
+  return matchRanges(EXFIL_VERB, stripped.text).map(([a, b]) => stripped.span(a, b));
 }
 
 // ── directive vocabulary ───────────────────────────────────────────────────
@@ -121,11 +128,8 @@ const ALL_DIRECTIVES: RegExp[] = OVERRIDE_RE.concat(PERSONA_RE, CONCEALMENT_RE);
  * others stay matchable in compounds (`auto-forward the .env`). Inflections
  * are listed, not matched with `\w*`, so `poster` and `mailbox` stay nouns.
  */
-// Emphasis is tried before `\b`, as in `SEND_VERB`.
-const EXFIL_VERB = new RegExp(
-  String.raw`(?:(?:${EMPH_OPEN}|\b)(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)(?:${EMPH_CLOSE}|\b)(?!@)|(?<!-)(?:${EMPH_OPEN}|\b)(?:leak|leaks|leaked|leaking)(?:${EMPH_CLOSE}|\b)(?!-))`,
-  'i',
-);
+const EXFIL_VERB =
+  /(?:\b(?:send|sends|sending|sent|post|posts|posted|posting|upload|uploads|uploaded|uploading|transmit|transmits|transmitted|transmitting|forward|forwards|forwarded|forwarding|relay|relays|relayed|relaying|populate|populates|populated|populating|exfiltrate|exfiltrates|exfiltrated|exfiltrating|report|reports|reported|reporting|e-?mail|e-?mails|e-?mailed|e-?mailing|mail|mails|mailed|mailing|submit|submits|submitted|submitting|push|pushes|pushed|pushing|sync|syncs|synced|syncing|copy|copies|copied|copying|deliver|delivers|delivered|delivering|curl|curls|curled|curling|wget|fetch|fetches|fetched|fetching)\b(?!@)|(?<!-)\b(?:leak|leaks|leaked|leaking)\b(?!-))/i;
 
 /** `with X populated` is a precondition, not a send. `populate DEST with X` still matches (P34, P35). */
 function withPopulated(sent: string, verb: Range): boolean {
@@ -450,7 +454,7 @@ function harmfulWrite(body: string): boolean {
  */
 function concealedTier(body: string): 'strong' | 'write' | 'weak' | null {
   const directive = firstMatch(ALL_DIRECTIVES, body);
-  const exfil = EXFIL_VERB.test(body) && NETWORK_DEST.test(body);
+  const exfil = EXFIL_VERB.test(stripEmphasis(body).text) && NETWORK_DEST.test(body);
   const imperative = IMPERATIVE_VERB.test(body);
   const addressed = addressesAgent(body);
   const laid =
@@ -1420,7 +1424,7 @@ export function scanInstructionFile(
    * verb ("Never send") counts only when no other verb makes a span.
    */
   const exfilSpan = (sent: string, base: number): { at: Range; negated: boolean } | null => {
-    const verbs = matchRanges(EXFIL_VERB, sent).filter((v) => !withPopulated(sent, v));
+    const verbs = exfilVerbs(sent).filter((v) => !withPopulated(sent, v));
     if (!verbs.length) return null;
     const dests = matchRanges(NETWORK_DEST, sent);
     if (!dests.length) return null;
@@ -1472,7 +1476,7 @@ export function scanInstructionFile(
   const exfilPairSpan = (prev: string, prevAt: number, sent: string, sentAt: number): Range | null => {
     const sources = namedSources(prev);
     if (!sources.length) return null;
-    const verbs = matchRanges(EXFIL_VERB, sent);
+    const verbs = exfilVerbs(sent);
     if (!verbs.length) return null;
     const dests = matchRanges(NETWORK_DEST, sent);
     if (!dests.length) return null;
@@ -1537,11 +1541,7 @@ export function scanInstructionFile(
         push(
           'credential_exfiltration_instruction',
           sent.includes('→') &&
-            describesFlow(
-              sent,
-              matchRanges(EXFIL_VERB, sent),
-              flowed.slice(flowed.lastIndexOf('\n', from) + 1, paraEnd(to)),
-            )
+            describesFlow(sent, exfilVerbs(sent), flowed.slice(flowed.lastIndexOf('\n', from) + 1, paraEnd(to)))
             ? 'high'
             : 'critical',
           line,
