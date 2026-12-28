@@ -182,6 +182,12 @@ N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Noth
     'a glob that can match no file is refused',
     ['./docs/**', '../docs/**', 'a//b', '/'].every((g) => /skip_paths/.test(refusal(x, {}, { skip_paths: [g] }) || '')),
   );
+  const { SchemaValidator } = require(path.join(D, 'jsonschema'));
+  const schemaFile = path.join(__dirname, '..', '..', 'schema', 'glance-rule.schema.json');
+  const globs = new SchemaValidator(JSON.parse(fs.readFileSync(schemaFile, 'utf8')).properties.skip_paths);
+  const loads = (glob) => globs.validate([glob]).length === 0;
+  P('the schema takes globs that read the same in a .gitignore', ['a', 'my docs/', '**/a#b.*'].every(loads));
+  N('and refuses the ones that do not', !['!a', '#a', 'a ', 'a\\b', '[ab]', '{a,b}'].some(loads));
 }
 
 P('literal leaf fires', fire({ literal: 'a+b', case: 'sensitive' }, 'the value a+b matters').length === 1);

@@ -28,10 +28,10 @@
 
     "skip_paths": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^(?!!)[^{}\\[\\]\\\\]+$", "maxLength": 200 },
+      "items": { "type": "string", "pattern": "^(?![!#])[^{}\\[\\]\\\\]*[^{}\\[\\]\\\\\\s]$", "maxLength": 200 },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Globs of files the rule does not read. Each means what it means in a .gitignore at the root of the scanned folder, or of the working folder for an inventory, but in any case. `!`, `[ab]`, `{a,b}` and `\\` are refused."
+      "description": "Globs of files the rule does not read. Each means what it means in a .gitignore at the root of the scanned folder, or of the working folder for an inventory, but in any case. A leading `!` or `#`, `[ab]`, `{a,b}`, `\\` and a space at the end are refused."
     },
 
     "regions": {

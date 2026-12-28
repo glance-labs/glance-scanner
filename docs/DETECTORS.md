@@ -253,8 +253,8 @@ folder.
 Differences from `.gitignore`:
 
 - **Case does not matter:** `readme.md` also skips `README.md`.
-- **Refused by the loader:** `!`, `[ab]`, `{a,b}`, a backslash, and a `.` or `..`
-  part. For `{a,b}`, list two globs.
+- **Refused by the loader:** `!` or `#` at the start, a space at the end, `[ab]`,
+  `{a,b}`, a backslash, and a `.` or `..` part. For `{a,b}`, list two globs.
 
 Two cases to know:
 
