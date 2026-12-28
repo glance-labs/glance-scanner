@@ -238,34 +238,33 @@ file name, for example because no agent loads a README on its own:
 skip_paths: ['readme', 'readme.*']
 ```
 
-A glob can also be a path:
+Each glob means what it means in a `.gitignore` at the root of the scanned
+folder. That is the `--dir` folder, the clone of `--repo`, or else the working
+folder.
 
 | Glob | Skips |
 |---|---|
 | `readme.*` | `README.md` in any folder |
 | `/readme.md` | `README.md` in the scanned folder only |
-| `docs/**` | every file below `docs/` in the scanned folder |
-| `**/examples/*.{md,mdc}` | those files in any `examples/` folder |
+| `examples/` | every file in any `examples/` folder |
+| `docs/api` | the file or folder `docs/api` in the scanned folder |
+| `**/docs/*.md` | the Markdown files of any `docs/` folder |
 
-How a glob matches:
+Differences from `.gitignore`:
 
 - **Case does not matter:** `readme.md` also skips `README.md`.
-- **No `/`:** it is compared with the file name, in any folder.
-- **With a `/`:** it is compared with the path from the scanned folder. That is
-  the `--dir` folder, the clone of `--repo`, or else the working folder.
-- **`*` and `?`** match any text and any one character, inside one folder.
-- **`**`** also crosses folders.
-- **`{a,b}`** matches `a` or `b`.
-- **`[` and `]`** are plain text.
-- **Refused by the loader:** a `.` or `..` part, and a trailing `/`. For a whole
-  folder, write `docs/**`.
+- **Refused by the loader:** `!`, `[ab]`, `{a,b}`, a backslash, and a `.` or `..`
+  part. For `{a,b}`, list two globs.
 
 Two cases to know:
 
-- **A file outside the scanned folder**, such as a user-level config, matches
-  only a glob with no `/` or one that starts with `**/`.
-- **In `detector test`**, the scanned folder is the folder of the fixture file.
-  Fixtures have no subfolders, so `docs/**` skips none of them.
+- **A folder can match too**, as in `.gitignore`: `readme.*` also skips every file
+  in a folder named `readme.d`.
+- **A file outside the scanned folder**, such as a user-level config, matches by
+  its name only, as with `claude.md`.
+
+In `detector test`, the scanned folder is the folder of the fixture file.
+Fixtures have no subfolders, so `docs/` skips none of them.
 
 **A skipped file is a place to hide.** The rule reports nothing in it, and a skill
 can tell the agent to read any file. To lower a finding and keep it visible, use

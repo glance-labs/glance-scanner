@@ -28,10 +28,10 @@
 
     "skip_paths": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^(?!!)(?:[^{}\\\\]|\\{[^{}]*\\})+$", "maxLength": 200 },
+      "items": { "type": "string", "pattern": "^(?!!)[^{}\\[\\]\\\\]+$", "maxLength": 200 },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Globs of files the rule does not read, in any case. One with no `/` is compared with the file name, in any folder. One with a `/` is compared with the path from the scanned folder, or from the working folder for an inventory. `*` and `?` stay in one folder, `**` crosses folders, and `{a,b}` is either."
+      "description": "Globs of files the rule does not read. Each means what it means in a .gitignore at the root of the scanned folder, or of the working folder for an inventory, but in any case. `!`, `[ab]`, `{a,b}` and `\\` are refused."
     },
 
     "regions": {

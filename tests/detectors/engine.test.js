@@ -146,33 +146,32 @@ N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Noth
   for (const [file, glob] of [
     ['README.md', 'readme.*'],
     ['skills/a/README.zh-CN.md', 'readme.*'],
+    ['readme.d/SKILL.md', 'readme.*'],
     ['README.md', '/readme.md'],
-    ['docs/a.md', 'docs/**'],
+    ['a/docs/b/c.md', 'docs/'],
+    ['docs/api/a/b.md', 'docs/api'],
+    ['docs/a/b.md', 'docs/*'],
     ['docs/a/b.md', 'docs/**'],
-    ['docs/a.md', 'docs/*'],
-    ['a/examples/b.mdc', '**/examples/*.{md,mdc}'],
-    ['examples/b.md', '**/examples/*.{md,mdc}'],
+    ['docs/b.md', 'docs/**/b.md'],
+    ['a/docs/b.md', '**/docs/*.md'],
     ['../../../home/.claude/CLAUDE.md', 'claude.md'],
-    ['../../../home/.claude/CLAUDE.md', '**/.claude/*'],
   ])
     N(`skip_paths "${glob}" skips ${file}`, !reads(file, glob));
   for (const [file, glob] of [
     ['skills/a/SKILL.md', 'readme.*'],
-    ['readme.d/SKILL.md', 'readme.*'],
     ['a/README.md', '/readme.md'],
+    ['docs', 'docs/'],
+    ['a/docs/api', 'docs/api'],
     ['a/docs/a.md', 'docs/**'],
-    ['docs/a/b.md', 'docs/*'],
-    ['SKILL.md', '**/docs/**'],
-    ['../docs/a.md', 'docs/**'],
+    ['a/b/c.md', 'a**c.md'],
+    ['../docs/a.md', 'docs/'],
+    ['../a.md', '/a.md'],
     ['..docs/a.md', 'docs/**'],
   ])
     P(`skip_paths "${glob}" leaves ${file}`, reads(file, glob));
   const deep = 'a'.repeat(4000);
-  N(
-    'a glob with many wildcards ends on a long path',
-    !reads(`${deep}/b`, '/**a**a*a*a{a,a}{a,a}{a,a}{a,a}{a,a}{a,a}**b'),
-  );
-  P('and declines one', reads(`${deep}/c`, `/**a**a*a*a${'{a,a}'.repeat(30)}*b`));
+  N('a glob with many wildcards ends on a long path', !reads(`${deep}/b`, '**/*a*a*a*a*/**/*b'));
+  P('and declines one', reads(`${deep}/c`, `**/${'*a'.repeat(60)}*/**/*b`));
   N('any glob of the list skips', !reads('b/c.md', 'a/**', 'b/**'));
 
   const entryRule = { id: 'p', category: 'c', severity: 'high', on_field: 'url', match: x, skip_paths: ['cfg/**'] };
@@ -181,9 +180,7 @@ N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Noth
   P('skip_paths covers an entry rule', entry('cfg/mcp.json') === 0 && entry('mcp.json') === 1);
   N(
     'a glob that can match no file is refused',
-    ['docs/', './docs/**', '../docs/**', 'a//b', '/'].every((g) =>
-      /skip_paths/.test(refusal(x, {}, { skip_paths: [g] }) || ''),
-    ),
+    ['./docs/**', '../docs/**', 'a//b', '/'].every((g) => /skip_paths/.test(refusal(x, {}, { skip_paths: [g] }) || '')),
   );
 }
 

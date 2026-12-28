@@ -160,7 +160,7 @@ A `$NAME` inside a macro expands as a group. `with: { $FILE: $SETTINGS }` beside
 for `$FILE`. The loader refuses a cycle, and checks the pattern limits after expansion.
 
 **A detector rule can skip files, with `skip_paths`.**
-It takes globs. `readme.*` skips a README in any folder, and `docs/**` counts from the scanned folder.
+It takes globs that work as in a `.gitignore`, in any case. `readme.*` skips a README in any folder.
 
 ### Fixed
 
