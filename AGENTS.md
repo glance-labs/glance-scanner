@@ -63,6 +63,11 @@ After adding a workflow or changing a `uses:`, run `gh actions-lock` and commit
 Pull request descriptions, issues and comments, and how an agent signs what it
 writes on GitHub. See `docs/agents/writing.md`.
 
+## Reviewing a pull request
+
+Post the verdict as `## CLEARED` or `## Blocked`. Agents never merge. See
+`docs/agents/code-review.md`.
+
 ## Changing any of this
 
 Ask the maintainer. Do not settle it in a commit message.
