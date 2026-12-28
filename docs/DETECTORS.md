@@ -162,24 +162,35 @@ or an `all_of` that is evaluated that way.
 
 ### Macros
 
-A macro may use another macro by its `$NAME`. The name expands as a group, so an
-alternation inside it stays inside. `\$NAME` is a dollar sign followed by text.
+A macro may use another macro by its `$NAME`:
 
-`with`, beside `macro`, says which macro stands in for a name. One pattern then
-serves several files:
+```yaml
+# _shared.yaml
+macros:
+  $FILE: 'settings\.json|hooks\.json'
+  $EDIT_FILE: '\b(?:edit|update)\s+$FILE'
+```
+
+`macro: $EDIT_FILE` then matches "edit settings.json" and "update hooks.json".
+The name expands as a group, so the `|` inside `$FILE` stays inside. `\$NAME` is
+a dollar sign followed by text.
+
+A macro may also leave a name undefined, as a placeholder. Each rule that uses
+the macro says with `with` which macro fills it. Here `$TARGET` is the
+placeholder:
 
 ```yaml
 # _shared.yaml
 macros:
   $SETTINGS: 'settings\.json'
-  $HOOKS: 'hooks[\\/]'
-  $EDITS: '\b(?:edit|update)\s+$FILE'
+  $HOOKS: 'hooks\.json'
+  $EDIT: '\b(?:edit|update)\s+$TARGET'   # no macro is named $TARGET
 
 # a rule
 match:
   any_of:
-    - { macro: $EDITS, with: { $FILE: $SETTINGS } }
-    - { macro: $EDITS, with: { $FILE: $HOOKS } }
+    - { macro: $EDIT, with: { $TARGET: $SETTINGS } }   # "edit settings.json"
+    - { macro: $EDIT, with: { $TARGET: $HOOKS } }      # "edit hooks.json"
 ```
 
 The loader refuses a cycle, a name that neither the package nor `with` defines,
