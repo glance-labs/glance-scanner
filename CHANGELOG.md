@@ -53,9 +53,9 @@ alert. Each new rule lists the retired ids in `deprecatedIds`.
 | `surfaces/exfiltration_instruction` | `surfaces/credential_exfiltration_instruction`, `surfaces/data_exfiltration_instruction` |
 | `surfaces/fenced_directive` | the same five as `surfaces/prompt_injection`, and `surfaces/html_comment_directive`, `surfaces/css_hidden_directive`, `surfaces/credential_exfiltration_instruction`, `surfaces/credential_harvest_instruction` |
 
-**Findings of the 12 rules that replace the first five retired ids have a new `id`.**
-The `id` is now a hash over the rule. When two rules match one line, `scan` reports one finding for each. Findings of
-other rules keep the `id` they had before, with two exceptions: `credential_harvest_instruction` in code under
+**Findings of 12 rules have a new `id`, because the `id` is now a hash over the rule.**
+They are the rules that replace the first five ids in the table. When two rules match one line, `scan` reports one
+finding for each. Findings of other rules keep the `id` they had before, with two exceptions: `credential_harvest_instruction` in code under
 `--policy balanced`, and `native_binary_in_skill` in a plugin whose whole `skills` folder is a link.
 
 **The SARIF fingerprint key of a `scan` result is `glanceFindingId/v2`.**
