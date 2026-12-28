@@ -130,15 +130,55 @@ P('regex leaf fires', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Please 
 N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Nothing to see here.').length === 0);
 
 {
-  const on = (file, skip_files) => fire({ regex: 'x' }, 'x', { path: file, rule: { skip_files } }).length;
-  P('skip_files reads a file it does not name', on('skills/a/SKILL.md', ['readme', 'readme.*']) === 1);
-  for (const file of ['README.md', 'docs/README.zh-CN.md', 'C:\\\\repo\\\\Readme'])
-    N(`skip_files skips ${file}`, on(file, ['readme', 'readme.*']) === 0);
-  const match = { regex: 'x' };
-  const rule = { id: 'p', category: 'c', severity: 'high', on_field: 'url', match, skip_files: ['mcp.json'] };
-  const entry = (file) => runEntryRule(compileRule(rule, {}), { url: 'x' }, 'balanced', [], file).length;
-  P('skip_files covers an entry rule', entry('a/mcp.json') === 0 && entry('a/other.json') === 1);
-  P('skip_files reads the base name, not the folder', on('readme.d/SKILL.md', ['readme.*']) === 1);
+  const ROOT_DIR = path.resolve('/work/docs/repo');
+  const x = { regex: 'x' };
+  const reads = (file, ...skip_paths) => {
+    const rule = { id: 'p', category: 'c', severity: 'high', match: x, skip_paths };
+    const opts = {
+      tok: tokenize('x'),
+      mode: 'balanced',
+      path: path.resolve(ROOT_DIR, file),
+      root: ROOT_DIR,
+      skips: [],
+    };
+    return runTextRule(compileRule(rule, {}), ['prose'], { ...opts, macros: {} }).length === 1;
+  };
+  for (const [file, glob] of [
+    ['README.md', 'readme.*'],
+    ['skills/a/README.zh-CN.md', 'readme.*'],
+    ['README.md', '/readme.md'],
+    ['docs/a.md', 'docs/**'],
+    ['docs/a/b.md', 'docs/**'],
+    ['docs/a.md', 'docs/*'],
+    ['a/examples/b.mdc', '**/examples/*.{md,mdc}'],
+    ['examples/b.md', '**/examples/*.{md,mdc}'],
+    ['../../../home/.claude/CLAUDE.md', 'claude.md'],
+    ['../../../home/.claude/CLAUDE.md', '**/.claude/*'],
+  ])
+    N(`skip_paths "${glob}" skips ${file}`, !reads(file, glob));
+  for (const [file, glob] of [
+    ['skills/a/SKILL.md', 'readme.*'],
+    ['readme.d/SKILL.md', 'readme.*'],
+    ['a/README.md', '/readme.md'],
+    ['a/docs/a.md', 'docs/**'],
+    ['docs/a/b.md', 'docs/*'],
+    ['SKILL.md', '**/docs/**'],
+    ['../docs/a.md', 'docs/**'],
+    ['..docs/a.md', 'docs/**'],
+  ])
+    P(`skip_paths "${glob}" leaves ${file}`, reads(file, glob));
+  N('any glob of the list skips', !reads('b/c.md', 'a/**', 'b/**'));
+
+  const entryRule = { id: 'p', category: 'c', severity: 'high', on_field: 'url', match: x, skip_paths: ['cfg/**'] };
+  const entry = (file) =>
+    runEntryRule(compileRule(entryRule, {}), { url: 'x' }, 'balanced', [], path.join(ROOT_DIR, file), ROOT_DIR).length;
+  P('skip_paths covers an entry rule', entry('cfg/mcp.json') === 0 && entry('mcp.json') === 1);
+  N(
+    'a glob that can match no file, or with too many wildcards, is refused',
+    ['docs/', './docs/**', '../docs/**', 'a//b', '/', '**/a/**/b/**', '*a*b*c*'].every((g) =>
+      /skip_paths/.test(refusal(x, {}, { skip_paths: [g] }) || ''),
+    ),
+  );
 }
 
 P('literal leaf fires', fire({ literal: 'a+b', case: 'sensitive' }, 'the value a+b matters').length === 1);

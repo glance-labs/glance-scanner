@@ -159,8 +159,8 @@ keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
 A `$NAME` inside a macro expands as a group. `with: { $FILE: $SETTINGS }` beside `macro` says which macro stands in
 for `$FILE`. The loader refuses a cycle, and checks the pattern limits after expansion.
 
-**A detector rule can skip files by name, with `skip_files`.**
-The names may hold `*` and `?`, as in `readme.*`, and match in any case.
+**A detector rule can skip files, with `skip_paths`.**
+It takes globs. `readme.*` skips a README in any folder, and `docs/**` counts from the scanned folder.
 
 ### Fixed
 

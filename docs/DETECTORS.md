@@ -218,17 +218,35 @@ In a rule like this, one text can match two branches. Where the matches
 overlap, the engine reports only the branch written first, so list the most
 serious one first.
 
-### Files
+### Paths
 
-`skip_files` lists names of files the rule does not read, for example because no
-agent loads them on its own:
+`skip_paths` lists globs of files the rule does not read. Most rules need only a
+file name, for example because no agent loads a README on its own:
 
 ```yaml
-skip_files: ['readme', 'readme.*']
+skip_paths: ['readme', 'readme.*']
 ```
 
-A name is compared with the file's base name, in any case. `*` is any run of
-characters, at most three in one name, and `?` is one character.
+A glob with a `/` is a path from the scanned folder: the `--dir` folder, the
+clone of `--repo`, or else the working folder.
+
+| Glob | Skips |
+|---|---|
+| `readme.*` | `README.md` in any folder |
+| `/readme.md` | `README.md` in the scanned folder only |
+| `docs/**` | every file below `docs/` in the scanned folder |
+| `**/examples/*.{md,mdc}` | those files in any `examples/` folder |
+
+`*` and `?` stay inside one folder, and `**` crosses folders. Case does not
+matter. The loader refuses a glob with more than two `**` or three `*`, with a
+`.` or `..` part, or with a trailing `/`.
+
+A file outside the scanned folder, such as a user-level config, has no path from
+it. Only a glob with no `/`, or one that starts with `**/`, matches that file.
+
+**A skipped file is a place to hide.** The rule reports nothing in it, and a skill
+can tell the agent to read any file. To lower a finding and keep it visible, use
+a [context](#contexts-and-what-a-downgrade-is-for).
 
 ### Regions
 

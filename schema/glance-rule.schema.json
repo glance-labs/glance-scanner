@@ -26,12 +26,12 @@
       "description": "Must be a subset of the package manifest's surfaces. A rule reaching a surface its package did not declare is a load failure."
     },
 
-    "skip_files": {
+    "skip_paths": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^[\\w.?-]*(?:\\*[\\w.?-]*){0,3}$", "minLength": 1, "maxLength": 100 },
+      "items": { "type": "string", "pattern": "^(?!!)(?:[^{}\\\\]|\\{[^{}]*\\})+$", "maxLength": 200 },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Files the rule does not read, by base name and in any case. `*` is any run of characters and `?` is one; at most three `*`."
+      "description": "Globs of files the rule does not read, in any case. One with no `/` is compared with the file name, in any folder. One with a `/` is compared with the path from the scanned folder, or from the working folder for an inventory. `*` and `?` stay in one folder, `**` crosses folders, and `{a,b}` is either; at most two `**` and three `*`."
     },
 
     "regions": {

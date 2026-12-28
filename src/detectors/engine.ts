@@ -15,6 +15,7 @@
  * and this file only runs regexes over a string.
  */
 
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Range } from '../surfaces/text';
 import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
 import {
@@ -91,8 +92,8 @@ export interface Rule {
   category: string;
   severity: Severity;
   surfaces: string[];
-  /** Names of files the rule does not read, such as `README.*`. */
-  skip_files?: string[];
+  /** Globs of files the rule does not read, such as `README.*` or `docs/**`. */
+  skip_paths?: string[];
   regions?: RegionName[];
   /** Structured surfaces: the entry field this rule reads, trimmed. */
   on_field?: string;
@@ -423,14 +424,40 @@ export interface CompiledRule {
    */
   branches: RegExp[] | null;
   macros: Macros;
-  /** `skip_files`, compiled. */
-  skipFiles: RegExp[];
+  /** `skip_paths`, compiled. */
+  skipPaths: PathGlob[];
 }
 
-/** Does the rule skip the file at `path` by its name? */
-function skipsFile(compiled: CompiledRule, path: string): boolean {
-  const name = path.split(/[\\/]/).pop() ?? '';
-  return compiled.skipFiles.some((re) => re.test(name));
+interface PathGlob {
+  re: RegExp;
+  /** A glob with no `/` is compared with the file's name, in any folder. */
+  byName: boolean;
+}
+
+function pathGlob(glob: string, ruleId: string): PathGlob {
+  const refuse = (why: string): never => {
+    throw new RuleError(ruleId, `skip_paths "${glob}" ${why}`);
+  };
+  // As in .gitignore, a leading `/` ties the glob to the root.
+  const body = glob.replace(/^\//, '');
+  if (body.split('/').some((part) => ['', '.', '..'].includes(part))) {
+    refuse('has an empty, `.` or `..` part, so it matches no file; for a folder, write `docs/**`');
+  }
+  // Each wildcard multiplies the steps of a failed match, and the scanned tree chooses the path.
+  if (glob.split('**').length > 3 || glob.replace(/\*\*/g, '').split('*').length > 4) {
+    refuse('has more than two `**` or three `*`');
+  }
+  return { re: globToRegExp(body), byName: !glob.includes('/') };
+}
+
+/** Does the rule skip the file at `file`? Its path counts from `root`; one outside `root` keeps its full path. */
+export function skipsPath(compiled: CompiledRule, file: string, root: string): boolean {
+  if (!compiled.skipPaths.length) return false;
+  const full = resolve(root, file);
+  const inside = relative(root, full);
+  const outside = isAbsolute(inside) || inside.split(sep)[0] === '..';
+  const shown = (outside ? full : inside).split(sep).join('/');
+  return compiled.skipPaths.some(({ re, byName }) => re.test(byName ? basename(full) : shown));
 }
 
 /**
@@ -559,7 +586,14 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     }
   }
 
-  return { rule, single, singleSource, branches, macros, skipFiles: (rule.skip_files || []).map(globToRegExp) };
+  return {
+    rule,
+    single,
+    singleSource,
+    branches,
+    macros,
+    skipPaths: (rule.skip_paths || []).map((g) => pathGlob(g, id)),
+  };
 }
 
 // ── qualifiers ─────────────────────────────────────────────────────────────
@@ -873,8 +907,10 @@ export interface EngineFinding {
 export interface TextPassOptions {
   tok: Tokenized;
   mode: Mode;
-  /** Used only by the `test_fixture` context. */
+  /** Read by `skip_paths` and by the `test_fixture` context. */
   path: string;
+  /** The folder that `skip_paths` counts from. The working folder when absent. */
+  root?: string;
   macros: Macros;
   skips: SkipRecord[];
   /** When set, a match at this raw offset is not a finding. */
@@ -957,7 +993,7 @@ export function runTextRule(
 ): EngineFinding[] {
   const { rule } = compiled;
   const { tok, mode, path, skips } = opts;
-  if (skipsFile(compiled, path)) return [];
+  if (skipsPath(compiled, path, opts.root ?? '')) return [];
   const view = viewOf(tok, regions);
   const found: { m: RawMatch; f: EngineFinding }[] = [];
   const budget = new Budget();
@@ -1075,9 +1111,10 @@ export function runEntryRule(
   mode: Mode,
   skips: SkipRecord[],
   path: string,
+  root = '',
 ): EngineFinding[] {
   const { rule } = compiled;
-  if (skipsFile(compiled, path)) return [];
+  if (skipsPath(compiled, path, root)) return [];
   const field = rule.on_field;
   if (!field) throw new RuleError(rule.id, 'a rule on a structured surface needs on_field');
   const raw = entryField(entry, field);
