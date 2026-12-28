@@ -39,9 +39,10 @@ keys `owasp_llm_2025` and `owasp_agentic` are refused. A `fenced` block sets onl
 The loader refuses `license: MIT`, which it required before. Split a detector that declares more than one category into
 one detector for each.
 
-**A detector does not load when another rule has its rule id, or when it misuses `within: clause`.**
-Rule ids are global. A first-party detector wins over any other, and otherwise the first one loaded wins.
-`within: clause` is valid only on a child of a compiled sentence sequence, and not in a `none_of` under one.
+**A detector does not load when another rule has its rule id, or when its `match` fails one of three new checks.**
+Rule ids are global. A first-party detector wins over any other, and otherwise the first one loaded wins. In a `match`,
+each node needs exactly one pattern, `any_of`, or `all_of`. Only a child of a compiled sentence sequence may say
+`within: clause`. A child of such a sequence may not carry a `none_of`: put the `none_of` on the `all_of`.
 
 ### Finding identity
 
@@ -137,9 +138,13 @@ A file outside a project is read only with `--scan-global-common-paths`.
   `.vscode`, `.vs`, or `.cursor`.
 
 **A detector rule can match the same words in more than one order.**
-Give `match` an `any_of` whose children are each a sentence sequence, or a single pattern with no `within`. A `none_of`
-on a child filters nothing. `detector lint` shows how many patterns a rule compiled to, and warns about `flags` that
-have no effect.
+Give `match` an `any_of` whose children are each a sentence sequence, or a single pattern with no `within`.
+`detector lint` shows how many patterns a rule compiled to, and warns about `flags` that have no effect.
+
+**A branch of a detector rule can have its own `none_of` and `severity`.**
+A `none_of` on a branch of an `any_of` drops only the matches of that branch. A branch directly under `match` can set a
+`severity` in place of the one on the rule. Where two such branches match the same text, the scan reports the one
+written first.
 
 ### Fixed
 
