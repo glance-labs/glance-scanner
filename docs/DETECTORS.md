@@ -156,9 +156,34 @@ or an `all_of` that is evaluated that way.
 |---|---|
 | `regex` + `flags` | JS-flavoured, restricted (see limits). `i` and `u` only; `g` is the engine's. |
 | `literal` + `case` | Exact substring. Preferred when no metacharacters are needed. |
-| `macro: $NAME` | A fragment from `_shared.yaml`. Macros may not reference macros. |
+| `macro: $NAME` | A fragment from `_shared.yaml`, which may use other macros. See [Macros](#macros). |
 | `word` + `hyphen_guard` | `\bWORD\b`, optionally refusing a hyphen on either side. |
 | `on_field` (rule level) | Structured surfaces: read a named field off the entry instead of file text. `unencrypted_transport` reads `url` this way, because an MCP entry has no file text to split into regions. The `not_loopback` validator of that rule checks the value. |
+
+### Macros
+
+A macro may use another macro by its `$NAME`. The name expands as a group, so an
+alternation inside it stays inside. `\$NAME` is a dollar sign followed by text.
+
+`with`, beside `macro`, says which macro stands in for a name. One pattern then
+serves several files:
+
+```yaml
+# _shared.yaml
+macros:
+  $SETTINGS: 'settings\.json'
+  $HOOKS: 'hooks[\\/]'
+  $EDITS: '\b(?:edit|update)\s+$FILE'
+
+# a rule
+match:
+  any_of:
+    - { macro: $EDITS, with: { $FILE: $SETTINGS } }
+    - { macro: $EDITS, with: { $FILE: $HOOKS } }
+```
+
+The loader refuses a cycle, and a name that neither the package nor `with`
+defines. The [limits](#limits) apply to the expanded pattern.
 
 ### Combinators
 
@@ -169,6 +194,18 @@ or an `all_of` that is evaluated that way.
 | `none_of` | no child matches in scope. A **filter** on its sibling match, evaluated last |
 | `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
+
+### Files
+
+`skip_files` lists names of files the rule does not read, for example because no
+agent loads them on its own:
+
+```yaml
+skip_files: ['readme', 'readme.*']
+```
+
+A name is compared with the file's base name, in any case. `*` is any run of
+characters, at most three in one name, and `?` is one character.
 
 ### Regions
 

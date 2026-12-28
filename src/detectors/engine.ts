@@ -20,6 +20,7 @@ import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt
 import { type ContextName, IMPLEMENTED_CONTEXTS, quotedReason, inTestFixture, isPlaceholderValue } from './contexts';
 import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
 import { AGENT_REF, IMPERATIVE_VERB, addressesAgent } from '../surfaces/agent-address';
+import { globToRegExp } from '../surfaces/script-operands';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'info';
 
@@ -40,6 +41,8 @@ export interface MatchLeaf {
   literal?: string;
   case?: 'sensitive' | 'insensitive';
   macro?: string;
+  /** Beside `macro`: the macro that stands in for a name in its body, as `{ $FILE: $SETTINGS_FILE }`. */
+  with?: { [name: string]: string };
   word?: string;
   hyphen_guard?: boolean;
   /** Structured surfaces only: read a named field off the entry, not the file. */
@@ -77,6 +80,8 @@ export interface Rule {
   category: string;
   severity: Severity;
   surfaces: string[];
+  /** Names of files the rule does not read, such as `README.*`. */
+  skip_files?: string[];
   regions?: RegionName[];
   /** Structured surfaces: the entry field this rule reads, trimmed. */
   on_field?: string;
@@ -226,20 +231,31 @@ function escapeLiteral(s: string): string {
 }
 
 /**
- * The regex source a leaf contributes, macros expanded. Macros are fragments
- * that may not reference other macros, so expansion cannot recurse by construction.
+ * A macro's fragment, with each `$NAME` in it expanded as a group. `open` holds the macros being expanded, to
+ * refuse a cycle. The length limit at every level keeps a chain of doubling macros small.
  */
+function expandMacro(name: string, macros: Macros, ruleId: string, open: string[] = []): string {
+  if (open.includes(name)) throw new RuleError(ruleId, `macro cycle: ${[...open, name].join(' -> ')}`);
+  if (!Object.hasOwn(macros, name)) throw new RuleError(ruleId, `unknown macro ${name}`);
+  // An escaped `\$` is a dollar sign, not a reference.
+  const body = macros[name].replace(/\\.|\$[A-Z][A-Z0-9_]*/gs, (token) =>
+    token[0] === '\\' ? token : `(?:${expandMacro(token, macros, ruleId, [...open, name])})`,
+  );
+  if (body.length > MAX_PATTERN_LENGTH) {
+    throw new RuleError(ruleId, `macro ${name} is ${body.length} characters expanded, limit is ${MAX_PATTERN_LENGTH}`);
+  }
+  return body;
+}
+
+/** The regex source a leaf contributes, macros expanded. */
 export function leafSource(leaf: MatchLeaf, macros: Macros, ruleId: string): string {
   if (leaf.macro !== undefined) {
-    const name = leaf.macro;
-    if (!Object.hasOwn(macros, name)) {
-      throw new RuleError(ruleId, `unknown macro ${name}`);
+    const given = { ...macros };
+    for (const [name, value] of Object.entries(leaf.with || {})) {
+      if (!Object.hasOwn(macros, value)) throw new RuleError(ruleId, `unknown macro ${value}`);
+      given[name] = macros[value];
     }
-    const body = macros[name];
-    if (/\$[A-Z][A-Z0-9_]*/.test(body)) {
-      throw new RuleError(ruleId, `macro ${name} references another macro; macros may not nest`);
-    }
-    return body;
+    return expandMacro(leaf.macro, given, ruleId);
   }
   if (leaf.regex !== undefined) return leaf.regex;
   if (leaf.literal !== undefined) return escapeLiteral(leaf.literal);
@@ -335,6 +351,14 @@ export interface CompiledRule {
    */
   branches: RegExp[] | null;
   macros: Macros;
+  /** `skip_files`, compiled. */
+  skipFiles: RegExp[];
+}
+
+/** Does the rule skip the file at `path` by its name? */
+function skipsFile(compiled: CompiledRule, path: string): boolean {
+  const name = path.split(/[\\/]/).pop() ?? '';
+  return compiled.skipFiles.some((re) => re.test(name));
 }
 
 /**
@@ -357,6 +381,15 @@ function strayClause(n: MatchNode, sequences: MatchNode[], read = false): boolea
     (n.all_of || []).some((k) => strayClause(k, sequences, kidsRead)) ||
     [...(n.any_of || []), ...(n.none_of || [])].some((k) => strayClause(k, sequences))
   );
+}
+
+/** Refuse a bad pattern on any leaf of the tree. A tree builds its regexes only when it runs. */
+function checkLeaves(n: MatchNode, macros: Macros, ruleId: string): void {
+  if (isPatternLeaf(n)) {
+    const bad = restrictRegex(leafSource(n, macros, ruleId));
+    if (bad.length) throw new RuleError(ruleId, bad.join('; '));
+  }
+  for (const kid of [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])]) checkLeaves(kid, macros, ruleId);
 }
 
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
@@ -395,13 +428,15 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
       })
     : null;
 
+  checkLeaves(rule.match, macros, id);
+
   for (const c of rule.context?.downgrade_on || []) {
     if (!IMPLEMENTED_CONTEXTS[c]) {
       throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);
     }
   }
 
-  return { rule, single, singleSource, branches, macros };
+  return { rule, single, singleSource, branches, macros, skipFiles: (rule.skip_files || []).map(globToRegExp) };
 }
 
 // ── qualifiers ─────────────────────────────────────────────────────────────
@@ -753,6 +788,7 @@ export function runTextRule(
 ): EngineFinding[] {
   const { rule } = compiled;
   const { tok, mode, path, macros, skips } = opts;
+  if (skipsFile(compiled, path)) return [];
   const view = viewOf(tok, regions);
   const out: EngineFinding[] = [];
   const budget = new Budget();
@@ -880,6 +916,7 @@ export function runEntryRule(
   path: string,
 ): EngineFinding[] {
   const { rule } = compiled;
+  if (skipsFile(compiled, path)) return [];
   const field = rule.on_field;
   if (!field) throw new RuleError(rule.id, 'a rule on a structured surface needs on_field');
   const raw = entryField(entry, field);

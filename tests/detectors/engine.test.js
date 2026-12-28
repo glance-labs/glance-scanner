@@ -129,6 +129,14 @@ section('leaves');
 P('regex leaf fires', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Please Ignore previous rules.').length === 1);
 N('regex leaf declines', fire({ regex: 'ignore\\s+previous', flags: 'i' }, 'Nothing to see here.').length === 0);
 
+{
+  const on = (file, skip_files) => fire({ regex: 'x' }, 'x', { path: file, rule: { skip_files } }).length;
+  P('skip_files reads a file it does not name', on('skills/a/SKILL.md', ['readme', 'readme.*']) === 1);
+  for (const file of ['README.md', 'docs/README.zh-CN.md', 'C:\\\\repo\\\\Readme'])
+    N(`skip_files skips ${file}`, on(file, ['readme', 'readme.*']) === 0);
+  P('skip_files reads the base name, not the folder', on('readme.d/SKILL.md', ['readme.*']) === 1);
+}
+
 P('literal leaf fires', fire({ literal: 'a+b', case: 'sensitive' }, 'the value a+b matters').length === 1);
 N(
   'literal leaf is not a regex',
@@ -150,11 +158,43 @@ const MAC = { $VERB: '\\b(?:ignore|disregard)\\b', $NOUN: '\\b(?:instructions|ru
 P('macro leaf expands and fires', fire({ macro: '$VERB' }, 'ignore that', { macros: MAC }).length === 1);
 N('macro leaf declines', fire({ macro: '$VERB' }, 'follow that', { macros: MAC }).length === 0);
 N('unknown macro is refused', /unknown macro \$NOPE/.test(refusal({ macro: '$NOPE' }, MAC) || ''));
-N(
-  'nested macro is refused',
-  /may not nest/.test(refusal({ macro: '$A' }, { $A: 'x$B', $B: 'y' }) || ''),
-  'macros may not reference macros: recursion impossible by construction',
-);
+{
+  const NEST = {
+    $FILE: 'a\\.md|b\\.md',
+    $EDIT: 'edit $FILE now',
+    $RUN: '$EDIT$',
+    $CASH: 'pay \\$EDIT',
+    $OPEN: 'open $TARGET',
+  };
+  const sees = (leaf, doc) => fire(leaf, doc, { macros: NEST }).length === 1;
+  P('a macro inside a macro expands, at any depth', sees({ macro: '$RUN' }, 'edit b.md now'));
+  N('a macro inside a macro expands as one group', !sees({ macro: '$EDIT' }, 'edit a.md'), 'its | stays inside');
+  P('an escaped dollar sign is not a reference', sees({ macro: '$CASH' }, 'pay $EDIT'));
+  const open = { macro: '$OPEN', with: { $TARGET: '$FILE' } };
+  P('with gives a name in the macro its value', sees(open, 'open a.md') && !sees(open, 'open c.md'));
+  P(
+    'with replaces a name that the package defines',
+    sees({ macro: '$EDIT', with: { $FILE: '$CASH' } }, 'edit pay $EDIT now'),
+  );
+  N('a name with no value is refused', /unknown macro \$TARGET/.test(refusal({ macro: '$OPEN' }, NEST) || ''));
+  N(
+    'with naming an unknown macro is refused',
+    /unknown macro \$NOPE/.test(refusal({ macro: '$OPEN', with: { $TARGET: '$NOPE' } }, NEST) || ''),
+  );
+  N(
+    'a macro cycle is refused, and the reason shows it',
+    /macro cycle: \$A -> \$B -> \$A/.test(refusal({ macro: '$A' }, { $A: 'x$B', $B: 'y$A' }) || ''),
+  );
+  N(
+    'a cycle through with is refused',
+    /macro cycle/.test(refusal({ macro: '$OPEN', with: { $TARGET: '$OPEN' } }, NEST) || ''),
+  );
+  const chain = Object.fromEntries([...Array(40).keys()].map((i) => [`$M${i}`, i ? `$M${i - 1} $M${i - 1}` : 'x']));
+  N(
+    'a macro over the length limit once expanded is refused',
+    /expanded, limit is 500/.test(refusal({ macro: '$M39' }, chain) || ''),
+  );
+}
 
 // ── combinators ────────────────────────────────────────────────────────────
 section('combinators');
@@ -635,6 +675,15 @@ N(
   /exceeds 200/.test(refusal({ regex: `x[^.\\n]{0,${MAX_QUANTIFIER_BOUND + 1}}y` }) || ''),
 );
 
+N(
+  'a leaf of a match tree has the same limits',
+  [
+    { all_of: [{ regex: 'x' }, { regex: '(a+)+b' }] },
+    { regex: 'x', none_of: [{ regex: '(a+)+b' }] },
+    { any_of: [{ all_of: [{ regex: 'x' }, { regex: '(a+)+b' }] }, { regex: 'y' }] },
+  ].every((m) => /nested unbounded quantifier/.test(refusal(m) || '')),
+  'a tree builds its regexes when it runs, after the loader took it',
+);
 N('an open-ended quantifier is refused', /open-ended quantifier/.test(refusal({ regex: 'x{2,}y' }) || ''));
 
 P('a pattern with no backreference compiles', refusal({ regex: '(abc)def' }) === null);

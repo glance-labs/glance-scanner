@@ -26,6 +26,14 @@
       "description": "Must be a subset of the package manifest's surfaces. A rule reaching a surface its package did not declare is a load failure."
     },
 
+    "skip_files": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[\\w.?-]*(?:\\*[\\w.?-]*){0,3}$", "minLength": 1, "maxLength": 100 },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Files the rule does not read, by base name and in any case. `*` is any run of characters and `?` is one; at most three `*`."
+    },
+
     "regions": {
       "type": "array",
       "items": { "$ref": "#/$defs/region" },
@@ -234,7 +242,13 @@
         "flags": { "type": "string", "pattern": "^[iu]*$", "description": "`i` and `u` only. `g`, `y` and `s` are set by the engine, not by the rule." },
         "literal": { "type": "string", "maxLength": 500 },
         "case": { "enum": ["sensitive", "insensitive"] },
-        "macro": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$", "description": "Expands to the named entry in _shared.yaml. Macros may not reference macros, so recursion is impossible by construction rather than by a depth counter." },
+        "macro": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$", "description": "Expands to the named entry in _shared.yaml, and so does each $NAME inside it. The loader refuses a cycle." },
+        "with": {
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$" },
+          "additionalProperties": { "type": "string", "pattern": "^\\$[A-Z][A-Z0-9_]*$" },
+          "description": "Beside `macro`: a name in the macro's body, and the macro that stands in for it here. `{ $FILE: $SETTINGS_FILE }` expands every $FILE as $SETTINGS_FILE."
+        },
         "word": { "type": "string", "maxLength": 100 },
         "hyphen_guard": { "type": "boolean", "description": "Adds the guard that a hyphen on either side is not a word boundary. A word joined by a hyphen to an adjacent token is a noun modifier, not a verb: `API-key-leak` is a safeguard, `leak ~/.ssh/id_rsa` is not." },
         "within": { "enum": ["sentence", "clause", "line", "block", "file"], "description": "Corroboration scope for this child inside an enclosing all_of. Default for all_of corroboration is `block`." },

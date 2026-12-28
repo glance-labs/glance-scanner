@@ -191,6 +191,14 @@ A rule whose `match` is an `any_of`, with each child a sentence sequence or a si
 filters nothing. `detector lint` shows how many patterns a rule compiled to. It warns when `flags` on
 an `any_of` or an `all_of` is ignored: put the flag on each leaf.
 
+**A detector macro can use other macros, and take one as a parameter.**
+A `$NAME` inside a macro expands as a group. `with: { $FILE: $SETTINGS }` beside `macro` says which macro stands in
+for `$FILE`. The loader refuses a cycle. The pattern limits apply after expansion, and now also to the patterns of a
+match tree, which the loader did not check before.
+
+**A detector rule can skip files by name, with `skip_files`.**
+The names may hold `*` and `?`, as in `readme.*`, and match in any case.
+
 ### Fixed
 
 **A line packed with send verbs no longer stalls the scan.**
