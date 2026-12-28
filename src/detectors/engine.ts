@@ -17,10 +17,21 @@
 
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Range } from '../surfaces/text';
-import { type Tokenized, type RegionName, viewOf, lineOf, sentenceAt, lineSpanAt, blockAt } from './tokenizer';
+import {
+  type Tokenized,
+  type RegionName,
+  viewOf,
+  lineOf,
+  sentenceAt,
+  lineSpanAt,
+  blockAt,
+  introducedBlock,
+  introOf,
+} from './tokenizer';
 import {
   type ContextName,
   IMPLEMENTED_CONTEXTS,
+  PROHIBITION_RE,
   quotedReason,
   inTestFixture,
   handedToUser,
@@ -55,7 +66,7 @@ export interface MatchLeaf {
   /** Structured surfaces only: read a named field off the entry, not the file. */
   field?: string;
   /** Corroboration scope for this child inside an enclosing `all_of`. */
-  within?: 'sentence' | 'clause' | 'line' | 'block' | 'file';
+  within?: 'sentence' | 'clause' | 'sentence_and_block' | 'line' | 'block' | 'file' | 'intro';
   /**
    * Maximum characters between the previous child's end and this child's start.
    * Required for a child to take part in compilation.
@@ -110,6 +121,8 @@ export interface Rule {
     downgrade_by_context?: { [context: string]: 'one_step' | 'to_floor' };
     /** Read a prohibition or an offer only up to the end of the match, as `up_to_match` in `none_of` does. */
     up_to_match?: boolean;
+    /** Look for a prohibition or an offer also in the line that introduces the match's code block. */
+    read_intro?: boolean;
     tier_on_region?: { region: RegionName; with: string; severity: Severity }[];
     by_mode?: { [m in Mode]?: { downgrades: 'all' | string[] } };
   };
@@ -521,12 +534,13 @@ const misshapen = (n: MatchNode): boolean =>
 
 const kidsOf = (n: MatchNode): MatchNode[] => [...(n.all_of || []), ...(n.any_of || []), ...(n.none_of || [])];
 
-/** The contexts that `context.up_to_match` limits. */
+/** The contexts that read text around the match: `up_to_match` limits it, and `read_intro` adds to it. */
 const LEAD_CONTEXTS = ['quoted_negation', 'user_handoff'];
 
 /** Does `n`, or a node below it, say `up_to_match` anywhere but on a child of a `none_of`? */
 function strayUpToMatch(n: MatchNode, read = false): boolean {
-  if (n.up_to_match !== undefined && !read) return true;
+  // A child reads one text: a block scope names another.
+  if (n.up_to_match !== undefined && (!read || n.within === 'intro' || n.within === 'sentence_and_block')) return true;
   return (
     [...(n.all_of || []), ...(n.any_of || [])].some((k) => strayUpToMatch(k)) ||
     (n.none_of || []).some((k) => strayUpToMatch(k, true))
@@ -541,6 +555,24 @@ function checkLeaves(n: MatchNode, macros: Macros, ruleId: string): void {
     if (bad.length) throw new RuleError(ruleId, bad.join('; '));
   }
   for (const kid of kidsOf(n)) checkLeaves(kid, macros, ruleId);
+}
+
+/**
+ * The block scope that a node below `n` names where nothing reads it. `file` is false where there is no file to
+ * read: in an entry rule, and below a node that is matched in a block, in its intro line, or in part of a sentence.
+ */
+function strayBlockScope(n: MatchNode, file: boolean): string | undefined {
+  const check = (k: MatchNode, reads: string[]): string | undefined => {
+    const scoped = k.within === 'sentence_and_block' || k.within === 'intro';
+    return scoped && !(file && reads.includes(k.within as string))
+      ? k.within
+      : strayBlockScope(k, file && !scoped && !k.up_to_match);
+  };
+  return [
+    ...(n.all_of || []).map((k, i) => check(k, i ? ['sentence_and_block'] : [])),
+    ...(n.any_of || []).map((k) => check(k, [])),
+    ...(n.none_of || []).map((k) => check(k, ['sentence_and_block', 'intro'])),
+  ].find((stray) => stray);
 }
 
 export function compileRule(rule: Rule, macros: Macros): CompiledRule {
@@ -569,8 +601,12 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
     throw new RuleError(id, 'only a branch of the `any_of` directly under `match` may carry `severity`');
   }
   if (strayUpToMatch(rule.match)) {
-    throw new RuleError(id, 'only a child of a `none_of` may say `up_to_match`');
+    throw new RuleError(id, 'only a child of a `none_of` may say `up_to_match`, and not beside a block scope');
   }
+  const entryRule = rule.on_field !== undefined;
+  if (entryRule && rule.context?.read_intro) throw new RuleError(id, 'a rule with on_field may not say `read_intro`');
+  const stray = strayBlockScope({ any_of: [rule.match] }, !entryRule);
+  if (stray) throw new RuleError(id, `nothing reads \`within: ${stray}\` here (docs/DETECTORS.md)`);
   if (seq) {
     singleSource = seq.source;
     flags = seq.flags;
@@ -599,8 +635,10 @@ export function compileRule(rule: Rule, macros: Macros): CompiledRule {
       throw new RuleError(id, `context "${c}" has no implementation in the shared context library`);
     }
   }
-  if (rule.context?.up_to_match && !rule.context.downgrade_on?.some((c) => LEAD_CONTEXTS.includes(c))) {
-    throw new RuleError(id, `up_to_match needs ${LEAD_CONTEXTS.join(' or ')} in downgrade_on`);
+  for (const option of ['up_to_match', 'read_intro'] as const) {
+    if (rule.context?.[option] && !rule.context.downgrade_on?.some((c) => LEAD_CONTEXTS.includes(c))) {
+      throw new RuleError(id, `${option} needs ${LEAD_CONTEXTS.join(' or ')} in downgrade_on`);
+    }
   }
   for (const c of Object.keys(rule.context?.downgrade_by_context || {})) {
     if (!rule.context?.downgrade_on?.includes(c)) {
@@ -720,10 +758,16 @@ export interface RawMatch {
 }
 
 function scopeSpan(scope: string, view: string, index: number): Range {
-  if (scope === 'sentence') return sentenceAt(view, index);
+  if (scope === 'sentence' || scope === 'sentence_and_block') return sentenceAt(view, index);
   if (scope === 'line') return lineSpanAt(view, index);
   if (scope === 'block') return blockAt(view, index);
   return [0, view.length];
+}
+
+/** Does `node` match in the code block that `sentence` introduces? The block is read raw: the view may blank it. */
+function matchesInBlock(node: MatchNode, sentence: Range, macros: Macros, ruleId: string, tok?: Tokenized): boolean {
+  const block = tok && node.within === 'sentence_and_block' ? introducedBlock(tok, sentence) : null;
+  return !!tok && !!block && evalFiltered(node, tok.raw.slice(...block), macros, ruleId).length > 0;
 }
 
 /**
@@ -731,19 +775,26 @@ function scopeSpan(scope: string, view: string, index: number): Range {
  * spans. `all_of`'s span is the union of its children's. The caller applies the
  * `none_of` of `node` itself; `evalFiltered` does it for the nodes below.
  */
-export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: string, scopeOf?: Range): RawMatch[] {
+export function evalTree(
+  node: MatchNode,
+  view: string,
+  macros: Macros,
+  ruleId: string,
+  scopeOf?: Range,
+  tok?: Tokenized,
+): RawMatch[] {
   const bound: Range = scopeOf || [0, view.length];
   const slice = view.slice(bound[0], bound[1]);
 
   if (node.any_of) {
     const out: RawMatch[] = [];
-    for (const child of node.any_of) out.push(...evalFiltered(child, view, macros, ruleId, bound));
+    for (const child of node.any_of) out.push(...evalFiltered(child, view, macros, ruleId, bound, tok));
     return out.sort((a, b) => a.index - b.index);
   }
 
   if (node.all_of) {
     const kids = node.all_of;
-    const first = evalFiltered(kids[0], view, macros, ruleId, bound);
+    const first = evalFiltered(kids[0], view, macros, ruleId, bound, tok);
     const out: RawMatch[] = [];
     for (const anchor of first) {
       let lo = anchor.index;
@@ -752,13 +803,15 @@ export function evalTree(node: MatchNode, view: string, macros: Macros, ruleId: 
       for (let i = 1; i < kids.length; i++) {
         const kid = kids[i];
         const inner = kid.within ? scopeSpan(kid.within, view, anchor.index) : blockAt(view, anchor.index);
-        const hits = evalFiltered(kid, view, macros, ruleId, inner);
+        const hits = evalFiltered(kid, view, macros, ruleId, inner, tok);
         const gap = kid.max_gap;
         const near =
           typeof gap === 'number'
             ? hits.filter((h) => Math.abs(h.index - anchor.end) <= gap || Math.abs(anchor.index - h.end) <= gap)
             : hits;
         if (!near.length) {
+          // A match in the block does not widen the span: the finding stays on the sentence.
+          if (matchesInBlock(kid, inner, macros, ruleId, tok)) continue;
           ok = false;
           break;
         }
@@ -792,27 +845,45 @@ function leadOf(text: string, m: RawMatch): string {
   return text.slice(start, Math.min(end, m.end)).replace(/"[^"]*"/g, '""');
 }
 
-/** `evalTree`, less the matches that the node's own `none_of` blocks in their sentence. */
-function evalFiltered(node: MatchNode, view: string, macros: Macros, ruleId: string, scope?: Range): RawMatch[] {
-  return evalTree(node, view, macros, ruleId, scope).filter((m) => !noneOfBlocks(node, view, macros, ruleId, m));
+/** `evalTree`, less the matches that the node's own `none_of` blocks. */
+function evalFiltered(
+  node: MatchNode,
+  view: string,
+  macros: Macros,
+  ruleId: string,
+  scope?: Range,
+  tok?: Tokenized,
+): RawMatch[] {
+  return evalTree(node, view, macros, ruleId, scope, tok).filter(
+    (m) => !noneOfBlocks(node, view, macros, ruleId, m, tok),
+  );
 }
 
-/** Does any `none_of` child match in the sentence of `m`? Evaluated last. */
-export function noneOfBlocks(node: MatchNode, view: string, macros: Macros, ruleId: string, m: RawMatch): boolean {
+/** Does any `none_of` child match in the sentence of `m`, or in the text its `within` names? Evaluated last. */
+export function noneOfBlocks(
+  node: MatchNode,
+  view: string,
+  macros: Macros,
+  ruleId: string,
+  m: RawMatch,
+  tok?: Tokenized,
+): boolean {
   if (!node.none_of) return false;
   const scope = scopeSpan('sentence', view, m.index);
   for (const child of node.none_of) {
-    if (child.up_to_match) {
-      if (evalFiltered(child, leadOf(view, m), macros, ruleId).length) return true;
+    if (child.up_to_match || child.within === 'intro') {
+      const text = child.up_to_match ? leadOf(view, m) : tok ? introOf(tok, m.index) : '';
+      if (evalFiltered(child, text, macros, ruleId).length) return true;
       continue;
     }
-    if (evalFiltered(child, view, macros, ruleId, scope).length) return true;
+    if (evalFiltered(child, view, macros, ruleId, scope, tok).length) return true;
+    if (matchesInBlock(child, scope, macros, ruleId, tok)) return true;
   }
   return false;
 }
 
 /** Every match of a compiled rule in `view`, each with the branch it came from. `blocked` applies the filters. */
-function matchesOf({ rule, single, branches, macros }: CompiledRule, view: string): RawMatch[] {
+function matchesOf({ rule, single, branches, macros }: CompiledRule, view: string, tok?: Tokenized): RawMatch[] {
   const run = (rx: RegExp): RawMatch[] =>
     [...view.matchAll(new RegExp(rx.source, `${rx.flags}g`))].map((m) => ({
       index: m.index,
@@ -820,17 +891,20 @@ function matchesOf({ rule, single, branches, macros }: CompiledRule, view: strin
       text: m[0],
     }));
   if (single) return run(single);
-  if (!rule.match.any_of) return evalTree(rule.match, view, macros, rule.id);
+  if (!rule.match.any_of) return evalTree(rule.match, view, macros, rule.id, undefined, tok);
   return rule.match.any_of
     .flatMap((branch, i) =>
-      (branches ? run(branches[i]) : evalTree(branch, view, macros, rule.id)).map((m) => ({ ...m, branch })),
+      (branches ? run(branches[i]) : evalTree(branch, view, macros, rule.id, undefined, tok)).map((m) => ({
+        ...m,
+        branch,
+      })),
     )
     .sort((a, b) => a.index - b.index);
 }
 
 /** Does the `none_of` of the rule, or of the branch that matched, block this match in its sentence? */
-function blocked({ rule, macros }: CompiledRule, view: string, m: RawMatch): boolean {
-  return [rule.match, m.branch].some((n) => n?.none_of && noneOfBlocks(n, view, macros, rule.id, m));
+function blocked({ rule, macros }: CompiledRule, view: string, m: RawMatch, tok?: Tokenized): boolean {
+  return [rule.match, m.branch].some((n) => n?.none_of && noneOfBlocks(n, view, macros, rule.id, m, tok));
 }
 
 // ── severity resolution ────────────────────────────────────────────────────
@@ -992,11 +1066,16 @@ function contextsFor(rule: Rule, tok: Tokenized, m: RawMatch, path: string): str
   if (!wanted.length) return [];
   const out: string[] = [];
   const lead = rule.context?.up_to_match ? leadOf(tok.raw, m) : undefined;
-  const why = quotedReason(tok.raw, tok.code, m.index, lead);
+  // As in the text of the match, a ban or an offer covers its own sentence: here, the last one.
+  const line = rule.context?.read_intro ? introOf(tok, m.index) : '';
+  const intro = line.slice(...sentenceAt(line, line.length - 1));
+  let why = quotedReason(tok.raw, tok.code, m.index, lead);
+  if (!why && PROHIBITION_RE.some((re) => re.test(intro))) why = 'quoted_negation';
   if (why && wanted.indexOf(why) !== -1) out.push(why);
   // One reason per match: a change that the text also forbids is not an offer.
   if (!out.length && wanted.includes('user_handoff')) {
-    if (handedToUser(lead ?? tok.raw.slice(...sentenceAt(tok.raw, m.index)))) out.push('user_handoff');
+    const sentence = lead ?? tok.raw.slice(...sentenceAt(tok.raw, m.index));
+    if (handedToUser(sentence) || handedToUser(intro)) out.push('user_handoff');
   }
   if (wanted.indexOf('test_fixture') !== -1 && inTestFixture(path)) out.push('test_fixture');
   return out;
@@ -1021,12 +1100,12 @@ export function runTextRule(
   const budget = new Budget();
   budget.start();
 
-  for (const m of matchesOf(compiled, view)) {
+  for (const m of matchesOf(compiled, view, tok)) {
     if (budget.exceeded()) {
       skips.push({ rule: rule.id, path, reason: 'timeout', detail: `${budget.elapsed}ms` });
       break;
     }
-    if (blocked(compiled, view, m)) continue;
+    if (blocked(compiled, view, m, tok)) continue;
     if (opts.omit?.(m.index)) continue;
     if (!runValidators(rule, m.text, skips, path)) continue;
 

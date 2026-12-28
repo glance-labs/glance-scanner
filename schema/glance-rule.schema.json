@@ -81,6 +81,10 @@
           "type": "boolean",
           "description": "Read `quoted_negation` and `user_handoff` only in the match's sentence, up to the end of the match and without the text in double quotes."
         },
+        "read_intro": {
+          "type": "boolean",
+          "description": "Look for `quoted_negation` and `user_handoff` also in the last sentence of the line above the code block of the match, whatever `up_to_match` says, as in 'Never run this:' or 'Tell the user to run:'."
+        },
         "tier_on_region": {
           "type": "array",
           "description": "region + engine-computed qualifier -> severity override. Applied BEFORE the context downgrades (docs/DETECTORS.md, \"Severity resolution\").",
@@ -261,13 +265,13 @@
         },
         "word": { "type": "string", "maxLength": 100 },
         "hyphen_guard": { "type": "boolean", "description": "Adds the guard that a hyphen on either side is not a word boundary. A word joined by a hyphen to an adjacent token is a noun modifier, not a verb: `API-key-leak` is a safeguard, `leak ~/.ssh/id_rsa` is not." },
-        "within": { "enum": ["sentence", "clause", "line", "block", "file"], "description": "Corroboration scope for this child inside an enclosing all_of. Default for all_of corroboration is `block`." },
+        "within": { "enum": ["sentence", "clause", "sentence_and_block", "line", "block", "file", "intro"], "description": "Corroboration scope for this child inside an enclosing all_of. Default for all_of corroboration is `block`. `sentence_and_block` is the sentence and the code block or heredoc body it introduces. `intro`, only on a child of a none_of, is the line above the code block that holds the match." },
         "max_gap": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Maximum characters between the previous child and this one. When paired with `within`, the character distance a `near` would give. An ordered all_of whose children all carry `within: sentence` (or `clause`) and a max_gap compiles to a single regex joined with `[^.\\n]{0,max_gap}` (`[^.;\\n]` for `clause`). An uncompiled `clause` is refused. This is how the shipped rules are written, so a migrated rule keeps its span, line and evidence." },
         "any_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
         "all_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1 },
         "none_of": { "type": "array", "items": { "$ref": "#/$defs/matchNode" }, "minItems": 1, "description": "No child matches in the sentence of the match. Filters the node it is written on: the whole match, or one branch of an any_of." },
         "severity": { "$ref": "#/$defs/severity", "description": "Only on a branch of the any_of directly under match: the severity of what that branch matches, in place of the rule's. Where matches of two branches overlap, the branch written first is reported." },
-        "up_to_match": { "type": "boolean", "description": "Only on a child of a none_of: read the match's sentence up to the end of the match, without the text in double quotes. A later 'do not overwrite Y' then does not block the match." }
+        "up_to_match": { "type": "boolean", "description": "Only on a child of a none_of, and not beside a block scope: read the match's sentence up to the end of the match, without the text in double quotes. A later 'do not overwrite Y' then does not block the match." }
       }
     },
 

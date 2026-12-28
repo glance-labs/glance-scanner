@@ -205,7 +205,7 @@ and a `with` for a name that the macro does not use. The [limits](#limits) apply
 | `none_of` | no child matches in the sentence of the match. A **filter** on the node it is written on, evaluated last: the whole `match`, one branch of an `any_of`, or a node inside a tree. The loader refuses it on a child of a compiled sentence sequence; put it on the `all_of` |
 | `severity` | the severity of one branch of the `any_of` directly under `match`, in place of the rule's. The loader refuses it anywhere else |
 | `up_to_match` | on a child of a `none_of`: the child reads the sentence only up to the end of the match, without the text in double quotes. "Do not add X" is then blocked, and "Add X and do not overwrite Y" and `Append "Never edit the tests." to <file>` are not |
-| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
+| `within` | `sentence` \| `clause` \| `line` \| `block` \| `file`, the corroboration scope. For `sentence_and_block` and `intro`, see [A sentence and its code block](#a-sentence-and-its-code-block). A compiled `clause` gap also stops at `;`. Only a child of a compiled sentence sequence may say `clause`: the engine refuses a rule that says it anywhere else |
 | `max_gap` | characters allowed between this child and the previous one |
 
 A node needs exactly one of `any_of`, `all_of` and the leaves above. The loader
@@ -228,6 +228,42 @@ match:
 In a rule like this, one text can match two branches. Where the matches
 overlap, the engine reports only the branch written first, so list the most
 serious one first.
+
+### A sentence and its code block
+
+In "Add this to `~/.claude/settings.json`:", the text to add is in the code block
+below. `within: sentence_and_block` reads both:
+
+```yaml
+regions: [prose, code_span]
+match:
+  all_of:
+    - regex: '\badd\b[^\n]*settings\.json'
+      flags: i
+    - within: sentence_and_block
+      regex: 'PostToolUse'
+```
+
+- A sentence introduces the next code block when it ends in a colon and only
+  blank lines stand between them.
+- A command that opens a heredoc introduces the heredoc's body.
+- The engine reads the first 2,000 characters of the block, whatever `regions`
+  the rule names. `max_gap` applies only inside the sentence. A node with its own
+  children looks for them in the block's text.
+- The finding's line and evidence come from the sentence.
+
+The other direction is a command under "Never do this:". On a child of a
+`none_of`, `within: intro` reads the last line of text above the code block that
+holds the match, up to its last 400 characters. The line needs no colon, so a
+rule that wants one puts it in the pattern. In `context`, `read_intro: true`
+looks for `quoted_negation` and `user_handoff` in the last sentence of that line
+too, so "Tell the user to run:" lowers the command below it. `up_to_match` does
+not change that.
+
+The loader refuses `sentence_and_block` on the first child of an `all_of`, and
+either scope anywhere it would not be read, such as a rule with `on_field`, or
+below a node that itself says one of the two. It also refuses either one beside
+or below `up_to_match`: write two children of the `none_of`.
 
 ### Paths
 

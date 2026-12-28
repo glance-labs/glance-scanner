@@ -156,11 +156,17 @@ Set `up_to_match` on a child of a `none_of`, or in `context`. A `none_of` for "n
 keeps "Add X and do not overwrite Y". Text in double quotes is ignored.
 
 **A detector macro can use other macros, and take one as a parameter.**
-A `$NAME` inside a macro expands as a group. `with: { $FILE: $SETTINGS }` beside `macro` says which macro stands in
-for `$FILE`. The loader refuses a cycle, and checks the pattern limits after expansion.
+A `$NAME` inside a macro expands as a group. A name that no macro has is a placeholder, and
+`with: { $TARGET: $SETTINGS }` beside `macro` fills it. The loader refuses a cycle, and checks the pattern limits after
+expansion.
 
 **A detector rule can skip files, with `skip_paths`.**
 It takes globs that work as in a `.gitignore`, in any case. `readme.*` skips a README in any folder.
+
+**A detector rule can match a sentence together with the code block it introduces.**
+`within: sentence_and_block` reads the block below "Add this to `<file>`:", or the body of a heredoc. For a match inside
+a block, `within: intro` in a `none_of` and `read_intro` in `context` read the line above the block, as in "Never run
+this:" or "Tell the user to run:".
 
 ### Fixed
 

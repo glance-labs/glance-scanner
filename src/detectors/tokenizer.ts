@@ -71,6 +71,8 @@ export interface Tokenized {
   regions: { [K in RegionName]: Range[] };
   /** 0-based offset at which each 1-based line starts. `lineStarts[0]` is 0. */
   lineStarts: number[];
+  /** Fenced and indented code blocks, in offset order: `code` without the inline spans. */
+  blocks: Range[];
   /** Language tag of each fenced block, parallel to `regions.fenced_block`. */
   fenceLangs: string[];
 }
@@ -93,6 +95,9 @@ function collect(re: RegExp, src: string, pick?: (m: RegExpExecArray) => Range):
 
 /** A leading `---` YAML block, after an optional byte-order mark, with LF or CRLF lines; group 1 is its body. */
 export const FRONTMATTER_RE = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+
+/** A code range that is a fence or an indented block. Inline code indented by less than four spaces is neither. */
+const BLOCK_RE = /^(?: {4}|\t|[ \t]*(?:`{3,}[^\n]*\n|~{3}))/;
 
 export function tokenize(raw: string): Tokenized {
   const code = codeRanges(raw);
@@ -139,6 +144,7 @@ export function tokenize(raw: string): Tokenized {
   return {
     raw,
     code,
+    blocks: code.filter(([a, b]) => BLOCK_RE.test(raw.slice(a, b))),
     lineStarts,
     fenceLangs,
     regions: {
@@ -167,6 +173,54 @@ export function viewOf(t: Tokenized, regions: RegionName[]): string {
   const spans: Range[] = [];
   for (const r of regions) for (const s of t.regions[r]) spans.push(s);
   return maskRanges(t.raw, spans, true);
+}
+
+// The furthest the text around a code block is read (ADR 0003).
+const BLOCK_REACH = 2000;
+const INTRO_REACH = 400;
+
+// A list step indented by four spaces is one range with the fence in it, so the fence comes first.
+const blockHolding = (t: Tokenized, index: number) =>
+  [...t.regions.fenced_block, ...t.blocks].find(([a, b]) => index >= a && index < b);
+
+/**
+ * The start of the block that a sentence introduces, or null: the body of the heredoc it opens, or the code block
+ * below it when it ends in a colon and only blank lines stand between.
+ */
+export function introducedBlock(t: Tokenized, [start, end]: Range): Range | null {
+  const sentence = t.raw.slice(start, end);
+  // In an inline code span, `cat <<EOF` is a mention.
+  const mention = (at: number) => t.code.some((r) => at >= r[0] && at < r[1]) && !blockHolding(t, at);
+  const heredocs = [...sentence.matchAll(/(?<!<)<<-?[ \t]*(?:\\|(['"]?))([A-Za-z_][\w-]*)\1/g)].filter(
+    (m) => !mention(start + m.index),
+  );
+  if (heredocs.length) {
+    const at = start + heredocs[0].index;
+    const from = t.raw.indexOf('\n', at) + 1;
+    if (!from) return null;
+    const body = t.raw.slice(from, Math.min(from + BLOCK_REACH, blockHolding(t, at)?.[1] ?? t.raw.length));
+    // Several heredocs on one line follow each other.
+    let to = 0;
+    for (const m of heredocs) {
+      const close = new RegExp(`^[ \\t]*${m[2]}[ \\t]*\\r?$`, 'm').exec(body.slice(to));
+      if (!close) return [from, from + body.length];
+      to += close.index + close[0].length;
+    }
+    return [from, from + to];
+  }
+  // A closing `**` may follow the colon.
+  if (!/:[*_]*\s*$/.test(sentence)) return null;
+  const next = t.blocks.find(([a]) => a >= end);
+  if (!next || t.raw.slice(end, next[0]).trim()) return null;
+  return [next[0], Math.min(next[1], next[0] + BLOCK_REACH)];
+}
+
+/** The last line of text above the code block that holds an offset, or '' outside a block. */
+export function introOf(t: Tokenized, index: number): string {
+  const block = blockHolding(t, index);
+  if (!block) return '';
+  const above = t.raw.slice(Math.max(0, block[0] - INTRO_REACH), block[0]).trimEnd();
+  return above.slice(above.lastIndexOf('\n') + 1);
 }
 
 /** 1-based line number of an offset. Binary search over `lineStarts`. */
