@@ -53,6 +53,8 @@ test('globs, dunders, snake_case, bullets, rules, code spans and links stay', ()
     '___',
     'use `*send*` here',
     'see [docs](https://x.test/*a*b)',
+    'see [docs](https://x.test/(y)/*a*b)',
+    'use ``*send* ` *it*`` here',
     '2*3*4',
   ]) {
     assert.strictEqual(text(s), s, s);

@@ -31,8 +31,9 @@ function verbatim(raw: string): boolean[] {
   const mark = (a: number, b: number) => {
     for (let i = a; i < b; i++) skip[i] = true;
   };
-  for (const m of raw.matchAll(/(`+)[\s\S]*?\1(?!`)/g)) mark(m.index, m.index + m[0].length);
-  for (const m of raw.matchAll(/\]\([^)\n]*\)/g)) mark(m.index + 1, m.index + m[0].length);
+  // Each match stops at the next opener or whole run of backticks, so unclosed ones do not reread the line.
+  for (const m of raw.matchAll(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g)) mark(m.index, m.index + m[0].length);
+  for (const m of raw.matchAll(/\]\((?:(?!\]\()[^)\n])*\)/g)) mark(m.index + 1, m.index + m[0].length);
   return skip;
 }
 

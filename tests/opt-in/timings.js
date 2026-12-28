@@ -202,6 +202,21 @@ const CASES = {
       expect(report.total_scanned, 1);
     },
   },
+  // Looking for the end of a link or a code span from each opener grows with the square: over 30 s here.
+  T14: {
+    label: 'lines of unpaired emphasis, unclosed links and one long run of backticks',
+    limitMs: 10000,
+    run: () => {
+      const { stripEmphasis } = require(path.join(DIST, 'surfaces', 'exfil', 'emphasis'));
+      for (const line of [
+        '_x '.repeat(100000),
+        '*a '.repeat(100000),
+        `_ ${'a]('.repeat(200000)}`,
+        `_${'`'.repeat(400000)}`,
+      ])
+        expect(stripEmphasis(line).text, line);
+    },
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */
