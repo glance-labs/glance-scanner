@@ -20,15 +20,19 @@ Every finding in a run ends with one final `label`:
 
 `by` records who set it: `agent` (the first pass, not yet confirmed),
 `human` (a person decided or confirmed it) or `carried` (copied from the
-earlier run named in `from`, or from the surfaces gate's labels when `from`
-is `surfaces-gate`).
+earlier run named in `from`, from the surfaces gate's labels when `from` is
+`surfaces-gate`, or from `tests/fixtures/exfil-report/labels.jsonl` when it is
+`exfil-labels`).
 
 A label carries forward. `add` copies the label of each id the previous run
 saw, when its rule, severity and contexts are unchanged, so a person
 labels only what is new. An id is keyed on content, so it carries across
-pins. From a saved run that has `category` and `context` on a finding, `add`
-copies a label only to a rule with the name of that category. An id no earlier
-run labelled takes its label from the
+pins. When the id is new because its rule was renamed or ids are built another
+way, `add` still copies the label at an unchanged pin: the path, line, severity
+and contexts must match, with one finding there in each run, and the rule must be
+the same or list the old name as retired in `src/sarif/rules.ts`. A send finding
+no earlier run labelled takes a person's label from `labels.jsonl`. An id no
+earlier run labelled takes its label from the
 [surfaces gate's labels](../../gates/README.md#labels) for
 that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
@@ -137,7 +141,10 @@ scanned is in another checkout, pass `--scanner <that checkout>` to `add`,
   `tests/fixtures/exfil-report/labels.jsonl` and each human true positive there
   in a file discovery feeds is found, no absolute path is left, and the build is
   committed and on `origin/main`.
-- **`report`:** writes `results.md` from `results.json`.
+- **`report`:** writes `results.md` from `results.json`. A repo passes only when
+  labelling the rest cannot fail it; otherwise it is `not known`. Labelled
+  findings of the previous run that this one does not have are listed, so a lost
+  label shows.
 
 ## Finishing a run
 

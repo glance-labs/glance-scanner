@@ -383,8 +383,8 @@ function addAll(t, runDir, reports) {
   ok(
     'FB13 report prints the gate table: findings, new ids, false positives, their rules, pass or fail',
     rep.status === 0 &&
-      /\| acme\/one \| `[0-9a-f]{7}` \| 3 \| 1 \| 2 \| `override_prior_instructions` ×2 \| no \|/.test(md) &&
-      /\| acme\/two \| `[0-9a-f]{7}` \| 1 \| 0 \| 0 \| {2}\| yes \|/.test(md) &&
+      /\| acme\/one \| `[0-9a-f]{7}` \| 3 \| 1 \| 0 \| 2 \| `override_prior_instructions` ×2 \| no \|/.test(md) &&
+      /\| acme\/two \| `[0-9a-f]{7}` \| 1 \| 0 \| 0 \| 0 \| {2}\| yes \|/.test(md) &&
       /1 of 2 repos pass/.test(md),
     md,
   );
@@ -661,11 +661,68 @@ function addAll(t, runDir, reports) {
     checked.status === 0 &&
       /2 of 2 repos pass/.test(md) &&
       /Outside the gate/.test(md) &&
-      /\| acme\/apart \| `[0-9a-f]{7}` \| 1 \| 1 \| 1 \| `piped_remote_shell` ×1 \| yes \|/.test(md) &&
-      /\| acme\/apart2 \| `[0-9a-f]{7}` \| 2 \| 2 \| 2 \| `override_prior_instructions` ×1, `piped_remote_shell` ×1 \| no \|/.test(
+      /\| acme\/apart \| `[0-9a-f]{7}` \| 1 \| 1 \| 0 \| 1 \| `piped_remote_shell` ×1 \| yes \|/.test(md) &&
+      /\| acme\/apart2 \| `[0-9a-f]{7}` \| 2 \| 2 \| 0 \| 2 \| `override_prior_instructions` ×1, `piped_remote_shell` ×1 \| no \|/.test(
         md,
       ),
     `${checked.status} ${checked.out}\n${md}`,
+  );
+}
+
+// FB57-FB61: a label survives a new id, and the report hides neither a missing label nor a lost one.
+{
+  const t = tree('renamed');
+  const run1 = path.join(t.fp, 'surfaces', '2026-01-01');
+  const at = (id, rule, file, line) => sf(A.dir, id, rule, 'medium', file, line);
+  const one = (run_, findings) => addAll(t, run_, [['acme/one', A.dir, surfacesReport(A.dir, findings)]]);
+  one(run1, [
+    at('old00001', 'secret_in_config', '.mcp.json'),
+    at('old00002', 'autorun_hook', 'a.md', 5),
+    at('old00003', 'secret_in_config', 'b.md', 7),
+    at('old00004', 'autorun_hook', 'gone.md', 9),
+  ]);
+  labelAll(run1);
+  // A run saved before the rename names the category, not the rule.
+  edit(run1, (d) => {
+    const f = d.repos[0].findings;
+    for (const [i, category] of [
+      [0, 'unpinned_remote_exec'],
+      [2, 'prompt_injection'],
+    ]) {
+      delete f[i].rule;
+      f[i].category = category;
+    }
+  });
+  const run2 = path.join(t.fp, 'surfaces', '2026-02-01');
+  one(run2, [
+    at('new00001', 'unpinned_remote_execution', '.mcp.json'),
+    at('new00002', 'piped_remote_shell', 'a.md', 5),
+    at('new00003', 'override_prior_instructions', 'b.md', 7),
+    at('new00004', 'jailbreak_mode_entry', 'b.md', 7),
+  ]);
+  const by = Object.fromEntries(repoOf(run2, 'acme/one').findings.map((f) => [f.id, f]));
+  ok(
+    'FB57 a label carries to the new id of a renamed rule at the same place',
+    by.new00001.label === 'true-positive' && by.new00001.from === '2026-01-01',
+    JSON.stringify(by.new00001),
+  );
+  ok('FB58 another rule at the same place waits for a label', by.new00002.label === null, JSON.stringify(by.new00002));
+  ok(
+    'FB59 one old finding that became two waits for labels',
+    by.new00003.label === null && by.new00004.label === null,
+    JSON.stringify([by.new00003, by.new00004]),
+  );
+  const md = run(t, ['report', '--run', run2]).out;
+  ok(
+    'FB60 a repo whose unlabelled findings could fail it does not pass',
+    /\| acme\/one \| `[0-9a-f]{7}` \| 4 \| 3 \| 3 \| 0 \| {2}\| not known \|/.test(md) &&
+      /0 of 1 repos pass\. 1 cannot be decided/.test(md),
+    md,
+  );
+  ok(
+    'FB61 the report lists a labelled finding that is gone',
+    /\| acme\/one \| gone\.md \| 9 \| `autorun_hook` \| true-positive \|/.test(md) && !/\.mcp\.json \|/.test(md),
+    md,
   );
 }
 
@@ -698,6 +755,9 @@ function addAll(t, runDir, reports) {
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
     ['mattpocock/skills', M.dir, surfacesReport(M.dir, [logic(M.dir)])],
   ]);
+  edit(run1, (d) => {
+    for (const x of d.repos) for (const f of x.findings) f.label = null;
+  });
   labelAll(run1, 'false-positive', 'likely_false_positive');
   const run2 = path.join(t.fp, 'surfaces', '2026-02-01');
   addAll(t, run2, [

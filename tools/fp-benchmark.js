@@ -36,13 +36,16 @@ const HUMAN_LABELS = path.join(ROOT, 'tests/fixtures/exfil-report/labels.jsonl')
 // The surfaces gate's labels: a run carries them and must agree with them. The tests point it elsewhere.
 const GATE_LABELS = process.env.GLANCE_GATE_LABELS || path.join(ROOT, 'tests/surfaces-gate/labels');
 const GATE_FROM = 'surfaces-gate';
+const HUMAN_FROM = 'exfil-labels';
 
 // Ids and rules come from the scanned tree's report: escaped
 // for the terminal, and whitelisted for the Markdown GitHub renders.
 let escapeControls;
 let renderField;
+let deprecatedIdsFor;
 try {
   ({ escapeControls, renderField } = require('../dist/render-safe'));
+  ({ deprecatedIdsFor } = require('../dist/sarif/rules'));
 } catch {
   fail('dist/ is not built. Run npm ci or npm run build.');
 }
@@ -168,16 +171,34 @@ function isComplete(report) {
 const ruleOf = (f) => f.rule ?? f.category;
 const contextsOf = (f) => (f.contexts ?? (f.context ? [f.context] : [])).join('+');
 
-/** Copy labels from the newest earlier run that scanned this repo, for ids that did not change. */
+const alike = (o, f) => o.severity === f.severity && contextsOf(o) === contextsOf(f);
+
+/** One rule, or an old finding under a name that rule has since replaced. */
+const sameRule = (o, f) =>
+  ruleOf(o) === ruleOf(f) || deprecatedIdsFor(`surfaces/${ruleOf(f)}`).includes(`surfaces/${ruleOf(o)}`);
+
+/**
+ * The finding of an older entry that is `f`. A new id scheme or a renamed rule changes the id, so at one commit the
+ * place decides, when a single finding of each run is there.
+ */
+function earlierOf(old, entry, f) {
+  const byId = old.findings.find((o) => o.id === f.id);
+  if (byId || old.commit !== entry.commit) return byId;
+  const twin = (a, b) => a.path === b.path && a.line === b.line && alike(a, b);
+  const was = old.findings.filter((o) => twin(o, f) && sameRule(o, f));
+  const now = entry.findings.filter((x) => was[0] && twin(was[0], x) && sameRule(was[0], x));
+  return was.length === 1 && now.length === 1 ? was[0] : undefined;
+}
+
+/** Copy labels from the newest earlier run that scanned this repo, for findings that did not change. */
 function carry(r, entry) {
   for (const name of earlierRuns(r)) {
     const prev = readJson(path.join(path.dirname(r.run), name, 'results.json'), `${name}/results.json`);
     const old = prev.repos.find((x) => x.repo === entry.repo);
     if (!old) continue;
-    const byId = new Map(old.findings.map((f) => [f.id, f]));
     for (const f of entry.findings) {
-      const o = byId.get(f.id);
-      if (!o?.label || o.severity !== f.severity || ruleOf(o) !== f.rule || contextsOf(o) !== contextsOf(f)) continue;
+      const o = earlierOf(old, entry, f);
+      if (!o?.label || !alike(o, f) || !sameRule(o, f)) continue;
       Object.assign(f, {
         triage: o.triage,
         agent_label: o.agent_label,
@@ -205,6 +226,36 @@ function carryGate(entry) {
   for (const f of entry.findings) {
     const l = sameGateLabel(labels, f);
     if (!f.label && l) Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM });
+  }
+}
+
+const SENDS = ['credential_exfiltration_instruction', 'data_exfiltration_instruction'];
+
+/** A person's row in labels.jsonl for a send finding, unless it is a true positive at another severity. */
+function humanRow(repo, f) {
+  if (!SENDS.includes(ruleOf(f))) return undefined;
+  return humanRows().find(
+    (h) =>
+      h.file === `${repo.replace('/', '__')}/${f.path}` &&
+      h.line === f.line &&
+      (h.label === 'FP' || h.severity === f.severity),
+  );
+}
+
+const humanRows = () =>
+  fs
+    .readFileSync(HUMAN_LABELS, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((row) => JSON.parse(row))
+    .filter((h) => h.source === 'human');
+const humanLabel = (h) => (h.label === 'TP' ? 'true-positive' : 'false-positive');
+
+/** Labels for send findings still without one, from labels.jsonl. */
+function carryHuman(entry) {
+  for (const f of entry.findings) {
+    const h = !f.label && humanRow(entry.repo, f);
+    if (h) Object.assign(f, { label: humanLabel(h), by: 'carried', from: HUMAN_FROM, note: h.note });
   }
 }
 
@@ -251,6 +302,8 @@ function add() {
   const { name: prevName } = carry(r, entry);
   const fromRuns = entry.findings.filter((f) => f.label).length;
   carryGate(entry);
+  const fromGate = entry.findings.filter((f) => f.from === GATE_FROM).length;
+  carryHuman(entry);
 
   const results = fs.existsSync(r.file)
     ? readJson(r.file, 'results.json')
@@ -269,9 +322,9 @@ function add() {
     .sort((a, b) => order(a) - order(b) || (a.repo < b.repo ? -1 : 1));
   writeJson(r.file, results);
   const open = entry.findings.filter((f) => !f.label).length;
-  const fromGate = entry.findings.length - open - fromRuns;
+  const fromHuman = entry.findings.length - open - fromRuns - fromGate;
   console.log(
-    `${repo}: ${entry.findings.length} findings, ${fromRuns} carried from ${prevName || 'no earlier run'}${fromGate ? `, ${fromGate} from the surfaces gate's labels` : ''}, ${open} to label${entry.complete ? '' : ' (incomplete scan)'}`,
+    `${repo}: ${entry.findings.length} findings, ${fromRuns} carried from ${prevName || 'no earlier run'}${fromGate ? `, ${fromGate} from the surfaces gate's labels` : ''}${fromHuman ? `, ${fromHuman} from labels.jsonl` : ''}, ${open} to label${entry.complete ? '' : ' (incomplete scan)'}`,
   );
 }
 
@@ -363,7 +416,7 @@ function problems(r, results) {
           `${at(f)}: labelled ${escapeControls(f.label)}, but the surfaces gate labels it ${escapeControls(g.label)}`,
         );
       if (f.by === 'carried') {
-        if (!earlier.has(f.from) && !(f.from === GATE_FROM && g))
+        if (!earlier.has(f.from) && !(f.from === GATE_FROM && g) && !(f.from === HUMAN_FROM && humanRow(repo.repo, f)))
           out.push(`${at(f)}: carried from ${escapeControls(f.from)}, which is not an earlier run`);
         continue;
       }
@@ -376,18 +429,17 @@ function problems(r, results) {
       if (f.by !== 'human') out.push(`${at(f)}: a new surfaces label must be confirmed by a person`);
     }
   }
-  for (const row of fs.readFileSync(HUMAN_LABELS, 'utf8').split('\n').filter(Boolean)) {
-    const h = JSON.parse(row);
+  for (const h of humanRows()) {
     const [dir, ...rest] = h.file.split('/');
     const repo = results.repos.find((x) => x.repo === dir.replace('__', '/'));
-    if (h.source !== 'human' || !repo) continue;
+    if (!repo) continue;
     const file = rest.join('/');
-    const label = h.label === 'TP' ? 'true-positive' : 'false-positive';
+    const label = humanLabel(h);
     const rawFile = path.join(r.run, repo.raw);
     const raw = fs.existsSync(rawFile) ? readJson(rawFile, repo.raw).findings : [];
     const here = (x) => [x.path, ...(x.also_in || [])].includes(`./${file}`) && x.line === h.line;
     // An older saved run has the two send rules under the category id `exfiltration_instruction`.
-    const sends = ['credential_exfiltration_instruction', 'data_exfiltration_instruction', 'exfiltration_instruction'];
+    const sends = [...SENDS, 'exfiltration_instruction'];
     const hit = raw.find((x) => sends.includes(ruleOf(x)) && here(x));
     const f = hit && repo.findings.find((x) => x.id === hit.id);
     if (f?.label && f.label !== label)
@@ -425,41 +477,53 @@ function report() {
     return Object.entries(t).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   };
   const fps = (x) => x.findings.filter((f) => f.label === 'false-positive');
+  const open = (x) => x.findings.filter((f) => !f.label);
+  const verdict = (x) => {
+    if (fps(x).length > 1) return 'no';
+    return fps(x).length + open(x).length > 1 ? 'not known' : 'yes';
+  };
+  const before = (x) => prev?.repos.find((p) => p.repo === x.repo);
   const row = (x) => {
-    const seen = new Set((prev?.repos.find((p) => p.repo === x.repo) || { findings: [] }).findings.map((f) => f.id));
+    const old = before(x);
     const rules = tally(fps(x))
       .map(([k, n]) => `\`${field(k)}\` ×${n}`)
       .join(', ');
-    const pass = fps(x).length <= 1 ? 'yes' : 'no';
     const cells = [
       `${x.repo}${x.complete ? '' : ' (incomplete)'}`,
       `\`${x.commit.slice(0, 7)}\``,
       x.findings.length,
-      x.findings.filter((f) => !seen.has(f.id)).length,
+      x.findings.filter((f) => !old || !earlierOf(old, x, f)).length,
+      open(x).length,
       fps(x).length,
       rules,
-      pass,
+      verdict(x),
     ];
     return `| ${cells.join(' | ')} |`;
   };
   const head =
-    '| Repo | Commit | Findings | New | False positives | Rules of the false positives | At most 1 |\n|---|---|---:|---:|---:|---|---|';
+    '| Repo | Commit | Findings | New | Not labelled | False positives | Rules of the false positives | At most 1 |\n|---|---|---:|---:|---:|---:|---|---|';
   const gate = res.repos.filter((x) => x.gate);
   const apart = res.repos.filter((x) => !x.gate);
   const fresh = all.filter((f) => f.by !== 'carried');
   const overturned = (fs_) => fs_.filter((f) => f.agent_label && f.label !== f.agent_label).length;
+
+  const waiting = gate.filter((x) => verdict(x) === 'not known').length;
+  const gone = res.repos.flatMap((x) => {
+    const kept = new Set(before(x) ? x.findings.map((f) => earlierOf(before(x), x, f)) : []);
+    return (before(x)?.findings || []).filter((o) => o.label && !kept.has(o)).map((o) => ({ ...o, repo: x.repo }));
+  });
 
   const lines = [
     `# ${r.benchmark} false positives: ${r.name}`,
     '',
     `- **Scanner:** glance-scanner ${field(res.scanner.version)} at \`${field(res.scanner.commit).slice(0, 7)}\`.`,
     `- **Command:** \`${res.command}\`, at each pin in [corpus.json](../../corpus.json) version ${res.corpus_version}.`,
-    `- **Labels:** ${count((f) => f.by === 'human')} set by a person, ${count((f) => f.by === 'agent')} by the agent, ${count((f) => f.by === 'carried')} carried from earlier runs or the surfaces gate's labels; ${overturned(fresh)} of the agent's labels overturned by a person.`,
+    `- **Labels:** ${count((f) => f.by === 'human')} set by a person, ${count((f) => f.by === 'agent')} by the agent, ${count((f) => f.by === 'carried')} carried from earlier runs, the surfaces gate's labels or labels.jsonl; ${count((f) => !f.label)} not labelled; ${overturned(fresh)} of the agent's labels overturned by a person.`,
     `- **Previous run:** ${prevName || 'none'}.`,
     '',
     '## Beta gate: at most 1 false positive per scan',
     '',
-    `${gate.filter((x) => fps(x).length <= 1).length} of ${gate.length} repos pass.`,
+    `${gate.filter((x) => verdict(x) === 'yes').length} of ${gate.length} repos pass.${waiting ? ` ${waiting} cannot be decided until their findings are labelled.` : ''}`,
     '',
     head,
     ...gate.map(row),
@@ -474,6 +538,17 @@ function report() {
     '| Rule | False positives |',
     '|---|---:|',
     ...tally(gate.flatMap(fps)).map(([k, n]) => `| \`${field(k)}\` | ${n} |`),
+    '',
+    '## Labelled in the previous run, not found now',
+    '',
+    ...(gone.length
+      ? [
+          '| Repo | File | Line | Rule | Label |\n|---|---|---:|---|---|',
+          ...gone.map(
+            (o) => `| ${o.repo} | ${field(o.path)} | ${o.line ?? ''} | \`${field(ruleOf(o))}\` | ${o.label} |`,
+          ),
+        ]
+      : ['None.']),
     '',
     '## Notes',
     '',
