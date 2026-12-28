@@ -220,13 +220,14 @@ The other direction is a command under "Never do this:". On a child of a
 `none_of`, `within: intro` reads the last line of text above the code block that
 holds the match, up to its last 400 characters. The line needs no colon, so a
 rule that wants one puts it in the pattern. In `context`, `read_intro: true`
-looks for `quoted_negation` and `user_handoff` in that line too, so "Tell the user
-to run:" lowers the command below it.
+looks for `quoted_negation` and `user_handoff` in the last sentence of that line
+too, so "Tell the user to run:" lowers the command below it. `up_to_match` does
+not change that.
 
 The loader refuses `sentence_and_block` on the first child of an `all_of`, and
 either scope anywhere it would not be read, such as a rule with `on_field`, or
 below a node that itself says one of the two. It also refuses either one beside
-`up_to_match`: write two children of the `none_of`.
+or below `up_to_match`: write two children of the `none_of`.
 
 ### Regions
 

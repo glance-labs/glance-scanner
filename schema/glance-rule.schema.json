@@ -75,7 +75,7 @@
         },
         "read_intro": {
           "type": "boolean",
-          "description": "Look for `quoted_negation` and `user_handoff` also in the line above the code block of the match, as in 'Never run this:' or 'Tell the user to run:'."
+          "description": "Look for `quoted_negation` and `user_handoff` also in the last sentence of the line above the code block of the match, whatever `up_to_match` says, as in 'Never run this:' or 'Tell the user to run:'."
         },
         "tier_on_region": {
           "type": "array",

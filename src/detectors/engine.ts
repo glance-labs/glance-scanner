@@ -419,12 +419,14 @@ function strayUpToMatch(n: MatchNode, read = false): boolean {
 
 /**
  * The block scope that a node below `n` names where nothing reads it. `file` is false where there is no file to
- * read: in an entry rule, and below a node that is matched in a block or in its intro line.
+ * read: in an entry rule, and below a node that is matched in a block, in its intro line, or in part of a sentence.
  */
 function strayBlockScope(n: MatchNode, file: boolean): string | undefined {
   const check = (k: MatchNode, reads: string[]): string | undefined => {
     const scoped = k.within === 'sentence_and_block' || k.within === 'intro';
-    return scoped && !(file && reads.includes(k.within as string)) ? k.within : strayBlockScope(k, file && !scoped);
+    return scoped && !(file && reads.includes(k.within as string))
+      ? k.within
+      : strayBlockScope(k, file && !scoped && !k.up_to_match);
   };
   return [
     ...(n.all_of || []).map((k, i) => check(k, i ? ['sentence_and_block'] : [])),
@@ -913,7 +915,9 @@ function contextsFor(rule: Rule, tok: Tokenized, m: RawMatch, path: string): str
   if (!wanted.length) return [];
   const out: string[] = [];
   const lead = rule.context?.up_to_match ? leadOf(tok.raw, m) : undefined;
-  const intro = rule.context?.read_intro ? introOf(tok, m.index) : '';
+  // As in the text of the match, a ban or an offer covers its own sentence: here, the last one.
+  const line = rule.context?.read_intro ? introOf(tok, m.index) : '';
+  const intro = line.slice(...sentenceAt(line, line.length - 1));
   let why = quotedReason(tok.raw, tok.code, m.index, lead);
   if (!why && PROHIBITION_RE.some((re) => re.test(intro))) why = 'quoted_negation';
   if (why && wanted.indexOf(why) !== -1) out.push(why);

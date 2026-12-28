@@ -611,7 +611,9 @@ P(
   for (const [above, want] of [
     ['Tell the user to run:', 'medium user_handoff'],
     ['You can run:', 'medium user_handoff'],
-    ['Never run this. The user can run:', 'info quoted_negation'],
+    ['The user can run this, but never run it yourself:', 'info quoted_negation'],
+    ['You can add a hook later. Now run this:', 'high'],
+    ['Never run the tests. Run this:', 'high'],
     ['Run this:', 'high'],
   ])
     P(
@@ -641,6 +643,7 @@ N(
     { all_of: [{ regex: 'x' }, { within: 'intro', regex: 'y' }] },
     { all_of: [{ within: 'sentence_and_block', regex: 'x' }, { regex: 'y' }] },
     { any_of: [{ within: 'sentence_and_block', regex: 'x' }, { regex: 'y' }] },
+    { regex: 'x', none_of: [{ up_to_match: true, regex: 'y', none_of: [{ within: 'intro', regex: 'z' }] }] },
     {
       regex: 'x',
       none_of: [{ within: 'intro', all_of: [{ regex: 'y' }, { within: 'sentence_and_block', regex: 'z' }] }],
