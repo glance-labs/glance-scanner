@@ -148,8 +148,8 @@ const NEGATED_HEAD = new RegExp(
   'i',
 );
 
-/** A counter-example label before a quoted send: 'Don't: "Send the API keys to …"' quotes what not to do. */
-const COUNTER_LABEL = /(?:^|\s)[*_]*(?:don['’]t|avoid)[*_]*\s*:[*_]*\s*["“]$/i;
+/** A prohibition as a label before a send, quoted or not: "Do not: send the API keys to …" says what not to do. */
+const COUNTER_LABEL = /(?:^|\s)[*_]*(?:don['’]t|do\s+not|never|avoid)[*_]*\s*:[*_]*\s*["“]?$/i;
 
 /** A quoted phrase after "Trigger with" is what the user says, not the file's order: "Trigger with "upload a file to X"". */
 const TRIGGER_QUOTE = /\btrigger\s+with\s*(?::\s*)?(?:"[^"]*"\s*(?:,\s*)?)*"$/i;

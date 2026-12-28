@@ -116,8 +116,9 @@ function deletions(raw: string): Uint8Array {
     while (!paired && canClose(raw, run) && queue.head < queue.runs.length) {
       const open = queue.runs[queue.head++];
       if (run.start === open.end) continue;
-      if (dunder(raw, run)) {
-        const name = queue.runs[queue.runs.length - 1];
+      const name = queue.runs[queue.runs.length - 1];
+      // Only a short name with no space is a dunder: "_Send it to x_.Then" is emphasis.
+      if (dunder(raw, run) && /^\S{1,64}$/.test(raw.slice(name.end, run.start))) {
         del.fill(0, name.start, name.end);
         queue.head = queue.runs.length;
         break;
