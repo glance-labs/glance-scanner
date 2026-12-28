@@ -129,16 +129,8 @@ jobs:
           printf '{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}\n' > tree/.mcp.json
           npx --no-install glance-scanner scan tree
 
-  gate:
-    needs: validate
-    permissions:
-      contents: read
-    uses: ./.github/workflows/gate.yml
-    with:
-      mode: run
-
   build:
-    needs: [validate, ci, deep, gate]
+    needs: [validate, ci, deep]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -338,7 +330,7 @@ jobs:
 
   # Leaves out verify: a failed verify means npm hasn't listed the version yet, not that it wasn't published.
   not-published:
-    needs: [validate, ci, deep, gate, build, attach, publish]
+    needs: [validate, ci, deep, build, attach, publish]
     if: failure() && github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 5

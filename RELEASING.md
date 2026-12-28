@@ -10,7 +10,7 @@ trusted publishing, and the image push uses the workflow's own `GITHUB_TOKEN`.
 flowchart LR
   P[Prepare Release<br/>button] --> R[release PR<br/>maintainer merges]
   R --> A[publish GitHub release<br/>tag vX.Y.Z]
-  A --> V[validate] --> T[ci + deep + gate] --> B[build] --> AT[attach] --> S[publish<br/>staged on npm]
+  A --> V[validate] --> T[ci + deep] --> B[build] --> AT[attach] --> S[publish<br/>staged on npm]
   S --> O[npm org owner<br/>approves with 2FA] --> VE[verify]
   VE --> I[image<br/>pushed to ghcr.io]
 ```
@@ -114,10 +114,9 @@ GitHub's "Full Changelog" link, which is the list of commits, is relabelled "Com
 | Job | What it does |
 |---|---|
 | `validate` | The tag is `v` + the `package.json` version, the lock file agrees, `CHANGELOG.md` has the heading, the tag commit is on `main`, and the version is not on npm yet |
-| `ci` | All of `ci.yml`, on the tag |
+| `ci` | All of `ci.yml`, on the tag, the regression gate included |
 | `deep` | `npm test` on macOS, and the packed tarball installed in an empty folder and run |
-| `gate` | `gate.yml` with `mode: run`: the `surfaces` regression gate against its pinned corpus |
-| `build` | Needs `ci`, `deep` and `gate`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact. The CHANGELOG summary, kept as `release-notes` and shown in the run summary |
+| `build` | Needs `ci` and `deep`. `npm ci`, `build`, `check-dist:release`, `pack`, an SBOM and `SHA256SUMS`, kept as the `release` artifact. The CHANGELOG summary, kept as `release-notes` and shown in the run summary |
 | `attach` | Writes the GitHub release's notes, then uploads those files to it |
 | `publish` | In the `npm` environment. Checks the files against `SHA256SUMS` and stages the same tarball with `npm stage publish`, by trusted publishing, with provenance. Nothing is rebuilt |
 | `verify` | Waits for the package on npm, then runs `npx <package>@X.Y.Z --version` |
