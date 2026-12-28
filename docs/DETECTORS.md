@@ -1,23 +1,22 @@
 # Writing a detector rule
 
-Glance's built-in rules are moving from TypeScript to data. A rule is a YAML
-file; the engine that evaluates it lives in `src/detectors/` and is Apache-2.0, like
-the rest of the scanner.
+A detector rule is a YAML file. The rule engine that evaluates it is in
+`src/detectors/` and is Apache-2.0, like the rest of the scanner.
 
-This is Phase 0a: the schema, the engine, the loader, and two detectors
-migrated behind a flag. Everything here is real and runs. Nothing here is the
-default yet.
+Six rules have a YAML form: the five `prompt_injection` rules in
+`detectors/glance-prompt-injection/`, and `unencrypted_transport` in
+`detectors/glance-unencrypted-transport/`. No other rule has one.
+
+The scanner runs the YAML form only when the environment sets this:
 
 ```
 GLANCE_DETECTORS=modular     # opt in; default off
 ```
 
-With the flag off, the scanner runs the code it always did. With it on,
-the five `prompt_injection` rules and `unencrypted_transport` come from
-`detectors/glance-prompt-injection/` and
-`detectors/glance-unencrypted-transport/` instead, and everything else stays on
-the legacy path. `tests/detectors/diff.test.js` asserts the two produce identical
-findings.
+Without it, the TypeScript rules in `src/surfaces/instruction-rules.ts` and
+`src/surfaces/mcp-rules.ts` report those six.
+`tests/detectors/diff.test.js` asserts that the rule engine and the TypeScript
+rules report identical findings.
 
 ---
 
@@ -324,7 +323,7 @@ planted at `fixtures/evil.md`. So they downgrade and **never suppress**: the
 finding stays visible and machine-readable and only comes off the top of the
 report.
 
-They live in `src/detectors/contexts.ts`, which the legacy path imports too.
+They live in `src/detectors/contexts.ts`, which the TypeScript rules import too.
 That is one implementation, not two, so the two paths cannot answer "is this
 quoted" differently and a false-positive fix lands in both at once.
 
@@ -352,9 +351,8 @@ checkout, and the bundle otherwise. `detector lint` and `detector test` need
 
 ---
 
-## What is deliberately not here yet
+## What is not here
 
-Every other rule. The runtime plane. `directory.json`, signatures,
-certifications and trust tiers beyond the computed value. Contribution and
-directory instructions — that is Phase 1, and it should not be written until
-more than two packages have gone through this format.
+A detector has no runtime plane. There is no `directory.json`, no signature, no
+certification, and no trust tier beyond the computed value. This page has no
+instructions for publishing a detector or listing it in a directory.
