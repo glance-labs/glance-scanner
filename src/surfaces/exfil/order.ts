@@ -393,7 +393,7 @@ export function sendsIn(raw: string): Send[] {
       index: from,
       verb: raw.slice(from, to),
       head: v.head,
-      clauseStart: stripped.offsets.at(start),
+      clauseStart: stripped.toRaw(start),
       ...kind,
       release,
       remoteOnly,
@@ -438,18 +438,7 @@ function negatedVerb(before: string, head: string, tail: string): boolean {
 export function negatedVerbs(raw: string, rawVerbs: [number, number][]): boolean[] {
   const stripped = stripEmphasis(raw);
   const text = stripped.text;
-  // A raw verb edge inside deleted markers moves to the next kept character.
-  const plainAt = (at: number) => {
-    let lo = 0;
-    let hi = text.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (stripped.offsets.at(mid) < at) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const verbs = rawVerbs.map(([from, to]): [number, number] => [plainAt(from), plainAt(to)]);
+  const verbs = rawVerbs.map(([from, to]): [number, number] => [stripped.toText(from), stripped.toText(to)]);
   const out: boolean[] = [];
   const clauseAt = clauseStarts(text);
   verbs.forEach(([from, to], i) => {

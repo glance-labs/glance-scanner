@@ -19,6 +19,7 @@ test('paired emphasis markers are deleted, not blanked', () => {
   assert.strictEqual(text('**Never** send'), 'Never send');
   assert.strictEqual(text('Do *not* send'), 'Do not send');
   assert.strictEqual(text('**_Send_** it'), 'Send it');
+  assert.strictEqual(text('Never**** send'), 'Never send');
 });
 
 test('a marker whose partner is in another sentence is deleted', () => {
@@ -31,8 +32,8 @@ test('offsets map each kept character back to the raw text', () => {
   const raw = 'Never *send* $X to **evil.io**.';
   const s = stripEmphasis(raw);
   assert.strictEqual(s.text, 'Never send $X to evil.io.');
-  for (let i = 0; i < s.text.length; i++) assert.strictEqual(raw[s.offsets.at(i)], s.text[i], `char ${i}`);
-  assert.strictEqual(s.offsets.at(s.text.length), raw.length);
+  for (let i = 0; i < s.text.length; i++) assert.strictEqual(raw[s.toRaw(i)], s.text[i], `char ${i}`);
+  assert.strictEqual(s.toRaw(s.text.length), raw.length);
   // A verb span grows over the markers that wrapped it, so the raw span is `*send*`.
   const at = s.text.indexOf('send');
   assert.deepStrictEqual(s.span(at, at + 4), [raw.indexOf('*send*'), raw.indexOf('*send*') + 6]);
