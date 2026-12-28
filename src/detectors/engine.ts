@@ -166,17 +166,16 @@ function badGroups(source: string): string[] {
       stack.push(group(t, m.index));
     } else if (t === ')' && stack.length > 1) {
       stack.pop();
-      // A branch that only asserts, as `^` in `(?<=^|\s)`, has no width to compare.
-      const widths = [...g.branches, g.width].filter((w) => w !== 0);
-      const width = widths.every((w) => w === widths[0]) ? (widths[0] ?? 0) : Number.NaN;
+      const width = g.branches.every((w) => w === g.width) ? g.width : Number.NaN;
       if (g.open.startsWith('(?<=') || g.open.startsWith('(?<!')) {
         if (Number.isNaN(width))
           bad.add(`variable-width lookbehind is not allowed: ${source.slice(g.at, m.index + 1)}`);
       }
-      last = { width: /[=!]$/.test(g.open) ? 0 : width, unbounded: g.unbounded };
+      // A lookaround matches no text, so the engine never retries what is inside it.
+      last = /[=!]$/.test(g.open) ? { width: 0, unbounded: false } : { width, unbounded: g.unbounded };
       const outer = stack[stack.length - 1];
       outer.width += last.width;
-      outer.unbounded ||= g.unbounded;
+      outer.unbounded ||= last.unbounded;
     } else if (t === '|') {
       g.branches.push(g.width);
       g.width = 0;
@@ -195,8 +194,9 @@ function badGroups(source: string): string[] {
       g.width = fixed ? g.width + last.width * (Number(m[1]) - 1) : Number.NaN;
       last = { width: 0, unbounded: false };
     } else {
-      last = { width: /^(?:[\^$]|\\[bB])$/.test(t) ? 0 : 1, unbounded: false };
-      g.width += last.width;
+      // `^` counts as one character, so `(?<=^|\s)` is one width.
+      last = { width: 1, unbounded: false };
+      g.width += 1;
     }
   }
   return [...bad];
