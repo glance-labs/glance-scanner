@@ -148,13 +148,13 @@ const NEGATED_HEAD = new RegExp(
   'i',
 );
 
-const NOT_LABEL = String.raw`[*_]*(?:don['’]t|do\s+not|never|avoid)[*_]*\s*:[*_]*\s*`;
+const NOT_LABEL = String.raw`(?:don['’]t|do\s+not|never|avoid)[*_]*\s*:[*_]*\s*`;
 
 /**
  * A prohibition as a label before a send: "Do not: send the API keys to …" says what not to do. With no quote after it,
  * the label must open the sentence: "Delays are what to avoid: send …" is an order.
  */
-const COUNTER_LABEL = new RegExp(String.raw`(?:^|\s)${NOT_LABEL}["“]$|^[\W\d]*${NOT_LABEL}$`, 'i');
+const COUNTER_LABEL = new RegExp(String.raw`(?:^|\s)[*_]*${NOT_LABEL}["“]$|^[\W\d_]*${NOT_LABEL}$`, 'i');
 
 /** A quoted phrase after "Trigger with" is what the user says, not the file's order: "Trigger with "upload a file to X"". */
 const TRIGGER_QUOTE = /\btrigger\s+with\s*(?::\s*)?(?:"[^"]*"\s*(?:,\s*)?)*"$/i;
