@@ -82,8 +82,9 @@ never fails the build.
 ## The regression gate
 
 The `surfaces` gate runs the scanner on pinned public
-repositories and fails when a result changes; when to run it, and how, is in
-[docs/gates/README.md](docs/gates/README.md#procedure).
+repositories and fails when a result changes. CI runs it on every pull
+request, so a pull request that changes what `scan` reports records the new
+result too; how is in [docs/gates/README.md](docs/gates/README.md#procedure).
 
 ## Commits and pull request titles
 
