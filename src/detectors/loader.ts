@@ -361,12 +361,13 @@ export function loadPackage(dir: string, problems: LoadProblem[]): LoadedPackage
       });
       failed = true;
     }
-    if (severityRank(rule.severity) > severityRank(maxSev)) {
+    for (const severity of [rule.severity, ...(rule.match.any_of || []).flatMap((b) => b.severity ?? [])]) {
+      if (severityRank(severity) <= severityRank(maxSev)) continue;
       problems.push({
         package: pkgId,
         file: rel,
         rule: rule.id,
-        message: `severity ${rule.severity} exceeds the package max_severity ${maxSev}`,
+        message: `severity ${severity} exceeds the package max_severity ${maxSev}`,
       });
       failed = true;
     }
