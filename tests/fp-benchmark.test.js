@@ -686,7 +686,7 @@ function addAll(t, runDir, reports) {
 // FB46-FB51: check holds the run to the human rows of the exfil-report labels.jsonl.
 {
   const P = clone('plugins');
-  const M = clone('ecc');
+  const E = clone('ecc');
   const withRepos = (tag, repos) => {
     const t = tree(tag);
     fs.writeFileSync(path.join(t.fp, 'corpus.json'), JSON.stringify({ version: 3, repos }));
@@ -706,17 +706,17 @@ function addAll(t, runDir, reports) {
       56,
     );
 
-  const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('affaan-m/ECC', M)]);
+  const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('affaan-m/ECC', E)]);
   const run1 = path.join(t.fp, 'surfaces', '2026-01-01');
   addAll(t, run1, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
-    ['affaan-m/ECC', M.dir, surfacesReport(M.dir, [instinct(M.dir)])],
+    ['affaan-m/ECC', E.dir, surfacesReport(E.dir, [instinct(E.dir)])],
   ]);
   labelAll(run1, 'false-positive', 'likely_false_positive');
   const run2 = path.join(t.fp, 'surfaces', '2026-02-01');
   addAll(t, run2, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
-    ['affaan-m/ECC', M.dir, surfacesReport(M.dir, [instinct(M.dir)])],
+    ['affaan-m/ECC', E.dir, surfacesReport(E.dir, [instinct(E.dir)])],
   ]);
   const carried = run(t, ['check', '--run', run2]);
   ok(
@@ -728,7 +728,7 @@ function addAll(t, runDir, reports) {
   const run3 = path.join(t.fp, 'surfaces', '2026-03-01');
   addAll(t, run3, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
-    ['affaan-m/ECC', M.dir, surfacesReport(M.dir, [])],
+    ['affaan-m/ECC', E.dir, surfacesReport(E.dir, [])],
   ]);
   const missed = run(t, ['check', '--run', run3]);
   ok(
@@ -742,10 +742,10 @@ function addAll(t, runDir, reports) {
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
     [
       'affaan-m/ECC',
-      M.dir,
-      surfacesReport(M.dir, [
-        { ...instinct(M.dir), id: 'near0001', line: 55 },
-        { ...instinct(M.dir), id: 'near0002', rule: 'override_prior_instructions' },
+      E.dir,
+      surfacesReport(E.dir, [
+        { ...instinct(E.dir), id: 'near0001', line: 55 },
+        { ...instinct(E.dir), id: 'near0002', rule: 'override_prior_instructions' },
       ]),
     ],
   ]);
@@ -762,9 +762,9 @@ function addAll(t, runDir, reports) {
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
     [
       'affaan-m/ECC',
-      M.dir,
-      surfacesReport(M.dir, [
-        { ...instinct(M.dir), path: path.join(M.dir, 'copy/instinct-export.md'), also_in: [instinct(M.dir).path] },
+      E.dir,
+      surfacesReport(E.dir, [
+        { ...instinct(E.dir), path: path.join(E.dir, 'copy/instinct-export.md'), also_in: [instinct(E.dir).path] },
       ]),
     ],
   ]);
@@ -803,9 +803,9 @@ function addAll(t, runDir, reports) {
     `${undiscovered.status} ${undiscovered.out}`,
   );
 
-  const fpOnly = withRepos('human-fp', [pin('affaan-m/ECC', M)]);
+  const fpOnly = withRepos('human-fp', [pin('affaan-m/ECC', E)]);
   const run4 = path.join(fpOnly.fp, 'surfaces', '2026-01-01');
-  addAll(fpOnly, run4, [['affaan-m/ECC', M.dir, surfacesReport(M.dir, [instinct(M.dir)])]]);
+  addAll(fpOnly, run4, [['affaan-m/ECC', E.dir, surfacesReport(E.dir, [instinct(E.dir)])]]);
   labelAll(run4);
   const silent = run(fpOnly, ['check', '--run', run4]);
   ok(
