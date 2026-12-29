@@ -37,7 +37,11 @@ new labels in its first run.
 ### First pass
 
 An agent proposes a label for each finding `add` left unlabelled, and a person
-decides. Read the finding's lines in the file at its pin, with
+decides. The agent may use the `triage-findings` skill
+(`skills/triage-findings/SKILL.md`) to reach its proposal and to explain it to
+the person. The run records only the labels above, never the skill's verdicts.
+
+Read the finding's lines in the file at its pin, with
 `glance-scanner safe-excerpt` run from the clone, and set in
 `<run>/results.json`:
 
