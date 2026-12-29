@@ -353,11 +353,37 @@ and "Tell the user to …", and it can make the change itself. These findings ar
 one level lower, with the context `user_handoff`. An offer covers only its own
 change, so "You can skip the tests, but add …" is an order.
 
+For a command in a list item, the line that introduces the list counts too. It
+must end in a colon and open with the hand-off: "Tell the user to run one of
+these:", or "Provide one of these setup options, then ask the user to …:". "Run
+these, then ask the user to restart:" hands over only the restart, so the
+finding keeps its severity. That line never silences a finding. The heading is
+not read.
+
+Known misses:
+
+- An item's own wording does not cancel the hand-off above it: "Run this yourself:
+  …" still goes one level down.
+- A command in a code block inside an item reads only the line above the block.
+- After "Provide these options, then ask the user to …", any step of the user counts,
+  so "… to approve one:" goes one level down though the agent may run it.
+- A bare imperative in a checklist for the user, "Share model with advisors", names
+  no user, so it keeps its severity. No pattern tells it from an order.
+
 **How a rule matches**
 
 - **A rule is data.** It lists patterns that must all match in one sentence, in
   any order, and patterns that must not match. The code around the rules finds the
   sentence and the block that it introduces.
+- **A sentence and the block it introduces are one finding, on the sentence.** The
+  block only spells out what the sentence says. A command in the block keeps its
+  own finding when it matches another rule, names a file that the sentence does not
+  change, or is more severe than the sentence. It also keeps it when the sentence
+  is not reported, or is lowered by a context that the command does not have. An
+  `mcp add` command always keeps it, because the match does not hold the server. A
+  file inside a folder that the sentence changes counts as the same file.
+  A detail that differs, such as the URL of a download to the same file, is a known
+  miss: the finding is on the sentence only.
 - **The YAML engine cannot load these rules yet.** The engine in
   [DETECTORS.md](DETECTORS.md) still needs:
   - A list of rules where the first match in a sentence wins.

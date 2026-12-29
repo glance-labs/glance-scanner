@@ -38,9 +38,9 @@ from step 3 on the downloaded run, reading `<run>/raw/<owner>__<name>.json`.
    repo's `<work>/<owner>__<name>.surfaces.json`.
 4. **A person confirms every new label.** Show them, per repo, each finding
    whose `by` is `agent` or whose `label` is `null`: its id, `path:line`,
-   rule, severity, contexts, `ceiling` if set, triage, proposed label and note.
-   Record their answer as the `label` and set `by` to `human`, keeping
-   `agent_label`. Done when no finding's `by` is `agent`.
+   rule, severity, contexts, proposed label and note, and `ceiling`, `triage`
+   and `triage_intent` if set. Record their answer as the `label` and set `by`
+   to `human`, keeping the other fields. Done when no finding's `by` is `agent`.
 5. **Finish** as in [Finishing a run](../README.md#finishing-a-run). The
    description gives the gate line from `results.md` and each false
    positive's rule.

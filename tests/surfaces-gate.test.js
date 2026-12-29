@@ -578,7 +578,7 @@ test('every labels file is for a corpus pin, names every recorded finding, and h
     assert.strictEqual(typeof labels.complete, 'boolean', `${name}: say whether every finding is labelled`);
     for (const l of labels.findings) {
       assert.ok(['true-positive', 'downgraded-ok', 'false-positive'].includes(l.label), `${name} ${l.id}`);
-      if (l.label === 'downgraded-ok') assert.ok(l.severity === 'info' && l.contexts?.length, `${name} ${l.id}`);
+      if (l.label === 'downgraded-ok') assert.ok(l.contexts?.length, `${name} ${l.id}`);
       if (l.label === 'false-positive') assert.ok(l.note, `${name} ${l.id}: a false positive needs a note`);
     }
     const recorded = JSON.parse(fs.readFileSync(path.join(expectedDir, name), 'utf8'));

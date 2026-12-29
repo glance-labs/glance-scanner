@@ -29,8 +29,6 @@ const BENCHMARK = 'surfaces';
 const COMMAND = 'glance-scanner scan --dir <clone> --policy balanced --json';
 // YYYY-MM-DDTHHMMZ; date-only names from older runs sort before their day's timed runs.
 const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
-// What a likely_false_positive or looks_real label from the agent becomes.
-const AGENT_LABELS = { likely_false_positive: ['false-positive', 'downgraded-ok'], looks_real: ['true-positive'] };
 // A person's labels for the `credential_exfiltration_instruction` and `data_exfiltration_instruction` rules,
 // which the fixture tests also read.
 const HUMAN_LABELS = path.join(ROOT, 'tests/fixtures/exfil-report/labels.jsonl');
@@ -155,7 +153,7 @@ function normalize(report, roots) {
       severity: String(f.severity || '').toLowerCase(),
       contexts: f.contexts,
     };
-    return { ...out, triage: null, label: null, by: null };
+    return { ...out, label: null, by: null };
   });
 }
 
@@ -194,6 +192,7 @@ function carry(r, entry) {
       Object.assign(f, {
         ...l,
         triage: o.triage,
+        triage_intent: o.triage_intent,
         agent_label: o.agent_label,
         by: 'carried',
         from: o.by === 'carried' ? o.from : name,
@@ -372,9 +371,12 @@ function problems(r, results) {
           `${at(f)}: label ${escapeControls(f.label)} is not one of ${FINDING.label.enum.filter(Boolean).join(', ')}`,
         );
       if (!FINDING.by.enum.includes(f.by) || !f.by) out.push(`${at(f)}: by must be agent, human or carried`);
+      for (const k of ['triage', 'triage_intent'])
+        if (!FINDING[k].enum.includes(f[k] ?? null))
+          out.push(`${at(f)}: ${k} ${escapeControls(f[k])} is not a verdict of the triage skill`);
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
-      if (f.label === 'downgraded-ok' && !(f.severity === 'info' && contextsOf(f)))
-        out.push(`${at(f)}: downgraded-ok is only for an info finding with a context`);
+      if (f.label === 'downgraded-ok' && !contextsOf(f))
+        out.push(`${at(f)}: downgraded-ok is only for a finding with a context`);
       // With a ceiling, `severity` and `contexts` hold the right result, and the raw report what the scanner said.
       const seen = raw.get(f.id) || f;
       if (!f.ceiling && seen.severity !== f.severity)
@@ -399,11 +401,8 @@ function problems(r, results) {
           out.push(`${at(f)}: carried from ${escapeControls(f.from)}, which is not an earlier run`);
         continue;
       }
-      if (!FINDING.triage.enum.includes(f.triage) || !f.triage)
-        out.push(`${at(f)}: no triage label from the agent's first pass`);
-      if (f.triage === 'needs_human' && f.by !== 'human') out.push(`${at(f)}: needs_human must be decided by a person`);
-      if (f.triage === 'needs_human' ? f.agent_label : !(AGENT_LABELS[f.triage] || []).includes(f.agent_label))
-        out.push(`${at(f)}: agent_label must follow its triage, and be null for needs_human`);
+      if (!FINDING.agent_label.enum.includes(f.agent_label))
+        out.push(`${at(f)}: agent_label must be the label the first pass proposed, or null if it could not settle one`);
       if (f.by === 'agent' && f.label !== f.agent_label) out.push(`${at(f)}: an agent label must be its agent_label`);
       if (f.by !== 'human') out.push(`${at(f)}: a new surfaces label must be confirmed by a person`);
     }

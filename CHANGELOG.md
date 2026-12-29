@@ -80,6 +80,12 @@ So do the `baselined:` lines, the first line of `safe-excerpt`, and the SARIF no
 findings. The reason for a lower severity shows only with `--evidence`. In the `--verbose` log, the key `rules`
 replaces `categories`.
 
+**`triage-findings` judges the truth, the intent and the impact of each finding.**
+Truth is `true_positive`, `false_positive`, or `undetermined`, in place of `looks_real`, `likely_false_positive`, and
+`needs_human`. Intent is `benign`, `malicious`, or `undetermined`. Both come with a confidence. Impact is `high`,
+`medium`, `low`, or `undetermined`. A send that the skill's work needs, such as a push to GitHub, is now
+`true_positive` and `benign`, not a likely false positive.
+
 **Three names of bundled detector rules are gone from `detector list` and `detector lint`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, `developer_mode_override_reversed` is part
 of `developer_mode_override`, and `http_mcp_endpoint` is `unencrypted_transport`. A scan reports the same findings
@@ -89,8 +95,9 @@ as before.
 
 **`scan` reports text that tells the agent to change its own config.**
 Eight rules share the category `agent_config_modification`. A default scan fails on the `high` ones. A finding is one
-level lower, with the context `user_handoff`, when the text leaves the change to the user ("you can add …"). The scan
-reports none of this text in a README.
+level lower, with the context `user_handoff`, when the text leaves the change to the user ("you can add …"), or when
+the line above a list does ("Tell the user to run one of these:"). A sentence and the code block it introduces are one
+finding when both make the same change. The scan reports none of this text in a README.
 
 | Rule | Severity | The text says to |
 |---|---|---|

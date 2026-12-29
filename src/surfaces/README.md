@@ -239,7 +239,9 @@ of the change.
   and the commands `claude mcp add --scope user` and `codex mcp add`.
 - **Scope:** the new content can be anywhere in the same sentence, or in the block
   that the sentence introduces. One sentence gives one finding, for the most
-  serious change in it.
+  serious change in it. A command in that block that makes the same change is part
+  of that finding. [detection-notes.md](../../docs/detection-notes.md#agent-config-modification)
+  says when it keeps its own.
 
 The rules do not report a file that is only read, a negated change, text in a
 README, or a write to a memory file that is not a download. In a project's own
@@ -251,7 +253,8 @@ Two contexts lower a finding under `balanced`:
 
 - `user_handoff`: the text leaves the change to the user, as in "you can add …"
   or "Tell the user to run …". `high` becomes `medium`, and `medium` becomes
-  `info`.
+  `info`. The line that introduces a list counts for the items in it when it
+  opens with the hand-off and ends in a colon.
 - `quoted_negation`: the text quotes the order under a prohibition. The finding is
   `info`.
 

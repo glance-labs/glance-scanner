@@ -42,7 +42,8 @@ import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent 
 import { describesCommandBypass, isKnownBenignOverrideExample } from './command-bypass';
 import { codeText, keep, keepAny } from './code-text';
 import { CODE_RE } from './paths';
-import { agentConfigChanges } from './agent-config-rules';
+import { type AgentConfigChange, agentConfigChanges } from './agent-config-rules';
+import { severityRank } from '../severity';
 
 /**
  * Every match of `re` in `s`, as ranges. Some patterns here are written without
@@ -1749,6 +1750,7 @@ export function scanInstructionFile(
   //
   // A fence keeps the severity, as for piped_remote_shell: setup snippets sit in fences.
   if (!README_FILE_RE.test(filePath)) {
+    const reported = new Map<AgentConfigChange, { severity: Severity; context?: FindingContext }>();
     for (const change of agentConfigChanges(text, ranges)) {
       const { from, to } = change;
       if (!modelReads(from, to) || denyLists.some(([a, b]) => from >= a && to <= b)) continue;
@@ -1763,6 +1765,15 @@ export function scanInstructionFile(
       const q = quotedVerdict(policy, change.severity, quoted ?? (change.handedOver ? 'user_handoff' : null));
       // The agent can still make a change left to the user, so it goes one level down and no further.
       if (q.context === 'user_handoff' && change.severity === 'high') q.severity = 'medium';
+      // One finding for a sentence and its block, unless the sentence is dropped, less severe, or lowered on its own.
+      const intro = change.introducedBy && reported.get(change.introducedBy);
+      if (
+        intro &&
+        severityRank(intro.severity) >= severityRank(q.severity) &&
+        (!intro.context || intro.context === q.context)
+      )
+        continue;
+      reported.set(change, q);
       const prefix = change.fenced ? 'in fenced block: ' : '';
       push(change.rule, q.severity, lineOf(from), prefix + shown, lineOf(to - 1), q.context);
     }
