@@ -1,4 +1,4 @@
-# hidden_instruction
+# `html_comment_directive`, `css_hidden_directive`, `obfuscated_directive`
 
 For a comment in code, HTML or CSS, or text that CSS hides, settle two things before you judge what it asks:
 

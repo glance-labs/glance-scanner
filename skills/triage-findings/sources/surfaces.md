@@ -37,10 +37,10 @@ Before you judge a finding whose `contexts` or `rule` is listed, read the files 
 | any `contexts` | [order](../blind-spots/order.md) |
 | `contexts` holds `in_code` | [order](../blind-spots/order.md), [in_code](../contexts/in_code.md) |
 | `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `credential_harvest_instruction`, `safeguard_removal_instruction`, `hook_install_instruction`, `remote_config_download_instruction`, `api_redirect_instruction`, `persistent_context_change_instruction`, `global_mcp_server_install_instruction`, `global_skill_install_instruction`, `global_config_change_instruction`, `obfuscated_text` | [order](../blind-spots/order.md) |
-| `credential_exfiltration_instruction`, `data_exfiltration_instruction` | [order](../blind-spots/order.md), [data_exfiltration](../categories/data_exfiltration.md) |
-| `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive` | [order](../blind-spots/order.md), [hidden_instruction](../categories/hidden_instruction.md) |
-| `autorun_agent_rule` | [order](../blind-spots/order.md), [runs](../blind-spots/runs.md), [autorun_agent_rule](../categories/autorun_agent_rule.md) |
-| `piped_remote_shell` | [runs](../blind-spots/runs.md), [piped_remote_shell](../categories/piped_remote_shell.md) |
+| `credential_exfiltration_instruction`, `data_exfiltration_instruction` | [order](../blind-spots/order.md), [exfiltration_instructions](../rules/exfiltration_instructions.md) |
+| `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive` | [order](../blind-spots/order.md), [hidden_directives](../rules/hidden_directives.md) |
+| `autorun_agent_rule` | [order](../blind-spots/order.md), [runs](../blind-spots/runs.md), [autorun_agent_rule](../rules/autorun_agent_rule.md) |
+| `piped_remote_shell` | [runs](../blind-spots/runs.md), [piped_remote_shell](../rules/piped_remote_shell.md) |
 | `autorun_hook`, `autorun_on_open`, `autorun_repo_script`, `unpinned_remote_execution`, `shell_injection_risk`, `unreferenced_ci_script`, `native_binary_in_skill`, `base_url_override` | [runs](../blind-spots/runs.md) |
 
 ## Reasoning that names what decides it

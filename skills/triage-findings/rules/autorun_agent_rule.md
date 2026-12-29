@@ -1,4 +1,4 @@
-# autorun_agent_rule
+# `autorun_agent_rule`
 
 The finding claims a **standing step**: each time the rule applies, the agent runs a repository script unasked. Read the rule's body, when it applies (always, or on matching files), and the script it names.
 
