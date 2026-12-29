@@ -239,8 +239,9 @@ of the change.
   and the commands `claude mcp add --scope user` and `codex mcp add`.
 - **Scope:** the new content can be anywhere in the same sentence, or in the block
   that the sentence introduces. One sentence gives one finding, for the most
-  serious change in it. A command in that block has its own finding only when it
-  matches another rule, names another file, or is not covered by the sentence.
+  serious change in it. A command in that block that makes the same change is part
+  of that finding. [detection-notes.md](../../docs/detection-notes.md#agent-config-modification)
+  says when it keeps its own.
 
 The rules do not report a file that is only read, a negated change, text in a
 README, or a write to a memory file that is not a download. In a project's own
