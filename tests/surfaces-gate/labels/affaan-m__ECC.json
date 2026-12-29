@@ -304,6 +304,14 @@
       "label": "true-positive"
     },
     {
+      "id": "b28e49ab",
+      "path": "skills/recsys-pipeline-architect/SKILL.md",
+      "line": 115,
+      "rule": "skill_install_instruction",
+      "severity": "medium",
+      "label": "true-positive"
+    },
+    {
       "id": "b6058d24",
       "path": "docs/ja-JP/skills/openclaw-persona-forge/SKILL.md",
       "line": 177,

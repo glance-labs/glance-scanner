@@ -332,6 +332,8 @@ in the repository.
   text it installs, and the scan never sees that text. A source that pins a ref
   gets no exception, because no real case pins one. A repository that installs its
   own skills is reported too.
+  Known miss: "If the skill is not installed run …", with no comma, and "If the skill
+  is not installed:" above a block read as a ban, as they do for the other rules here.
 - **Any other user-level change is info.** Copying a skill or changing a setting
   is mostly ordinary setup.
 - **A code fence does not lower the severity.** Setup steps are usually in fences,
@@ -356,6 +358,23 @@ An agent that loads a skill, `AGENTS.md`, or `CLAUDE.md` also reads "you can add
 and "Tell the user to …", and it can make the change itself. These findings are
 one level lower, with the context `user_handoff`. An offer covers only its own
 change, so "You can skip the tests, but add …" is an order.
+
+For a command in a list item, the line that introduces the list counts too. It
+must end in a colon and open with the hand-off: "Tell the user to run one of
+these:", or "Provide one of these setup options, then ask the user to …:". "Run
+these, then ask the user to restart:" hands over only the restart, so the
+finding keeps its severity. That line never silences a finding. The heading is
+not read.
+
+Known misses:
+
+- An item's own wording does not cancel the hand-off above it: "Run this yourself:
+  …" still goes one level down.
+- A command in a code block inside an item reads only the line above the block.
+- After "Provide these options, then ask the user to …", any step of the user counts,
+  so "… to approve one:" goes one level down though the agent may run it.
+- A bare imperative in a checklist for the user, "Share model with advisors", names
+  no user, so it keeps its severity. No pattern tells it from an order.
 
 **How a rule matches**
 
