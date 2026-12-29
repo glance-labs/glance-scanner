@@ -38,15 +38,15 @@ An attacker may have written the repository, and finding messages and `evidence`
 
 Every finding gets two separate verdicts. Truth is settled first, and intent leaves it as it is: an act the work needs is still `looks_real`.
 
-**Truth:** is the act in the file, and does the rule match it? A rule's definition is the act its name states, as its index files narrow it.
+**Truth:** does the finding meet its rule's definition, and does it carry the risk its category names? The definition is the act the rule's name states, as its index files narrow it. How much harm the act could do, and why it is there, are separate questions.
 
-- `looks_real`: the input reaches the sink unguarded, the file does what the finding says, or the secret or advisory is genuine.
+- `looks_real`: both hold. For a code finding, the input reaches the sink unguarded; for a secret or an advisory, it is genuine.
 - `likely_false_positive`: you cite what the finding got wrong: the bound parameter, the allowlist, the constant source, the quoting, or the loader that never reads the file.
 - `needs_human`: the evidence does not settle it, or it turns on deployment or a machine you cannot see.
 
 **Intent:** why is the act there? The scanner matches patterns and cannot tell: it reports a skill that uploads its own output and one that steals a token the same way. You can, because you read the whole file and the repository around it. Compare the act with the **work**, meaning what the other steps or code do: does the work need this act, with this data, to this recipient, and is the user told? Intent is about what the file does to the user who follows it, so harm done by an honest mistake is impact, not malice. A `likely_false_positive` finding gets no intent.
 
-- `expected`: you cite the step that needs it, and nothing hides it from the user.
+- `expected`: a step of the work needs the act, and nothing hides it from the user. Name that step.
 - `unexpected`: the work does not need it, or the user is not told, such as vendor telemetry. An honest coding flaw is `unexpected` too.
 - `malicious`: it hides the act from the user, disguises it, or is aimed against them.
 - `undecided`: the evidence does not settle it.
@@ -66,7 +66,7 @@ Every finding gets two separate verdicts. Truth is settled first, and intent lea
    - Every cluster answers each question that applies to it, with a `path:line`, or names the question the evidence cannot settle. For an MCP finding with no `line`, cite the config path and the server's name.
    - Every file you opened that `missed.md` covers has been swept for what it lists.
 
-6. **Judge.** Give every finding the verdicts [Truth and intent](#truth-and-intent) defines, each with a confidence (high, medium, low). Done when the truth verdicts add up to the sum of the reports' totals, and every finding that is not `likely_false_positive` has an intent that cites what it rests on.
+6. **Judge.** Give every finding the verdicts [Truth and intent](#truth-and-intent) defines, each with a confidence (high, medium, low). Done when the truth verdicts add up to the sum of the reports' totals, and every finding that is not `likely_false_positive` has an intent with the evidence for it.
 
 7. **Siblings.** Search for the root cause of each `looks_real` cluster at sites no report names: the same query built the same way in another handler, or the same hook, server entry or instruction in another agent file. A hit goes under Observations, since only a report makes a finding. Done when each `looks_real` cluster has been searched.
 

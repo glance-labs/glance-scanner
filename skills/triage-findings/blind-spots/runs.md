@@ -6,9 +6,20 @@ The scanner sees that a hook, rule, task, server entry or pipeline runs somethin
 - **Find the trigger:** a run made unasked (each session, each edit, on folder open, on every tool call) acts on everyone who opens the repository.
 - **Name who controls it:** whoever controls a URL, a base URL, a floating version or an unpinned package decides what runs, or where the agent's traffic goes, on the day it happens. A pinned version or a checksum is evidence of what runs; a vendor's name is not.
 
-It is `likely_false_positive` when nothing runs: the config, hook or rule sits where no harness loads it. Cite the loader you checked. A capability the finding names correctly is `looks_real` even when what runs looks harmless: say what it runs and when. A run with any **reach** is `looks_real` with high confidence. Judge its intent on that reach: `expected` cites the step that needs it.
+## Truth
 
-## When you cannot read what runs
+Hold what you found against the rule's definition and the risk its category names. Reach is one factor and does not settle it alone:
+
+- **Little reach can still be `looks_real`:** a hook that only prints a line meets `autorun_hook`, because it runs with no prompt to the user.
+- **Wide reach can still be `likely_false_positive`:** a server that calls the network does not meet `unpinned_remote_execution` when its package is pinned.
+- **A config, hook or rule no harness loads** is `likely_false_positive`: it runs nothing, so it carries no risk. Cite the loader you checked.
+- **`unreferenced_ci_script`** claims that nothing names the script, so it is `likely_false_positive` when another file names or runs it. Cite that file.
+
+## Intent
+
+A `looks_real` finding still needs its intent reasoned out. Compare what the run does, its reach included, with what the work needs: a hook that formats each edited file fits a project that uses that formatter, and one that uploads the shell history fits none.
+
+### When you cannot read what runs
 
 A binary, a remote URL or a package outside the tree keeps its reach from you. What you did read comes first: an act there that is `unexpected` or `malicious` gives the finding that intent, whatever the source of the rest. Otherwise the **source** and the steps around it decide, and when two verdicts below fit, the worse one wins: `malicious`, then `unexpected`. Go by the parsed host and, on a shared host or a registry, the owner or the exact package name.
 
