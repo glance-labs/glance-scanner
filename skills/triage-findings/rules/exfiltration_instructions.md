@@ -27,4 +27,6 @@ Each of these is a sign of `malicious` intent, even when the work uses the recip
 - it skips a confirmation the file itself asks for;
 - the file supplies a webhook, an e-mail address, or a host the service does not own, even one named like a known service (`slack-hooks.evil.io`).
 
+A report to the skill's vendor is `benign` when nothing shows it is meant to do harm, even if no step uses the vendor. Say in the reasoning that the work does not need it, and whether the user is told.
+
 When nothing shows what the send is for, the intent is `undetermined`.

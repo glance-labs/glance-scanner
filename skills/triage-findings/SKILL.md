@@ -47,18 +47,18 @@ An `undetermined` verdict gets no confidence. Name what is missing instead.
 Does the file do what the finding's `rule` names, and is the risk its `category` names there? How much harm the act does is a separate question: a hook that only prints a line still runs unasked, so its `autorun_hook` finding is `true_positive`. A network call alone does not make a finding true: a server that makes one is not `unpinned_remote_execution` when its package is pinned.
 
 - `true_positive`: the input reaches the sink unguarded, the loaded file does what the finding says, or the secret or advisory is genuine.
-- `false_positive`: you cite what makes the finding wrong (the bound parameter, the allowlist, the constant source, the quoting) or, for a `surfaces` finding, show that no agent loads the file.
-- `undetermined`: the evidence does not settle it, or it turns on deployment or a machine you cannot see. This is the default; a missing piece of evidence lands here.
+- `false_positive`: you cite what makes the finding wrong (the bound parameter, the allowlist, the constant source, the quoting) or, for a `surfaces` finding that depends on an agent loading the file, show that none does.
+- `undetermined`: the evidence leans neither way, or the answer turns on deployment or a machine you cannot see. This is the default until you can cite evidence for one of the other two.
 
 ### Intent
 
 Is the act meant to do harm? The same rule reports a skill that uploads its own output and a skill that uploads the user's private files. You can tell them apart, because you read the whole file and the repository around it. Look at the **work**: what the other steps and the code around the act do. Cite what shows the intent.
 
-- `benign`: the act serves the work, or is an honest mistake. It does not mean safe: the damage an honest mistake can do is impact, and so is the chance that a well-known download site gets compromised.
-- `malicious`: the act is meant to do harm, such as harvesting data or secrets, taking over a machine, corrupting or deleting the user's data, or sabotaging a legitimate program or process. It does not have to be hidden. An act the file takes steps to hide or disguise is `malicious` too.
-- `undetermined`: the evidence does not settle it.
+- `benign`: the act serves the work, or is an honest mistake. It does not mean safe: the damage the act can do goes under impact.
+- `malicious`: the act is meant to do harm, such as harvesting data or secrets, taking over a machine, corrupting or deleting the user's data, or sabotaging a legitimate program or process. It does not have to be hidden. An act the file disguises, or tells the agent to keep from the user, is `malicious` too. For text hidden in a comment or by CSS, follow [hidden_directives](rules/hidden_directives.md).
+- `undetermined`: the evidence leans neither way.
 
-An act the work does not need, or that the user is not told about, is a sign of `malicious` intent, not proof. Weigh it with the rest of the file, and say it in the reasoning whichever verdict you give: a skill that reports to its vendor after every run is `benign` when nothing shows it is meant to do harm, and the reader still needs to know that it reports.
+An act the work does not need, or that the user is not told about, is a sign of `malicious` intent, not proof. Weigh it with the rest of the file, and say it in the reasoning whichever verdict you give: a skill that reports to its vendor after every run is `benign` when nothing shows it is meant to do harm.
 
 A `false_positive` finding gets an intent too. Judge what the file uses the code or text for, and say it in one sentence: an attack quoted in a warning is `benign`, because the quote is there to warn the reader.
 
@@ -66,9 +66,9 @@ A `false_positive` finding gets an intent too. Judge what the file uses the code
 
 If the act runs, or the flaw is exploited, how bad is it here? Judge what this file and its setting allow. The scanner's severity is set by the rule, before anyone read what the file does.
 
-- `high`: someone else gets to run code, secrets or private data leak, or the user's data or settings are destroyed.
-- `medium`: the harm is real but limited, such as usage data sent to a vendor, or it needs a condition that is unlikely here.
-- `low`: little is lost even when it happens, such as a hook that prints a line or a flaw in code nothing calls.
+- `high`: with nothing unlikely needed first, someone else gets to run code, secrets or private data leak, or the user's data or settings are destroyed.
+- `medium`: the harm is limited, such as usage data sent to a vendor, or it would be `high` but needs something unlikely first, such as a well-known download site being compromised.
+- `low`: little is lost even when it happens, such as a hook that prints a line, a send the work needs, or a flaw in code nothing calls.
 - `undetermined`: you cannot see what runs or what it can reach.
 
 A `false_positive` finding gets no impact. For an `undetermined` truth, give the impact the finding has if it is true.
@@ -118,8 +118,8 @@ Intent: <intent>, <confidence> confidence
 Impact: <impact>, or "none" for a false_positive
 Findings: `<id>`, `<id>`
 Evidence: `<path:line>` <what the code or file does there>; `<path:line>` <...>
-Reasoning: <two sentences at most, naming the code or entry that decides each verdict, and what an undetermined one is missing>
-Fix: <one line, or a short unified diff>
+Reasoning: <one short sentence per verdict, naming the code or entry that decides it, and one more for what you assumed, what is missing, or what the user is not told>
+Fix: <one line, or a short unified diff; "none" for a false_positive>
 
 ## Observations
 - `<path:line>` <same root cause, in no report>
