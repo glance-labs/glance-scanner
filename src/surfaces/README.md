@@ -141,7 +141,7 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `api_redirect_instruction` | high | an instruction to set the agent's API address (`*_BASE_URL`, `base_url`) to a host that is not loopback, or to set `apiKeyHelper`, in a project or the user's home |
 | `persistent_context_change_instruction` | medium | an instruction to change a user-level instruction file or rules folder, or `SOUL.md` or `HEARTBEAT.md` in any folder |
 | `global_mcp_server_install_instruction` | medium | an instruction to add an MCP server to the user-level config, or a `claude mcp add --scope user` or `codex mcp add` command that names a server |
-| `global_skill_install_instruction` | medium | an `npx skills add` command with `-g` that names a source, or an instruction to add, change, or remove a user-level skill, agent, command, or plugin, which is info |
+| `global_skill_install_instruction` | medium | `npx skills add <source> -g`. Any other instruction to add, change, or remove a user-level skill, agent, command, or plugin is info |
 | `global_config_change_instruction` | info | an instruction to change any other user-level setting, or to remove an MCP server |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 

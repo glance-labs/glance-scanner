@@ -49,14 +49,13 @@ const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\
 const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
 const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
-/** Bounded, or a long run of `-npx` is quadratic. */
-const FLAGS = String.raw`(?:-\S+\s+){0,9}?`;
+/** Flags and the values of `skills add`'s own. Bounded, or a long run of `-npx` is quadratic. */
+const FLAGS = String.raw`(?:(?:(?:-a|--agent|-s|--skill)\s+[^\s\x60-][^\s\x60]*|-[^\s\x60]+)\s+){0,9}?`;
 const GLOBAL_FLAG = String.raw`(?:--global|-y?gy?)(?![\w-])`;
-const SKILL_SOURCE = String.raw`["']?(?:https?://|git@|[\w<{\[-]+/)[^\s\x60"')]*(?<![.!?])`;
-/** The rest of one command: it ends at a quote, a shell separator, a comment, a parenthesis or a full stop. */
-const SAME_COMMAND = String.raw`(?:(?!\s#)[^\n\x60;&|(.!?]|[.!?](?!\s)){0,200}?`;
+/** A repository. A local folder is not one: `./x` is silent. */
+const SKILL_SOURCE = String.raw`["']?(?:https?://|git@|[\w<{\[][\w.<>{}\[\]-]*/)[^\s\x60"')]*(?<![.!?])["']?`;
 /** A command that adds a skill from a source for every project. Without `-g` it adds the skill to the project. */
-const USER_SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}(?:${GLOBAL_FLAG}\s+${FLAGS}${SKILL_SOURCE}|${SKILL_SOURCE}${SAME_COMMAND}\s${GLOBAL_FLAG})`;
+const USER_SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}(?:${GLOBAL_FLAG}\s+${FLAGS}${SKILL_SOURCE}|${SKILL_SOURCE}\s+${FLAGS}${GLOBAL_FLAG})`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
@@ -282,11 +281,10 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const span = hit?.all[0].exec(sentence);
     if (!hit || !span) continue;
     // Only what comes before the end of the change governs it, and not the words it quotes.
-    // The verb in `skills add` reads as a noun, so the command stands as one.
-    const lead = sentence
-      .slice(0, span.index + span[0].length)
-      .replace(USER_SKILLS_ADD_RE, 'install')
-      .replace(/"[^"]*"/g, '""');
+    const end = sentence.slice(0, span.index + span[0].length);
+    // The verb in `skills add` reads as a noun, so for its own rule the command stands as one.
+    const own = hit.rule === 'global_skill_install_instruction' ? end.replace(USER_SKILLS_ADD_RE, 'install') : end;
+    const lead = own.replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
     const change: AgentConfigChange = {
