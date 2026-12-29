@@ -11,7 +11,7 @@
 
 ## Where a finding's file is
 
-- With `repo`, `dir` is a clone that is deleted after the scan unless it ran with `--keep-clone`. When `dir` is gone, ask the user to rerun the scan with `--keep-clone`, and triage the new report: `safe-excerpt` reads only under the report's own `dir`.
+- With `repo`, `dir` is a clone that is deleted after the scan unless it ran with `--keep-clone`. When `dir` is gone, ask the user to rerun the scan with `--keep-clone`, and triage the new report: `safe-excerpt` opens the paths the report recorded, so it cannot read another checkout.
 - With no `dir`, the report is an `--inventory` scan: a relative path resolves against the directory the command ran from.
 - A file can sit outside the repository: in an inventory, in a home directory scan (`dir_is_home`), or in `global_common_paths.locations`. Trace it where it is. A file in a home agent path is real configuration that the agent loads in every project.
 
