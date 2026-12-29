@@ -26,6 +26,8 @@ export interface AgentConfigChange {
   fenced: boolean;
   /** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
   handedOver: boolean;
+  /** The change in the sentence that introduces this one's code block, when both name the same rule and file. */
+  introducedBy?: AgentConfigChange;
 }
 
 // ── Macros ───────────────────────────────────────────────────────────────────
@@ -181,11 +183,21 @@ const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_
 const TO_THE_END = String.raw`(?:(?!\b(?:and|then|before|after|while|until|without|you|yourself|agent)\b)[^.;:])*:$`;
 /** A line that hands the user the list below it. It opens with the hand-off: "Run these, then ask the user to …" does not. */
 const HANDS_LIST = String.raw`^(?:(?:if|when)\b[^.;:]{0,80},\s*)?(?:(?:(?:you|users?)\s+(?:can|could|may|might)|(?:ask|tell)\s+(?:the|your)\s+(?:users?|human(?:\s+partner)?)\s+to)\s+(?:${VERB}|\brun\b)|(?:provide|offer|give|show)\s+(?:the\s+user\s+)?(?:one\s+of\s+)?(?:these|the\s+following)\s+(?:[\w-]+\s+)?options,?\s+(?:and\s+)?(?:then\s+)?(?:ask|tell)\s+the\s+user\s+to\b)${TO_THE_END}`;
-const [NEGATED_RE, OFFERED_RE, HANDS_LIST_RE] = [NEGATED, OFFERED, HANDS_LIST].map(re);
+const [NEGATED_RE, OFFERED_RE, HANDS_LIST_RE, MCP_ADD_RE] = [NEGATED, OFFERED, HANDS_LIST, USER_MCP_ADD].map(re);
 const FILE_RE = new RegExp(
   `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}`,
   'gi',
 );
+
+/** The files a text names, each with the folder it is in and one spelling of the home folder. */
+const PATH_RE = new RegExp(String.raw`[\w./~$%{}\\-]{0,120}?(?:${FILE_RE.source})`, 'gi');
+const filesIn = (text: string): string[] =>
+  (text.match(PATH_RE) ?? []).map((file) =>
+    file
+      .replace(/^(?:\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE)(?=[\\/])/i, '~')
+      .replace(/\\/g, '/')
+      .replace(/^\.\/|\/+$/g, ''),
+  );
 
 // The furthest a sentence, the block it introduces, and the line above its list are read (ADR 0003).
 const REACH = 400;
@@ -210,6 +222,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const [prose, code] = [joinLines(text, 'prose'), joinLines(text, 'code')];
   let done = 0;
   let nth = 0;
+  let opener: { block: Range; change: AgentConfigChange; files: string[] } | undefined;
   for (const { index, 0: file } of text.matchAll(FILE_RE)) {
     if (index < done) continue;
     while (nth < blocks.length && blocks[nth][1] <= index) nth++;
@@ -231,9 +244,10 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
 
     // What a heredoc or a colon introduces belongs to it, and so does the line that introduces its block.
     const next = blocks[block ? nth + 1 : nth];
+    const introduces = !!next && /:\s*$/.test(sentence) && !text.slice(done, next[0]).trim();
     const body = /<<-?\s*['"]?\w/.test(sentence)
       ? text.slice(done, done + BLOCK_REACH)
-      : next && /:\s*$/.test(sentence) && !text.slice(done, next[0]).trim()
+      : introduces
         ? text.slice(next[0], Math.min(next[1], next[0] + BLOCK_REACH))
         : '';
     const intro = block
@@ -256,14 +270,26 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
-    out.push({
+    const change: AgentConfigChange = {
       from: start + span.index,
       to: start + span.index + span[0].length,
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
-    });
+    };
+    // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
+    // `mcp add` names no file, and its match stops before the server's name, so it always keeps its own.
+    if (
+      block &&
+      opener?.block === block &&
+      opener.change.rule === hit.rule &&
+      !MCP_ADD_RE.test(sentence) &&
+      filesIn(sentence).every((file) => opener?.files.some((f) => file === f || file.startsWith(`${f}/`)))
+    )
+      change.introducedBy = opener.change;
+    if (introduces) opener = { block: next, change, files: filesIn(span[0]) };
+    out.push(change);
   }
   return out;
 }

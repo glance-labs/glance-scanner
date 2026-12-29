@@ -373,6 +373,15 @@ Known misses:
 - **A rule is data.** It lists patterns that must all match in one sentence, in
   any order, and patterns that must not match. The code around the rules finds the
   sentence and the block that it introduces.
+- **A sentence and the block it introduces are one finding, on the sentence.** The
+  block only spells out what the sentence says. A command in the block keeps its
+  own finding when it matches another rule, names a file that the sentence does not
+  change, or is more severe than the sentence. It also keeps it when the sentence
+  is not reported, or is lowered by a context that the command does not have. An
+  `mcp add` command always keeps it, because the match does not hold the server. A
+  file inside a folder that the sentence changes counts as the same file.
+  A detail that differs, such as the URL of a download to the same file, is a known
+  miss: the finding is on the sentence only.
 - **The YAML engine cannot load these rules yet.** The engine in
   [DETECTORS.md](DETECTORS.md) still needs:
   - A list of rules where the first match in a sentence wins.
