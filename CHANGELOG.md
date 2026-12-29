@@ -80,10 +80,11 @@ So do the `baselined:` lines, the first line of `safe-excerpt`, and the SARIF no
 findings. The reason for a lower severity shows only with `--evidence`. In the `--verbose` log, the key `rules`
 replaces `categories`.
 
-**`triage-findings` gives each finding an intent verdict beside its truth verdict.**
-Truth is still `looks_real`, `likely_false_positive`, or `needs_human`. Intent is `expected`, `unexpected`, `malicious`,
-or `undecided`. A send that the skill's work needs, such as a push to
-GitHub, is now `looks_real` and `expected`, not a likely false positive.
+**`triage-findings` judges the truth, the intent and the impact of each finding.**
+Truth is `true_positive`, `false_positive`, or `undetermined`, in place of `looks_real`, `likely_false_positive`, and
+`needs_human`. Intent is `benign`, `malicious`, or `undetermined`. Both come with a confidence. Impact is `high`,
+`medium`, `low`, or `undetermined`. A send that the skill's work needs, such as a push to GitHub, is now
+`true_positive` and `benign`, not a likely false positive.
 
 **Three names of bundled detector rules are gone from `detector list` and `detector lint`.**
 `replacement_instruction_header` is part of `override_prior_instructions`, `developer_mode_override_reversed` is part

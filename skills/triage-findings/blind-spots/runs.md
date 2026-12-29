@@ -8,9 +8,9 @@ The scanner sees that a hook, rule, task, server entry or pipeline runs somethin
 
 ## Truth
 
-It is `likely_false_positive` when nothing runs: the config, hook or rule sits where no harness loads it. Cite the loader you checked. A capability the finding names correctly is `looks_real` even when what runs looks harmless, such as a company's own HTTPS base URL or a benign binary in a skill. Say what it runs and when.
+It is `false_positive` when nothing runs: the config, hook or rule sits where no harness loads it. Cite the loader you checked. A capability the finding names correctly is `true_positive` even when what runs looks harmless, such as a company's own HTTPS base URL or a benign binary in a skill. Say what it runs and when.
 
-An `unreferenced_ci_script` finding is `likely_false_positive` when another file under that CI folder, or a build or CI file, runs the script in a form the scanner missed: cite that line. A script nothing names is `looks_real`, even a harmless one.
+An `unreferenced_ci_script` finding is `false_positive` when another file under that CI folder, or a build or CI file, runs the script in a form the scanner missed: cite that line. It is also `false_positive` when a person is meant to run the script by hand, such as model training, a benchmark or a release: cite what in the code shows it. Any other script nothing names is `true_positive`, even a harmless one.
 
 ## Intent
 
@@ -19,6 +19,5 @@ A hook that steals credentials is `malicious`, even when it also runs a good ins
 When you cannot read what runs, judge by its source and the steps around it. Take the first that fits:
 
 - `malicious`: the source imitates the tool's own, or the run abuses a weakness that other steps set up, such as a package registry switched to an unknown host. A company's own registry is not malicious.
-- `unexpected`: nothing in the project uses what it runs. An MCP server entry counts as using its package.
-- `undecided`: you do not know the source.
-- `expected`: the project uses the tool, and this is its well-known installer or package, such as `curl https://bun.sh/install | sh` where the project runs Bun.
+- `benign`: this is the tool's well-known installer or package, such as `curl https://bun.sh/install | sh`. When nothing in the project uses the tool, say so in the reasoning. An MCP server entry counts as using its package.
+- `undetermined`: you do not know the source.

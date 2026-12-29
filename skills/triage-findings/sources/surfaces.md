@@ -20,13 +20,13 @@ Settle four questions:
 - **Loaded:** does an agent load or run this file from where it sits, and when: every session, on folder open, on a hook event, when a tool is called? A skill folder, a settings file or an MCP config an agent reads is loaded; a copy in docs, a test fixture or an unused folder is not, unless the docs tell users to install it.
 - **Writer:** who can change it: anyone who can open a pull request, a plugin or package install, or only the user on their own machine?
 - **Effect:** what happens when it is loaded. Is the text addressed to the agent, or quoted to document or forbid an attack (`contexts` on the finding says when the scanner already judged it quoted)? What does the hook, task or server command run? Is the URL, base URL or package pinned?
-- **Value:** for a secret, is it a literal live-shaped value or a placeholder? A live secret is `looks_real` even in a file no agent loads.
+- **Value:** for a secret, is it a literal live-shaped value or a placeholder? A live secret is `true_positive` even in a file no agent loads.
 
 ## Index
 
 Before you judge a finding whose `rule` or `contexts` is listed below, read the files in the matching rows: the `contexts` rows first, then the row of the `rule`, in order, each file once. [order](../blind-spots/order.md) is a gate that clears a mention and passes an order on, so stop reading once it clears a mention.
 
-When two files settle the same verdict differently, the last one read wins, with two exceptions: an order that `order` holds `looks_real` stays `looks_real`, and a fence that `in_code` clusters with the step that orders it keeps that step's verdicts.
+When two files settle the same verdict differently, the last one read wins, with two exceptions: an order that `order` holds `true_positive` stays `true_positive`, and a fence that `in_code` clusters with the step that orders it keeps that step's verdicts.
 
 | Finding | Files |
 | --- | --- |

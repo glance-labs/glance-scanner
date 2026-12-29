@@ -52,7 +52,8 @@ Read the finding's lines in the file at its pin, with
 - `triage` and `triage_intent`: optional, the skill's truth and intent verdicts
   when the agent used it. They record how the agent reached its proposal. The
   verdicts of the run are `agent_label` and `label`, and no score reads these
-  two.
+  two. Earlier runs hold the skill's older truth verdicts: `looks_real`,
+  `likely_false_positive` and `needs_human`.
 - `by`: `agent`.
 - `note`: why, in one line of your own words, naming the file and the rule.
   This file is published, so scanned text and secrets stay out of it.

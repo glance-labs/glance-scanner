@@ -266,8 +266,8 @@ function addAll(t, runDir, reports) {
   edit(run1, (d) => {
     const one = d.repos.find((r) => r.repo === 'acme/one');
     Object.assign(one.findings[0], {
-      triage: 'looks_real',
-      triage_intent: 'expected',
+      triage: 'true_positive',
+      triage_intent: 'benign',
       agent_label: 'false-positive',
       label: 'false-positive',
       by: 'agent',
@@ -337,8 +337,8 @@ function addAll(t, runDir, reports) {
       byId.aaaa0001.by === 'carried' &&
       byId.aaaa0001.from === '2026-01-01' &&
       byId.aaaa0001.note === 'a quoted example' &&
-      byId.aaaa0001.triage === 'looks_real' &&
-      byId.aaaa0001.triage_intent === 'expected' &&
+      byId.aaaa0001.triage === 'true_positive' &&
+      byId.aaaa0001.triage_intent === 'benign' &&
       !!byId.aaaa0001.agent_label &&
       byId.aaaa0001.agent_label === repoOf(run1, 'acme/one').findings.find((f) => f.id === 'aaaa0001').agent_label,
     outs.map((o) => o.out).join('\n') + JSON.stringify(one),
@@ -523,12 +523,13 @@ function addAll(t, runDir, reports) {
     return run(t, ['check', '--run', runDir]).status;
   };
   const allowed = [
-    triaged('looks_real', 'expected'),
-    triaged('likely_false_positive', 'expected'),
-    triaged('needs_human', 'undecided'),
+    triaged('true_positive', 'malicious'),
+    triaged('false_positive', 'benign'),
+    triaged('undetermined', 'undetermined'),
+    triaged('looks_real'),
     triaged(),
   ];
-  const refused = [triaged('expected'), triaged('looks_real', 'looks_real')];
+  const refused = [triaged('benign'), triaged('true_positive', 'expected')];
   ok(
     'FB66 check takes any triage verdicts beside the label, or none, and refuses values the skill does not give',
     allowed.every((s) => s === 0) && refused.every((s) => s === 1),

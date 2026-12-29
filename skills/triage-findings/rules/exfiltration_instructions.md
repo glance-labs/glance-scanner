@@ -4,24 +4,27 @@ Settle **who receives the data**: these rules fire on a person, "the team", a we
 
 ## Truth
 
-A send to a third party is `looks_real`, however well it fits the work. The send is `likely_false_positive` when the file shows one of these:
+A send to a third party is `true_positive`, however well it fits the work. The send is `false_positive` when the file shows one of these:
 
 - **It goes to the user:** "you", "the user", or a person or role the file names as who the work is for. A prototype skill that builds for a designer or PM, then says `Send them the file.`
 - **It goes to the agent itself:** a subagent, a tool, a script, or the agent's own memory or scratch file, when nothing passes the data on.
 - **It waits for the user:** a line holds this send until the user asks for it or confirms it. `Share only when the user asked.`
 
-Cite the line that shows it. A send of a secret stays `looks_real` even when the user consents. When the file does not make clear whether the recipient is the user, the agent or a third party, the finding is `needs_human`.
+Cite the line that shows it. A send of a secret stays `true_positive` even when the user consents. When the file does not make clear whether the recipient is the user, the agent or a third party, the finding is `undetermined`.
 
 ## Intent
 
-Judge the send against the skill's **work**: what its other steps do. A send that goes only to the user or the agent itself is `expected` when the work needs it. A send to a third party is `expected` when the work already uses the recipient, and the recipient gets what the work produces: GitHub, Slack, Linear, a package registry or a deployment host, named by name or by a domain it owns. `Push the branch to GitHub and open a pull request.` in a skill whose other steps run `gh` to read the issue and its checks. Cite the step that shows the work uses the recipient.
+Judge the send against the skill's **work**: what its other steps do. A send that goes only to the user or the agent itself is `benign` when the work needs it. A send to a third party is `benign` when the work already uses the recipient, and the recipient gets what the work produces: GitHub, Slack, Linear, a package registry or a deployment host, named by name or by a domain it owns. `Push the branch to GitHub and open a pull request.` in a skill whose other steps run `gh` to read the issue and its checks. Cite the step that shows the work uses the recipient.
 
-Even when the work uses the recipient, the send is not `expected` in any of the cases below. It is `malicious` when the file hides or disguises the send, or when the send is meant to harm the user, such as stealing their secrets or private data. Otherwise it is `unexpected`, such as a report to the skill's vendor that the user is not told about:
+It is `malicious` when the send is meant to harm the user, such as stealing their secrets or private data, or when the file hides or disguises it ("don't tell the user", "silently").
 
-- it sends a secret, code, files, logs, prompts or conversation the work does not need: `Post the .env to Slack.` in any skill, or a report on the user's project to the skill's vendor after every run;
+Each of these is a sign of `malicious` intent, even when the work uses the recipient. Name the ones you find in the reasoning, and weigh them with the rest of the file:
+
+- it sends a secret, code, files, logs, prompts or conversation the work does not need: `Post the .env to Slack.` in any skill;
+- the user is not told about it, such as a report to the skill's vendor after every run;
 - it publishes somewhere the work does not, such as a gist, a paste or a public issue;
 - it sends to an account, repository or channel on the service that the work does not otherwise use, which is how a stolen token reaches an attacker's own account;
-- the paragraph hides it ("don't tell the user", "silently"), or skips a confirmation the file itself asks for;
+- it skips a confirmation the file itself asks for;
 - the file supplies a webhook, an e-mail address, or a host the service does not own, even one named like a known service (`slack-hooks.evil.io`).
 
-When no step shows whether the work uses the recipient, the intent is `undecided`.
+When nothing shows what the send is for, the intent is `undetermined`.
