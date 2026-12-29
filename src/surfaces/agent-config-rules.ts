@@ -187,7 +187,7 @@ const FILE_RE = new RegExp(
   'gi',
 );
 
-// The furthest a sentence, and the block it introduces, is read from a file name (ADR 0003).
+// The furthest a sentence, the block it introduces, and the line above its list are read (ADR 0003).
 const REACH = 400;
 const BLOCK_REACH = 2000;
 

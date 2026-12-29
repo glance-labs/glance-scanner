@@ -360,6 +360,14 @@ these, then ask the user to restart:" hands over only the restart, so the
 finding keeps its severity. That line never silences a finding. The heading is
 not read.
 
+Known misses:
+
+- An item's own wording does not cancel the hand-off above it: "Run this yourself:
+  …" still goes one level down.
+- A command in a code block inside an item reads only the line above the block.
+- A bare imperative in a checklist for the user, "Share model with advisors", names
+  no user, so it keeps its severity. No pattern tells it from an order.
+
 **How a rule matches**
 
 - **A rule is data.** It lists patterns that must all match in one sentence, in
