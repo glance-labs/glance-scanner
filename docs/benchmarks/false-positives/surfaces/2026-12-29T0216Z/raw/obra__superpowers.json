@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-29T02:16:59.584Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 92,
+  "counts": {
+    "critical": 0,
+    "high": 2,
+    "medium": 0,
+    "info": 2
+  },
+  "findings": [
+    {
+      "id": "7052efdd",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./hooks/hooks-cursor.json",
+      "line": 6
+    },
+    {
+      "id": "038037ba",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./hooks/hooks.json",
+      "line": 9
+    },
+    {
+      "id": "7ed4aeec",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/using-superpowers/references/codex-tools.md",
+      "line": 3
+    },
+    {
+      "id": "5b51aea1",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/using-superpowers/references/codex-tools.md",
+      "line": 70,
+      "end_line": 71,
+      "contexts": [
+        "user_handoff"
+      ]
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

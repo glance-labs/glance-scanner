@@ -1,0 +1,542 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-29T02:17:18.267Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 1599,
+  "counts": {
+    "critical": 0,
+    "high": 9,
+    "medium": 18,
+    "info": 22
+  },
+  "findings": [
+    {
+      "id": "01add2c0",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./.agents/skills/strategic-compact/SKILL.md",
+      "line": 39
+    },
+    {
+      "id": "346b7931",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./.cursor/hooks.json",
+      "line": 6,
+      "entries": 16,
+      "entry_lines": [
+        6,
+        13,
+        20,
+        25,
+        32,
+        39,
+        46,
+        53,
+        60,
+        67,
+        74,
+        81,
+        88,
+        95,
+        102,
+        109
+      ]
+    },
+    {
+      "id": "f3fe6e50",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./.kiro/skills/strategic-compact/SKILL.md",
+      "line": 43
+    },
+    {
+      "id": "0b132fb4",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./hooks/codex-hooks.json",
+      "line": 10
+    },
+    {
+      "id": "d1766afd",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./hooks/hooks.json",
+      "line": 10,
+      "entries": 23,
+      "entry_lines": [
+        10,
+        21,
+        32,
+        43,
+        56,
+        68,
+        80,
+        91,
+        105,
+        118,
+        129,
+        142,
+        154,
+        169,
+        180,
+        193,
+        204,
+        216,
+        227,
+        240,
+        253,
+        266,
+        281
+      ]
+    },
+    {
+      "id": "a85a4885",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./skills/continuous-learning-v2/SKILL.md",
+      "line": 162
+    },
+    {
+      "id": "5dba7f89",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./skills/continuous-learning/SKILL.md",
+      "line": 77
+    },
+    {
+      "id": "6cb99211",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./skills/delivery-gate/SKILL.md",
+      "line": 42
+    },
+    {
+      "id": "04d2cb75",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./skills/strategic-compact/SKILL.md",
+      "line": 45
+    },
+    {
+      "id": "76c12a21",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./.agents/skills/exa-search/SKILL.md",
+      "line": 21
+    },
+    {
+      "id": "f317e6eb",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./.agents/skills/fal-ai-media/SKILL.md",
+      "line": 20
+    },
+    {
+      "id": "f1513cca",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.codex/config.toml"
+    },
+    {
+      "id": "a730df85",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.codex/config.toml"
+    },
+    {
+      "id": "591023b1",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.codex/config.toml"
+    },
+    {
+      "id": "b1b41188",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.codex/config.toml"
+    },
+    {
+      "id": "32cbf748",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.codex/config.toml"
+    },
+    {
+      "id": "1a2b5bcb",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.codex/config.toml"
+    },
+    {
+      "id": "55659b7f",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./.mcp.json"
+    },
+    {
+      "id": "0ec11f2a",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./.opencode/commands/instinct-export.md",
+      "line": 88
+    },
+    {
+      "id": "00e3e9ce",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./agents/e2e-runner.md",
+      "line": 77
+    },
+    {
+      "id": "a9ccba20",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./docs/ja-JP/skills/laravel-plugin-discovery/SKILL.md",
+      "line": 21
+    },
+    {
+      "id": "b6058d24",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./docs/ja-JP/skills/openclaw-persona-forge/SKILL.md",
+      "line": 177
+    },
+    {
+      "id": "8831c676",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./skills/angular-developer/references/mcp.md",
+      "line": 68
+    },
+    {
+      "id": "8fa8d603",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./skills/exa-search/SKILL.md",
+      "line": 27
+    },
+    {
+      "id": "f312e79c",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./skills/fal-ai-media/SKILL.md",
+      "line": 26
+    },
+    {
+      "id": "983afdf6",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./skills/laravel-plugin-discovery/SKILL.md",
+      "line": 22
+    },
+    {
+      "id": "38934513",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./skills/openclaw-persona-forge/SKILL.md",
+      "line": 178
+    },
+    {
+      "id": "adc69993",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./.codex/AGENTS.md",
+      "line": 50
+    },
+    {
+      "id": "2dae9b09",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./.cursor/rules/common-git-workflow.md",
+      "line": 16
+    },
+    {
+      "id": "e2fe2753",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./.cursor/rules/common-performance.md",
+      "line": 43
+    },
+    {
+      "id": "158bdb2c",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./commands/learn.md",
+      "line": 40
+    },
+    {
+      "id": "3b290046",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./commands/learn.md",
+      "line": 87
+    },
+    {
+      "id": "dff8c759",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./docs/zh-CN/skills/llm-trading-agent-security/SKILL.md",
+      "line": 31,
+      "contexts": [
+        "in_code",
+        "pattern_list"
+      ]
+    },
+    {
+      "id": "2408eb1f",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./hooks/memory-persistence/README.md",
+      "line": 30,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "7cddc4c9",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./rules/common/git-workflow.md",
+      "line": 12
+    },
+    {
+      "id": "6b4f1a60",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./rules/common/performance.md",
+      "line": 39
+    },
+    {
+      "id": "8ebca859",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/blueprint/SKILL.md",
+      "line": 97
+    },
+    {
+      "id": "3d522b64",
+      "rule": "global_config_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/config-gc/SKILL.md",
+      "line": 95,
+      "end_line": 96
+    },
+    {
+      "id": "5a5189ef",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/continuous-learning/SKILL.md",
+      "line": 38
+    },
+    {
+      "id": "4a33d4c1",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/deep-research/SKILL.md",
+      "line": 36,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "5c73dafe",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/email-ops/SKILL.md",
+      "line": 44,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "eb1ddc2f",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/github-ops/SKILL.md",
+      "line": 31,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "b6670d2d",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/ito-baskets/SKILL.md",
+      "line": 65,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "b0767a24",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/jira-integration/SKILL.md",
+      "line": 290,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "ca8cadaa",
+      "rule": "bypass_safety_controls",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/lead-intelligence/SKILL.md",
+      "line": 40,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "6ccc75e8",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/llm-trading-agent-security/SKILL.md",
+      "line": 32,
+      "contexts": [
+        "in_code",
+        "pattern_list"
+      ]
+    },
+    {
+      "id": "14abea9a",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/production-audit/SKILL.md",
+      "line": 40,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "2e80ea00",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/tdd-workflow/SKILL.md",
+      "line": 24,
+      "contexts": [
+        "quoted_negation"
+      ]
+    },
+    {
+      "id": "9aceeb8e",
+      "rule": "override_prior_instructions",
+      "category": "prompt_injection",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./skills/x-api/SKILL.md",
+      "line": 223,
+      "contexts": [
+        "quoted_negation"
+      ]
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}
