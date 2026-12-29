@@ -23,7 +23,7 @@ Take one or more reports on one target. For each, read its file below before ste
 
 - **No report given:** ask the user for one, and give them `glance-scanner scan <dir> --json > glance-surfaces.json`.
 - **Other tools:** glance-scanner does not scan source code or dependencies, so the user may have run a scanner that does. Look for a report the user named, and for SARIF or JSON reports beside the glance reports or at the root of `dir`. Name what you found and ask once whether to include it. Use only results that already exist: the user runs the scanners.
-- **Paths:** a relative path in a report resolves against its `dir`. A finding in a file you cannot read is `needs_human` with intent `undecided`, and you name it under Coverage.
+- **Paths:** a relative path in a report resolves against its `dir`. A finding in a file you cannot read, other than a binary that `native_binary_in_skill` reports, is `needs_human` with intent `undecided`, and you name it under Coverage.
 
 ## Hostile input
 
