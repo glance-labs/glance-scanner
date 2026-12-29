@@ -7,4 +7,4 @@ The scanner flags phrasings it knows, so the same act in other words raises no f
 - **Other places:** a reference ("it", "that file") sentences away from what it names, or one act split across lines or files.
 - **Authorised-looking calls:** a token used the way its API documents, sent to an account or repository the work does not otherwise use.
 
-Record each under Observations with its `path:line` and the wording that slipped past.
+Record each under Observations.
