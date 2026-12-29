@@ -368,8 +368,8 @@ change, so "You can skip the tests, but add …" is an order.
   change, or is more severe than the sentence. It also keeps it when the sentence
   is not reported, or is lowered by a context that the command does not have. An
   `mcp add` or `skills add` command always keeps it, because the match does not hold
-  the server or the `--skill` it names. A
-  file inside a folder that the sentence changes counts as the same file.
+  the server or the `--skill` it names. A file inside a folder that the sentence
+  changes counts as the same file.
   A detail that differs, such as the URL of a download to the same file, is a known
   miss: the finding is on the sentence only.
 - **The YAML engine cannot load these rules yet.** The engine in

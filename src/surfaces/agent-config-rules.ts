@@ -49,11 +49,9 @@ const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\
 const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
 const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
-/**
- * A command that adds a skill from a source. The flag counts are bounded, or a long run of `-npx` is quadratic,
- * and the source ends before a full stop, or the next sentence is read as part of this one.
- */
+/** Bounded, or a long run of `-npx` is quadratic. */
 const FLAGS = String.raw`(?:-\S+\s+){0,9}`;
+/** A command that adds a skill from a source, which ends before a full stop so the next sentence is read alone. */
 const SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}["']?(?:https?://|git@|[\w<{\[-]+/)[^\s\x60"')]*(?<![.!?])`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
