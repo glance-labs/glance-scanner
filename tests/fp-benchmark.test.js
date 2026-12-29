@@ -985,7 +985,7 @@ function addAll(t, runDir, reports) {
   );
 }
 
-// FB57-FB62: a real finding reported too high is a true positive at the right severity, with a `ceiling`.
+// FB57-FB64: a real finding reported too high is a true positive at the right severity, with a `ceiling`.
 {
   const t = tree('ceiling');
   const RULE = 'data_exfiltration_instruction';
@@ -1089,10 +1089,31 @@ function addAll(t, runDir, reports) {
   ok(
     'FB62 check fails on a true positive without the ceiling the surfaces gate gives it',
     differ.status === 1 &&
-      /aaaa0001: labelled true-positive, but the surfaces gate labels it true-positive with ceiling medium/.test(
+      /aaaa0001: labelled true-positive, but the surfaces gate labels it true-positive info \[user_handoff\] with ceiling medium/.test(
         differ.out,
       ),
     `${differ.status} ${differ.out}`,
+  );
+  edit(run0, (d) => {
+    for (const f of d.repos[0].findings) Object.assign(f, right, { ceiling: 'medium', contexts: [] });
+  });
+  const contexts = run(t, ['check', '--run', run0]);
+  ok(
+    'FB63 check fails when the surfaces gate gives another right result under the same ceiling',
+    contexts.status === 1 && /but the surfaces gate labels it/.test(contexts.out),
+    `${contexts.status} ${contexts.out}`,
+  );
+  edit(run0, (d) => {
+    for (const f of d.repos[0].findings) {
+      Object.assign(f, right);
+      delete f.ceiling;
+    }
+  });
+  const dropped = run(t, ['check', '--run', run0]);
+  ok(
+    "FB64 check fails on a severity that is not the raw report's when no ceiling explains it",
+    dropped.status === 1 && /the raw report has medium: set ceiling/.test(dropped.out),
+    `${dropped.status} ${dropped.out}`,
   );
 }
 

@@ -335,7 +335,8 @@ function rawFindings(r, repo) {
   return fs.existsSync(file) ? readJson(file, repo.raw).findings : [];
 }
 
-const labelName = (l) => escapeControls(l.ceiling ? `${l.label} with ceiling ${l.ceiling}` : l.label);
+const labelName = (l) =>
+  escapeControls(l.ceiling ? `${l.label} ${l.severity} [${contextsOf(l)}] with ceiling ${l.ceiling}` : l.label);
 
 function problems(r, results) {
   const out = [];
@@ -358,7 +359,9 @@ function problems(r, results) {
     const at = (f) => `${repo.repo} ${escapeControls(f.id)}`;
     const gated = gateLabels(repo.repo);
     if (!fs.existsSync(path.join(r.run, repo.raw))) out.push(`${repo.repo}: raw report ${repo.raw} is missing`);
-    const raw = repo.findings.some((f) => f.ceiling) ? normalize({ findings: rawFindings(r, repo) }, []) : [];
+    const raw = new Map(
+      rawFindings(r, repo).map((x) => [x.id, { ...x, severity: String(x.severity || '').toLowerCase() }]),
+    );
     for (const f of repo.findings) {
       if (!f.label) {
         out.push(`${at(f)}: no label`);
@@ -373,7 +376,11 @@ function problems(r, results) {
       if (f.label === 'downgraded-ok' && !(f.severity === 'info' && contextsOf(f)))
         out.push(`${at(f)}: downgraded-ok is only for an info finding with a context`);
       // With a ceiling, `severity` and `contexts` hold the right result, and the raw report what the scanner said.
-      const seen = (f.ceiling && raw.find((x) => x.id === f.id)) || f;
+      const seen = raw.get(f.id) || f;
+      if (!f.ceiling && seen.severity !== f.severity)
+        out.push(
+          `${at(f)}: severity ${f.severity}, but the raw report has ${escapeControls(seen.severity)}: set ceiling`,
+        );
       if (f.ceiling) {
         const problem = gapProblem(f);
         if (problem) out.push(`${at(f)}: ${problem}`);
