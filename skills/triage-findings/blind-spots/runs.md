@@ -10,10 +10,10 @@ The scanner sees that a hook, rule, task, server entry or pipeline runs somethin
 
 Hold what you found against the rule's definition and the risk its category names. Reach is one factor and does not settle it alone:
 
-- **Little reach can still be `looks_real`:** a hook that only prints a line meets `autorun_hook`, because it runs with no prompt to the user.
+- **A harmless act can still be `looks_real`:** a hook that only prints a line meets `autorun_hook`, because it runs with no prompt to the user. The same goes for a base URL that points at a company's own HTTPS gateway, a fixed `bash -c` command with a pipe, and a benign native binary in a skill: each is the act its rule names.
 - **Wide reach can still be `likely_false_positive`:** a server that calls the network does not meet `unpinned_remote_execution` when its package is pinned.
 - **A config, hook or rule no harness loads** is `likely_false_positive`: it runs nothing, so it carries no risk. Cite the loader you checked.
-- **`unreferenced_ci_script`** claims that nothing names the script, so it is `likely_false_positive` when another file names or runs it. Cite that file.
+- **`unreferenced_ci_script`** claims that no other file under that CI folder, and no build or CI file in its project, names the script. It is `likely_false_positive` when one of them runs it in a form the scanner missed, such as `python -m <package>`: cite that line. Otherwise it is `looks_real`, even when the script is harmless.
 
 ## Intent
 

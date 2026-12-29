@@ -17,7 +17,7 @@
 
 ## Questions
 
-Value sets the truth for a secret, wherever its file sits. For the rest, Loaded and Effect set the truth unless a file in the index says otherwise. Effect also sets the intent and, with Writer, the impact.
+Value sets the truth for a secret, wherever its file sits. For the rest, hold Loaded and Effect against the rule's definition to settle the truth, unless a file in the index says otherwise. Compare Effect with the work to settle the intent. Effect and Writer together set the impact.
 
 - **Loaded:** does an agent load or run this file from where it sits, and when: every session, on folder open, on a hook event, when a tool is called? A skill folder, a settings file or an MCP config an agent reads is loaded; a copy in docs, a test fixture or an unused folder is not.
 - **Writer:** who can change it: anyone who can open a pull request, a plugin or package install, or only the user on their own machine?
