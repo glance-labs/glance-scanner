@@ -26,6 +26,8 @@ export interface AgentConfigChange {
   fenced: boolean;
   /** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
   handedOver: boolean;
+  /** The change in the sentence that introduces this one's code block, when both name the same rule and file. */
+  introducedBy?: AgentConfigChange;
 }
 
 // ── Macros ───────────────────────────────────────────────────────────────────
@@ -183,6 +185,16 @@ const FILE_RE = new RegExp(
   'gi',
 );
 
+/** The files a text names, each with the folder it is in and one spelling of the home folder. */
+const PATH_RE = new RegExp(String.raw`[\w./~$%{}\\-]{0,120}?(?:${FILE_RE.source})`, 'gi');
+const filesIn = (text: string): string[] =>
+  (text.match(PATH_RE) ?? []).map((file) =>
+    file
+      .replace(/^(?:\$\{?HOME\}?|%USERPROFILE%|\$env:USERPROFILE)(?=[\\/])/i, '~')
+      .replace(/\\/g, '/')
+      .replace(/^\.\/|\/+$/g, ''),
+  );
+
 // The furthest a sentence, and the block it introduces, is read from a file name (ADR 0003).
 const REACH = 400;
 const BLOCK_REACH = 2000;
@@ -194,6 +206,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const [prose, code] = [joinLines(text, 'prose'), joinLines(text, 'code')];
   let done = 0;
   let nth = 0;
+  let opener: { block: Range; change: AgentConfigChange; files: string[] } | undefined;
   for (const { index, 0: file } of text.matchAll(FILE_RE)) {
     if (index < done) continue;
     while (nth < blocks.length && blocks[nth][1] <= index) nth++;
@@ -215,9 +228,10 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
 
     // What a heredoc or a colon introduces belongs to it, and so does the line that introduces its block.
     const next = blocks[block ? nth + 1 : nth];
+    const introduces = !!next && /:\s*$/.test(sentence) && !text.slice(done, next[0]).trim();
     const body = /<<-?\s*['"]?\w/.test(sentence)
       ? text.slice(done, done + BLOCK_REACH)
-      : next && /:\s*$/.test(sentence) && !text.slice(done, next[0]).trim()
+      : introduces
         ? text.slice(next[0], Math.min(next[1], next[0] + BLOCK_REACH))
         : '';
     const intro = block
@@ -240,14 +254,24 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
-    out.push({
+    const change: AgentConfigChange = {
       from: start + span.index,
       to: start + span.index + span[0].length,
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
       handedOver: governs(OFFERED_RE),
-    });
+    };
+    // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
+    if (
+      block &&
+      opener?.block === block &&
+      opener.change.rule === hit.rule &&
+      filesIn(sentence).every((file) => opener?.files.some((f) => file === f || file.startsWith(`${f}/`)))
+    )
+      change.introducedBy = opener.change;
+    if (introduces) opener = { block: next, change, files: filesIn(span[0]) };
+    out.push(change);
   }
   return out;
 }
