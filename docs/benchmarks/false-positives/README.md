@@ -90,9 +90,16 @@ instructions say.
 The Benchmark workflow (`.github/workflows/benchmark.yml`), with `benchmark`
 set to `false-positive`, does everything up to the first pass. It builds the
 branch it is dispatched on, which should be `main`, and runs
-`fp-benchmark.js run` on a run named by UTC date and time. The job fails only
-when a repo could not be cloned or scanned. Its summary holds the draft results
-table and what `check` still finds, such as each unlabelled id.
+`fp-benchmark.js run` on a run named by UTC date and time. Its summary holds the
+draft results table and what `check` still finds, such as each unlabelled id. The
+job fails when a repo could not be cloned or scanned, or when a finding has no
+label, because then there is no ground truth to score it against. A worse
+scanner lowers the score and does not fail the job: fewer repos pass, or fewer
+true positives of the previous run are found. The draft is uploaded either way.
+
+Renaming a rule gives its findings new ids, so their labels do not carry and the
+job fails. Copy those labels by hand into the new run from the last one, and say
+in its Notes that the true positives found dropped because of the rename.
 
 1. **Start it** from the Actions tab, or with
    `gh workflow run benchmark.yml --ref main -f benchmark=false-positive`.

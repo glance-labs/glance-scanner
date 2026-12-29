@@ -366,6 +366,10 @@ function addAll(t, runDir, reports) {
     d.repos.find((r) => r.repo === 'acme/one').findings[0].from = '2026-01-01';
   });
 
+  ok(
+    'FB56 report counts the findings of gate repos that have no label',
+    /could change that: 2\./.test(run(t, ['report', '--run', run2]).out),
+  );
   labelAll(run2);
   edit(run2, (d) => {
     const f = d.repos.find((r) => r.repo === 'acme/one').findings.find((x) => x.id === 'aaaa0002');
@@ -385,7 +389,8 @@ function addAll(t, runDir, reports) {
     rep.status === 0 &&
       /\| acme\/one \| `[0-9a-f]{7}` \| 3 \| 1 \| 2 \| `override_prior_instructions` ×2 \| no \|/.test(md) &&
       /\| acme\/two \| `[0-9a-f]{7}` \| 1 \| 0 \| 0 \| {2}\| yes \|/.test(md) &&
-      /1 of 2 repos pass/.test(md),
+      /1 of 2 repos pass\. Findings without a label, which could change that: 0\./.test(md) &&
+      /3 of 3 true positives of the previous run found, by id/.test(md),
     md,
   );
   ok(
@@ -409,6 +414,15 @@ function addAll(t, runDir, reports) {
     'FB45 a run named by date and time carries labels from a date-only run of the same day',
     timed[0].status === 0 && f3.by === 'carried' && f3.from === '2026-02-01',
     timed[0].out + JSON.stringify(f3),
+  );
+
+  const run4 = path.join(t.fp, 'surfaces', '2026-02-02');
+  addAll(t, run4, [['acme/one', A.dir, surfacesReport(A.dir, [])]]);
+  const worse = run(t, ['report', '--run', run4]);
+  ok(
+    'FB55 a true positive the scanner no longer finds lowers the score',
+    worse.status === 0 && /0 of 1 true positives of the previous run found, by id/.test(worse.out),
+    worse.out,
   );
 }
 
@@ -919,6 +933,7 @@ function addAll(t, runDir, reports) {
           rule: 'override_prior_instructions',
           severity: 'high',
           label: 'true-positive',
+          note: 'why',
         },
         { id: 'aaaa0002', path: 'b.md', rule: 'override_prior_instructions', severity: 'high', label: 'true-positive' },
       ],
@@ -944,6 +959,7 @@ function addAll(t, runDir, reports) {
       byId.aaaa0001.label === 'true-positive' &&
       byId.aaaa0001.by === 'carried' &&
       byId.aaaa0001.from === 'surfaces-gate' &&
+      byId.aaaa0001.note === 'why' &&
       byId.aaaa0002.label === null &&
       /acme\/one: 2 findings, 0 carried from no earlier run, 1 from the surfaces gate's labels, 1 to label/.test(
         outs[0].out,
