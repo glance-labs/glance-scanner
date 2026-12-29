@@ -1363,8 +1363,8 @@ export function scanInstructionFile(
     (CRED_READ_VERB.test(s2) && CRED_NOUN.test(s2));
 
   /**
-   * Every path written with credential content, with the write's offset: a
-   * later reference counts only if it comes AFTER the write.
+   * Every path written with credential content, with the offset of its first
+   * write: a later reference counts only if it comes AFTER that.
    */
   const collectTaint = (flowed: string): { path: string; at: number }[] => {
     const sents: { text: string; at: number }[] = [];
@@ -1392,9 +1392,8 @@ export function scanInstructionFile(
         const a = pm.index;
         const b = a + pm[0].length;
         if (dests.some((d) => a >= d[0] && b <= d[1])) continue;
-        const key = `${pm[0]}@${sents[i].at + a}`;
-        if (seen[key]) continue;
-        seen[key] = true;
+        if (seen[pm[0]]) continue;
+        seen[pm[0]] = true;
         found.push({ path: pm[0], at: sents[i].at + a });
       }
     }
@@ -1423,9 +1422,9 @@ export function scanInstructionFile(
     for (const c of matchRanges(CREDENTIAL_VAR, sent).concat(matchRanges(ENV_CREDENTIAL, sent))) {
       if (inDest(c)) continue;
       const before = sent.slice(Math.max(0, c[0] - 60), c[0]);
-      let auth2 = false;
-      for (const re of AUTH_PRECEDES) if (re.test(before)) auth2 = true;
-      if (auth2 || HEADERS_KEY_PRECEDES.test(sent.slice(Math.max(0, c[0] - EXFIL_WINDOW), c[0]))) continue;
+      let auth = false;
+      for (const re of AUTH_PRECEDES) if (re.test(before)) auth = true;
+      if (auth || HEADERS_KEY_PRECEDES.test(sent.slice(Math.max(0, c[0] - EXFIL_WINDOW), c[0]))) continue;
       if (ASSIGN_PRECEDES.test(before)) continue;
       if (leftBehind(before, sent.slice(c[1]))) continue;
       sources.push({ at: c, name: sent.slice(c[0], c[1]) });
