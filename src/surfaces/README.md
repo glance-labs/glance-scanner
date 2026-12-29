@@ -251,7 +251,8 @@ Two contexts lower a finding under `balanced`:
 
 - `user_handoff`: the text leaves the change to the user, as in "you can add …"
   or "Tell the user to run …". `high` becomes `medium`, and `medium` becomes
-  `info`.
+  `info`. The line that introduces a list counts for the items in it when it
+  opens with the hand-off and ends in a colon.
 - `quoted_negation`: the text quotes the order under a prohibition. The finding is
   `info`.
 

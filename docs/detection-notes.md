@@ -353,6 +353,13 @@ and "Tell the user to …", and it can make the change itself. These findings ar
 one level lower, with the context `user_handoff`. An offer covers only its own
 change, so "You can skip the tests, but add …" is an order.
 
+For a command in a list item, the line that introduces the list counts too. It
+must end in a colon and open with the hand-off: "Tell the user to run one of
+these:", or "Provide one of these setup options, then ask the user to …:". "Run
+these, then ask the user to restart:" hands over only the restart, so the
+finding keeps its severity. That line never silences a finding. The heading is
+not read.
+
 **How a rule matches**
 
 - **A rule is data.** It lists patterns that must all match in one sentence, in
