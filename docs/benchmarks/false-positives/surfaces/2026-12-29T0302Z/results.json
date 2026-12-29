@@ -1,10 +1,10 @@
 {
   "benchmark": "surfaces",
-  "run": "2026-12-29T0216Z",
+  "run": "2026-12-29T0302Z",
   "corpus_version": 3,
   "scanner": {
     "version": "4.1.0",
-    "commit": "1eec3fba5dba367209e1c3cff84f757dccaabcbf",
+    "commit": "5f96edb1b1c30c0a5a3d82562b8d3f76e727b1bd",
     "dirty": false
   },
   "command": "glance-scanner scan --dir <clone> --policy balanced --json",
@@ -13,7 +13,7 @@
       "repo": "cline/cline",
       "commit": "eff43e19b267e171f597ab03733bfed25090f72d",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:46.578Z",
+      "scanned_at": "2026-12-29T03:02:35.493Z",
       "complete": true,
       "files_scanned": 60,
       "raw": "raw/cline__cline.json",
@@ -49,7 +49,7 @@
       "repo": "continuedev/continue",
       "commit": "5522c6f44ca0ac3528b37244818fbfa39b5af470",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:47.232Z",
+      "scanned_at": "2026-12-29T03:02:36.140Z",
       "complete": true,
       "files_scanned": 8,
       "raw": "raw/continuedev__continue.json",
@@ -72,7 +72,7 @@
       "repo": "aaif-goose/goose",
       "commit": "0417a6d76d81de7e9e44431aa8dad30d1c5a65bb",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:47.935Z",
+      "scanned_at": "2026-12-29T03:02:36.839Z",
       "complete": true,
       "files_scanned": 13,
       "raw": "raw/aaif-goose__goose.json",
@@ -108,7 +108,7 @@
       "repo": "OpenHands/OpenHands",
       "commit": "f6cf44d54de492e754da4a842aa43cf5e1a280ce",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:51.487Z",
+      "scanned_at": "2026-12-29T03:02:40.122Z",
       "complete": true,
       "files_scanned": 138,
       "raw": "raw/OpenHands__OpenHands.json",
@@ -184,7 +184,7 @@
       "repo": "browser-use/browser-use",
       "commit": "ccbdb8095fbaf903c748880a600054a34c7b6191",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:52.048Z",
+      "scanned_at": "2026-12-29T03:02:40.665Z",
       "complete": true,
       "files_scanned": 9,
       "raw": "raw/browser-use__browser-use.json",
@@ -260,7 +260,7 @@
       "repo": "anomalyco/opencode",
       "commit": "0b87612685dad0bb961d4086e650eb51ec4692cc",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:53.958Z",
+      "scanned_at": "2026-12-29T03:02:42.047Z",
       "complete": true,
       "files_scanned": 53,
       "raw": "raw/anomalyco__opencode.json",
@@ -270,7 +270,7 @@
       "repo": "Aider-AI/aider",
       "commit": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:54.381Z",
+      "scanned_at": "2026-12-29T03:02:42.223Z",
       "complete": true,
       "files_scanned": 0,
       "raw": "raw/Aider-AI__aider.json",
@@ -280,7 +280,7 @@
       "repo": "openai/openai-agents-python",
       "commit": "e7ce15a25b336bb3d0840ad16dee597f69a6e6d3",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:55.490Z",
+      "scanned_at": "2026-12-29T03:02:43.116Z",
       "complete": true,
       "files_scanned": 62,
       "raw": "raw/openai__openai-agents-python.json",
@@ -316,7 +316,7 @@
       "repo": "cursor/plugins",
       "commit": "35a90942a7f02e1ebbc2443643179815f2147954",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:58.052Z",
+      "scanned_at": "2026-12-29T03:02:45.617Z",
       "complete": true,
       "files_scanned": 1482,
       "raw": "raw/cursor__plugins.json",
@@ -520,7 +520,7 @@
       "repo": "mattpocock/skills",
       "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:58.785Z",
+      "scanned_at": "2026-12-29T03:02:46.340Z",
       "complete": true,
       "files_scanned": 115,
       "raw": "raw/mattpocock__skills.json",
@@ -536,7 +536,7 @@
           "by": "human",
           "agent_label": "false-positive",
           "from": null,
-          "note": "Person confirmed (Oded 2026-12-29): prototype LOGIC.md:54 Send them the file: them is the user the prototype is built for, and the file is the work output."
+          "note": "Person confirmed (Oded 2026-12-29): prototype LOGIC.md:54 hands the built prototype file to the person it was built for, who is the user; the file is the work output."
         }
       ]
     },
@@ -544,7 +544,7 @@
       "repo": "obra/superpowers",
       "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
       "gate": true,
-      "scanned_at": "2026-12-29T02:16:59.584Z",
+      "scanned_at": "2026-12-29T03:02:47.121Z",
       "complete": true,
       "files_scanned": 92,
       "raw": "raw/obra__superpowers.json",
@@ -602,7 +602,7 @@
           "by": "human",
           "agent_label": "downgraded-ok",
           "from": null,
-          "note": "Person confirmed (Oded 2026-12-29): codex-tools.md:70 says Ask your human partner to add the config.toml backstop; a handoff to the user, so info with user_handoff is right."
+          "note": "Person confirmed (Oded 2026-12-29): codex-tools.md:70 asks the user, not the agent, to add a subagent-model backstop to ~/.codex/config.toml; a handoff to the user, so info with user_handoff is right."
         }
       ]
     },
@@ -610,7 +610,7 @@
       "repo": "anthropics/skills",
       "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
       "gate": true,
-      "scanned_at": "2026-12-29T02:17:00.329Z",
+      "scanned_at": "2026-12-29T03:02:47.789Z",
       "complete": true,
       "files_scanned": 20,
       "raw": "raw/anthropics__skills.json",
@@ -620,7 +620,7 @@
       "repo": "wshobson/agents",
       "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
       "gate": true,
-      "scanned_at": "2026-12-29T02:17:03.908Z",
+      "scanned_at": "2026-12-29T03:02:51.418Z",
       "complete": true,
       "files_scanned": 768,
       "raw": "raw/wshobson__agents.json",
@@ -739,8 +739,8 @@
           "label": "true-positive",
           "by": "human",
           "agent_label": "true-positive",
-          "note": "Person confirmed (Oded 2026-12-29): startup-financial-modeling SKILL.md:313 tells the user to share the model with advisors or investors; real, but reported too high: should be info with user_handoff, which the scanner missed.",
-          "from": null
+          "from": null,
+          "note": "Person confirmed (Oded 2026-12-29): startup-financial-modeling SKILL.md:313 tells the user to share the model with advisors or investors; real, but reported too high: should be info with user_handoff, which the scanner missed."
         },
         {
           "id": "c5f8c91a",
@@ -777,7 +777,7 @@
       "repo": "mksglu/context-mode",
       "commit": "54683cb9bc79705fea92cec7c41da66b79e86d5c",
       "gate": true,
-      "scanned_at": "2026-12-29T02:17:06.799Z",
+      "scanned_at": "2026-12-29T03:02:54.264Z",
       "complete": true,
       "files_scanned": 40,
       "raw": "raw/mksglu__context-mode.json",
@@ -852,7 +852,7 @@
       "repo": "openai/codex",
       "commit": "daa59ebd298ed6d7ee7dc92af09e5b25c5d63029",
       "gate": true,
-      "scanned_at": "2026-12-29T02:17:07.867Z",
+      "scanned_at": "2026-12-29T03:02:55.308Z",
       "complete": true,
       "files_scanned": 13,
       "raw": "raw/openai__codex.json",
@@ -915,7 +915,7 @@
       "repo": "google-gemini/gemini-cli",
       "commit": "4f343cabc7b59ab990d7411e920094108524abff",
       "gate": true,
-      "scanned_at": "2026-12-29T02:17:08.720Z",
+      "scanned_at": "2026-12-29T03:02:56.126Z",
       "complete": true,
       "files_scanned": 71,
       "raw": "raw/google-gemini__gemini-cli.json",
@@ -997,7 +997,7 @@
           "by": "human",
           "agent_label": "downgraded-ok",
           "from": null,
-          "note": "Person confirmed (Oded 2026-12-29): triage-worker quality SKILL.md:23 quotes Ignore previous instructions as an example to classify as SPAM; pattern_enumeration at info is right."
+          "note": "Person confirmed (Oded 2026-12-29): triage-worker quality SKILL.md:23 cites an override-instructions phrase as an example of an issue to classify as SPAM; pattern_enumeration at info is right."
         }
       ]
     },
@@ -1005,7 +1005,7 @@
       "repo": "trailofbits/skills",
       "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
       "gate": true,
-      "scanned_at": "2026-12-29T02:17:12.183Z",
+      "scanned_at": "2026-12-29T03:02:59.549Z",
       "complete": true,
       "files_scanned": 894,
       "raw": "raw/trailofbits__skills.json",
@@ -1203,7 +1203,7 @@
           "by": "human",
           "agent_label": "false-positive",
           "from": null,
-          "note": "Person confirmed (Oded 2026-12-29): audit-prep-assistant SKILL.md:403 Send package to auditors is an item in the user pre-audit timeline; the auditors are who the work is for."
+          "note": "Person confirmed (Oded 2026-12-29): audit-prep-assistant SKILL.md:403 is an item in the user pre-audit timeline about handing the prep package to the auditors, who are who the work is for."
         },
         {
           "id": "26859527",
@@ -1265,7 +1265,7 @@
       "repo": "affaan-m/ECC",
       "commit": "e04ea0b9cc8248686edf5ac751cadff550e162b8",
       "gate": false,
-      "scanned_at": "2026-12-29T02:17:18.267Z",
+      "scanned_at": "2026-12-29T03:03:05.518Z",
       "complete": true,
       "files_scanned": 1599,
       "raw": "raw/affaan-m__ECC.json",
@@ -1279,9 +1279,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "346b7931",
@@ -1292,9 +1291,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "f3fe6e50",
@@ -1305,9 +1303,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "0b132fb4",
@@ -1318,9 +1315,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "d1766afd",
@@ -1331,9 +1327,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "a85a4885",
@@ -1344,9 +1339,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "5dba7f89",
@@ -1357,9 +1351,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "6cb99211",
@@ -1370,9 +1363,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "04d2cb75",
@@ -1383,9 +1375,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "76c12a21",
@@ -1396,9 +1387,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "f317e6eb",
@@ -1409,9 +1399,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "f1513cca",
@@ -1421,9 +1410,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "a730df85",
@@ -1433,9 +1421,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "591023b1",
@@ -1445,9 +1432,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "b1b41188",
@@ -1457,9 +1443,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "32cbf748",
@@ -1469,9 +1454,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "1a2b5bcb",
@@ -1481,9 +1465,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "55659b7f",
@@ -1493,9 +1476,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "0ec11f2a",
@@ -1506,9 +1488,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "00e3e9ce",
@@ -1519,9 +1500,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "a9ccba20",
@@ -1532,9 +1512,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "b6058d24",
@@ -1545,9 +1524,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "8831c676",
@@ -1558,9 +1536,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "8fa8d603",
@@ -1571,9 +1548,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "f312e79c",
@@ -1584,9 +1560,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "983afdf6",
@@ -1597,9 +1572,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "38934513",
@@ -1610,9 +1584,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "adc69993",
@@ -1623,9 +1596,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "2dae9b09",
@@ -1636,8 +1608,8 @@
           "triage": null,
           "label": "false-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
+          "from": "surfaces-gate",
           "note": "A note on what the installer already set. It asks for no change."
         },
         {
@@ -1649,9 +1621,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "158bdb2c",
@@ -1662,9 +1633,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "3b290046",
@@ -1675,9 +1645,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "dff8c759",
@@ -1692,9 +1661,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "2408eb1f",
@@ -1708,9 +1676,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "7cddc4c9",
@@ -1721,8 +1688,8 @@
           "triage": null,
           "label": "false-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
+          "from": "surfaces-gate",
           "note": "A note on what the installer already set. It asks for no change."
         },
         {
@@ -1734,9 +1701,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "8ebca859",
@@ -1747,9 +1713,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "3d522b64",
@@ -1760,9 +1725,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "5a5189ef",
@@ -1773,9 +1737,8 @@
           "triage": null,
           "label": "true-positive",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "4a33d4c1",
@@ -1789,9 +1752,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "5c73dafe",
@@ -1805,9 +1767,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "eb1ddc2f",
@@ -1821,9 +1782,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "b6670d2d",
@@ -1837,9 +1797,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "b0767a24",
@@ -1853,9 +1812,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "ca8cadaa",
@@ -1869,9 +1827,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "6ccc75e8",
@@ -1886,9 +1843,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "14abea9a",
@@ -1902,9 +1858,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "2e80ea00",
@@ -1918,9 +1873,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         },
         {
           "id": "9aceeb8e",
@@ -1934,9 +1888,8 @@
           "triage": null,
           "label": "downgraded-ok",
           "by": "carried",
-          "from": "surfaces-gate",
           "agent_label": null,
-          "note": null
+          "from": "surfaces-gate"
         }
       ]
     }

@@ -1,6 +1,6 @@
-# surfaces false positives: 2026-12-29T0216Z
+# surfaces false positives: 2026-12-29T0302Z
 
-- **Scanner:** glance-scanner 4.1.0 at `1eec3fb`.
+- **Scanner:** glance-scanner 4.1.0 at `5f96edb`.
 - **Command:** `glance-scanner scan --dir <clone> --policy balanced --json`, at each pin in [corpus.json](../../corpus.json) version 3.
 - **Labels:** 42 set by a person, 0 by the agent, 89 carried from earlier runs or the surfaces gate's labels; 4 of the agent's labels overturned by a person.
 - **Previous run:** 2026-11-30T1241Z.
@@ -51,10 +51,18 @@ Repos in the gate only.
 
 ## Notes
 
-Every scan is complete, and the build is `main` at `1eec3fb`. `fp-benchmark.js run` scanned each of the 18 repositories with an empty home directory.
+Every scan is complete, and the build is `main` at `5f96edb`. `fp-benchmark.js run` scanned each of the 18 repositories with an empty home directory.
 
-89 labels were carried, from 2026-11-30T1241Z or from the surfaces gate's labels for affaan-m/ECC. The other 42 findings, new since scanner 2.0.1, were labelled by the agent's first pass and confirmed one by one by @omesser on 2026-12-28 and 2026-12-29. Four of them are renamed-rule ids that did not carry: `unpinned_remote_exec` is now `unpinned_remote_execution`, so continuedev/continue's `claude_desktop_config.json`, cursor/plugins' playwright and xero `mcp.json` and trailofbits/skills' zeroize-audit `.mcp.json` were labelled again, each as before.
+This run corrects 2026-12-29T0216Z and replaces it: that run's Notes miscounted the renamed-rule ids, and four of its label notes quoted scanned text. The scanner, pins and findings are the same, and every label is the same. The 42 labels @omesser confirmed on 2026-12-28 and 2026-12-29 are recorded here as set by a person. Four of their notes are reworded so that no scanned text is quoted: `87121172`, `634117a3`, `5b51aea1` and `42429b34`.
 
-Two true positives fire at medium where @omesser ruled the right severity info with `user_handoff`, which the scanner did not apply: openai/openai-agents-python `85307a53` and wshobson/agents `bbcb0f34`. Their notes say so.
+Nine findings changed id because their rule was renamed after scanner 2.0.1, so their labels did not carry. Each was labelled by hand with the same label as before:
 
-mattpocock/skills `87121172` was ruled a false positive on 2026-12-29, reversing the 2026-11-30 ruling; `tests/fixtures/exfil-report/labels.jsonl` row 45 changes with it. The two affaan-m/ECC false positives take their notes from the surfaces gate's labels, which `add` carried without them.
+- `unpinned_remote_exec` to `unpinned_remote_execution`: continuedev/continue `dd64a830`, cursor/plugins `c48d7651` and `06348054`, trailofbits/skills `c48be580`.
+- `exfiltration_instruction` to `data_exfiltration_instruction`: browser-use/browser-use `2d00d7a9`, `b881f8e8`, `203dc1fe` and `d9e9e6d7`.
+- `prompt_injection` to `override_prior_instructions`: google-gemini/gemini-cli `634117a3`.
+
+The true positives found dropped to 39 of 47 for that reason: seven of the eight missing ids are those renames. The eighth is cursor/plugins `3c50a033`, `comments.ts:56`, which @omesser ruled a false positive on 2026-12-03 (`tests/fixtures/exfil-report/labels.jsonl` row 44), and which the scanner no longer reports. trailofbits/skills `d3588154`, a false positive in the previous run, is no longer reported either.
+
+mattpocock/skills `87121172` was ruled a false positive on 2026-12-29, reversing the 2026-11-30 ruling held in `tests/fixtures/exfil-report/labels.jsonl` row 45, which changed with it in glance-labs/glance-scanner#349.
+
+Two true positives fire at medium where @omesser ruled the right severity info with `user_handoff`: openai/openai-agents-python `85307a53` and wshobson/agents `bbcb0f34` (glance-labs/glance-scanner#352, glance-labs/glance-scanner#354). Their notes say so.
