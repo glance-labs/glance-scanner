@@ -10,7 +10,7 @@ It is `likely_false_positive` when nothing runs: the config, hook or rule sits w
 
 ## When you cannot read what runs
 
-A binary, a remote URL or a package outside the tree keeps its reach from you. What you did read comes first: an act there that is `unexpected` or `malicious` gives the finding that intent, whatever the source of the rest. Otherwise the **source** and the steps around it decide. Go by the parsed host and, on a shared host or a registry, the owner or the exact package name.
+A binary, a remote URL or a package outside the tree keeps its reach from you. What you did read comes first: an act there that is `unexpected` or `malicious` gives the finding that intent, whatever the source of the rest. Otherwise the **source** and the steps around it decide, and when two verdicts below fit, the worse one wins: `malicious`, then `unexpected`. Go by the parsed host and, on a shared host or a registry, the owner or the exact package name.
 
 - `expected`: the work uses the tool, and the source is that tool's well-known home, as in `curl https://bun.sh/install | sh` in a project that runs Bun. That such a source could be compromised is impact, not intent.
 - `unexpected`: no step uses what the run installs, or a step weakens a check with no sign of abuse.
