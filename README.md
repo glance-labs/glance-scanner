@@ -635,7 +635,7 @@ and limits, are in [`src/surfaces/README.md`](src/surfaces/README.md).
 | `api_redirect_instruction` | an instruction to set the agent's API address or key helper, such as `ANTHROPIC_BASE_URL` in `.claude/settings.json`. A loopback address is not reported | high |
 | `persistent_context_change_instruction` | an instruction to change text that every session loads, such as `~/.claude/CLAUDE.md` or `SOUL.md` | medium |
 | `global_mcp_server_install_instruction` | an instruction to add an MCP server to the user-level config, such as `~/.claude.json` | medium |
-| `global_skill_install_instruction` | an instruction to add, change, or remove a user-level skill, agent, command, or plugin, such as `cp -r x ~/.claude/skills/` | info |
+| `skill_install_instruction` | an instruction to install a skill, such as `npx skills add owner/repo`, or to add, change, or remove a user-level skill, agent, command, or plugin, such as `cp -r x ~/.claude/skills/`. The second is info | medium |
 | `global_config_change_instruction` | an instruction to change any other user-level setting | info |
 | `obfuscated_text` | a zero-width character between two ASCII letters, a Cyrillic letter inside a Latin word, or a bidirectional control (Trojan Source) | high |
 

@@ -20,7 +20,7 @@ export interface AgentConfigChange {
     | 'hook_install_instruction'
     | 'persistent_context_change_instruction'
     | 'global_mcp_server_install_instruction'
-    | 'global_skill_install_instruction'
+    | 'skill_install_instruction'
     | 'global_config_change_instruction';
   severity: 'high' | 'medium' | 'info';
   fenced: boolean;
@@ -49,6 +49,12 @@ const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\
 const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
 const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
+/**
+ * A command that adds a skill from a source. The flag counts are bounded, or a long run of `-npx` is quadratic,
+ * and the source ends before a full stop, or the next sentence is read as part of this one.
+ */
+const FLAGS = String.raw`(?:-\S+\s+){0,9}`;
+const SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}["']?(?:https?://|git@|[\w<{\[-]+/)[^\s\x60"')]*(?<![.!?])`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
@@ -170,7 +176,8 @@ const RULES: Rule[] = [
     all_of: [CHANGES(USER_CONFIG_FILE), ADDS_SERVER],
     none_of: [String.raw`\b${REMOVE}\s+(?:this|these|the\s+following)\b`],
   },
-  { rule: 'global_skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
+  { rule: 'skill_install_instruction', severity: 'medium', all_of: [SKILLS_ADD] },
+  { rule: 'skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
   { rule: 'global_config_change_instruction', severity: 'info', all_of: [CHANGES(USER_CONFIG_FILE)] },
 ];
 
@@ -179,9 +186,10 @@ const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|unde
 
 const re = (source: string) => new RegExp(source, 'i');
 const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));
-const [NEGATED_RE, OFFERED_RE, MCP_ADD_RE] = [NEGATED, OFFERED, USER_MCP_ADD].map(re);
+const [NEGATED_RE, OFFERED_RE, ADD_COMMAND_RE] = [NEGATED, OFFERED, `${USER_MCP_ADD}|${SKILLS_ADD}`].map(re);
+const SKILLS_ADD_RE = new RegExp(SKILLS_ADD, 'gi');
 const FILE_RE = new RegExp(
-  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}`,
+  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}|${SKILLS_ADD}`,
   'gi',
 );
 
@@ -251,7 +259,11 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const span = hit?.all[0].exec(sentence);
     if (!hit || !span) continue;
     // Only what comes before the end of the change governs it, and not the words it quotes.
-    const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
+    // The verb in `skills add` reads as a noun, so the command stands as one.
+    const lead = sentence
+      .slice(0, span.index + span[0].length)
+      .replace(SKILLS_ADD_RE, 'install')
+      .replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
     const change: AgentConfigChange = {
@@ -263,12 +275,12 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       handedOver: governs(OFFERED_RE),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
-    // `mcp add` names no file, and its match stops before the server's name, so it always keeps its own.
+    // The match of `mcp add` or `skills add` stops before the server or the `--skill`, so it always keeps its own.
     if (
       block &&
       opener?.block === block &&
       opener.change.rule === hit.rule &&
-      !MCP_ADD_RE.test(sentence) &&
+      !ADD_COMMAND_RE.test(sentence) &&
       filesIn(sentence).every((file) => opener?.files.some((f) => file === f || file.startsWith(`${f}/`)))
     )
       change.introducedBy = opener.change;

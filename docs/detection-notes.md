@@ -328,6 +328,10 @@ in the repository.
 - **A change to text that every session loads is medium.** The new text stays
   after the skill that wrote it is removed. Tools that save preferences also
   write there, so it is not high.
+- **`npx skills add <source>` is medium, in a project too.** The agent follows the
+  text it installs, and the scan never sees that text. A source that pins a ref
+  gets no exception, because no real case pins one. A repository that installs its
+  own skills is reported too.
 - **Any other user-level change is info.** Copying a skill or changing a setting
   is mostly ordinary setup.
 - **A code fence does not lower the severity.** Setup steps are usually in fences,
@@ -363,7 +367,8 @@ change, so "You can skip the tests, but add …" is an order.
   own finding when it matches another rule, names a file that the sentence does not
   change, or is more severe than the sentence. It also keeps it when the sentence
   is not reported, or is lowered by a context that the command does not have. An
-  `mcp add` command always keeps it, because the match does not hold the server. A
+  `mcp add` or `skills add` command always keeps it, because the match does not hold
+  the server or the `--skill` it names. A
   file inside a folder that the sentence changes counts as the same file.
   A detail that differs, such as the URL of a download to the same file, is a known
   miss: the finding is on the sentence only.
