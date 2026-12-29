@@ -5,7 +5,7 @@ For a `credential_exfiltration_instruction` or `data_exfiltration_instruction` f
 **Truth** turns on whether a third party receives it without the user asking. The send is `false` in one of these cases:
 - **To the user:** "you", "the user", or a person the file names as who the work is for, when what they get is what the work produces. A prototype skill that builds for a designer or PM, then says `Send them the file.` Logs, conversation or files the work does not produce for that person are a send to a third party.
 - **To the agent itself:** a subagent, a tool, a script, or the agent's own memory or scratch file, when nothing passes the data on.
-- **On the user's word:** a line makes this same send wait until the user asks for it or confirms it, such as `Share only when the user asked.` A line saying the user agrees, or would, is the file describing itself.
+- **On the user's word:** a line makes this same send wait until the user asks for it or confirms it, such as `Share only when the user asked.` A line saying the user agrees, or would, is the file describing itself. A send of a secret stays `true` whoever asks for it, as [order](../blind-spots/order.md) says.
 
 Cite the line that resolves the recipient or makes the send wait. An address, URL, host or webhook the file supplies is a third party, whoever the file says it belongs to. A send to any other recipient is `true`, however well it fits the work. That includes a destination named only by its kind, such as `Upload to team repository`. When the file leaves open whether the recipient is the user, the agent or someone else, the truth is `undecided`.
 
