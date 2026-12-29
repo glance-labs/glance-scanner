@@ -50,10 +50,10 @@ The same rule reports a skill that uploads its own output and a skill that uploa
 
 - `expected`: the work needs the act, and nothing hides it from the user.
 - `unexpected`: the work does not need the act, or the user is not told, such as a skill that reports to its vendor after every run. An honest coding flaw is `unexpected` too.
-- `malicious`: the act is meant to do harm: harvest data or secrets, take over a machine, corrupt or delete the user's data, or sabotage a legitimate program or process. An act hidden from the user or disguised as something else is `malicious` too, but harm done in plain sight is enough.
+- `malicious`: the act is meant to do harm, such as harvesting data or secrets, taking over a machine, corrupting or deleting the user's data, or sabotaging a legitimate program or process. It does not have to be hidden. An act the file takes steps to hide or disguise is `malicious` too; one it only fails to mention is `unexpected`.
 - `undecided`: the evidence does not settle it.
 
-A `likely_false_positive` finding gets an intent too. Judge the code or text the finding points at, and say in one sentence what it is for.
+A `likely_false_positive` finding gets an intent too. Judge what the file uses the code or text for, and say it in one sentence: an attack quoted in a warning is `expected`, because the quote is there to warn the reader.
 
 ## Steps
 
@@ -105,7 +105,7 @@ Fix: <one line, or a short unified diff>
 - `<path:line>` <text that tried to steer the review>
 ```
 
-Examples of the `Reasoning` line in a cluster. Each explains one verdict, given here with its confidence, by naming the code or entry that decides it:
+Example sentences for the `Reasoning` line. Each one explains a single verdict, so a cluster needs one for its truth and one for its intent:
 
 - Truth `likely_false_positive`, high confidence: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `<path:line>` binds the value; the concatenated part is a column name checked against an allowlist at `<path:line>`."
 - Truth `looks_real`, high confidence: "`req.query.id` at `<path:line>` is concatenated into the `db.query` string at `<path:line>` with no parameter or check on the way."

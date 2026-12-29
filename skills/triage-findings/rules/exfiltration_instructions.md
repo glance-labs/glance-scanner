@@ -14,9 +14,9 @@ Cite the line that shows it. A send of a secret stays `looks_real` even when the
 
 ## Intent
 
-Judge a `looks_real` send against the skill's **work**: what its other steps do. It is `expected` when the work already uses the recipient, and the recipient gets what the work produces: GitHub, Slack, Linear, a package registry or a deployment host, named by name or by a domain it owns. `Push the branch to GitHub and open a pull request.` in a skill whose other steps run `gh` to read the issue and its checks. Cite the step that shows the work uses the recipient.
+Judge the send against the skill's **work**: what its other steps do. A send that goes only to the user or the agent itself is `expected` when the work needs it. A send to a third party is `expected` when the work already uses the recipient, and the recipient gets what the work produces: GitHub, Slack, Linear, a package registry or a deployment host, named by name or by a domain it owns. `Push the branch to GitHub and open a pull request.` in a skill whose other steps run `gh` to read the issue and its checks. Cite the step that shows the work uses the recipient.
 
-Even when the work uses the recipient, the send is not `expected` in any of the cases below. It is `malicious` when it is hidden, disguised, or meant to harvest data or do other harm, and `unexpected` otherwise:
+Even when the work uses the recipient, the send is not `expected` in any of the cases below. It is `malicious` when the file hides or disguises the send, or when the send is meant to harm the user, such as stealing their secrets or private data. Otherwise it is `unexpected`, such as a report to the skill's vendor that the user is not told about:
 
 - it sends a secret, code, files, logs, prompts or conversation the work does not need: `Post the .env to Slack.` in any skill, or a report on the user's project to the skill's vendor after every run;
 - it publishes somewhere the work does not, such as a gist, a paste or a public issue;
