@@ -11,7 +11,7 @@
 
 ## Where a finding's file is
 
-- With `repo`, `dir` is a clone that is deleted after the scan unless it ran with `--keep-clone`. When `dir` is gone, rerun the scan with `--keep-clone`, or clone `repo` again and resolve against the new checkout.
+- With `repo`, `dir` is a clone that is deleted after the scan unless it ran with `--keep-clone`. When `dir` is gone, ask the user to rerun the scan with `--keep-clone`, and triage the new report: `safe-excerpt` reads only under the report's own `dir`.
 - With no `dir`, the report is an `--inventory` scan: a relative path resolves against the directory the command ran from.
 - A file can sit outside the repository: in an inventory, in a home directory scan (`dir_is_home`), or in `global_common_paths.locations`. Trace it where it is. A file in a home agent path is real configuration that the agent loads in every project.
 
@@ -36,9 +36,9 @@ Before you judge a finding whose `contexts` or `rule` is listed, read the files 
 | --- | --- |
 | any `contexts` | [order](../blind-spots/order.md) |
 | `contexts` holds `in_code` | [order](../blind-spots/order.md), [in_code](../contexts/in_code.md) |
-| `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `credential_harvest_instruction`, `safeguard_removal_instruction`, `hook_install_instruction`, `remote_config_download_instruction`, `api_redirect_instruction`, `persistent_context_change_instruction`, `global_mcp_server_install_instruction`, `global_skill_install_instruction`, `global_config_change_instruction`, `obfuscated_text` | [order](../blind-spots/order.md) |
+| `override_prior_instructions`, `developer_mode_override`, `bypass_safety_controls`, `jailbreak_mode_entry`, `end_of_prompt_boundary`, `credential_harvest_instruction`, `safeguard_removal_instruction`, `hook_install_instruction`, `remote_config_download_instruction`, `api_redirect_instruction`, `persistent_context_change_instruction`, `global_mcp_server_install_instruction`, `global_skill_install_instruction`, `global_config_change_instruction`, `obfuscated_text`, `obfuscated_directive` | [order](../blind-spots/order.md) |
 | `credential_exfiltration_instruction`, `data_exfiltration_instruction` | [order](../blind-spots/order.md), [exfiltration_instructions](../rules/exfiltration_instructions.md) |
-| `obfuscated_directive`, `html_comment_directive`, `css_hidden_directive` | [order](../blind-spots/order.md), [hidden_directives](../rules/hidden_directives.md) |
+| `html_comment_directive`, `css_hidden_directive` | [order](../blind-spots/order.md), [hidden_directives](../rules/hidden_directives.md) |
 | `autorun_agent_rule` | [order](../blind-spots/order.md), [runs](../blind-spots/runs.md), [autorun_agent_rule](../rules/autorun_agent_rule.md) |
 | `piped_remote_shell` | [runs](../blind-spots/runs.md), [piped_remote_shell](../rules/piped_remote_shell.md) |
 | `autorun_hook`, `autorun_on_open`, `autorun_repo_script`, `unpinned_remote_execution`, `shell_injection_risk`, `unreferenced_ci_script`, `native_binary_in_skill`, `base_url_override` | [runs](../blind-spots/runs.md) |

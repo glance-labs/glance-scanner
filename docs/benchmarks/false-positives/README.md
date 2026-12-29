@@ -57,8 +57,8 @@ Read the finding's lines in the file at its pin, with
 - `note`: why, in one line of your own words, naming the file and the rule.
   This file is published, so scanned text and secrets stay out of it.
 
-The pass is done when every finding without a carried label has `agent_label`
-and `by` set.
+The pass is done when every finding without a carried label has `agent_label`,
+`by` and `note` set.
 
 ## Setting up a run
 
