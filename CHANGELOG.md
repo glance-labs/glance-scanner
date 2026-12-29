@@ -184,9 +184,9 @@ A plugin with a `SKILL.md` in the root is read as a skill and as a plugin. A fil
 config and the text of a skill is checked as each. Such a plugin can have new findings, `autorun_hook` and
 `autorun_agent_rule` included.
 
-**Four kinds of long or repetitive line no longer stall or hang the scan.**
-They are a long comma-separated line such as a CSV row, a line that repeats "kindly", a long run of spaces or tabs, and
-a line packed with send verbs. A negated list longer than 1,000 characters is no longer read as negated, so most of
+**Five kinds of long or repetitive line no longer stall or hang the scan.**
+They are a long comma-separated line such as a CSV row, a line that repeats "kindly", a long run of spaces or tabs, a
+line packed with send verbs, and a line that repeats a send of a credential to a URL. A negated list longer than 1,000 characters is no longer read as negated, so most of
 those sends give no finding instead of `info`.
 
 **Emphasis on a send verb, or on a word before it, no longer changes the finding.**

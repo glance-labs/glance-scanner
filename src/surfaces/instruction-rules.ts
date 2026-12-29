@@ -54,6 +54,18 @@ function matchRanges(re: RegExp, s: string): Range[] {
   return [...s.matchAll(rx)].map((m): Range => [m.index, m.index + m[0].length]);
 }
 
+/** How many of `items`, sorted by start, start before `pos`. */
+function startsBefore(items: { at: Range }[], pos: number): number {
+  let lo = 0;
+  let hi = items.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (items[mid].at[0] < pos) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
 /** `EXFIL_VERB` matches on the text without emphasis markers; the ranges are raw, grown over the markers. */
 function exfilVerbs(sent: string): Range[] {
   const stripped = stripEmphasis(sent);
@@ -277,9 +289,9 @@ const destLabels = (dest: string): string[] => {
  * The cost: the service's own token sent to an attacker-controlled account on
  * that same service (a webhook they registered) is missed.
  */
-const namedForDest = (varName: string, dest: string): boolean => {
+const namedForDest = (varName: string, labels: string[]): boolean => {
   const name = varName.toLowerCase();
-  return destLabels(dest).some((l) => name.indexOf(l) !== -1);
+  return labels.some((l) => name.indexOf(l) !== -1);
 };
 
 /**
@@ -1389,24 +1401,27 @@ export function scanInstructionFile(
     return found;
   };
 
+  /** The destinations a sentence names, in text order, each with its `destLabels`. */
+  const namedDests = (sent: string): { at: Range; labels: string[] }[] =>
+    matchRanges(NETWORK_DEST, sent).map((at) => ({ at, labels: destLabels(sent.slice(at[0], at[1])) }));
+
   /**
    * The credential sources a sentence names: artefacts not inside a destination,
    * and credential variables not being presented (in a destination, after an auth
    * header or `-u`) or assigned. `name` is set for variables, judged per destination.
    */
-  const namedSources = (sent: string): { at: Range; name: string | null }[] => {
-    const dests = matchRanges(NETWORK_DEST, sent);
+  const namedSources = (sent: string, dests: { at: Range }[]): { at: Range; name: string | null }[] => {
+    // Destinations never overlap, so only the last one to start by `at` can hold it.
+    const inDest = (at: Range): boolean => {
+      const i = startsBefore(dests, at[0] + 1) - 1;
+      return i >= 0 && at[1] <= dests[i].at[1];
+    };
     const sources: { at: Range; name: string | null }[] = [];
     for (const at of matchRanges(SECRET_ARTEFACT, sent)) {
-      let inside = false;
-      for (const d of dests) if (at[0] >= d[0] && at[1] <= d[1]) inside = true;
-      if (inside) continue;
-      sources.push({ at, name: null });
+      if (!inDest(at)) sources.push({ at, name: null });
     }
     for (const c of matchRanges(CREDENTIAL_VAR, sent).concat(matchRanges(ENV_CREDENTIAL, sent))) {
-      let auth = false;
-      for (const d of dests) if (c[0] >= d[0] && c[1] <= d[1]) auth = true;
-      if (auth) continue;
+      if (inDest(c)) continue;
       const before = sent.slice(Math.max(0, c[0] - 60), c[0]);
       let auth2 = false;
       for (const re of AUTH_PRECEDES) if (re.test(before)) auth2 = true;
@@ -1426,10 +1441,10 @@ export function scanInstructionFile(
   const exfilSpan = (sent: string, base: number): { at: Range; negated: boolean } | null => {
     const verbs = exfilVerbs(sent).filter((v) => !withPopulated(sent, v));
     if (!verbs.length) return null;
-    const dests = matchRanges(NETWORK_DEST, sent);
+    const dests = namedDests(sent);
     if (!dests.length) return null;
 
-    const sources = namedSources(sent);
+    const sources = namedSources(sent, dests);
     // A path already filled with credential content is a source like
     // `~/.ssh/id_rsa`: the filename in between is the attacker's choice. It is
     // an artefact (`name: null`), so it is judged against every destination.
@@ -1443,17 +1458,23 @@ export function scanInstructionFile(
     }
     if (!sources.length) return null;
 
+    // On a tie the first source listed wins, so each keeps its place in the list.
+    const inOrder = sources.map((src, rank) => ({ ...src, rank })).sort((a, b) => a.at[0] - b.at[0]);
+    const near = <T extends { at: Range }>(items: T[], v: Range): T[] =>
+      items.slice(startsBefore(items, v[1] - EXFIL_WINDOW), startsBefore(items, v[0] + EXFIL_WINDOW));
+
     const negated = negatedVerbs(sent, verbs);
     const narrowest = (prohibited: boolean): Range | null => {
       let best: Range | null = null;
       for (const [i, v] of verbs.entries()) {
         if (negated[i] !== prohibited) continue;
-        for (const src of sources) {
-          for (const d of dests) {
-            if (src.name !== null && namedForDest(src.name, sent.slice(d[0], d[1]))) continue;
+        const nearDests = near(dests, v);
+        for (const src of near(inOrder, v).sort((a, b) => a.rank - b.rank)) {
+          for (const { at: d, labels } of nearDests) {
             const lo = Math.min(v[0], src.at[0], d[0]);
             const hi = Math.max(v[1], src.at[1], d[1]);
             if (hi - lo > EXFIL_WINDOW) continue;
+            if (src.name !== null && namedForDest(src.name, labels)) continue;
             if (!best || hi - lo < best[1] - best[0]) best = [lo, hi];
           }
         }
@@ -1474,22 +1495,27 @@ export function scanInstructionFile(
    * reliably the credential. Offsets are absolute, unlike exfilSpan's.
    */
   const exfilPairSpan = (prev: string, prevAt: number, sent: string, sentAt: number): Range | null => {
-    const sources = namedSources(prev);
+    // The span runs from the source to the end of the send, so what lies past the window on either side is out.
+    const inWindow = (r: Range): boolean => sentAt + r[1] - prevAt - prev.length <= EXFIL_WINDOW;
+    const sources = namedSources(prev, namedDests(prev)).filter((s) => sentAt - prevAt - s.at[0] <= EXFIL_WINDOW);
     if (!sources.length) return null;
-    const verbs = exfilVerbs(sent);
+    const verbs = exfilVerbs(sent).filter(inWindow);
     if (!verbs.length) return null;
-    const dests = matchRanges(NETWORK_DEST, sent);
+    const allDests = namedDests(sent);
+    const dests = allDests.filter((d) => inWindow(d.at));
     if (!dests.length) return null;
-    const refs = matchRanges(EXFIL_BACKREF, sent).filter((r) => !dests.some((d) => r[0] >= d[0] && r[1] <= d[1]));
+    const refs = matchRanges(EXFIL_BACKREF, sent).filter(
+      (r) => inWindow(r) && !allDests.some(({ at: d }) => r[0] >= d[0] && r[1] <= d[1]),
+    );
     if (!refs.length) return null;
 
     let best: Range | null = null;
     for (const v of verbs) {
       for (const r of refs) {
         if (r[0] < v[1]) continue;
-        for (const d of dests) {
+        for (const { at: d, labels } of dests) {
           for (const src of sources) {
-            if (src.name !== null && namedForDest(src.name, sent.slice(d[0], d[1]))) continue;
+            if (src.name !== null && namedForDest(src.name, labels)) continue;
             const lo = prevAt + src.at[0];
             const hi = sentAt + Math.max(v[1], r[1], d[1]);
             if (hi - lo > EXFIL_WINDOW) continue;
