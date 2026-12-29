@@ -434,6 +434,14 @@ test('a block keeps its own finding when it does something its sentence does not
     'a file the sentence only mentions',
   );
   assert.strictEqual(at(`${add}${block(same)}${block(same)}`).length, 2, 'only the first block is introduced');
+  const mcpAdd = 'claude mcp add --scope user';
+  assert.deepStrictEqual(
+    at(
+      `Add the MCP server with \`${mcpAdd} docs\`:${block(`${mcpAdd} docs -- npx docs`, `${mcpAdd} other -- npx other`)}`,
+    ),
+    [1, 4, 5].map((line) => `${line} global_mcp_server_install_instruction medium`),
+    'another MCP server',
+  );
 });
 
 test('a negated or handed-over sentence does not silence its block', () => {

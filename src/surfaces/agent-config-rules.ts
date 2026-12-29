@@ -179,7 +179,7 @@ const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|unde
 
 const re = (source: string) => new RegExp(source, 'i');
 const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));
-const [NEGATED_RE, OFFERED_RE] = [NEGATED, OFFERED].map(re);
+const [NEGATED_RE, OFFERED_RE, MCP_ADD_RE] = [NEGATED, OFFERED, USER_MCP_ADD].map(re);
 const FILE_RE = new RegExp(
   `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}`,
   'gi',
@@ -263,10 +263,12 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       handedOver: governs(OFFERED_RE),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
+    // `mcp add` names no file, and its match stops before the server's name, so it always keeps its own.
     if (
       block &&
       opener?.block === block &&
       opener.change.rule === hit.rule &&
+      !MCP_ADD_RE.test(sentence) &&
       filesIn(sentence).every((file) => opener?.files.some((f) => file === f || file.startsWith(`${f}/`)))
     )
       change.introducedBy = opener.change;

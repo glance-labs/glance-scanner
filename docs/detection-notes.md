@@ -362,7 +362,8 @@ change, so "You can skip the tests, but add …" is an order.
   block only spells out what the sentence says. A command in the block keeps its
   own finding when it matches another rule, names a file that the sentence does not
   change, or is more severe than the sentence. It also keeps it when the sentence
-  is not reported, or is lowered by a context that the command does not have. A
+  is not reported, or is lowered by a context that the command does not have. An
+  `mcp add` command always keeps it, because the match does not hold the server. A
   file inside a folder that the sentence changes counts as the same file.
   A detail that differs, such as the URL of a download to the same file, is a known
   miss: the finding is on the sentence only.
