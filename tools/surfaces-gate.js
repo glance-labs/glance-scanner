@@ -134,7 +134,7 @@ function gapProblem(l) {
 }
 
 /**
- * Whether a label's known gap is still open (ADR 0020): the label holds the right severity, and the scanner
+ * Whether a label's known gap is still open (docs/gates/README.md#labels): the label holds the right severity, and the scanner
  * sits between it and `floor` or `ceiling`. Under `ceiling` it may still miss the contexts that lower it.
  */
 function gapOpen(l, found) {
@@ -165,7 +165,7 @@ function checkLabels(labels, result) {
     const gap = Boolean(found) && gapOpen(l, found);
     const matched =
       l.label === 'false-positive' ? Boolean(found) : gap || (Boolean(found) && key(found) === key(labelled));
-    // A closed gap breaks, as a passing todo fails the run (ADR 0020): its fix drops the bound.
+    // A closed gap breaks, as a passing todo fails the run: its fix drops the bound.
     const closed = matched && Boolean(l.floor || l.ceiling) && !gap;
     const held = matched && !closed;
     tally[l.label].held += held ? 1 : 0;

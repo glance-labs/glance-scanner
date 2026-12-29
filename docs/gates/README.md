@@ -121,10 +121,11 @@ What breaks a label:
 
 A label holds when written. A finding that should not fire at all is a
 `false-positive`. A real finding at the wrong severity is a known gap
-(ADR 0016, ADR 0020): a `true-positive` at the right severity, with the
+(ADR 0016): a `true-positive` at the right severity, with the
 severity reported today in one more field:
 
-- **`floor`, when it is reported too low:** the label breaks below `floor`.
+- **`floor`, when it is reported too low:** the label breaks below `floor`
+  (ADR 0020).
 - **`ceiling`, when it is reported too high:** the label breaks above
   `ceiling`. Its `contexts` are the right ones too, such as `user_handoff`.
   While the gap is open the finding may lack some of them, but one the label
