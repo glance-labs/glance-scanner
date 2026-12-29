@@ -28,14 +28,10 @@ const BENCHMARK = 'surfaces';
 const COMMAND = 'glance-scanner scan --dir <clone> --policy balanced --json';
 // YYYY-MM-DDTHHMMZ; date-only names from older runs sort before their day's timed runs.
 const RUN_NAME = /^\d{4}-\d{2}-\d{2}(T\d{4}Z)?$/;
-// The labels each triage verdict may propose. The last three verdicts are from older runs.
+// What a likely_false_positive or looks_real label from the agent becomes.
 const AGENT_LABELS = {
-  true: ['true-positive', 'downgraded-ok'],
-  false: ['false-positive', 'downgraded-ok'],
-  undecided: [null],
-  looks_real: ['true-positive'],
   likely_false_positive: ['false-positive', 'downgraded-ok'],
-  needs_human: [null],
+  looks_real: ['true-positive', 'downgraded-ok'],
 };
 // A person's labels for the `credential_exfiltration_instruction` and `data_exfiltration_instruction` rules,
 // which the fixture tests also read.
@@ -376,11 +372,9 @@ function problems(r, results) {
       }
       if (!FINDING.triage.enum.includes(f.triage) || !f.triage)
         out.push(`${at(f)}: no triage label from the agent's first pass`);
-      const proposed = AGENT_LABELS[f.triage] || [];
-      if (proposed.includes(null) && f.by !== 'human')
-        out.push(`${at(f)}: an undecided finding must be decided by a person`);
-      if (!proposed.includes(f.agent_label ?? null))
-        out.push(`${at(f)}: agent_label must follow its triage, and be null for undecided`);
+      if (f.triage === 'needs_human' && f.by !== 'human') out.push(`${at(f)}: needs_human must be decided by a person`);
+      if (f.triage === 'needs_human' ? f.agent_label : !(AGENT_LABELS[f.triage] || []).includes(f.agent_label))
+        out.push(`${at(f)}: agent_label must follow its triage, and be null for needs_human`);
       if (f.by === 'agent' && f.label !== f.agent_label) out.push(`${at(f)}: an agent label must be its agent_label`);
       if (f.by !== 'human') out.push(`${at(f)}: a new surfaces label must be confirmed by a person`);
     }

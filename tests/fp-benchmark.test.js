@@ -127,12 +127,12 @@ function edit(runDir, fn) {
   fs.writeFileSync(p, JSON.stringify(data, null, 2));
 }
 /** Label every unlabelled finding the way a person would after the agent's pass. */
-function labelAll(runDir, label = 'true-positive', triage = 'true') {
+function labelAll(runDir, label = 'true-positive', triage = 'looks_real') {
   edit(runDir, (d) => {
     for (const r of d.repos)
       for (const f of r.findings) {
         if (f.label) continue;
-        Object.assign(f, { triage, agent_label: triage === 'undecided' ? null : label, label, by: 'human' });
+        Object.assign(f, { triage, agent_label: triage === 'needs_human' ? null : label, label, by: 'human' });
         if (label === 'false-positive') f.note = 'quoted in a doc no agent loads';
       }
   });
@@ -266,7 +266,7 @@ function addAll(t, runDir, reports) {
   edit(run1, (d) => {
     const one = d.repos.find((r) => r.repo === 'acme/one');
     Object.assign(one.findings[0], {
-      triage: 'false',
+      triage: 'likely_false_positive',
       agent_label: 'false-positive',
       label: 'false-positive',
       by: 'agent',
@@ -285,7 +285,7 @@ function addAll(t, runDir, reports) {
   });
   edit(run1, (d) => {
     Object.assign(d.repos.find((r) => r.repo === 'acme/one').findings[1], {
-      triage: 'false',
+      triage: 'likely_false_positive',
       agent_label: 'false-positive',
       label: 'downgraded-ok',
       by: 'human',
@@ -374,7 +374,7 @@ function addAll(t, runDir, reports) {
   edit(run2, (d) => {
     const f = d.repos.find((r) => r.repo === 'acme/one').findings.find((x) => x.id === 'aaaa0002');
     Object.assign(f, {
-      triage: 'false',
+      triage: 'likely_false_positive',
       agent_label: 'false-positive',
       label: 'false-positive',
       note: 'a quoted example',
@@ -501,7 +501,7 @@ function addAll(t, runDir, reports) {
     `${clean.status} ${clean.out}\n${agentMismatch.status} ${agentMismatch.out}`,
   );
   edit(runDir, (d) => {
-    Object.assign(d.repos[0].findings[0], { by: 'human', label: 'true-positive', triage: 'undecided' });
+    Object.assign(d.repos[0].findings[0], { by: 'human', label: 'true-positive', triage: 'needs_human' });
   });
   const triageMismatch = run(t, ['check', '--run', runDir]);
   ok(
@@ -509,33 +509,18 @@ function addAll(t, runDir, reports) {
     triageMismatch.status === 1 && /agent_label must follow its triage/.test(triageMismatch.out),
     `${triageMismatch.status} ${triageMismatch.out}`,
   );
-  const follows = (triage, agent_label) => {
-    edit(runDir, (d) => {
-      Object.assign(d.repos[0].findings[0], { by: 'human', label: 'true-positive', triage, agent_label });
-    });
-    return run(t, ['check', '--run', runDir]).status === 0;
-  };
-  const accepted = [
-    ['true', 'true-positive'],
-    ['true', 'downgraded-ok'],
-    ['false', 'false-positive'],
-    ['false', 'downgraded-ok'],
-    ['undecided', null],
-    ['looks_real', 'true-positive'],
-    ['likely_false_positive', 'false-positive'],
-    ['needs_human', null],
-  ].filter((x) => !follows(...x));
-  const refused = [
-    ['true', 'false-positive'],
-    ['false', 'true-positive'],
-    ['undecided', 'true-positive'],
-    ['expected', 'true-positive'],
-    [true, 'true-positive'],
-  ].filter((x) => follows(...x));
+  edit(runDir, (d) => {
+    Object.assign(d.repos[0].findings[0], { triage: 'looks_real', agent_label: 'downgraded-ok' });
+  });
+  const realButLow = run(t, ['check', '--run', runDir]);
+  edit(runDir, (d) => {
+    Object.assign(d.repos[0].findings[0], { triage: 'expected', agent_label: 'true-positive' });
+  });
+  const intent = run(t, ['check', '--run', runDir]);
   ok(
-    'FB57 check maps the truth verdict to agent_label, reads the verdicts of older runs, and refuses an intent',
-    accepted.length === 0 && refused.length === 0,
-    `wrongly refused ${JSON.stringify(accepted)}, wrongly accepted ${JSON.stringify(refused)}`,
+    'FB65 check accepts a looks_real finding whose downgrade is right, and refuses an intent verdict as triage',
+    realButLow.status === 0 && intent.status === 1,
+    `${realButLow.status} ${realButLow.out}\n${intent.status} ${intent.out}`,
   );
 }
 
@@ -578,7 +563,7 @@ function addAll(t, runDir, reports) {
     ['acme/two', B.dir, surfacesReport(B.dir, [])],
     ['acme/apart', T.dir, surfacesReport(T.dir, [])],
   ]);
-  labelAll(runDir, 'false-positive', 'false');
+  labelAll(runDir, 'false-positive', 'likely_false_positive');
   const md = run(t, ['report', '--run', runDir]).out;
   ok(
     'FB24 a hostile rule is printed with only [A-Za-z0-9._-] characters',
@@ -695,7 +680,7 @@ function addAll(t, runDir, reports) {
       ]),
     ],
   ]);
-  labelAll(runDir, 'false-positive', 'false');
+  labelAll(runDir, 'false-positive', 'likely_false_positive');
   const checked = run(t, ['check', '--run', runDir]);
   const md = run(t, ['report', '--run', runDir]).out;
   ok(
@@ -740,7 +725,7 @@ function addAll(t, runDir, reports) {
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
     ['affaan-m/ECC', E.dir, surfacesReport(E.dir, [instinct(E.dir)])],
   ]);
-  labelAll(run1, 'false-positive', 'false');
+  labelAll(run1, 'false-positive', 'likely_false_positive');
   const run2 = path.join(t.fp, 'surfaces', '2026-02-01');
   addAll(t, run2, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
@@ -995,13 +980,13 @@ function addAll(t, runDir, reports) {
   // aaaa0002 moved from high to medium since the gate labelled it, so its label is the run's own.
   edit(runDir, (d) => {
     const f = d.repos[0].findings.find((x) => x.id === 'aaaa0002');
-    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'undecided', agent_label: null });
+    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'needs_human', agent_label: null });
   });
   labelAll(runDir);
   const agree = run(t, ['check', '--run', runDir]);
   edit(runDir, (d) => {
     const f = d.repos[0].findings.find((x) => x.id === 'aaaa0001');
-    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'undecided', agent_label: null });
+    Object.assign(f, { label: 'false-positive', by: 'human', note: 'n', triage: 'needs_human', agent_label: null });
   });
   const disagree = run(t, ['check', '--run', runDir]);
   ok(
