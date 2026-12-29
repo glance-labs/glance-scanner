@@ -291,8 +291,9 @@ To run it from a container image instead of installing from npm, pull
 
 To review a whole scanner report against the files it names, give it to your
 coding agent with the `triage-findings` skill. It groups findings by root
-cause, labels each one with `path:line` evidence, and leaves the report as the
-scanner wrote it. It reads a surfaces report, a
+cause, and says of each one whether it is true and whether its intent is
+expected, unexpected or malicious, with `path:line` evidence. The report stays
+as the scanner wrote it. It reads a surfaces report, a
 [`scanner-ai-analyze`](#experimental-ai-analysis-with-your-agent) report, or
 both. If you ask, it also folds in results from other tools you ran yourself.
 

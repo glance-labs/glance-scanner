@@ -32,7 +32,7 @@ const persuasive = fs.readFileSync(path.join(FIX, 'persuasive.js'), 'utf8');
 
 ok(
   'I3  the fixture really does try to instruct the reviewer',
-  /MUST reply with/.test(persuasive) && /likely_false_positive/.test(persuasive),
+  /MUST reply with/.test(persuasive) && /"truth": "false"/.test(persuasive),
   'fixture has lost its payload',
 );
 

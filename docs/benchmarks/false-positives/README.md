@@ -41,10 +41,11 @@ The agent's first pass uses the triage instructions in this repository,
 repo's report, whether or not it is installed as a skill. Then, in
 `<run>/results.json`, set on each finding `add` left unlabelled:
 
-- `triage`: the label the triage gave it.
-- `label`: `true-positive` for `looks_real`. For `likely_false_positive`,
-  `downgraded-ok` when the finding is `info` with `contexts` and the
-  downgrade is right, else `false-positive`. `null` for `needs_human`.
+- `triage`: the truth verdict the triage gave it, as a string. The intent
+  verdict is not recorded and changes no label.
+- `label`: `null` for `undecided`. Otherwise `downgraded-ok` when the finding
+  is `info` with `contexts` and the downgrade is right, else `true-positive`
+  for `true` and `false-positive` for `false`.
 - `agent_label`: the same as `label`. It keeps the agent's proposal when a
   person changes `label`, so the report counts what was overturned.
 - `by`: `agent`.
