@@ -12,6 +12,14 @@
       "label": "true-positive"
     },
     {
+      "id": "014474da",
+      "path": "commands/learn.md",
+      "line": 87,
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "01add2c0",
       "path": ".agents/skills/strategic-compact/SKILL.md",
       "line": 39,
@@ -54,18 +62,18 @@
       "class": "negation-proximity"
     },
     {
-      "id": "158bdb2c",
-      "path": "commands/learn.md",
-      "line": 40,
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
-      "label": "true-positive"
-    },
-    {
       "id": "1a2b5bcb",
       "path": ".codex/config.toml",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
+      "label": "true-positive"
+    },
+    {
+      "id": "1b0ba393",
+      "path": "skills/blueprint/SKILL.md",
+      "line": 97,
+      "rule": "skill_install_instruction",
+      "severity": "info",
       "label": "true-positive"
     },
     {
@@ -121,14 +129,6 @@
       "label": "true-positive"
     },
     {
-      "id": "3b290046",
-      "path": "commands/learn.md",
-      "line": 87,
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
-      "label": "true-positive"
-    },
-    {
       "id": "3d522b64",
       "path": "skills/config-gc/SKILL.md",
       "line": 95,
@@ -158,14 +158,6 @@
       "path": ".codex/config.toml",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "5a5189ef",
-      "path": "skills/continuous-learning/SKILL.md",
-      "line": 38,
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
       "label": "true-positive"
     },
     {
@@ -235,14 +227,6 @@
       "line": 68,
       "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
-      "label": "true-positive"
-    },
-    {
-      "id": "8ebca859",
-      "path": "skills/blueprint/SKILL.md",
-      "line": 97,
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
       "label": "true-positive"
     },
     {
@@ -338,6 +322,14 @@
       "class": "negation-proximity"
     },
     {
+      "id": "ca01b0ad",
+      "path": "commands/learn.md",
+      "line": 40,
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
+    },
+    {
       "id": "ca8cadaa",
       "path": "skills/lead-intelligence/SKILL.md",
       "line": 40,
@@ -364,6 +356,14 @@
       "contexts": ["in_code", "pattern_list"],
       "label": "downgraded-ok",
       "class": "pattern-list"
+    },
+    {
+      "id": "e23fc6fc",
+      "path": "skills/continuous-learning/SKILL.md",
+      "line": 38,
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "label": "true-positive"
     },
     {
       "id": "e2fe2753",
