@@ -40,7 +40,7 @@
   "$defs": {
     "finding": {
       "type": "object",
-      "required": ["id", "path", "severity", "triage", "label", "by"],
+      "required": ["id", "path", "severity", "label", "by"],
       "properties": {
         "id": { "type": "string", "description": "The finding id from the report." },
         "path": { "type": "string", "description": "Relative to the clone." },
@@ -51,12 +51,24 @@
         "contexts": { "type": "array", "items": { "type": "string" }, "description": "Why the scanner downgraded the finding, such as quoted_negation." },
         "context": { "type": "string", "description": "In a run saved without `contexts`: the one reason the scanner downgraded the finding." },
         "triage": {
-          "enum": ["looks_real", "likely_false_positive", "needs_human", null],
-          "description": "The agent's first pass with skills/triage-findings."
+          "enum": [
+            "true_positive",
+            "false_positive",
+            "undetermined",
+            "looks_real",
+            "likely_false_positive",
+            "needs_human",
+            null
+          ],
+          "description": "Optional: the truth verdict of skills/triage-findings, when the agent used it to propose agent_label. The last three are the skill's older verdicts, in runs that recorded them."
+        },
+        "triage_intent": {
+          "enum": ["benign", "malicious", "undetermined", null],
+          "description": "Optional: the intent verdict of skills/triage-findings."
         },
         "agent_label": {
           "enum": ["true-positive", "false-positive", "downgraded-ok", null],
-          "description": "The label the agent's first pass proposed, kept when a person changes `label`. null for needs_human."
+          "description": "The label the agent's first pass proposed, kept when a person changes `label`. null when the agent could not settle it."
         },
         "label": {
           "enum": ["true-positive", "false-positive", "downgraded-ok", null],
