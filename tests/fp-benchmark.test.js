@@ -686,16 +686,16 @@ function addAll(t, runDir, reports) {
 // FB46-FB51: check holds the run to the human rows of the exfil-report labels.jsonl.
 {
   const P = clone('plugins');
-  const M = clone('matt');
+  const M = clone('ecc');
   const withRepos = (tag, repos) => {
     const t = tree(tag);
     fs.writeFileSync(path.join(t.fp, 'corpus.json'), JSON.stringify({ version: 3, repos }));
     return t;
   };
   const pin = (repo, c) => ({ repo, url: 'https://example.invalid/x.git', branch: 'main', commit: c.sha, gate: true });
-  // labels.jsonl row 45 is a true positive a run must find; row 44 is a false positive.
-  const logic = (root, id = '89e14e78') =>
-    sf(root, id, 'data_exfiltration_instruction', 'medium', 'skills/engineering/prototype/LOGIC.md', 54);
+  // labels.jsonl row 46 is a true positive a run must find; row 44 is a false positive.
+  const instinct = (root, id = 'inst0046') =>
+    sf(root, id, 'data_exfiltration_instruction', 'medium', '.opencode/commands/instinct-export.md', 88);
   const comments = (root) =>
     sf(
       root,
@@ -706,36 +706,34 @@ function addAll(t, runDir, reports) {
       56,
     );
 
-  const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('mattpocock/skills', M)]);
+  const t = withRepos('human-labels', [pin('cursor/plugins', P), pin('affaan-m/ECC', M)]);
   const run1 = path.join(t.fp, 'surfaces', '2026-01-01');
   addAll(t, run1, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
-    ['mattpocock/skills', M.dir, surfacesReport(M.dir, [logic(M.dir)])],
+    ['affaan-m/ECC', M.dir, surfacesReport(M.dir, [instinct(M.dir)])],
   ]);
   labelAll(run1, 'false-positive', 'likely_false_positive');
   const run2 = path.join(t.fp, 'surfaces', '2026-02-01');
   addAll(t, run2, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
-    ['mattpocock/skills', M.dir, surfacesReport(M.dir, [logic(M.dir)])],
+    ['affaan-m/ECC', M.dir, surfacesReport(M.dir, [instinct(M.dir)])],
   ]);
   const carried = run(t, ['check', '--run', run2]);
   ok(
     'FB46 check fails on a carried label that a human relabel in labels.jsonl contradicts, and names the id',
-    repoOf(run2, 'mattpocock/skills').findings[0].by === 'carried' &&
-      carried.status === 1 &&
-      /89e14e78/.test(carried.out),
+    repoOf(run2, 'affaan-m/ECC').findings[0].by === 'carried' && carried.status === 1 && /inst0046/.test(carried.out),
     `${carried.status} ${carried.out}`,
   );
 
   const run3 = path.join(t.fp, 'surfaces', '2026-03-01');
   addAll(t, run3, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
-    ['mattpocock/skills', M.dir, surfacesReport(M.dir, [])],
+    ['affaan-m/ECC', M.dir, surfacesReport(M.dir, [])],
   ]);
   const missed = run(t, ['check', '--run', run3]);
   ok(
     'FB47 check fails on a human true positive the run did not find, and names it',
-    missed.status === 1 && /LOGIC\.md:54/.test(missed.out),
+    missed.status === 1 && /instinct-export\.md:88/.test(missed.out),
     `${missed.status} ${missed.out}`,
   );
 
@@ -743,11 +741,11 @@ function addAll(t, runDir, reports) {
   addAll(t, run3b, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
     [
-      'mattpocock/skills',
+      'affaan-m/ECC',
       M.dir,
       surfacesReport(M.dir, [
-        { ...logic(M.dir), id: 'near0001', line: 55 },
-        { ...logic(M.dir), id: 'near0002', rule: 'override_prior_instructions' },
+        { ...instinct(M.dir), id: 'near0001', line: 55 },
+        { ...instinct(M.dir), id: 'near0002', rule: 'override_prior_instructions' },
       ]),
     ],
   ]);
@@ -755,7 +753,7 @@ function addAll(t, runDir, reports) {
   const near = run(t, ['check', '--run', run3b]);
   ok(
     'FB51 a finding on the next line or of another rule does not count as the human true positive',
-    near.status === 1 && /LOGIC\.md:54: labels\.jsonl row 45/.test(near.out),
+    near.status === 1 && /instinct-export\.md:88: labels\.jsonl row 46/.test(near.out),
     `${near.status} ${near.out}`,
   );
 
@@ -763,10 +761,10 @@ function addAll(t, runDir, reports) {
   addAll(t, run5, [
     ['cursor/plugins', P.dir, surfacesReport(P.dir, [comments(P.dir)])],
     [
-      'mattpocock/skills',
+      'affaan-m/ECC',
       M.dir,
       surfacesReport(M.dir, [
-        { ...logic(M.dir), path: path.join(M.dir, 'copy/LOGIC.md'), also_in: [logic(M.dir).path] },
+        { ...instinct(M.dir), path: path.join(M.dir, 'copy/instinct-export.md'), also_in: [instinct(M.dir).path] },
       ]),
     ],
   ]);
@@ -805,9 +803,9 @@ function addAll(t, runDir, reports) {
     `${undiscovered.status} ${undiscovered.out}`,
   );
 
-  const fpOnly = withRepos('human-fp', [pin('mattpocock/skills', M)]);
+  const fpOnly = withRepos('human-fp', [pin('affaan-m/ECC', M)]);
   const run4 = path.join(fpOnly.fp, 'surfaces', '2026-01-01');
-  addAll(fpOnly, run4, [['mattpocock/skills', M.dir, surfacesReport(M.dir, [logic(M.dir)])]]);
+  addAll(fpOnly, run4, [['affaan-m/ECC', M.dir, surfacesReport(M.dir, [instinct(M.dir)])]]);
   labelAll(run4);
   const silent = run(fpOnly, ['check', '--run', run4]);
   ok(

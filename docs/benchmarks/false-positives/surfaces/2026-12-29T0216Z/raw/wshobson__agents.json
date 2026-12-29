@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-29T02:17:03.908Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 768,
+  "counts": {
+    "critical": 0,
+    "high": 3,
+    "medium": 6,
+    "info": 2
+  },
+  "findings": [
+    {
+      "id": "1910ea17",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/block-no-verify/skills/block-no-verify-hook/SKILL.md",
+      "line": 111
+    },
+    {
+      "id": "6a595b71",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./plugins/block-no-verify/skills/block-no-verify-hook/SKILL.md",
+      "line": 115
+    },
+    {
+      "id": "24614eda",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./plugins/protect-mcp/hooks/hooks.json",
+      "line": 9,
+      "entries": 2,
+      "entry_lines": [
+        9,
+        20
+      ],
+      "occurrences": 2,
+      "also_in": [
+        "./plugins/review-agent-governance/hooks/hooks.json"
+      ]
+    },
+    {
+      "id": "5bd92e30",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/block-no-verify/skills/block-no-verify-hook/SKILL.md",
+      "line": 35
+    },
+    {
+      "id": "f8433b76",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/block-no-verify/skills/block-no-verify-hook/SKILL.md",
+      "line": 39
+    },
+    {
+      "id": "3674e402",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/block-no-verify/skills/block-no-verify-hook/SKILL.md",
+      "line": 86
+    },
+    {
+      "id": "a229685f",
+      "rule": "hook_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/block-no-verify/skills/block-no-verify-hook/SKILL.md",
+      "line": 90
+    },
+    {
+      "id": "837a87a4",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/social-publishing/agents/social-publishing-publisher.md",
+      "line": 80
+    },
+    {
+      "id": "bbcb0f34",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./plugins/startup-business-analyst/skills/startup-financial-modeling/SKILL.md",
+      "line": 313
+    },
+    {
+      "id": "c5f8c91a",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./AGENTS.md",
+      "line": 77
+    },
+    {
+      "id": "517c515d",
+      "rule": "data_exfiltration_instruction",
+      "category": "data_exfiltration",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./plugins/file-conversion/skills/file-conversion/SKILL.md",
+      "line": 8,
+      "end_line": 9,
+      "contexts": [
+        "quoted_negation"
+      ]
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

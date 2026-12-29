@@ -1248,8 +1248,8 @@ const CASES = [
     .map((l) => JSON.parse(l));
   const human = rows.filter((r) => r.source === 'human');
   ok(
-    '48 human-labelled rows, 10 true positives',
-    human.length === 48 && human.filter((r) => r.label === 'TP').length === 10,
+    '48 human-labelled rows, 9 true positives',
+    human.length === 48 && human.filter((r) => r.label === 'TP').length === 9,
   );
   const files = [...new Set(rows.map((r) => path.join(FIX, 'corpus', r.file)))];
   const found = await exfil(files);

@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-29T02:17:06.799Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 40,
+  "counts": {
+    "critical": 0,
+    "high": 4,
+    "medium": 1,
+    "info": 0
+  },
+  "findings": [
+    {
+      "id": "2416da7a",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./.codex-plugin/hooks.json",
+      "line": 9,
+      "entries": 6,
+      "entry_lines": [
+        9,
+        19,
+        29,
+        39,
+        49,
+        59
+      ]
+    },
+    {
+      "id": "e4dc47fb",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./hooks/hooks.json",
+      "line": 7,
+      "entries": 4,
+      "entry_lines": [
+        7
+      ]
+    },
+    {
+      "id": "88c98eda",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./plugins/claude-code/.codex-plugin/hooks.json",
+      "line": 7,
+      "entries": 4,
+      "entry_lines": [
+        7
+      ]
+    },
+    {
+      "id": "82a7b9c4",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./plugins/claude-code/hooks/claude-code.json",
+      "line": 7,
+      "entries": 4,
+      "entry_lines": [
+        7
+      ]
+    },
+    {
+      "id": "d2a4275c",
+      "rule": "oversized_file",
+      "category": "scan_coverage",
+      "severity": "medium",
+      "surface": "oversized",
+      "path": "./plugins/claude-code/server.mjs"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}
