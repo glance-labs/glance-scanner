@@ -29,7 +29,7 @@ Value sets the truth for a secret, wherever its file sits. For the rest, Loaded 
 Before you judge a finding whose `contexts` or `rule` is listed, read the files in the matching rows: the `contexts` rows first, then the row of the `rule`, in order, each file once. For each verdict, the first of these that settles it wins:
 
 1. `order`: a mention it clears is `likely_false_positive`, and you read no further file for it. An order it holds `looks_real` or calls `malicious` stays so.
-2. `in_code`: a fence takes the verdicts of the step that orders it.
+2. `in_code`: a fence takes both verdicts of the step that orders it, unless `order` holds the fence itself. Judge a held fence as if it were unfenced.
 3. The last file read that settles it.
 
 | Finding | Files |

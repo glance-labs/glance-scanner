@@ -14,7 +14,7 @@ Every finding in a run ends with one final `label`:
 
 | Label | Means |
 |---|---|
-| `true-positive` | A real problem. |
+| `true-positive` | The file does what the rule says, even when the act fits the file's work. |
 | `false-positive` | It should not have fired at its severity. Counts against the gate. |
 | `downgraded-ok` | The scanner lowered its severity for the right entry in `contexts`, such as `quoted_negation`. The downgrade worked, so it is not a false positive. |
 
@@ -38,7 +38,8 @@ new labels in its first run.
 
 An agent proposes a label for each finding `add` left unlabelled, and a person
 decides. Read the finding's lines in the file at its pin, with
-`glance-scanner safe-excerpt`, and set in `<run>/results.json`:
+`glance-scanner safe-excerpt` run from the clone, and set in
+`<run>/results.json`:
 
 - `label`: the one from [Labels](#labels) whose meaning fits what the file
   does, or `null` when the file does not settle it.

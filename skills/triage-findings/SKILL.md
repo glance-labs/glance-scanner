@@ -62,7 +62,7 @@ Every finding gets two separate verdicts. Truth is settled first, and intent lea
 4. **Map and plan.** List the files around each cluster with Glob: under `dir`, or under the finding's own directory when `dir` is a home directory. This shows the files the scan skipped or found nothing in. Done when each cluster names the files and line ranges that answer its questions.
 
 5. **Trace.** Read [blind-spots/missed.md](blind-spots/missed.md) first. Then follow each cluster's plan, starting from each finding's own lines and widening while a question stays open. Done when all hold:
-   - Every finding with a row in its report's index has had that row's files read, up to the one that cleared it.
+   - Every finding with a row in its report's index has had that row's files read, stopping early only at a mention `order` cleared.
    - Every cluster answers each question that applies to it, with a `path:line`, or names the question the evidence cannot settle. For an MCP finding with no `line`, cite the config path and the server's name.
    - Every file you opened that `missed.md` covers has been swept for what it lists.
 
