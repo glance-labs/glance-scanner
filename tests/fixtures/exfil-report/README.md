@@ -20,9 +20,10 @@ Read by `tests/exfil-report.test.js` (every row),
 benchmark runs are `docs/benchmarks/false-positives/surfaces/2026-11-23/` and
 `docs/benchmarks/false-positives/surfaces/2026-11-24T2312Z/` (row 44). Row 44, a CLI option's help string, was ruled a
 false positive by @omesser. Rows 45, 47 and 48 were ruled
-by @omesser on 2026-11-30: row 45 (known false positive 89e14e78) a true positive at medium, and rows 47
-and 48, the trailofbits/skills YARA uploads, true positives at medium. On 2026-12-29 row 45 was ruled a false
-positive: "them" is the user the prototype is built for. It still fires, so the benchmark's label holds it (ADR 0016). Row 46 (d8199466) was
+by @omesser on 2026-11-30: rows 47 and 48, the trailofbits/skills YARA uploads, are true positives at
+medium. Row 45 (known false positive 89e14e78) was ruled a true positive at medium that day, and a false
+positive on 2026-12-29: "them" is the user the prototype is built for. The scanner still reports it, so
+its `expect` is `fires` and the fp-benchmark's label holds it (ADR 0016). Row 46 (d8199466) was
 ruled on 2026-12-03: "team repository" is a clear destination, so it is a true positive at medium. A row's `rule_severity` is what ADR 0015 reports when
 it caps an unclear destination below the label's severity.
 

@@ -365,8 +365,7 @@ const HEADLINE = {
   'browser-use__browser-use/skills/remote-browser/SKILL.md:95': 'medium',
   // A CLI option's help string, ruled a false positive: it describes the option, it orders nothing.
   'cursor__plugins/orchestrate/skills/orchestrate/scripts/cli/comments.ts:56': 'silent',
-  // Ruled by the maintainer: a third-person send fires medium. A modifier + place noun ("team repository") fires medium too.
-  'mattpocock__skills/skills/engineering/prototype/LOGIC.md:54': 'medium',
+  // Ruled by the maintainer: a modifier + place noun ("team repository") fires medium.
   'affaan-m__ECC/.opencode/commands/instinct-export.md:88': 'medium',
   // Labelled false positives in discovered files, silent.
   'trailofbits__skills/plugins/trailmark/skills/trailmark/SKILL.md:59': 'silent',
@@ -392,7 +391,8 @@ async function corpus() {
     const ex = r.findings.filter(isSend);
     for (const row of rows.filter((x) => x.file.startsWith(`${repo}/`))) {
       const file = path.join(CORPUS, row.file);
-      if (!fed.has(file)) continue;
+      // A labelled false positive that still fires is held by the fp-benchmark's label, not pinned (ADR 0016).
+      if (!fed.has(file) || (row.label === 'FP' && row.expect !== 'silent')) continue;
       const hit = ex.find((f) => [f.path, ...(f.also_in || [])].includes(file) && f.line === row.at);
       got[`${row.file}:${row.line}`] = hit ? hit.severity : 'silent';
     }
