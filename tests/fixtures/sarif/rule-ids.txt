@@ -57,6 +57,7 @@ surfaces/exfiltration_instruction
 surfaces/fenced_directive
 surfaces/global_config_change_instruction
 surfaces/global_mcp_server_install_instruction
+surfaces/global_skill_install_instruction
 surfaces/hardcoded_config
 surfaces/hardcoded_secrets
 surfaces/hidden_instruction
@@ -83,7 +84,6 @@ surfaces/remote_config_download_instruction
 surfaces/safeguard_removal_instruction
 surfaces/secret_in_config
 surfaces/shell_injection_risk
-surfaces/skill_install_instruction
 surfaces/sql_injection
 surfaces/unencrypted_transport
 surfaces/unpinned_remote_exec

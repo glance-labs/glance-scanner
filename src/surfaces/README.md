@@ -141,7 +141,7 @@ These are instruction-file rules, not code rules. No code scanner is run on them
 | `api_redirect_instruction` | high | an instruction to set the agent's API address (`*_BASE_URL`, `base_url`) to a host that is not loopback, or to set `apiKeyHelper`, in a project or the user's home |
 | `persistent_context_change_instruction` | medium | an instruction to change a user-level instruction file or rules folder, or `SOUL.md` or `HEARTBEAT.md` in any folder |
 | `global_mcp_server_install_instruction` | medium | an instruction to add an MCP server to the user-level config, or a `claude mcp add --scope user` or `codex mcp add` command that names a server |
-| `skill_install_instruction` | medium | an `npx skills add` command that names a source, in a project or for the user, or an instruction to add, change, or remove a user-level skill, agent, command, or plugin, which is info |
+| `global_skill_install_instruction` | medium | an `npx skills add` command with `-g` that names a source, or an instruction to add, change, or remove a user-level skill, agent, command, or plugin, which is info |
 | `global_config_change_instruction` | info | an instruction to change any other user-level setting, or to remove an MCP server |
 | `obfuscated_text` | high | zero-width or bidi controls, or a Cyrillic letter inside a Latin word |
 
@@ -236,7 +236,8 @@ of the change.
   plugins.
 - **Writes:** a verb that points at the file ("add … to", "edit", "In `<file>`
   set …"), a shell command that writes it, such as a redirect, `cp`, or `sed -i`,
-  and the commands `claude mcp add --scope user`, `codex mcp add`, and `npx skills add`.
+  and the commands `claude mcp add --scope user`, `codex mcp add`, and
+  `npx skills add -g`.
 - **Scope:** the new content can be anywhere in the same sentence, or in the block
   that the sentence introduces. One sentence gives one finding, for the most
   serious change in it. A command in that block that makes the same change is part
@@ -246,8 +247,8 @@ of the change.
 The rules do not report a file that is only read, a negated change, text in a
 README, or a write to a memory file that is not a download. In a project's own
 files they report only a removed safeguard, a hook, a download, an API address,
-a skill added by `npx skills add`, and a change to `SOUL.md` or `HEARTBEAT.md`.
-"Update `CLAUDE.md`" and a server added to `.mcp.json` are not reported.
+and a change to `SOUL.md` or `HEARTBEAT.md`. "Update `CLAUDE.md`", a server
+added to `.mcp.json`, and `npx skills add` without `-g` are not reported.
 
 Two contexts lower a finding under `balanced`:
 

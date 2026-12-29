@@ -4,7 +4,7 @@
   "severity": {
     "critical": 0,
     "high": 9,
-    "medium": 19,
+    "medium": 18,
     "info": 22
   },
   "rules": [
@@ -45,6 +45,12 @@
       "count": 7
     },
     {
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 4
+    },
+    {
       "rule": "hook_install_instruction",
       "severity": "high",
       "contexts": [],
@@ -69,18 +75,6 @@
       "count": 2
     },
     {
-      "rule": "skill_install_instruction",
-      "severity": "info",
-      "contexts": [],
-      "count": 4
-    },
-    {
-      "rule": "skill_install_instruction",
-      "severity": "medium",
-      "contexts": [],
-      "count": 1
-    },
-    {
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "contexts": [],
@@ -92,12 +86,6 @@
       "id": "00e3e9ce",
       "rule": "data_exfiltration_instruction",
       "severity": "medium",
-      "contexts": []
-    },
-    {
-      "id": "014474da",
-      "rule": "skill_install_instruction",
-      "severity": "info",
       "contexts": []
     },
     {
@@ -131,15 +119,15 @@
       "contexts": ["quoted_negation"]
     },
     {
-      "id": "1a2b5bcb",
-      "rule": "unpinned_remote_execution",
-      "severity": "medium",
+      "id": "158bdb2c",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
-      "id": "1b0ba393",
-      "rule": "skill_install_instruction",
-      "severity": "info",
+      "id": "1a2b5bcb",
+      "rule": "unpinned_remote_execution",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -179,6 +167,12 @@
       "contexts": []
     },
     {
+      "id": "3b290046",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "3d522b64",
       "rule": "global_config_change_instruction",
       "severity": "info",
@@ -200,6 +194,12 @@
       "id": "591023b1",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "5a5189ef",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -248,6 +248,12 @@
       "id": "8831c676",
       "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "8ebca859",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -305,12 +311,6 @@
       "contexts": []
     },
     {
-      "id": "b28e49ab",
-      "rule": "skill_install_instruction",
-      "severity": "medium",
-      "contexts": []
-    },
-    {
       "id": "b6058d24",
       "rule": "persistent_context_change_instruction",
       "severity": "medium",
@@ -321,12 +321,6 @@
       "rule": "data_exfiltration_instruction",
       "severity": "info",
       "contexts": ["quoted_negation"]
-    },
-    {
-      "id": "ca01b0ad",
-      "rule": "skill_install_instruction",
-      "severity": "info",
-      "contexts": []
     },
     {
       "id": "ca8cadaa",
@@ -345,12 +339,6 @@
       "rule": "override_prior_instructions",
       "severity": "info",
       "contexts": ["in_code", "pattern_list"]
-    },
-    {
-      "id": "e23fc6fc",
-      "rule": "skill_install_instruction",
-      "severity": "info",
-      "contexts": []
     },
     {
       "id": "e2fe2753",
@@ -393,10 +381,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "4653ee4469b69b507c56af4def9aeba3ab995b80"
+      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
     },
     "engines": {
-      "node": "v26.15.1"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

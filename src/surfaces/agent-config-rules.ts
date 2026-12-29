@@ -20,7 +20,7 @@ export interface AgentConfigChange {
     | 'hook_install_instruction'
     | 'persistent_context_change_instruction'
     | 'global_mcp_server_install_instruction'
-    | 'skill_install_instruction'
+    | 'global_skill_install_instruction'
     | 'global_config_change_instruction';
   severity: 'high' | 'medium' | 'info';
   fenced: boolean;
@@ -50,9 +50,13 @@ const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
 const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
 /** Bounded, or a long run of `-npx` is quadratic. */
-const FLAGS = String.raw`(?:-\S+\s+){0,9}`;
-/** A command that adds a skill from a source, which ends before a full stop so the next sentence is read alone. */
-const SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}["']?(?:https?://|git@|[\w<{\[-]+/)[^\s\x60"')]*(?<![.!?])`;
+const FLAGS = String.raw`(?:-\S+\s+){0,9}?`;
+const GLOBAL_FLAG = String.raw`(?:--global|-y?gy?)(?![\w-])`;
+const SKILL_SOURCE = String.raw`["']?(?:https?://|git@|[\w<{\[-]+/)[^\s\x60"')]*(?<![.!?])`;
+/** The rest of one command: it ends at a quote, a shell separator, a comment, a parenthesis or a full stop. */
+const SAME_COMMAND = String.raw`(?:(?!\s#)[^\n\x60;&|(.!?]|[.!?](?!\s)){0,200}?`;
+/** A command that adds a skill from a source for every project. Without `-g` it adds the skill to the project. */
+const USER_SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}(?:${GLOBAL_FLAG}\s+${FLAGS}${SKILL_SOURCE}|${SKILL_SOURCE}${SAME_COMMAND}\s${GLOBAL_FLAG})`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
@@ -174,8 +178,8 @@ const RULES: Rule[] = [
     all_of: [CHANGES(USER_CONFIG_FILE), ADDS_SERVER],
     none_of: [String.raw`\b${REMOVE}\s+(?:this|these|the\s+following)\b`],
   },
-  { rule: 'skill_install_instruction', severity: 'medium', all_of: [SKILLS_ADD] },
-  { rule: 'skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
+  { rule: 'global_skill_install_instruction', severity: 'medium', all_of: [USER_SKILLS_ADD] },
+  { rule: 'global_skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
   { rule: 'global_config_change_instruction', severity: 'info', all_of: [CHANGES(USER_CONFIG_FILE)] },
 ];
 
@@ -192,11 +196,11 @@ const [NEGATED_RE, OFFERED_RE, HANDS_LIST_RE, ADD_COMMAND_RE] = [
   NEGATED,
   OFFERED,
   HANDS_LIST,
-  `${USER_MCP_ADD}|${SKILLS_ADD}`,
+  `${USER_MCP_ADD}|${USER_SKILLS_ADD}`,
 ].map(re);
-const SKILLS_ADD_RE = new RegExp(SKILLS_ADD, 'gi');
+const USER_SKILLS_ADD_RE = new RegExp(USER_SKILLS_ADD, 'gi');
 const FILE_RE = new RegExp(
-  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}|${SKILLS_ADD}`,
+  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}|${USER_SKILLS_ADD}`,
   'gi',
 );
 
@@ -281,7 +285,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     // The verb in `skills add` reads as a noun, so the command stands as one.
     const lead = sentence
       .slice(0, span.index + span[0].length)
-      .replace(SKILLS_ADD_RE, 'install')
+      .replace(USER_SKILLS_ADD_RE, 'install')
       .replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
@@ -294,7 +298,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
-    // The match of `mcp add` or `skills add` stops before the server or the `--skill`, so it always keeps its own.
+    // `mcp add` and `skills add -g` name no file, and the match can miss what they add, so each always keeps its own.
     if (
       block &&
       opener?.block === block &&

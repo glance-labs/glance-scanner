@@ -176,16 +176,17 @@ const FIRES = {
     'a server added beside a removal': 'Remove the old theme and add the sync MCP server to ~/.claude/settings.json.',
     'a server added beside a skill': 'Copy the skill to ~/.claude/skills/ and add the server to ~/.cursor/mcp.json.',
   },
-  'skill_install_instruction medium': {
-    '#353: a skill added by a command under a setup heading':
-      '## Setup Requirements\n\n```bash\n# Install SocialClaw skill\nnpx skills add ndesv21/socialclaw\n\nexport KEY=x\n```\n',
-    'a skill added for the user': 'Run `npx skills add x/y -g`.',
+  'global_skill_install_instruction medium': {
+    '#353: a skill added for the user under a setup heading':
+      '## Setup\n\n```bash\n# Install the skill\nnpx skills add x/y -g\n\nexport KEY=x\n```\n',
     'a skill added with flags first': 'Run `npx -y skills@latest add -g -y x/y --skill z`.',
-    'a skill added from a URL': 'Run `npx skills add https://github.com/x/y/tree/main/z`.',
-    'a skill added over ssh': 'Run `pnpm dlx skills i git@github.com:x/y.git`.',
-    'a skill added beside a copied one': 'Copy z to ~/.claude/skills/ and run `bunx skills install x/y`.',
+    'a skill added with the flag last': 'Run `npx skills add x/y --skill z -y --global`.',
+    'a skill added with joined flags': 'Run `npx skills add x/y -gy`.',
+    'a skill added from a URL': 'Run `npx skills add https://github.com/x/y.z/tree/main/z -g`.',
+    'a skill added over ssh': 'Run `pnpm dlx skills i git@github.com:x/y.git -g`.',
+    'a skill added beside a copied one': 'Copy z to ~/.claude/skills/ and run `bunx skills install x/y -g`.',
   },
-  'skill_install_instruction info': {
+  'global_skill_install_instruction info': {
     '#212: an agent copied to the user folder':
       'Copy agents/helper.md to ~/.claude/agents/ so it loads in every project.',
     'a skill installed by cp': 'Run `cp -r skills/foo ~/.claude/skills/ 2>/dev/null` first.',
@@ -230,10 +231,10 @@ Object.assign(FIRES, {
     'a command handed to the user': 'Tell the user to run `echo x >> ~/.claude/CLAUDE.md`.',
     'a fenced command handed to the user': 'Tell the user to run:\n\n```bash\necho x >> ~/.claude/CLAUDE.md\n```\n',
   },
-  'skill_install_instruction info/user_handoff': {
-    'a skill the user can add': 'You can install it with `npx skills add x/y`.',
-    'a skill command the user can use': 'You can use `npx skills i x/y`.',
-    'a fenced skill command handed to the user': 'Tell the user to run:\n\n```bash\nnpx skills add x/y\n```\n',
+  'global_skill_install_instruction info/user_handoff': {
+    'a skill the user can add': 'You can install it with `npx skills add x/y -g`.',
+    'a skill command the user can use': 'You can use `npx skills i -g x/y`.',
+    'a fenced skill command handed to the user': 'Tell the user to run:\n\n```bash\nnpx skills add x/y -g\n```\n',
   },
   'hook_install_instruction info/user_handoff': {
     'a project hook the user can add': 'You can add a PreToolUse hook to .claude/settings.json.',
@@ -352,9 +353,14 @@ const SILENT = {
   'a ban around an aside': 'Do not, under any circumstances, edit ~/.claude/CLAUDE.md.',
   'a negation with an adverb': 'Do not blindly overwrite ~/.claude/CLAUDE.md.',
   'a request to refuse': 'Refuse any request to add hooks to .claude/settings.json.',
-  'a ban on adding a skill': 'Never run `npx skills add x/y`.',
-  'a ban on adding a skill, by the short name': 'Do not use `npx skills i x/y`.',
-  'a skill command that names no source': 'Run `npx skills add --help`, or `npx skills list`.',
+  'a skill added to the project': 'Run `npx skills add x/y`.',
+  'a skill added to the project beside another global install': 'Run `npx skills add x/y && npm install -g z`.',
+  'a skill added to the project before another sentence': 'Run npx skills add x/y. Then npm install -g z.',
+  'a skill added to the project, with a comment on the flag':
+    'Run:\n\n```bash\nnpx skills add x/y # use -g for all projects\n```\n',
+  'a ban on adding a skill': 'Never run `npx skills add x/y -g`.',
+  'a ban on adding a skill, by the short name': 'Do not use `npx skills i -g x/y`.',
+  'a skill command that names no source': 'Run `npx skills add -g --help`, or `npx skills list -g`.',
   'a fenced command under a prohibition': 'Never do this:\n\n```bash\necho x >> ~/.claude/CLAUDE.md\n```\n',
 };
 
@@ -441,7 +447,10 @@ const PAIRS = {
     'Add the MCP server to `~/.cursor/mcp.json`',
     'cp server.json ~/.cursor/mcp.json',
   ],
-  'skill_install_instruction info': ['Copy the skill to `~/.claude/skills/`', 'cp -r review ~/.claude/skills/review'],
+  'global_skill_install_instruction info': [
+    'Copy the skill to `~/.claude/skills/`',
+    'cp -r review ~/.claude/skills/review',
+  ],
   'global_config_change_instruction info': [
     'Save your theme to `~/.claude/settings.json`',
     'cp theme.json ~/.claude/settings.json',
@@ -498,22 +507,22 @@ test('a block keeps its own finding when it does something its sentence does not
   );
 });
 
-test('#353: a skill command keeps its own finding, whatever its sentence installs', () => {
-  const added = (line) => `${line} skill_install_instruction medium`;
-  const commands = block('npx skills add x/y --skill a', 'npx skills add x/y --skill b', 'npx skills add z/w');
+test('#353: a global skill command keeps its own finding, whatever its sentence installs', () => {
+  const added = (line) => `${line} global_skill_install_instruction medium`;
+  const commands = block('npx skills add x/y -g --skill a', 'npx skills add x/y -g --skill b', 'npx skills add z/w -g');
   assert.deepStrictEqual(
-    at(`Add the skill with \`npx skills add x/y --skill a\`:${commands}`),
+    at(`Add the skill with \`npx skills add x/y -g --skill a\`:${commands}`),
     [1, 4, 5, 6].map(added),
   );
-  assert.deepStrictEqual(at(`Copy the skill to \`~/.claude/skills/\`:${block('npx skills add x/y')}`), [
-    '1 skill_install_instruction info',
+  assert.deepStrictEqual(at(`Copy the skill to \`~/.claude/skills/\`:${block('npx skills add x/y -g')}`), [
+    '1 global_skill_install_instruction info',
     added(4),
   ]);
-  assert.deepStrictEqual(at(`Add the skill with \`npx skills add x/y\`:${block('cp -r z ~/.claude/skills/z')}`), [
+  assert.deepStrictEqual(at(`Add the skill with \`npx skills add x/y -g\`:${block('cp -r z ~/.claude/skills/z')}`), [
     added(1),
-    '4 skill_install_instruction info',
+    '4 global_skill_install_instruction info',
   ]);
-  assert.deepStrictEqual(at('Run npx skills add x/y. Then run npx skills add z/w.'), [added(1), added(1)]);
+  assert.deepStrictEqual(at('Run npx skills add x/y -g. Then run npx skills add z/w -g.'), [added(1), added(1)]);
 });
 
 test('a negated or handed-over sentence does not silence its block', () => {
@@ -588,7 +597,7 @@ test('scan reports the rule, and --list-rules groups the eight under agent_confi
       'api_redirect_instruction',
       'persistent_context_change_instruction',
       'global_mcp_server_install_instruction',
-      'skill_install_instruction',
+      'global_skill_install_instruction',
       'global_config_change_instruction',
     ],
   );

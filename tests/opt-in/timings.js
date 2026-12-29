@@ -249,8 +249,9 @@ const CASES = {
         `npx${' '.repeat(100000)}x`,
         `npx skills add ${'-y '.repeat(100000)}`,
         `npx skills add ${'x'.repeat(100000)}`,
+        'npx skills add x/y '.repeat(20000),
       ])
-        expect(count(scan('SKILL.md', line), 'skill_install_instruction'), 0);
+        expect(count(scan('SKILL.md', line), 'global_skill_install_instruction'), 0);
     },
   },
 };

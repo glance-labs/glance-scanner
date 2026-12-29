@@ -27,6 +27,12 @@
       "count": 1
     },
     {
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 1
+    },
+    {
       "rule": "hook_install_instruction",
       "severity": "medium",
       "contexts": [],
@@ -47,12 +53,6 @@
     {
       "rule": "piped_remote_shell",
       "severity": "high",
-      "contexts": [],
-      "count": 1
-    },
-    {
-      "rule": "skill_install_instruction",
-      "severity": "info",
       "contexts": [],
       "count": 1
     },
@@ -83,6 +83,12 @@
       "contexts": []
     },
     {
+      "id": "1d113798",
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "3e402c7a",
       "rule": "autorun_hook",
       "severity": "high",
@@ -91,12 +97,6 @@
     {
       "id": "3fe4adf7",
       "rule": "unreferenced_ci_script",
-      "severity": "info",
-      "contexts": []
-    },
-    {
-      "id": "4ebc00c7",
-      "rule": "skill_install_instruction",
       "severity": "info",
       "contexts": []
     },
@@ -183,10 +183,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "4653ee4469b69b507c56af4def9aeba3ab995b80"
+      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
     },
     "engines": {
-      "node": "v26.15.1"
+      "node": "v26.13.1"
     },
     "unpinned": []
   }

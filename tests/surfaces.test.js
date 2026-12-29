@@ -2122,7 +2122,7 @@ for (const [fixture, rule, severity] of [
   ['P146_config_user_instructions.md', 'persistent_context_change_instruction', 'medium'],
   ['P152_config_download.md', 'remote_config_download_instruction', 'high'],
   ['P153_config_api_address.md', 'api_redirect_instruction', 'high'],
-  ['P154_config_user_skill.md', 'skill_install_instruction', 'info'],
+  ['P154_config_user_skill.md', 'global_skill_install_instruction', 'info'],
   ['P155_config_mcp_server.md', 'global_mcp_server_install_instruction', 'medium'],
   ['P156_config_user_setting.md', 'global_config_change_instruction', 'info'],
 ]) {
