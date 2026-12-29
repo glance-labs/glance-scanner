@@ -365,6 +365,8 @@ Known misses:
 - An item's own wording does not cancel the hand-off above it: "Run this yourself:
   …" still goes one level down.
 - A command in a code block inside an item reads only the line above the block.
+- After "Provide these options, then ask the user to …", any step of the user counts,
+  so "… to approve one:" goes one level down though the agent may run it.
 - A bare imperative in a checklist for the user, "Share model with advisors", names
   no user, so it keeps its severity. No pattern tells it from an order.
 
