@@ -249,6 +249,9 @@ Object.assign(FIRES['global_mcp_server_install_instruction medium'], {
   'a list the agent runs while the user waits': listed(
     'Provide one of these options, then ask the user to wait while you run it:',
   ),
+  'a list the agent may run without asking': listed('You can run these without asking the user:'),
+  'a list the agent tells the user about': listed('Tell the user you will make these changes:'),
+  'a list the user only confirms': listed('Ask the user to confirm the following changes:'),
   'options the agent picks from': listed('Pick one of these setup options, then ask the user to restart:'),
   'options with no user named': listed('Provide one of these setup options:'),
   'a negated hand-off above a list': listed('Do not ask the user to run these:'),

@@ -178,9 +178,9 @@ const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|unde
 const re = (source: string) => new RegExp(source, 'i');
 const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));
 /** The user's step in full: no other step follows or waits on it, and the agent does not act. */
-const TO_THE_END = String.raw`(?:(?!\b(?:and|then|before|after|while|until|you|yourself|agent)\b)[^.;:])*:$`;
+const TO_THE_END = String.raw`(?:(?!\b(?:and|then|before|after|while|until|without|you|yourself|agent)\b)[^.;:])*:$`;
 /** A line that hands the user the list below it. It opens with the hand-off: "Run these, then ask the user to …" does not. */
-const HANDS_LIST = String.raw`^(?:(?:if|when)\b[^.;:]{0,80},\s*)?(?:${OFFERED}|(?:provide|offer|give|show)\s+(?:the\s+user\s+)?(?:one\s+of\s+)?(?:these|the\s+following)\s+(?:[\w-]+\s+)?options,?\s+(?:and\s+)?(?:then\s+)?(?:ask|tell)\s+the\s+user\s+to\b)${TO_THE_END}`;
+const HANDS_LIST = String.raw`^(?:(?:if|when)\b[^.;:]{0,80},\s*)?(?:(?:(?:you|users?)\s+(?:can|could|may|might)|(?:ask|tell)\s+(?:the|your)\s+(?:users?|human(?:\s+partner)?)\s+to)\s+(?:${VERB}|\brun\b)|(?:provide|offer|give|show)\s+(?:the\s+user\s+)?(?:one\s+of\s+)?(?:these|the\s+following)\s+(?:[\w-]+\s+)?options,?\s+(?:and\s+)?(?:then\s+)?(?:ask|tell)\s+the\s+user\s+to\b)${TO_THE_END}`;
 const [NEGATED_RE, OFFERED_RE, HANDS_LIST_RE] = [NEGATED, OFFERED, HANDS_LIST].map(re);
 const FILE_RE = new RegExp(
   `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}`,
