@@ -56,7 +56,7 @@
         },
         "triage_intent": {
           "enum": ["expected", "unexpected", "malicious", "undecided", null],
-          "description": "Optional: the intent verdict of skills/triage-findings. None when triage is likely_false_positive."
+          "description": "Optional: the intent verdict of skills/triage-findings."
         },
         "agent_label": {
           "enum": ["true-positive", "false-positive", "downgraded-ok", null],

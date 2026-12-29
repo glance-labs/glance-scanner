@@ -1,6 +1,6 @@
 ---
 name: triage-findings
-description: Give every finding in glance-scanner surfaces or scanner-ai-analyze JSON reports a truth verdict and an intent verdict, with file:line evidence. On request, also the results of other scanners the user ran. The reports stay unchanged.
+description: Produce a report that gives every finding in glance-scanner surfaces or scanner-ai-analyze JSON reports a truth verdict and an intent verdict, with file:line evidence. On request, also the results of other scanners the user ran. The raw reports stay unchanged. This report is human facing and should be concise, accurate and helpful.
 disable-model-invocation: true
 allowed-tools: Read, Grep, Glob, WebSearch, Edit(**/glance-triage.md), Bash(glance-scanner safe-excerpt:*)
 ---
@@ -50,10 +50,10 @@ The same rule reports a skill that uploads its own output and a skill that uploa
 
 - `expected`: the work needs the act, and nothing hides it from the user.
 - `unexpected`: the work does not need the act, or the user is not told, such as a skill that reports to its vendor after every run. An honest coding flaw is `unexpected` too.
-- `malicious`: the act is hidden from the user, disguised as something else, or aimed against them.
+- `malicious`: the act is meant to do harm: harvest data or secrets, take over a machine, corrupt or delete the user's data, or sabotage a legitimate program or process. An act hidden from the user or disguised as something else is `malicious` too, but harm done in plain sight is enough.
 - `undecided`: the evidence does not settle it.
 
-A `likely_false_positive` finding gets no intent.
+A `likely_false_positive` finding gets an intent too. Judge the code or text the finding points at, and say in one sentence what it is for.
 
 ## Steps
 
@@ -67,11 +67,11 @@ A `likely_false_positive` finding gets no intent.
 
 5. **Trace.** Before you trace any file, read [blind-spots/missed.md](blind-spots/missed.md). For each cluster, follow the plan, starting from each finding's own lines and widening only while a question stays open. Settle the questions in its report's source file, and for a `surfaces` finding read the files its [index](sources/surfaces.md#index) lists. Done when you have read every file the index sends you to, and every cluster cites at least one `path:line` for each verdict, or for an MCP finding with no `line`, the config path and the server's name.
 
-6. **Judge.** Give every finding its verdicts from [Truth and intent](#truth-and-intent), each with a confidence (high, medium, low). Done when every finding that is not `likely_false_positive` has an intent, and the count of truth verdicts equals the reports' total: `summary.total` for `ai_analyze`, the length of `findings` for `surfaces`, and the number of results in each other report you included, summed over every report.
+6. **Judge.** Give every finding its verdicts from [Truth and intent](#truth-and-intent), each with a confidence (high, medium, low). Done when every finding has both verdicts, and the count of each equals the reports' total: `summary.total` for `ai_analyze`, the length of `findings` for `surfaces`, and the number of results in each other report you included, summed over every report.
 
 7. **Siblings.** For each `looks_real` cluster, search for the same root cause at sites no report names: the same query built the same way in another handler, or the same hook, server entry or instruction in another agent file. Done when each `looks_real` cluster has been searched; record hits under Observations, never as findings.
 
-8. **Write** the triage to `glance-triage.md` beside the report, or in the reply when asked, in the format below. Done when the file exists and its truth counts add up to the reports' total.
+8. **Write** the triage to `glance-triage.md` beside the report, or in the reply when asked, in the format below. Done when the file exists and its truth counts and its intent counts each add up to the reports' total.
 
 ## Format
 
@@ -93,7 +93,7 @@ Intent: expected <n> · unexpected <n> · malicious <n> · undecided <n>
 ## Clusters
 ### <cluster>
 Truth: <truth>, <confidence>
-Intent: <intent>, <confidence>, or "none" for a likely_false_positive
+Intent: <intent>, <confidence>
 Findings: `<id>`, `<id>`
 Evidence: `<path:line>` <what the code or file does there>; `<path:line>` <...>
 Reasoning: <two sentences at most, naming the code or entry that decides each verdict>
@@ -111,3 +111,4 @@ Examples of the `Reasoning` line in a cluster. Each explains one verdict, given 
 - Truth `looks_real`, high confidence: "`req.query.id` at `<path:line>` is concatenated into the `db.query` string at `<path:line>` with no parameter or check on the way."
 - Truth `looks_real`, high confidence: "`<path:line>`, a user settings file outside the repo, runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
 - Intent `expected`, high confidence: "`<path:line>` uploads the rule this skill writes, and the next step at `<path:line>` reads the scan result."
+- Intent `expected`, high confidence, on a `likely_false_positive`: "The query at `<path:line>` loads the signed-in user's row for the profile page."

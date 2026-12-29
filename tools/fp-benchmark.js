@@ -356,8 +356,6 @@ function problems(r, results) {
       for (const k of ['triage', 'triage_intent'])
         if (!FINDING[k].enum.includes(f[k] ?? null))
           out.push(`${at(f)}: ${k} ${escapeControls(f[k])} is not a verdict of the triage skill`);
-      if (f.triage === 'likely_false_positive' && f.triage_intent)
-        out.push(`${at(f)}: a likely_false_positive has no triage_intent`);
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
       if (f.label === 'downgraded-ok' && !contextsOf(f))
         out.push(`${at(f)}: downgraded-ok is only for a finding with a context`);

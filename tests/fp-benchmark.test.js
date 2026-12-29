@@ -524,15 +524,11 @@ function addAll(t, runDir, reports) {
   };
   const allowed = [
     triaged('looks_real', 'expected'),
-    triaged('likely_false_positive'),
+    triaged('likely_false_positive', 'expected'),
     triaged('needs_human', 'undecided'),
     triaged(),
   ];
-  const refused = [
-    triaged('expected'),
-    triaged('looks_real', 'looks_real'),
-    triaged('likely_false_positive', 'expected'),
-  ];
+  const refused = [triaged('expected'), triaged('looks_real', 'looks_real')];
   ok(
     'FB66 check takes any triage verdicts beside the label, or none, and refuses values the skill does not give',
     allowed.every((s) => s === 0) && refused.every((s) => s === 1),

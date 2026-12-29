@@ -82,7 +82,7 @@ replaces `categories`.
 
 **`triage-findings` gives each finding an intent verdict beside its truth verdict.**
 Truth is still `looks_real`, `likely_false_positive`, or `needs_human`. Intent is `expected`, `unexpected`, `malicious`,
-or `undecided`, and a `likely_false_positive` finding has none. A send that the skill's work needs, such as a push to
+or `undecided`. A send that the skill's work needs, such as a push to
 GitHub, is now `looks_real` and `expected`, not a likely false positive.
 
 **Three names of bundled detector rules are gone from `detector list` and `detector lint`.**
