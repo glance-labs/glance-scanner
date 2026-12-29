@@ -177,6 +177,8 @@ function carry(r, entry) {
       const o = byId.get(f.id);
       if (!o?.label || o.severity !== f.severity || ruleOf(o) !== f.rule || contextsOf(o) !== contextsOf(f)) continue;
       Object.assign(f, {
+        triage: o.triage,
+        triage_intent: o.triage_intent,
         agent_label: o.agent_label,
         label: o.label,
         by: 'carried',
@@ -351,6 +353,11 @@ function problems(r, results) {
           `${at(f)}: label ${escapeControls(f.label)} is not one of ${FINDING.label.enum.filter(Boolean).join(', ')}`,
         );
       if (!FINDING.by.enum.includes(f.by) || !f.by) out.push(`${at(f)}: by must be agent, human or carried`);
+      for (const k of ['triage', 'triage_intent'])
+        if (!FINDING[k].enum.includes(f[k] ?? null))
+          out.push(`${at(f)}: ${k} ${escapeControls(f[k])} is not a verdict of the triage skill`);
+      if (f.triage === 'likely_false_positive' && f.triage_intent)
+        out.push(`${at(f)}: a likely_false_positive has no triage_intent`);
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
       if (f.label === 'downgraded-ok' && !contextsOf(f))
         out.push(`${at(f)}: downgraded-ok is only for a finding with a context`);

@@ -266,6 +266,8 @@ function addAll(t, runDir, reports) {
   edit(run1, (d) => {
     const one = d.repos.find((r) => r.repo === 'acme/one');
     Object.assign(one.findings[0], {
+      triage: 'looks_real',
+      triage_intent: 'expected',
       agent_label: 'false-positive',
       label: 'false-positive',
       by: 'agent',
@@ -329,12 +331,14 @@ function addAll(t, runDir, reports) {
   const apart = Object.fromEntries(repoOf(run2, 'acme/apart').findings.map((f) => [f.id, f]));
   const byId = Object.fromEntries(one.map((f) => [f.id, f]));
   ok(
-    'FB8 add carries a label and its agent_label for an id it has seen, with the run it came from',
+    'FB8 add carries a label, its agent_label and its triage for an id it has seen, with the run it came from',
     outs.every((o) => o.status === 0) &&
       byId.aaaa0001.label === 'false-positive' &&
       byId.aaaa0001.by === 'carried' &&
       byId.aaaa0001.from === '2026-01-01' &&
       byId.aaaa0001.note === 'a quoted example' &&
+      byId.aaaa0001.triage === 'looks_real' &&
+      byId.aaaa0001.triage_intent === 'expected' &&
       !!byId.aaaa0001.agent_label &&
       byId.aaaa0001.agent_label === repoOf(run1, 'acme/one').findings.find((f) => f.id === 'aaaa0001').agent_label,
     outs.map((o) => o.out).join('\n') + JSON.stringify(one),
@@ -512,6 +516,29 @@ function addAll(t, runDir, reports) {
       unsettled.status === 0,
     `${missing.out}\n${unknown.out}\n${unsettled.status} ${unsettled.out}`,
   );
+  const triaged = (triage, triage_intent) => {
+    edit(runDir, (d) => {
+      Object.assign(d.repos[0].findings[0], { agent_label: 'true-positive', triage, triage_intent });
+    });
+    return run(t, ['check', '--run', runDir]).status;
+  };
+  const allowed = [
+    triaged('looks_real', 'expected'),
+    triaged('likely_false_positive'),
+    triaged('needs_human', 'undecided'),
+    triaged(),
+  ];
+  const refused = [
+    triaged('expected'),
+    triaged('looks_real', 'looks_real'),
+    triaged('likely_false_positive', 'expected'),
+  ];
+  ok(
+    'FB66 check takes any triage verdicts beside the label, or none, and refuses values the skill does not give',
+    allowed.every((s) => s === 0) && refused.every((s) => s === 1),
+    `allowed ${allowed}, refused ${refused}`,
+  );
+  triaged();
   const lowered = (contexts) => {
     edit(runDir, (d) => {
       Object.assign(d.repos[0].findings[0], { severity: 'medium', contexts, label: 'downgraded-ok' });
