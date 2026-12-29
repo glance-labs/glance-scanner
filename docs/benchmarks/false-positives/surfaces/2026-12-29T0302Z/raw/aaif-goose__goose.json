@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "engine_version": "4.1.0",
-  "scanned_at": "2026-12-29T02:16:46.578Z",
+  "scanned_at": "2026-12-29T03:02:36.839Z",
   "policy": "balanced",
   "evidence": false,
   "memory_evidence": false,
   "warnings": [],
-  "total_scanned": 60,
+  "total_scanned": 13,
   "counts": {
     "critical": 0,
     "high": 1,
@@ -15,21 +15,28 @@
   },
   "findings": [
     {
-      "id": "45be601f",
+      "id": "29ab0cb0",
       "rule": "autorun_hook",
       "category": "automatic_execution",
       "severity": "high",
       "surface": "autorun",
-      "path": "./.claude/settings.json",
-      "line": 8
+      "path": "./examples/plugins/hello-hooks/hooks/hooks.json",
+      "line": 8,
+      "entries": 4,
+      "entry_lines": [
+        8,
+        18,
+        28,
+        39
+      ]
     },
     {
-      "id": "c66d6d1b",
+      "id": "03ff222a",
       "rule": "unreferenced_ci_script",
       "category": "suspicious_file",
       "severity": "info",
       "surface": "ci_script",
-      "path": "./.github/scripts/coverage_check/__main__.py"
+      "path": "./.github/scripts/pr-review-mcp.py"
     }
   ],
   "allowed": [],
