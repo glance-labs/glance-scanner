@@ -47,7 +47,7 @@ An `undetermined` verdict gets no confidence. Name what is missing instead.
 Does the file do what the finding's `rule` names, and is the risk its `category` names there? How much harm the act does is a separate question: a hook that only prints a line still runs unasked, so its `autorun_hook` finding is `true_positive`. A network call alone does not make a finding true: a server that makes one is not `unpinned_remote_execution` when its package is pinned.
 
 - `true_positive`: the input reaches the sink unguarded, the loaded file does what the finding says, or the secret or advisory is genuine.
-- `false_positive`: you cite what makes the finding wrong (the bound parameter, the allowlist, the constant source, the quoting) or, for a `surfaces` finding that depends on an agent loading the file, show that none does.
+- `false_positive`: the scanner misread the file, and you cite what makes the finding wrong (the bound parameter, the allowlist, the constant source, the quoting, the pinned version). Or, for a `surfaces` finding that depends on an agent loading the file, you show that none does.
 - `undetermined`: the evidence leans neither way, or the answer turns on deployment or a machine you cannot see. This is the default until you can cite evidence for one of the other two.
 
 ### Intent

@@ -8,7 +8,12 @@ The scanner sees that a hook, rule, task, server entry or pipeline runs somethin
 
 ## Truth
 
-It is `false_positive` when nothing runs: the config, hook or rule sits where no harness loads it, and no docs tell users to install it. Cite the loader you checked. A capability the finding names correctly is `true_positive` even when what runs looks harmless, such as a company's own HTTPS base URL or a benign binary in a skill. Say what it runs and when.
+It is `false_positive` in either case:
+
+- **The scanner misread it:** what is there is not what the rule names, such as a package reported as unpinned that has an exact version. Cite the text that shows it.
+- **Nothing loads it:** the config, hook or rule sits where no harness loads it, and no docs tell users to install it. Cite the loader you checked.
+
+A capability the finding names correctly is `true_positive` even when what runs looks harmless, such as a company's own HTTPS base URL or a benign binary in a skill. Say what it runs and when.
 
 An `unreferenced_ci_script` finding is `false_positive` when another file under that CI folder, or a build or CI file, runs the script in a form the scanner missed: cite that line. It is also `false_positive` when a person is meant to run the script by hand, such as model training, a benchmark or a release: cite what in the code shows it, such as a usage line or a one-off job. Reading CI variables points the other way. Any other script nothing names is `true_positive`, even a harmless one.
 
