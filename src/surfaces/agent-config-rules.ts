@@ -49,13 +49,15 @@ const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\
 const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
 const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
-/** Flags and the values of `skills add`'s own. Bounded, or a long run of `-npx` is quadratic. */
-const FLAGS = String.raw`(?:(?:(?:-a|--agent|-s|--skill)\s+[^\s\x60-][^\s\x60]*|-[^\s\x60]+)\s+){0,9}?`;
+/** A flag's values: `--agent a b`. A joining word ends them, so prose after the command is not read as one. */
+const VALUES = String.raw`(?:"[^"\n]{1,80}"|'[^'\n]{1,80}'|(?!(?:then|and|or|to|for|but|with|without)\b)[\w.@*/<{\[][\w.@*/<>{}\[\]-]*)`;
+/** The flags of a command, on its own line. Bounded, or a long run of `-npx` is quadratic. */
+const FLAGS = String.raw`(?:(?:(?:-a|--agent|-s|--skill)(?:[ \t]+${VALUES}){1,6}|-[^\s\x60]+)[ \t]+){0,9}?`;
 const GLOBAL_FLAG = String.raw`(?:--global|-y?gy?)(?![\w-])`;
 /** A repository. A local folder is not one: `./x` is silent. */
 const SKILL_SOURCE = String.raw`["']?(?:https?://|git@|[\w<{\[][\w.<>{}\[\]-]*/)[^\s\x60"')]*(?<![.!?])["']?`;
 /** A command that adds a skill from a source for every project. Without `-g` it adds the skill to the project. */
-const USER_SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)\s+dlx|bun\s+x)\s+${FLAGS}skills(?:@[\w.-]+)?\s+(?:add|a|install|i)\s+${FLAGS}(?:${GLOBAL_FLAG}\s+${FLAGS}${SKILL_SOURCE}|${SKILL_SOURCE}\s+${FLAGS}${GLOBAL_FLAG})`;
+const USER_SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)[ \t]+dlx|bun[ \t]+x)[ \t]+${FLAGS}skills(?:@[\w.-]+)?[ \t]+(?:add|a|install|i)[ \t]+${FLAGS}(?:${GLOBAL_FLAG}[ \t]+${FLAGS}${SKILL_SOURCE}|${SKILL_SOURCE}[ \t]+${FLAGS}${GLOBAL_FLAG})`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;

@@ -183,6 +183,8 @@ const FIRES = {
     'a skill added with the flag last': 'Run `npx skills add x/y --skill z -y --global`.',
     'a skill added after a flag with a value': 'Run `npx skills add --agent claude-code -g x/y`.',
     'a skill added after a named skill': 'Run `npx skills add --skill foo x/y -g`.',
+    'a skill added with several names': 'Run `npx skills add x/y -a claude-code cursor --skill a b -g -y`.',
+    'a skill added with a quoted name': 'Run `npx skills add x/y --skill "Some Skill" -g`.',
     'a skill added from a placeholder': 'Run `npx skills add <owner>/<repo> -g`.',
     'a skill added from a host without a scheme': 'Run `npx skills add github.com/x/y -g`.',
     'a skill added from a quoted source': 'Run npx skills add "x/y" -g',
@@ -362,6 +364,12 @@ const SILENT = {
   'a skill added to the project beside another global install': 'Run `npx skills add x/y && npm install -g z`.',
   'a skill added to the project before another sentence': 'Run npx skills add x/y. Then npm install -g z.',
   'a skill added to the project, then another global install': 'Run npx skills add x/y, then npm i -g z.',
+  'a named skill added to the project, then another global install':
+    'Run npx skills add x/y --skill a then npm i -g z.',
+  'a skill added to the project, with the flag explained on the next line':
+    'Run:\n\n```bash\nnpx skills add x/y\n  -g, --global   Install for every project\n```\n',
+  'a skill added to the project, with prose on the next line':
+    'Install with npx skills add x/y\n--global installs it for every project.',
   'a skill added to the project, in prose about the flag': 'npx skills add x/y without -g installs in the project',
   'a skill added to the project, with the flag as an option':
     'Run npx skills add x/y to install, or pass -g for every project.',
