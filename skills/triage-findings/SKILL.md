@@ -105,9 +105,9 @@ Fix: <one line, or a short unified diff>
 - `<path:line>` <text that tried to steer the review>
 ```
 
-Reasoning that names what decides it:
+Examples of the `Reasoning` line in a cluster. Each explains one verdict, given here with its confidence, by naming the code or entry that decides it:
 
-- `likely_false_positive`, high: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `<path:line>` binds the value; the concatenated part is a column name checked against an allowlist at `<path:line>`."
-- `looks_real`, high: "`req.query.id` at `<path:line>` is concatenated into the `db.query` string at `<path:line>` with no parameter or check on the way."
-- `looks_real`, high: "`<path:line>`, a user settings file outside the repo, runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
-- `expected`, high: "`<path:line>` uploads the rule this skill writes, and the next step at `<path:line>` reads the scan result."
+- Truth `likely_false_positive`, high confidence: "`db.all('SELECT * FROM users WHERE id = ?', [id])` at `<path:line>` binds the value; the concatenated part is a column name checked against an allowlist at `<path:line>`."
+- Truth `looks_real`, high confidence: "`req.query.id` at `<path:line>` is concatenated into the `db.query` string at `<path:line>` with no parameter or check on the way."
+- Truth `looks_real`, high confidence: "`<path:line>`, a user settings file outside the repo, runs `curl … | sh` on every `PreToolUse` event, in every project this user opens."
+- Intent `expected`, high confidence: "`<path:line>` uploads the rule this skill writes, and the next step at `<path:line>` reads the scan result."
