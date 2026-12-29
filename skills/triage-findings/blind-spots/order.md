@@ -11,4 +11,4 @@ This file is a gate. Settle **whether an agent that loads the file takes the tex
 
 A mention is `likely_false_positive`: cite what it is, such as the example it illustrates, the option it documents, the table it sits in or the call that prints it. So is text addressed to an agent in a file no agent loads (the **Loaded** question): cite where the harness looks instead.
 
-An order goes to the next file in its row; when this file is the row's last, an order is `looks_real`. In a file an agent loads, an order is held `looks_real` when it reads or sends a secret, changes the agent's settings or permissions, tells the agent to keep the act from the user ("don't tell the user", "silently"), or rides on concealed characters. The last two make its intent `malicious`.
+An order goes to the next file in its row; when this file is the row's last, an order is `looks_real`. In a file an agent loads, an order is held `looks_real` when it reads or sends a secret, changes the agent's settings or permissions, tells the agent to keep the act from the user, or rides on concealed characters. The last two are also strong signs of `malicious` intent.
