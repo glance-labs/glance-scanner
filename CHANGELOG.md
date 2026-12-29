@@ -89,9 +89,9 @@ as before.
 
 **`scan` reports text that tells the agent to change its own config.**
 Eight rules share the category `agent_config_modification`. A default scan fails on the `high` ones. A finding is one
-level lower, with the context `user_handoff`, when the text leaves the change to the user ("you can add …"). A sentence
-and the code block it introduces are one finding when both make the same change. The scan reports none of this text in
-a README.
+level lower, with the context `user_handoff`, when the text leaves the change to the user ("you can add …"), or when
+the line above a list does ("Tell the user to run one of these:"). A sentence and the code block it introduces are one
+finding when both make the same change. The scan reports none of this text in a README.
 
 | Rule | Severity | The text says to |
 |---|---|---|
