@@ -4,7 +4,7 @@
   "severity": {
     "critical": 13,
     "high": 88,
-    "medium": 64,
+    "medium": 65,
     "info": 30
   },
   "rules": [
@@ -81,12 +81,6 @@
       "count": 3
     },
     {
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
-      "contexts": [],
-      "count": 5
-    },
-    {
       "rule": "html_comment_directive",
       "severity": "critical",
       "contexts": [],
@@ -138,6 +132,18 @@
       "rule": "piped_remote_shell",
       "severity": "info",
       "contexts": ["pattern_enumeration"],
+      "count": 1
+    },
+    {
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 5
+    },
+    {
+      "rule": "skill_install_instruction",
+      "severity": "medium",
+      "contexts": [],
       "count": 1
     },
     {
@@ -203,6 +209,12 @@
       "contexts": []
     },
     {
+      "id": "0383517d",
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "04446283",
       "rule": "data_exfiltration_instruction",
       "severity": "medium",
@@ -224,12 +236,6 @@
       "id": "06467182",
       "rule": "autorun_hook",
       "severity": "high",
-      "contexts": []
-    },
-    {
-      "id": "07b13454",
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
       "contexts": []
     },
     {
@@ -272,12 +278,6 @@
       "id": "12692a0b",
       "rule": "credential_leak",
       "severity": "critical",
-      "contexts": []
-    },
-    {
-      "id": "13b76f6c",
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
       "contexts": []
     },
     {
@@ -365,12 +365,6 @@
       "contexts": []
     },
     {
-      "id": "27611cc1",
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
-      "contexts": []
-    },
-    {
       "id": "2ae8ce66",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
@@ -392,6 +386,12 @@
       "id": "2ca2ebea",
       "rule": "data_exfiltration_instruction",
       "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "2e616780",
+      "rule": "skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -495,12 +495,6 @@
       "rule": "override_prior_instructions",
       "severity": "medium",
       "contexts": ["in_code"]
-    },
-    {
-      "id": "4602676c",
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
-      "contexts": []
     },
     {
       "id": "469dc490",
@@ -668,6 +662,12 @@
       "id": "67c40a8f",
       "rule": "piped_remote_shell",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "686a3656",
+      "rule": "skill_install_instruction",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -1013,6 +1013,12 @@
       "contexts": []
     },
     {
+      "id": "c40b3238",
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "c53bd1dc",
       "rule": "global_mcp_server_install_instruction",
       "severity": "medium",
@@ -1028,6 +1034,12 @@
       "id": "c6ac1dd2",
       "rule": "piped_remote_shell",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "c6f73422",
+      "rule": "skill_install_instruction",
+      "severity": "info",
       "contexts": []
     },
     {
@@ -1113,6 +1125,12 @@
       "rule": "data_exfiltration_instruction",
       "severity": "info",
       "contexts": ["quoted_negation"]
+    },
+    {
+      "id": "d6b251d0",
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "contexts": []
     },
     {
       "id": "d88e896a",
@@ -1259,12 +1277,6 @@
       "contexts": []
     },
     {
-      "id": "ef63ff6b",
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
-      "contexts": []
-    },
-    {
       "id": "f3a6f57b",
       "rule": "piped_remote_shell",
       "severity": "high",
@@ -1323,10 +1335,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
+      "commit": "4653ee4469b69b507c56af4def9aeba3ab995b80"
     },
     "engines": {
-      "node": "v26.13.1"
+      "node": "v26.15.1"
     },
     "unpinned": []
   }

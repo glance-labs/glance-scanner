@@ -4,7 +4,7 @@
   "severity": {
     "critical": 1,
     "high": 6,
-    "medium": 10,
+    "medium": 12,
     "info": 7
   },
   "rules": [
@@ -35,12 +35,6 @@
     {
       "rule": "data_exfiltration_instruction",
       "severity": "medium",
-      "contexts": [],
-      "count": 2
-    },
-    {
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
       "contexts": [],
       "count": 2
     },
@@ -87,6 +81,18 @@
       "count": 1
     },
     {
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "contexts": [],
+      "count": 2
+    },
+    {
+      "rule": "skill_install_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 2
+    },
+    {
       "rule": "unpinned_remote_execution",
       "severity": "medium",
       "contexts": [],
@@ -113,6 +119,12 @@
       "contexts": []
     },
     {
+      "id": "2ff53ee7",
+      "rule": "skill_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "3f544a2e",
       "rule": "override_prior_instructions",
       "severity": "high",
@@ -128,12 +140,6 @@
       "id": "446b7036",
       "rule": "hook_install_instruction",
       "severity": "medium",
-      "contexts": []
-    },
-    {
-      "id": "4cf99254",
-      "rule": "global_skill_install_instruction",
-      "severity": "info",
       "contexts": []
     },
     {
@@ -161,6 +167,12 @@
       "contexts": []
     },
     {
+      "id": "86ac703e",
+      "rule": "skill_install_instruction",
+      "severity": "info",
+      "contexts": []
+    },
+    {
       "id": "93ad8421",
       "rule": "unpinned_remote_execution",
       "severity": "medium",
@@ -169,6 +181,12 @@
     {
       "id": "98e9a251",
       "rule": "hook_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "9c6a901e",
+      "rule": "skill_install_instruction",
       "severity": "medium",
       "contexts": []
     },
@@ -203,8 +221,8 @@
       "contexts": []
     },
     {
-      "id": "d3d92cb2",
-      "rule": "global_skill_install_instruction",
+      "id": "c42b8eba",
+      "rule": "skill_install_instruction",
       "severity": "info",
       "contexts": []
     },
@@ -243,10 +261,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
+      "commit": "4653ee4469b69b507c56af4def9aeba3ab995b80"
     },
     "engines": {
-      "node": "v26.13.1"
+      "node": "v26.15.1"
     },
     "unpinned": []
   }
