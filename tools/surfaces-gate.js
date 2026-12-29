@@ -134,8 +134,8 @@ function gapProblem(l) {
 }
 
 /**
- * Whether a label's known gap is still open (docs/gates/README.md#labels): the label holds the right severity, and the scanner
- * sits between it and `floor` or `ceiling`. Under `ceiling` it may still miss the contexts that lower it.
+ * Whether a label's known gap is still open (docs/gates/README.md#labels): the label holds the right severity,
+ * and the scanner sits between it and `floor` or `ceiling`. Under `ceiling` it may still miss the contexts that lower it.
  */
 function gapOpen(l, found) {
   if (l.rule !== found.rule) return false;

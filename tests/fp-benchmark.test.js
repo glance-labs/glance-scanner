@@ -1112,7 +1112,7 @@ function addAll(t, runDir, reports) {
   const dropped = run(t, ['check', '--run', run0]);
   ok(
     "FB64 check fails on a severity that is not the raw report's when no ceiling explains it",
-    dropped.status === 1 && /the raw report has medium: set ceiling/.test(dropped.out),
+    dropped.status === 1 && /the raw report has medium: restore it, or set ceiling/.test(dropped.out),
     `${dropped.status} ${dropped.out}`,
   );
 }

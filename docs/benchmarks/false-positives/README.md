@@ -40,8 +40,8 @@ A real finding reported too high is a `true-positive`, not a `false-positive`.
 Set its `severity` and `contexts` to the right result, and `ceiling` to the
 severity in the report, as in a
 [surfaces gate label](../../gates/README.md#labels). It does not count against
-the gate, and `results.md` counts it on its own line. To take a `ceiling` back, restore `severity` and
-`contexts` from the raw report too.
+the gate, and `results.md` counts it on its own line. To take a `ceiling` back,
+restore `severity` and `contexts` from the raw report too.
 
 `add` carries all three while the scanner still reports it too high. Once the
 scanner reports the right result, `add` carries the label without `ceiling`,

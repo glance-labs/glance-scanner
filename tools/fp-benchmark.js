@@ -379,7 +379,7 @@ function problems(r, results) {
       const seen = raw.get(f.id) || f;
       if (!f.ceiling && seen.severity !== f.severity)
         out.push(
-          `${at(f)}: severity ${f.severity}, but the raw report has ${escapeControls(seen.severity)}: set ceiling`,
+          `${at(f)}: severity ${f.severity}, but the raw report has ${escapeControls(seen.severity)}: restore it, or set ceiling if that is too high`,
         );
       if (f.ceiling) {
         const problem = gapProblem(f);
