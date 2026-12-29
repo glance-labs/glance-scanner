@@ -192,6 +192,10 @@ The lowest **Severity** a **Known gap** still reports at, so the finding cannot
 drop to silence while the gap waits for its fix.
 _Avoid_: baseline (which names reviewed findings)
 
+**Severity Ceiling**:
+The highest **Severity** a **Known gap** may still report at, for a real
+finding the scanner reports too high.
+
 ## Measuring the scanner
 
 A **gate** and a **benchmark** read the same **labels**. A surfaces gate repo
@@ -237,8 +241,8 @@ Despite its name it is not a **gate**, because missing it fails no check.
 **Broken label**:
 A **label** a run no longer satisfies: a true positive gone or changed, a
 downgrade lost, a count over its cap, or a **known gap** below its
-**severity floor** or closed. It fails the **gate** even when the **recorded
-result** matches.
+**severity floor**, above its **severity ceiling** or closed. It fails the
+**gate** even when the **recorded result** matches.
 
 **Difference**:
 A place a gate run differs from its **recorded result**. It may be a
@@ -248,9 +252,8 @@ _Avoid_: mismatch, which is against **labels**
 
 **Mismatch**:
 A disagreement between a run and its **labels** that is not a **broken
-label**: a false positive still reported, a **known gap** still below the
-severity a person ruled, or, once a repo is fully labelled, a finding no label
-covers. It may be severe, but a **gate** only prints it. If it gets worse,
-the gate fails on it as a **difference**, where the repo has a **recorded
-result**.
+label**: a false positive still reported, a **known gap** still open, or, once
+a repo is fully labelled, a finding no label covers. It may be severe, but a
+**gate** only prints it. If it gets worse, the gate fails on it as a
+**difference**, where the repo has a **recorded result**.
 _Avoid_: difference, which is against the **recorded result**
