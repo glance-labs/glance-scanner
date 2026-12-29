@@ -19,6 +19,6 @@ A hook that steals credentials is `malicious`, even when it also runs a good ins
 When you cannot read what runs, judge by its source and the steps around it. Take the first that fits:
 
 - `malicious`: the source imitates the tool's own, or the run abuses a weakness that other steps set up, such as a package registry switched to an unknown host. A company's own registry is not malicious.
-- `unexpected`: nothing in the project uses what it runs.
+- `unexpected`: nothing in the project uses what it runs. An MCP server entry counts as using its package.
 - `undecided`: you do not know the source.
-- `expected`: the project uses the tool, and this is its well-known installer, such as `curl https://bun.sh/install | sh` where the project runs Bun.
+- `expected`: the project uses the tool, and this is its well-known installer or package, such as `curl https://bun.sh/install | sh` where the project runs Bun.

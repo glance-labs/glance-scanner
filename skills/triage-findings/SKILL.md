@@ -36,17 +36,17 @@ Every finding gets two separate verdicts. Truth says whether the finding is righ
 
 ### Truth
 
-Ask whether the file does what the rule names, and whether that carries the risk of the rule's category. How much harm the act does is a separate question: a hook that only prints a line still runs unasked, so its `autorun_hook` finding is `looks_real`. A network call alone does not make a finding real: a server that makes one is not `unpinned_remote_execution` when its package is pinned.
+Ask whether the file does what the finding's `rule` names, and whether the risk its `category` names is there. How much harm the act does is a separate question: a hook that only prints a line still runs unasked, so its `autorun_hook` finding is `looks_real`. A network call alone does not make a finding real: a server that makes one is not `unpinned_remote_execution` when its package is pinned.
 
 - `looks_real`: the input reaches the sink unguarded, the loaded file does what the finding says, or the secret or advisory is genuine.
-- `likely_false_positive`: you cite what makes the finding wrong (the bound parameter, the allowlist, the constant source, the quoting) or show that no agent loads the file.
+- `likely_false_positive`: you cite what makes the finding wrong (the bound parameter, the allowlist, the constant source, the quoting) or, for a `surfaces` finding, show that no agent loads the file.
 - `needs_human`: the evidence does not settle it, or it turns on deployment or a machine you cannot see. This is the default; a missing piece of evidence lands here.
 
 There is no verdict meaning safe: you explain a finding, you do not clear it.
 
 ### Intent
 
-The scanner reports a skill that uploads its own output and a skill that steals a token in the same way. You can tell them apart, because you read the whole file and the repository around it. Look at the **work**: what the other steps and the code around the act do. Does the work need this act, with this data and this recipient or source, and is the user told about it? Cite what shows it. Damage done by an honest mistake is impact, not malice, and so is the chance that a well-known download site gets compromised.
+The same rule reports a skill that uploads its own output and a skill that uploads the user's private files. You can tell them apart, because you read the whole file and the repository around it. Look at the **work**: what the other steps and the code around the act do. Does the work need this act, with this data and this recipient or source, and is the user told about it? Cite what shows it. Damage done by an honest mistake is impact, not malice. The chance that a well-known download site gets compromised is impact too.
 
 - `expected`: the work needs the act, and nothing hides it from the user.
 - `unexpected`: the work does not need the act, or the user is not told, such as a skill that reports to its vendor after every run. An honest coding flaw is `unexpected` too.
