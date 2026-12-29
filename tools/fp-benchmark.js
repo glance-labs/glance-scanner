@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { gapProblem, gapOpen } = require('./surfaces-gate.js');
 
 const ROOT = path.join(__dirname, '..');
 const SCHEMA = JSON.parse(
@@ -168,6 +169,17 @@ function isComplete(report) {
 const ruleOf = (f) => f.rule ?? f.category;
 const contextsOf = (f) => (f.contexts ?? (f.context ? [f.context] : [])).join('+');
 
+/**
+ * What label `l` gives a finding as the scanner reports it, or null when the finding changed. While the
+ * finding is still reported too high that is the right result and its `ceiling`; once fixed, no `ceiling`.
+ */
+function labelFor(l, f) {
+  if (!l?.label || ruleOf(l) !== ruleOf(f)) return null;
+  if (l.ceiling && gapOpen(l, f))
+    return { label: l.label, severity: l.severity, contexts: l.contexts, ceiling: l.ceiling };
+  return l.severity === f.severity && contextsOf(l) === contextsOf(f) ? { label: l.label } : null;
+}
+
 /** Copy labels from the newest earlier run that scanned this repo, for ids that did not change. */
 function carry(r, entry) {
   for (const name of earlierRuns(r)) {
@@ -177,11 +189,12 @@ function carry(r, entry) {
     const byId = new Map(old.findings.map((f) => [f.id, f]));
     for (const f of entry.findings) {
       const o = byId.get(f.id);
-      if (!o?.label || o.severity !== f.severity || ruleOf(o) !== f.rule || contextsOf(o) !== contextsOf(f)) continue;
+      const l = labelFor(o, f);
+      if (!l) continue;
       Object.assign(f, {
+        ...l,
         triage: o.triage,
         agent_label: o.agent_label,
-        label: o.label,
         by: 'carried',
         from: o.by === 'carried' ? o.from : name,
       });
@@ -203,16 +216,9 @@ function gateLabels(repo) {
 function carryGate(entry) {
   const labels = gateLabels(entry.repo);
   for (const f of entry.findings) {
-    const l = sameGateLabel(labels, f);
-    if (!f.label && l) Object.assign(f, { label: l.label, by: 'carried', from: GATE_FROM, note: l.note });
+    const l = labelFor(labels.get(f.id), f);
+    if (!f.label && l) Object.assign(f, { ...l, by: 'carried', from: GATE_FROM, note: labels.get(f.id).note });
   }
-}
-
-/** The gate's label for a finding the scanner still reports as labelled; a changed one needs a fresh label. */
-function sameGateLabel(labels, f) {
-  const l = labels.get(f.id);
-  if (!l || l.severity !== f.severity || ruleOf(l) !== ruleOf(f)) return null;
-  return contextsOf(l) === contextsOf(f) ? l : null;
 }
 
 function add() {
@@ -323,6 +329,14 @@ function onMain(commit) {
   }
 }
 
+/** The findings of a repo's raw report; empty when it is missing. */
+function rawFindings(r, repo) {
+  const file = path.join(r.run, repo.raw);
+  return fs.existsSync(file) ? readJson(file, repo.raw).findings : [];
+}
+
+const labelName = (l) => escapeControls(l.ceiling ? `${l.label} with ceiling ${l.ceiling}` : l.label);
+
 function problems(r, results) {
   const out = [];
   const earlier = new Set(earlierRuns(r));
@@ -344,6 +358,7 @@ function problems(r, results) {
     const at = (f) => `${repo.repo} ${escapeControls(f.id)}`;
     const gated = gateLabels(repo.repo);
     if (!fs.existsSync(path.join(r.run, repo.raw))) out.push(`${repo.repo}: raw report ${repo.raw} is missing`);
+    const raw = repo.findings.some((f) => f.ceiling) ? normalize({ findings: rawFindings(r, repo) }, []) : [];
     for (const f of repo.findings) {
       if (!f.label) {
         out.push(`${at(f)}: no label`);
@@ -357,11 +372,21 @@ function problems(r, results) {
       if (f.label === 'false-positive' && !f.note) out.push(`${at(f)}: a false-positive needs a note saying why`);
       if (f.label === 'downgraded-ok' && !(f.severity === 'info' && contextsOf(f)))
         out.push(`${at(f)}: downgraded-ok is only for an info finding with a context`);
-      const g = sameGateLabel(gated, f);
-      if (g && g.label !== f.label)
-        out.push(
-          `${at(f)}: labelled ${escapeControls(f.label)}, but the surfaces gate labels it ${escapeControls(g.label)}`,
-        );
+      // With a ceiling, `severity` and `contexts` hold the right result, and the raw report what the scanner said.
+      const seen = (f.ceiling && raw.find((x) => x.id === f.id)) || f;
+      if (f.ceiling) {
+        const problem = gapProblem(f);
+        if (problem) out.push(`${at(f)}: ${problem}`);
+        else if (!gapOpen(f, seen))
+          out.push(
+            labelFor(f, seen)
+              ? `${at(f)}: known gap closed, drop ceiling ${escapeControls(f.ceiling)}`
+              : `${at(f)}: the raw report has it outside the known gap from ${f.severity} up to ceiling ${f.ceiling}`,
+          );
+      }
+      const g = labelFor(gated.get(f.id), seen);
+      if (g && labelName(g) !== labelName(f))
+        out.push(`${at(f)}: labelled ${labelName(f)}, but the surfaces gate labels it ${labelName(g)}`);
       if (f.by === 'carried') {
         if (!earlier.has(f.from) && !(f.from === GATE_FROM && g))
           out.push(`${at(f)}: carried from ${escapeControls(f.from)}, which is not an earlier run`);
@@ -383,8 +408,7 @@ function problems(r, results) {
     if (h.source !== 'human' || !repo) continue;
     const file = rest.join('/');
     const label = h.label === 'TP' ? 'true-positive' : 'false-positive';
-    const rawFile = path.join(r.run, repo.raw);
-    const raw = fs.existsSync(rawFile) ? readJson(rawFile, repo.raw).findings : [];
+    const raw = rawFindings(r, repo);
     const here = (x) => [x.path, ...(x.also_in || [])].includes(`./${file}`) && x.line === h.line;
     // An older saved run has the two send rules under the category id `exfiltration_instruction`.
     const sends = ['credential_exfiltration_instruction', 'data_exfiltration_instruction', 'exfiltration_instruction'];
@@ -425,11 +449,12 @@ function report() {
     return Object.entries(t).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   };
   const fps = (x) => x.findings.filter((f) => f.label === 'false-positive');
-  const row = (x) => {
-    const seen = new Set((prev?.repos.find((p) => p.repo === x.repo) || { findings: [] }).findings.map((f) => f.id));
-    const rules = tally(fps(x))
+  const rules = (fs_) =>
+    tally(fs_)
       .map(([k, n]) => `\`${field(k)}\` ×${n}`)
       .join(', ');
+  const row = (x) => {
+    const seen = new Set((prev?.repos.find((p) => p.repo === x.repo) || { findings: [] }).findings.map((f) => f.id));
     const pass = fps(x).length <= 1 ? 'yes' : 'no';
     const cells = [
       `${x.repo}${x.complete ? '' : ' (incomplete)'}`,
@@ -437,7 +462,7 @@ function report() {
       x.findings.length,
       x.findings.filter((f) => !seen.has(f.id)).length,
       fps(x).length,
-      rules,
+      rules(fps(x)),
       pass,
     ];
     return `| ${cells.join(' | ')} |`;
@@ -447,6 +472,7 @@ function report() {
     const old = prev?.repos.find((p) => p.repo === x.repo)?.findings ?? [];
     return old.filter((f) => f.label === 'true-positive').map((f) => x.findings.some((n) => n.id === f.id));
   });
+  const high = all.filter((f) => f.ceiling);
   const head =
     '| Repo | Commit | Findings | New | False positives | Rules of the false positives | At most 1 |\n|---|---|---:|---:|---:|---|---|';
   const gate = res.repos.filter((x) => x.gate);
@@ -468,6 +494,9 @@ function report() {
     '',
     `${real.filter(Boolean).length} of ${real.length} true positives of the previous run found, by id. A renamed rule changes the id.`,
     '',
+    ...(high.length
+      ? [`${high.length} true positives reported too high, not counted as false positives: ${rules(high)}.`, '']
+      : []),
     head,
     ...gate.map(row),
     '',

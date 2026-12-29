@@ -985,6 +985,117 @@ function addAll(t, runDir, reports) {
   );
 }
 
+// FB57-FB62: a real finding reported too high is a true positive at the right severity, with a `ceiling`.
+{
+  const t = tree('ceiling');
+  const RULE = 'data_exfiltration_instruction';
+  const scan = (name, ...now) => {
+    const runDir = path.join(t.fp, 'surfaces', name);
+    addAll(t, runDir, [
+      [
+        'acme/one',
+        A.dir,
+        surfacesReport(
+          A.dir,
+          ['aaaa0001', 'aaaa0002'].map((id) => sf(A.dir, id, RULE, now[0], `${id}.md`, 1, now[1])),
+        ),
+      ],
+      ['acme/two', B.dir, surfacesReport(B.dir, [])],
+      ['acme/apart', T.dir, surfacesReport(T.dir, [])],
+    ]);
+    return runDir;
+  };
+  const right = { severity: 'info', contexts: ['user_handoff'], ceiling: 'medium' };
+  const set = (runDir, change) =>
+    edit(runDir, (d) => d.repos[0].findings.forEach((f) => void Object.assign(f, change)));
+  const isRight = (f) =>
+    f.label === 'true-positive' && f.severity === 'info' && f.contexts?.join() === 'user_handoff' && f.by === 'carried';
+
+  const run1 = scan('2026-01-01', 'medium');
+  labelAll(run1);
+  const plain = run(t, ['report', '--run', run1]).out;
+  set(run1, right);
+  const open = run(t, ['check', '--run', run1]);
+  const md = run(t, ['report', '--run', run1]).out;
+  ok(
+    'FB57 a true positive reported too high passes check and the beta gate, and has its own count',
+    open.status === 0 &&
+      /\| acme\/one \| `[0-9a-f]{7}` \| 2 \| 2 \| 0 \| {2}\| yes \|/.test(md) &&
+      /2 of 2 repos pass/.test(md) &&
+      /2 true positives reported too high/.test(md) &&
+      !/too high/.test(plain),
+    `${open.status} ${open.out}\n${md}`,
+  );
+
+  const bad = [
+    [{ ceiling: 'info' }, /ceiling must be a severity above/],
+    [{ floor: 'info' }, /floor and ceiling/],
+    [{ label: 'false-positive', note: 'n' }, /ceiling must be a severity above a true-positive/],
+    [{ severity: 'high', ceiling: 'critical' }, /outside the known gap/],
+  ].map(([change, want]) => {
+    set(run1, change);
+    const r = run(t, ['check', '--run', run1]);
+    set(run1, { ...right, label: 'true-positive', floor: undefined });
+    return r.status === 1 && want.test(r.out) ? '' : `${JSON.stringify(change)}: ${r.status} ${r.out}`;
+  });
+  ok('FB58 check fails on a malformed ceiling, and on one the report is outside of', !bad.join(''), bad.join('\n'));
+
+  const run2 = scan('2026-02-01', 'medium');
+  const still = repoOf(run2, 'acme/one').findings;
+  const carried = run(t, ['check', '--run', run2]);
+  ok(
+    'FB59 add carries the ceiling while the finding is still reported too high',
+    still.every((f) => isRight(f) && f.ceiling === 'medium' && f.from === '2026-01-01') &&
+      carried.status === 0 &&
+      /2 of 2 true positives of the previous run found/.test(run(t, ['report', '--run', run2]).out),
+    `${carried.status} ${carried.out}\n${JSON.stringify(still)}`,
+  );
+
+  const run3 = scan('2026-03-01', 'info', 'user_handoff');
+  const fixed = repoOf(run3, 'acme/one').findings;
+  set(run3, { ceiling: 'medium' });
+  const stale = run(t, ['check', '--run', run3]);
+  const above = repoOf(scan('2026-02-15', 'high'), 'acme/one').findings;
+  ok(
+    'FB60 at the right severity the label carries without its ceiling, and check fails on one kept; above it, no label',
+    fixed.every((f) => isRight(f) && !('ceiling' in f)) &&
+      stale.status === 1 &&
+      /known gap closed, drop ceiling medium/.test(stale.out) &&
+      above.every((f) => f.label === null && f.severity === 'high' && !f.ceiling),
+    `${JSON.stringify([fixed, above])}\n${stale.status} ${stale.out}`,
+  );
+
+  fs.mkdirSync(t.gateLabels);
+  const gateLabel = (id) => ({ id, path: `${id}.md`, rule: RULE, label: 'true-positive', ...right });
+  fs.writeFileSync(
+    path.join(t.gateLabels, 'acme__one.json'),
+    JSON.stringify({ repo: 'acme/one', commit: A.sha, findings: ['aaaa0001', 'aaaa0002'].map(gateLabel) }),
+  );
+  const run0 = scan('2025-12-01', 'medium');
+  const fromGate = repoOf(run0, 'acme/one').findings;
+  const agree = run(t, ['check', '--run', run0]);
+  ok(
+    "FB61 add takes a ceiling from the surfaces gate's labels, and check agrees with them",
+    fromGate.every((f) => isRight(f) && f.ceiling === 'medium' && f.from === 'surfaces-gate') && agree.status === 0,
+    `${agree.status} ${agree.out}\n${JSON.stringify(fromGate)}`,
+  );
+  edit(run0, (d) => {
+    for (const f of d.repos[0].findings) {
+      delete f.ceiling;
+      Object.assign(f, { severity: 'medium', contexts: undefined });
+    }
+  });
+  const differ = run(t, ['check', '--run', run0]);
+  ok(
+    'FB62 check fails on a true positive without the ceiling the surfaces gate gives it',
+    differ.status === 1 &&
+      /aaaa0001: labelled true-positive, but the surfaces gate labels it true-positive with ceiling medium/.test(
+        differ.out,
+      ),
+    `${differ.status} ${differ.out}`,
+  );
+}
+
 if (failures) {
   console.log(`\n${failures} failure(s)`);
   process.exit(1);

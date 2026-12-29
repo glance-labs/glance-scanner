@@ -427,6 +427,37 @@ test('floor: a true positive reported too low is a known gap until fixed, and br
   assert.throws(() => checkLabels(onFp, at('high')), /floor must be/);
 });
 
+test('ceiling: a true positive reported too high is a known gap until fixed, and breaks above its ceiling', () => {
+  const at = (severity, contexts = []) => {
+    const r = reduce(report());
+    r.findings = r.findings.map((f) => (f.id === '0000000b' ? { ...f, severity, contexts } : f));
+    return r;
+  };
+  const right = { ...LABELS.findings[0], severity: 'info', contexts: ['user_handoff'] };
+  const gap = { ...LABELS, findings: [{ ...right, ceiling: 'medium' }] };
+  const today = checkLabels(gap, at('medium'));
+  assert.deepStrictEqual(today.broken, []);
+  assert.deepStrictEqual(today.mismatches, [
+    '  known gap          0000000b: autorun_hook, severity medium, contexts none, should be info, contexts user_handoff',
+  ]);
+  assert.match(today.score, /1 of 1 true positives held/);
+  const closed = checkLabels(gap, at('info', ['user_handoff']));
+  assert.deepStrictEqual(closed.broken, ['  label broken       0000000b: known gap closed, drop ceiling medium']);
+  assert.match(closed.score, /0 of 1 true positives held/);
+  assert.deepStrictEqual(checkLabels({ ...gap, findings: [right] }, at('info', ['user_handoff'])).broken, []);
+  // Above the ceiling, downgraded for another reason, and at the right severity without its context.
+  for (const now of [at('high'), at('medium', ['in_code']), at('info')])
+    assert.strictEqual(checkLabels(gap, now).broken.length, 1);
+  for (const ceiling of ['info', 'hgh']) {
+    const bad = { ...gap, findings: [{ ...right, ceiling }] };
+    assert.throws(() => checkLabels(bad, at('medium')), /ceiling must be a severity above/);
+  }
+  const onFp = { ...LABELS, findings: [{ ...LABELS.findings[1], ceiling: 'high' }] };
+  assert.throws(() => checkLabels(onFp, at('medium')), /ceiling must be/);
+  const both = { ...gap, findings: [{ ...right, severity: 'medium', floor: 'info', ceiling: 'high' }] };
+  assert.throws(() => checkLabels(both, at('medium')), /floor and ceiling/);
+});
+
 test('on complete labels an unlabelled finding is a mismatch too; on partial labels it is only counted', () => {
   const { broken, mismatches, score } = checkLabels({ ...LABELS, complete: true }, reduce(report()));
   assert.deepStrictEqual(broken, []);

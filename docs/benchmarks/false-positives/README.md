@@ -14,8 +14,8 @@ Every finding in a run ends with one final `label`:
 
 | Label | Means |
 |---|---|
-| `true-positive` | A real problem. |
-| `false-positive` | It should not have fired at its severity. Counts against the gate. |
+| `true-positive` | A real problem. One reported too high also has a [`ceiling`](#reported-too-high). |
+| `false-positive` | It should not have fired. Counts against the gate. |
 | `downgraded-ok` | It fired at `info` with the right entry in `contexts`, such as `quoted_negation`. The downgrade worked, so it is not a false positive. |
 
 `by` records who set it: `agent` (the first pass, not yet confirmed),
@@ -34,6 +34,19 @@ that repo, on the same terms, and `check` fails on any label that disagrees
 with them. A repo the gate has labelled, such as `affaan-m/ECC`, so needs no
 new labels in its first run.
 
+### Reported too high
+
+A real finding reported too high is a `true-positive`, not a `false-positive`.
+Set its `severity` and `contexts` to the right result, and `ceiling` to the
+severity in the report, as in a
+[surfaces gate label](../../gates/README.md#labels). It does not count against
+the gate, and `results.md` counts it on its own line. To take a `ceiling` back, restore `severity` and
+`contexts` from the raw report too.
+
+`add` carries all three while the scanner still reports it too high. Once the
+scanner reports the right result, `add` carries the label without `ceiling`,
+and `check` fails on a `ceiling` left in place.
+
 ### First pass
 
 The agent's first pass uses the triage instructions in this repository,
@@ -47,6 +60,9 @@ repo's report, whether or not it is installed as a skill. Then, in
   downgrade is right, else `false-positive`. `null` for `needs_human`.
 - `agent_label`: the same as `label`. It keeps the agent's proposal when a
   person changes `label`, so the report counts what was overturned.
+- `ceiling`: only for a real finding [reported too high](#reported-too-high),
+  with `label` `true-positive`. Set `severity` and `contexts` with it, and say
+  in `note` why the severity is wrong.
 - `by`: `agent`.
 - `note`: why, in one line of your own words, naming the file and the rule.
   This file is published, so scanned text and secrets stay out of it.

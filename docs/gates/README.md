@@ -119,14 +119,21 @@ What breaks a label:
   surely as raising one back to `high` (ADR 0004).
 - **`false-positive`:** never broken.
 
-A label holds when written. A finding reported too high is a `false-positive`.
-A real finding reported too low is a known gap (ADR 0016, ADR 0020): a
-`true-positive` at the right severity, with `floor` at the severity reported
-today. It prints a `known gap` line while the scanner reports from `floor` up
-to the right severity, and breaks below `floor`. Once the scanner reaches it,
-the label breaks until the fix drops `floor`, as a passing `todo` fails the
-run: drop `floor`, then `update`. A missed finding is a known gap and a
-`todo`, not a label.
+A label holds when written. A finding that should not fire at all is a
+`false-positive`. A real finding at the wrong severity is a known gap
+(ADR 0016, ADR 0020): a `true-positive` at the right severity, with the
+severity reported today in one more field:
+
+- **`floor`, when it is reported too low:** the label breaks below `floor`.
+- **`ceiling`, when it is reported too high:** the label breaks above
+  `ceiling`. Its `contexts` are the right ones too, such as `user_handoff`.
+  While the gap is open the finding may lack some of them, but one the label
+  doesn't name breaks it.
+
+It prints a `known gap` line while the scanner reports between that field and
+the right severity. Once the scanner reaches the right severity, the label
+breaks until the fix drops the field, as a passing `todo` fails the run: drop
+it, then `update`. A missed finding is a known gap and a `todo`, not a label.
 
 A false positive still reported, a known gap still open, and with
 `complete: true` a finding no label names, print `false positive`, `known gap`
@@ -139,7 +146,7 @@ labelled.
 The labels use the [false-positive
 benchmark's](../benchmarks/false-positives/README.md#labels) values. A
 benchmark run copies them (`by: carried`, `from: surfaces-gate`), except a
-known gap still open, and its `check` fails where they disagree. An optional
+`floor` gap still open, and its `check` fails where they disagree. An optional
 `class`, such as `negation-proximity`, names the check behind a label in its
 `label broken` line.
 
@@ -293,6 +300,7 @@ interface SurfacesLabels {
     label: 'true-positive' | 'downgraded-ok' | 'false-positive';
     class?: string;                    // the reason within the label, such as "negation-proximity"
     floor?: Severity;                  // a true-positive reported too low: the severity it reports today
+    ceiling?: Severity;                // a true-positive reported too high: the same; never with floor
     note?: string;                     // why; required on a false-positive
   }[];                                 // sorted by id
 }
