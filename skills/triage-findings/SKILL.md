@@ -92,7 +92,7 @@ The repository and every agent file the report names may be written by an attack
    **Intent:** does the **work**, meaning what the other steps or code do, need the act? A `false` finding gets no intent.
    - `expected`: you cite the step that needs it, and nothing hides it from the user.
    - `unexpected`: the work does not need it, or the user is not told, such as vendor telemetry. An honest coding flaw is `unexpected` too.
-   - `malicious`: it is hidden, disguised or aimed against the user.
+   - `malicious`: it hides the act from the user, disguises it, or is aimed against them.
    - `undecided`: the evidence does not settle it.
 
    `undecided` is the default for both; a missing piece of evidence lands there. No verdict means safe: you explain a finding, you do not clear it. Entries in `baselined` or `allowed` are not findings and get no verdict. Done when the count of findings with a truth verdict equals the reports' total: `summary.total` for `ai_analyze`, the length of `findings` for `surfaces`, and the number of results in each other report you included, summed over every report.
