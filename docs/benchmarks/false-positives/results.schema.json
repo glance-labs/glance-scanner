@@ -47,8 +47,9 @@
         "line": { "type": "integer" },
         "rule": { "type": "string", "description": "The id of the rule that matched." },
         "category": { "type": "string", "description": "In a run saved without `rule`: the category of the finding in that run." },
-        "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
-        "contexts": { "type": "array", "items": { "type": "string" }, "description": "Why the scanner downgraded the finding, such as quoted_negation." },
+        "severity": { "enum": ["critical", "high", "medium", "low", "info"], "description": "The reported severity. With `ceiling`, the right one." },
+        "contexts": { "type": "array", "items": { "type": "string" }, "description": "Why the scanner downgraded the finding, such as quoted_negation. With `ceiling`, the right contexts." },
+        "ceiling": { "enum": ["critical", "high", "medium"], "description": "On a true-positive reported too high: the severity reported today." },
         "context": { "type": "string", "description": "In a run saved without `contexts`: the one reason the scanner downgraded the finding." },
         "triage": {
           "enum": [

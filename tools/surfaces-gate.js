@@ -122,6 +122,30 @@ function diffExpected(before, after) {
 /** Higher is more severe; 0 for a value that is not a severity. */
 const rank = (s) => (SEVERITIES.includes(s) ? SEVERITIES.length - SEVERITIES.indexOf(s) : 0);
 
+/** What is wrong with a label's `floor` or `ceiling`, or null. */
+function gapProblem(l) {
+  if (l.floor && l.ceiling) return 'floor and ceiling cannot both be set';
+  const real = l.label === 'true-positive';
+  if (l.floor && !(real && rank(l.floor) > 0 && rank(l.floor) < rank(l.severity)))
+    return "floor must be a severity below a true-positive's";
+  if (l.ceiling && !(real && rank(l.severity) > 0 && rank(l.ceiling) > rank(l.severity)))
+    return "ceiling must be a severity above a true-positive's";
+  return null;
+}
+
+/**
+ * Whether a label's known gap is still open (docs/gates/README.md#labels): the label holds the right severity,
+ * and the scanner sits between it and `floor` or `ceiling`. Under `ceiling` it may still miss the contexts that lower it.
+ */
+function gapOpen(l, found) {
+  if (l.rule !== found.rule) return false;
+  const [now, right] = [rank(found.severity), rank(l.severity)];
+  const want = l.contexts || [];
+  const has = found.contexts || [];
+  if (l.ceiling) return now > right && now <= rank(l.ceiling) && has.every((c) => want.includes(c));
+  return Boolean(l.floor) && now < right && now >= rank(l.floor) && has.join() === want.join();
+}
+
 /** This run against a person's labels: `broken` fails the gate, `mismatches` never do. docs/gates/README.md#labels. */
 function checkLabels(labels, result) {
   const now = new Map(result.findings.map((f) => [f.id, f]));
@@ -136,18 +160,13 @@ function checkLabels(labels, result) {
     if (!tally[l.label]) throw new Error(`${l.id}: label ${l.label} is not one of ${Object.keys(tally).join(', ')}`);
     const found = now.get(l.id);
     const labelled = { ...l, contexts: l.contexts || [] };
-    if (l.floor && !(l.label === 'true-positive' && rank(l.floor) > 0 && rank(l.floor) < rank(l.severity)))
-      throw new Error(`${l.id}: floor must be a severity below a true-positive's`);
-    // A known gap (ADR 0020): the label holds the right severity, and the scanner may sit at or above floor.
-    const gap =
-      Boolean(l.floor && found) &&
-      key({ ...found, severity: l.severity }) === key(labelled) &&
-      rank(found.severity) >= rank(l.floor) &&
-      rank(found.severity) < rank(l.severity);
+    const problem = gapProblem(l);
+    if (problem) throw new Error(`${l.id}: ${problem}`);
+    const gap = Boolean(found) && gapOpen(l, found);
     const matched =
       l.label === 'false-positive' ? Boolean(found) : gap || (Boolean(found) && key(found) === key(labelled));
-    // A closed gap breaks, as a passing todo fails the run (ADR 0020): its fix drops `floor`.
-    const closed = matched && Boolean(l.floor) && !gap;
+    // A closed gap breaks, as a passing todo fails the run: its fix drops the bound.
+    const closed = matched && Boolean(l.floor || l.ceiling) && !gap;
     const held = matched && !closed;
     tally[l.label].held += held ? 1 : 0;
     tally[l.label].total++;
@@ -155,8 +174,13 @@ function checkLabels(labels, result) {
       if (found) mismatches.push(line('false positive', `${l.id}: ${describe(found)}`));
       continue;
     }
-    if (gap) mismatches.push(line('known gap', `${l.id}: ${describe(found)}, should be ${l.severity}`));
-    if (closed) broken.push(line('label broken', `${l.id}: known gap closed, drop floor ${l.floor}`));
+    if (gap) {
+      const contexts =
+        shown(found.contexts) === shown(labelled.contexts) ? '' : `, contexts ${shown(labelled.contexts)}`;
+      mismatches.push(line('known gap', `${l.id}: ${describe(found)}, should be ${l.severity}${contexts}`));
+    }
+    const bound = l.floor ? `floor ${l.floor}` : `ceiling ${l.ceiling}`;
+    if (closed) broken.push(line('label broken', `${l.id}: known gap closed, drop ${bound}`));
     if (matched) continue;
     const was = `${l.label}${l.class ? ` ${l.class}` : ''}`;
     broken.push(line('label broken', `${l.id}: ${was}, ${describe(labelled)} -> ${found ? describe(found) : 'gone'}`));
@@ -197,6 +221,8 @@ module.exports = {
   reduceReport,
   diffExpected,
   checkLabels,
+  gapProblem,
+  gapOpen,
   main,
   corpusFile: SPEC.corpusFile,
   expectedDir: SPEC.expectedDir,
