@@ -63,4 +63,6 @@ Nine findings changed id because their rule was renamed after scanner 2.0.1, so 
 
 The true positives found dropped to 39 of 47 for that reason: seven of the eight missing ids are those renames. The eighth is cursor/plugins `3c50a033`, `comments.ts:56`, which @omesser ruled a false positive on 2026-12-03 (`tests/fixtures/exfil-report/labels.jsonl` row 44), and which the scanner no longer reports. trailofbits/skills `d3588154`, a false positive in the previous run, is no longer reported either.
 
+mattpocock/skills `87121172` was ruled a false positive on 2026-12-29, reversing the 2026-11-30 ruling held in `tests/fixtures/exfil-report/labels.jsonl` row 45, which changed with it in glance-labs/glance-scanner#349.
+
 Two true positives fire at medium where @omesser ruled the right severity info with `user_handoff`: openai/openai-agents-python `85307a53` and wshobson/agents `bbcb0f34` (glance-labs/glance-scanner#352, glance-labs/glance-scanner#354). Their notes say so.
