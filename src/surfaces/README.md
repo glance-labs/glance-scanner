@@ -119,10 +119,11 @@ fires on a project that pinned its servers.
 In a test or sandbox folder of the scanned tree, the finding is `info` with the
 `test_fixture` context under `balanced`. Such a folder is `test`, `tests`,
 `__tests__`, `spec`, `specs`, `fixture`, `fixtures`, `testdata`, `mock` or
-`mocks`, or its name ends in `sandbox`, in any case. A folder above the scanned
+`mocks`, or its name ends in `sandbox`, in upper or lower case. A folder above the scanned
 one does not count. The finding stays `medium` when the same server is also in a
 config outside such a folder, a link included, and then names that config. The
-other MCP rules keep their severity in every folder.
+other MCP rules keep their severity in every folder. Discovery sets `live_link`
+on a server entry when a link outside such a folder leads to its config.
 
 ## Rules: instruction files
 

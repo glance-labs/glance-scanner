@@ -308,8 +308,15 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       mcpFile = { source: s.source, scanned: startFileLog(opts.onVerbose, s.source, 'mcp'), failed: false };
     }
     try {
-      raws.push(...scanMcpServer(s, policy, root));
+      const found = scanMcpServer(s, policy, root);
+      raws.push(...found);
       scannedPaths.add(s.source);
+      // Under the id of the real file, so the merge below sees a live copy and mints no second finding.
+      const unpinned = s.live_link && found.find((f) => f.rule === 'unpinned_remote_execution');
+      if (unpinned) {
+        raws.push({ ...unpinned, path: s.live_link as string, anchor: s.source });
+        scannedPaths.add(s.live_link as string);
+      }
     } catch (e) {
       // A malformed entry must not take the scan down. Skipping it is one
       // missed detection; throwing is every detection missed.

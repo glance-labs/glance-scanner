@@ -1754,8 +1754,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
   const firstPaths = new Map<string, string>();
-  // True for a server read only from test folders so far: a live path to it is then listed too, since it rates higher.
-  const readServers = new Map<string, boolean>();
+  const readServers = new Map<string, McpServerEntry>();
   const unrecognizedReals = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
@@ -1799,12 +1798,13 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
-      const inTest = inTestFolder(dir, file);
+      const live = !inTestFolder(dir, file);
       const fresh = parsed.entries.filter((e) => {
-        const inTestOnly = readServers.get(serverKey(real, e));
-        return inTestOnly === undefined || (inTestOnly && !inTest);
+        const first = readServers.get(serverKey(real, e));
+        if (first && live && inTestFolder(dir, first.source)) first.live_link ??= file;
+        return !first;
       });
-      for (const e of fresh) readServers.set(serverKey(real, e), inTest);
+      for (const e of fresh) readServers.set(serverKey(real, e), e);
       mcp_servers.push(...fresh);
       if (parsed.state === 'unparsed') unparsed.push(file);
       if (parsed.state === 'unrecognized' && !unrecognizedReals.has(real)) {

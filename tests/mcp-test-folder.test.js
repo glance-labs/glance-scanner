@@ -75,6 +75,18 @@ test('a live link to a config in a sandbox folder keeps the finding medium, and 
   assert.deepStrictEqual(got, { summary: [KEPT], paths: ['web/.mcp.json'] });
 });
 
+test('a live link under another name raises the unpinned finding only, and repeats no other', async () => {
+  const servers = { docs: JSON.parse(FLOATING).mcpServers.docs, web: { url: 'http://mcp.example.com/sse' } };
+  const got = await scan({
+    'sandbox/claude_desktop_config.json': JSON.stringify({ mcpServers: servers }),
+    'web/.mcp.json': { link: '../sandbox/claude_desktop_config.json' },
+  });
+  assert.deepStrictEqual(got, {
+    summary: ['unencrypted_transport high', KEPT],
+    paths: ['sandbox/claude_desktop_config.json', 'web/.mcp.json'],
+  });
+});
+
 test('a link in a sandbox folder to a live config adds no finding', async () => {
   const files = { 'web/.mcp.json': FLOATING, 'sandbox/claude_desktop_config.json': { link: '../web/.mcp.json' } };
   assert.deepStrictEqual(await scan(files), { summary: [KEPT], paths: ['web/.mcp.json'] });
