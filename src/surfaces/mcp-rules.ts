@@ -14,6 +14,7 @@ import {
   type SurfaceKind,
   type Policy,
 } from './types';
+import { inTestFolder, isInside, posixRelative } from './paths';
 import { secretShape } from './secrets';
 import { displayUrl } from '../display-url';
 import { modularEnabled, unencryptedTransportFindings } from '../detectors';
@@ -41,6 +42,14 @@ export interface RawFinding {
   entryLines?: number[];
   /** The path a finding with no line takes its id from, when not `path`: a linked copy's real file. */
   anchor?: string;
+}
+
+/**
+ * Whether an MCP config is a sample no agent is likely to load: in a test folder, or in a folder named `*sandbox`. For
+ * MCP configs only, as `sandbox` often names shipped code (`src/sandbox/`), whose findings must keep their severity.
+ */
+export function isSampleConfig(root: string, file: string): boolean {
+  return inTestFolder(root, file) || (isInside(root, file) && /sandbox\//i.test(posixRelative(root, file)));
 }
 
 /**

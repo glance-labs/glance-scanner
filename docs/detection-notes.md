@@ -524,6 +524,14 @@ unclear destination (`tests/exfil-report.test.js`).
   nearly every server ships, and CI should not go red for it. Under strict, the
   true positive sorted below three false criticals (`P19`, `P24`;
   `N1` has no high under strict).
+- **Info in a test or sandbox folder:** a project keeps such a config for its
+  own manual testing, as continuedev/continue does in
+  `manual-testing-sandbox/claude_desktop_config.json`
+  (`tests/mcp-test-folder.test.js`). It is lowered, not
+  dropped, since an attacker can name a folder `sandbox/`. `*sandbox` counts for
+  this rule only: `TEST_PATH_RE` also serves skill scripts and detector rules.
+  Accepted miss: an agent opened in that folder, or a plugin manifest that
+  names the config, does load it.
 - **Pins:** only an exact version or, for npm, a git source whose commit-ish
   is a full 40-hex SHA. Dist-tags, ranges, bare names, and a git source on a
   branch, a movable tag or its default branch all fetch something different
@@ -595,11 +603,12 @@ and never suppresses
   highs on a registry corpus were defensive skills. Framing alone is too weak;
   structure is required (`N22`, `real/ECC7`, `ECC8`).
 - **`test_fixture` downgrades:** an attacker can create `fixtures/`. The one
-  suppression is a sequential synthetic token in a test file. On the surfaces
-  path it covers only a script or code file under a skill's test folder,
+  suppression is a sequential synthetic token in a test file. For
+  instruction findings it covers only a script or code file under a skill's test folder,
   measured from the skill's folder: the harness loads markdown, `SKILL.md`,
   commands, agents, rules and memory files wherever they sit
-  (`tests/test-fixture-context.test.js`).
+  (`tests/test-fixture-context.test.js`). `unpinned_remote_execution` has its own
+  folder check: see [MCP rules](#mcp-rules).
 
 ## Walk depth
 

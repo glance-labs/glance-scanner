@@ -452,7 +452,8 @@ The first three are exclusive: `pattern_list` is checked first, then
 `pattern_enumeration`, then `quoted_negation`, because a structural reason is
 the more precise one. In the engine, `test_fixture` can hold alongside any of
 them, but no shipped rule lists it in `downgrade_on`, so the engine never
-applies it; the surfaces scan applies it to instruction findings itself. Why
+applies it; the surfaces scan applies it to instruction findings and to
+`unpinned_remote_execution` itself. Why
 each is shaped as it is, and the fixtures that pin it:
 `docs/detection-notes.md`, "Contexts".
 

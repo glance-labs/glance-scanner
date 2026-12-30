@@ -23,7 +23,7 @@ import {
   RULE_INFO,
   couldNotScan,
 } from './types';
-import { scanMcpServer, type RawFinding } from './mcp-rules';
+import { isSampleConfig, scanMcpServer, type RawFinding } from './mcp-rules';
 import { scanSettingsText } from './settings';
 import { README_FILE_RE, scanInstructionFile } from './instruction-rules';
 import { rulesSkipping } from '../detectors';
@@ -308,8 +308,15 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       mcpFile = { source: s.source, scanned: startFileLog(opts.onVerbose, s.source, 'mcp'), failed: false };
     }
     try {
-      raws.push(...scanMcpServer(s, policy, root));
+      const found = scanMcpServer(s, policy, root);
+      raws.push(...found);
       scannedPaths.add(s.source);
+      // Under the id of the real file, so the merge below sees a live copy and mints no second finding.
+      const unpinned = s.live_link && found.find((f) => f.rule === 'unpinned_remote_execution');
+      if (unpinned) {
+        raws.push({ ...unpinned, path: s.live_link as string, anchor: s.source });
+        scannedPaths.add(s.live_link as string);
+      }
     } catch (e) {
       // A malformed entry must not take the scan down. Skipping it is one
       // missed detection; throwing is every detection missed.
@@ -551,6 +558,8 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const archived = new Set(prompts.filter((p) => p.archived).map((p) => p.path));
   const testFixture = new Set(prompts.filter((p) => p.test_fixture).map((p) => p.path));
   for (const f of unique) {
+    const unpinned = f.rule === 'unpinned_remote_execution';
+    const lowers = (p: string) => (unpinned ? isSampleConfig(root, p) : testFixture.has(p));
     // Only how the agent loads text: an auto-run file runs when a tool opens its folder, archived or not.
     if (f.surface === 'instruction' && locations[f.id].every((p) => archived.has(p))) {
       f.severity = 'info';
@@ -559,10 +568,9 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
     // A finding already at info keeps its own, more precise, context. `credential_leak` has its own test-path rule.
     if (
       policy !== 'strict' &&
-      f.surface === 'instruction' &&
-      f.rule !== 'credential_leak' &&
+      (unpinned || (f.surface === 'instruction' && f.rule !== 'credential_leak')) &&
       f.severity !== 'info' &&
-      locations[f.id].every((p) => testFixture.has(p) || archived.has(p))
+      locations[f.id].every((p) => lowers(p) || archived.has(p))
     ) {
       f.severity = 'info';
       f.contexts = [...(f.contexts ?? []), 'test_fixture'];
@@ -571,7 +579,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       delete f.evidence;
       f.evidence_withheld = 'memory';
     }
-    const rank = (p: string) => (archived.has(p) ? 2 : testFixture.has(p) ? 1 : 0);
+    const rank = (p: string) => (archived.has(p) ? 2 : lowers(p) ? 1 : 0);
     const paths = locations[f.id].slice().sort((a, b) => {
       // An archived or test copy goes after a live one, linked or not: the live copy is why it stays high.
       if (rank(a) !== rank(b)) return rank(a) - rank(b);

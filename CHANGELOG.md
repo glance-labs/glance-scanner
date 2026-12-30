@@ -91,6 +91,11 @@ Truth is `true_positive`, `false_positive`, or `undetermined`, in place of `look
 of `developer_mode_override`, and `http_mcp_endpoint` is `unencrypted_transport`. A scan reports the same findings
 as before.
 
+**An unpinned MCP server in a test or sandbox folder is `info`, not `medium`.**
+The `unpinned_remote_execution` finding has the context `test_fixture`. This covers folders such as `tests/`,
+`fixtures/`, and `manual-testing-sandbox/` inside the scanned folder. It stays `medium` under `--policy strict`, or
+when a config outside such a folder has the same server. Other findings in these configs keep their severity.
+
 ### Added
 
 **`scan` reports text that tells the agent to change its own config.**

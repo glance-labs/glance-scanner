@@ -157,6 +157,9 @@ How the walk decides what to read:
   walk follows, and the finding names that path. A script run by a command the
   [auto-run check](../README.md#auto-run-surfaces) reads keeps its severity
   too. Text found only in test and archived copies is `info`.
+- **Test MCP configs:** `unpinned_remote_execution` is `info` with
+  `test_fixture` when every config that gives it is in a test folder, or in one
+  whose name ends in `sandbox`. `--policy strict` keeps it `medium`.
 - **Installed plugins:** in a plugins folder, a folder is a plugin root when
   it holds a manifest, is where the agent installs plugins, or holds
   `.mcp.json`, `.lsp.json` or `hooks/hooks.json` and is not already inside a

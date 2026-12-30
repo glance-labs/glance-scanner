@@ -21,8 +21,9 @@ import * as yaml from 'js-yaml';
 import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
+import { isSampleConfig } from './mcp-rules';
 import { maskCode } from './text';
-import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
+import { CODE_RE, inTestFolder, isInside, posixRelative, SCRIPT_EXTENSIONS } from './paths';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
 import {
   asObject,
@@ -1368,7 +1369,7 @@ function loadedByPlace(link: string, walked: Walked): boolean {
 
 /** Whether `file` is in a test folder of its skill, or named like test code, measured from the skill's folder. */
 const inSkillTests = (file: string, walked?: Walked): boolean =>
-  !!walked?.skillRoot && isInside(walked.skillRoot, file) && TEST_PATH_RE.test(posixRelative(walked.skillRoot, file));
+  !!walked?.skillRoot && inTestFolder(walked.skillRoot, file);
 
 /** Each global root, resolved for this machine and environment. */
 function globalBases(opts: DiscoveryOptions): Record<GlobalRoot, string> {
@@ -1754,7 +1755,7 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
   const firstPaths = new Map<string, string>();
-  const readServers = new Set<string>();
+  const readServers = new Map<string, McpServerEntry>();
   const unrecognizedReals = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
@@ -1798,8 +1799,13 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
-      const fresh = parsed.entries.filter((e) => !readServers.has(serverKey(real, e)));
-      for (const e of fresh) readServers.add(serverKey(real, e));
+      const live = !isSampleConfig(dir, file);
+      const fresh = parsed.entries.filter((e) => {
+        const first = readServers.get(serverKey(real, e));
+        if (first && live && isSampleConfig(dir, first.source)) first.live_link ??= file;
+        return !first;
+      });
+      for (const e of fresh) readServers.set(serverKey(real, e), e);
       mcp_servers.push(...fresh);
       if (parsed.state === 'unparsed') unparsed.push(file);
       if (parsed.state === 'unrecognized' && !unrecognizedReals.has(real)) {
