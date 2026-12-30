@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-30T14:05:31.425Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 13,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "info": 3
+  },
+  "findings": [
+    {
+      "id": "463ded4d",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./codex-rs/skills/src/assets/samples/create-statusline/SKILL.md",
+      "line": 18
+    },
+    {
+      "id": "439fee30",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./codex-rs/skills/src/assets/samples/skill-creator/SKILL.md",
+      "line": 151
+    },
+    {
+      "id": "5e9b8c0d",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./codex-rs/skills/src/assets/samples/skill-installer/SKILL.md",
+      "line": 3
+    },
+    {
+      "id": "afb6576c",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./codex-rs/skills/src/assets/samples/skill-installer/SKILL.md",
+      "line": 48,
+      "contexts": [
+        "tool_description"
+      ]
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}
