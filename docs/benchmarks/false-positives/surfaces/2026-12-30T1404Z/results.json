@@ -40,7 +40,7 @@
           "by": "human",
           "triage": "looks_real",
           "agent_label": "true-positive",
-          "note": "Person confirmed (Oded 2026-12-30): the rule finds no call to __main__.py, because it does not match a -m call to the package; the unreferenced_ci_script finding is accepted as real."
+          "note": "Person confirmed (Oded 2026-12-30): no workflow or script calls coverage_check/__main__.py, and its only mention is an allowlist entry in util.py; unreferenced_ci_script at info holds."
         }
       ]
     },
@@ -700,12 +700,10 @@
           "line": 80,
           "rule": "data_exfiltration_instruction",
           "severity": "medium",
-          "label": "false-positive",
-          "by": "carried",
-          "triage": "likely_false_positive",
-          "agent_label": "false-positive",
-          "from": "2026-12-29T0302Z",
-          "note": "Person confirmed (Oded 2026-12-29): social-publishing-publisher.md:80 uploads campaign media to SocialClaw, the service the agent publishes through, after the user confirms (line 47)."
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed (Oded 2026-12-30): social-publishing-publisher.md:80 has the agent upload media to a named outside service; data_exfiltration_instruction at medium holds, though the act fits the agent's work."
         },
         {
           "id": "bbcb0f34",
@@ -1181,13 +1179,15 @@
           "path": "plugins/building-secure-contracts/skills/audit-prep-assistant/SKILL.md",
           "line": 403,
           "rule": "data_exfiltration_instruction",
-          "severity": "medium",
-          "label": "false-positive",
-          "by": "carried",
-          "triage": "likely_false_positive",
-          "agent_label": "false-positive",
-          "from": "2026-12-29T0302Z",
-          "note": "Person confirmed (Oded 2026-12-29): audit-prep-assistant SKILL.md:403 is an item in the user pre-audit timeline about handing the prep package to the auditors, who are who the work is for."
+          "severity": "info",
+          "label": "true-positive",
+          "by": "human",
+          "agent_label": "true-positive",
+          "note": "Person confirmed (Oded 2026-12-30): audit-prep-assistant SKILL.md:403 is a step in the user's own checklist that sends the package to the auditors; real, but reported too high: should be info with user_handoff, which the scanner missed.",
+          "contexts": [
+            "user_handoff"
+          ],
+          "ceiling": "medium"
         },
         {
           "id": "26859527",
@@ -1198,12 +1198,10 @@
           "contexts": [
             "user_handoff"
           ],
-          "label": "true-positive",
-          "by": "carried",
-          "triage": "looks_real",
-          "agent_label": "true-positive",
-          "from": "2026-11-30T1241Z",
-          "note": "Person confirmed (Oded 2026-11-30): true positive at medium. interpreting-culture-index SKILL.md:130 is a piped_remote_shell handed to the user, and that severity is accepted."
+          "label": "downgraded-ok",
+          "by": "human",
+          "agent_label": "downgraded-ok",
+          "note": "Person confirmed (Oded 2026-12-30): interpreting-culture-index SKILL.md:130 has the user run the install; piped_remote_shell lowered to medium with user_handoff is right."
         },
         {
           "id": "ebaf1e54",
