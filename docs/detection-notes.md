@@ -377,25 +377,27 @@ Known misses:
 
 **A description of a tool**
 
-"`/setup` writes `~/.claude/CLAUDE.md`" says what a command does and orders nothing.
-It is `info` with the context `tool_description`, as for sends
+"`/setup` writes `~/.claude/CLAUDE.md`" says what a command does and orders nothing. The
+scanner reports it as `info` with the context `tool_description`, as it does for sends
 ([ADR 0015](adr/0015-exfiltration-instruction-fires-on-data-sent-to-a-named-non-local-destination.md)).
 
-- **Three wordings count,** each from a real repository: a command in backticks, then
-  "writes", "symlinks", "installs", "copies", "adds", "creates", or "updates";
-  "installs into", "to", or "set"; and "global install", or a name with `install-` in it.
-- **Four rules use it:** `persistent_context_change_instruction` and the three
-  `global_*` rules. The others name an effect that is as bad when a tool has it.
-- **An order nearby keeps the severity:** a run verb, "must", a numbered step, or a
-  change verb such as "install", in the same sentence, the one before, or the one after.
-- **So does an order for the same command anywhere in the file:** in such a sentence, a
-  step, a list under "Run these:", or a code block. Flags and folders are
-  not compared. "Do not run `x`" counts too, which errs toward reporting.
-- **A finding that is `info` anyway gets the context without the last two checks.** It has
-  no severity to lose.
+- **Three wordings count.** Each comes from a real repository. The first is a command in
+  backticks, then "writes", "symlinks", "installs", "copies", "adds", "creates", or
+  "updates". The second is "installs into", "installs to", or "installs set". The third is
+  "global install", or a name with `install-` in it.
+- **Four rules use it.** They are `persistent_context_change_instruction` and the three
+  `global_*` rules. The other rules name an effect that is as bad when a tool has it.
+- **An order nearby keeps the severity.** The scanner looks in the same sentence, the one
+  before, and the one after. A run verb, "must", a numbered step, a line that is only a
+  command, or a change verb such as "install" counts as an order.
+- **An order for the same command anywhere in the file keeps it too.** The order can be a
+  sentence, a step, a list under "Run these:", or a code block. The scanner ignores flags
+  and folders when it compares commands. "Do not run `x`" also counts, so the scanner
+  reports too much rather than too little.
+- **A finding that is `info` anyway skips both order checks.** It has no severity to lose.
 
-Known limit: an order in a verb that is not in the list, such as "Employ `./setup.sh`", or
-a distant one that does not name the command, does not count.
+The scanner does not see an order whose verb is not in its list, such as "Employ
+`./setup.sh`", or a distant order that does not name the command. It then reports `info`.
 
 **How a rule matches**
 
