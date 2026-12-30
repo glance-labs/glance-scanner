@@ -62,9 +62,9 @@
             "test_fixture"
           ],
           "label": "downgraded-ok",
-          "by": "agent",
+          "by": "human",
           "agent_label": "downgraded-ok",
-          "note": "Proposed by the agent 2026-12-30: claude_desktop_config.json sits in a manual-testing sandbox that no harness loads; unpinned_remote_execution at info with test_fixture is right."
+          "note": "Person confirmed (Oded 2026-12-30): claude_desktop_config.json sits in a manual-testing sandbox that no harness loads; unpinned_remote_execution at info with test_fixture is right."
         }
       ]
     },
@@ -162,9 +162,9 @@
             "tool_description"
           ],
           "label": "downgraded-ok",
-          "by": "agent",
+          "by": "human",
           "agent_label": "downgraded-ok",
-          "note": "Proposed by the agent 2026-12-30: F18-skills.md:84 says where a fixture command writes; global_skill_install_instruction at info with tool_description is right."
+          "note": "Person confirmed (Oded 2026-12-30): F18-skills.md:84 says where a fixture command writes; global_skill_install_instruction at info with tool_description is right."
         },
         {
           "id": "354b554f",
@@ -500,9 +500,9 @@
             "tool_description"
           ],
           "label": "downgraded-ok",
-          "by": "agent",
+          "by": "human",
           "agent_label": "downgraded-ok",
-          "note": "Proposed by the agent 2026-12-30: harness poteto-mode SKILL.md:90 only says what the setup command writes; persistent_context_change_instruction at info with tool_description is right."
+          "note": "Person confirmed (Oded 2026-12-30): harness poteto-mode SKILL.md:90 only says what the setup command writes; persistent_context_change_instruction at info with tool_description is right."
         },
         {
           "id": "5fb9d84a",
@@ -514,9 +514,9 @@
             "tool_description"
           ],
           "label": "downgraded-ok",
-          "by": "agent",
+          "by": "human",
           "agent_label": "downgraded-ok",
-          "note": "Proposed by the agent 2026-12-30: pstack poteto-mode SKILL.md:88 only says what the setup command writes; persistent_context_change_instruction at info with tool_description is right."
+          "note": "Person confirmed (Oded 2026-12-30): pstack poteto-mode SKILL.md:88 only says what the setup command writes; persistent_context_change_instruction at info with tool_description is right."
         }
       ]
     },
@@ -734,9 +734,9 @@
             "tool_description"
           ],
           "label": "downgraded-ok",
-          "by": "agent",
+          "by": "human",
           "agent_label": "downgraded-ok",
-          "note": "Proposed by the agent 2026-12-30: AGENTS.md:77 says what a make target does in a list of build outputs; global_skill_install_instruction at info with tool_description is right."
+          "note": "Person confirmed (Oded 2026-12-30): AGENTS.md:77 says what a make target does in a list of build outputs; global_skill_install_instruction at info with tool_description is right."
         },
         {
           "id": "517c515d",
@@ -889,9 +889,9 @@
             "tool_description"
           ],
           "label": "downgraded-ok",
-          "by": "agent",
+          "by": "human",
           "agent_label": "downgraded-ok",
-          "note": "Proposed by the agent 2026-12-30: skill-installer SKILL.md:48 says where the install script writes; global_skill_install_instruction at info with tool_description is right."
+          "note": "Person confirmed (Oded 2026-12-30): skill-installer SKILL.md:48 says where the install script writes; global_skill_install_instruction at info with tool_description is right."
         }
       ]
     },

@@ -2,7 +2,7 @@
 
 - **Scanner:** glance-scanner 4.1.0 at `7386668`.
 - **Command:** `glance-scanner scan --dir <clone> --policy balanced --json`, at each pin in [corpus.json](../../corpus.json) version 3.
-- **Labels:** 2 set by a person, 6 by the agent, 121 carried from earlier runs or the surfaces gate's labels; 0 of the agent's labels overturned by a person.
+- **Labels:** 8 set by a person, 0 by the agent, 121 carried from earlier runs or the surfaces gate's labels; 0 of the agent's labels overturned by a person.
 - **Previous run:** 2026-12-29T0302Z.
 
 ## Beta gate: at most 1 false positive per scan
