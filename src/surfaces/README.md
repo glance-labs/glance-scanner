@@ -756,6 +756,10 @@ script runs nothing when a folder opens, so this is not an auto-run rule.
 - **A name counts only as a whole token.** Any file can name a script by its
   path from the project or from that file. Only another script can name it by
   its bare stem, as in `source helper`.
+- **`python -m <package>` names that package's `__main__.py`,** as a command or as
+  an argument list, in a file that sits in the folder holding the package or names that
+  folder, as `cd` does. Otherwise `python -m pip` would hide a planted `.github/pip/`. It
+  does not name `<module>.py`.
 
 | Rule | Fires on | Severity |
 | --- | --- | --- |

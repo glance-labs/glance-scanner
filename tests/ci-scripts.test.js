@@ -265,6 +265,49 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
       [S],
     ],
   ];
+  // `python -m <package>` runs the package's __main__.py, and that file names its siblings.
+  const MAIN = '.github/scripts/pkg/__main__.py';
+  const pkg = { [MAIN]: 'from .util import go\ngo()\n', '.github/scripts/pkg/util.py': 'def go():\n    pass\n' };
+  const step = (run) => ({ ...pkg, '.github/workflows/ci.yml': `steps:\n  - run: ${run}\n` });
+  for (const [label, files] of [
+    ['python -m in a workflow', step('cd .github/scripts && python -m pkg --all')],
+    ['python3.12 -u -m, with a dotted package', step('cd .github && python3.12 -u -m scripts.pkg')],
+    ['$(PYTHON) -m in a Makefile', { ...pkg, Makefile: 't:\n\tcd .github/scripts && $(PYTHON) -m pkg\n' }],
+    [
+      'an argv list in a noxfile',
+      {
+        ...pkg,
+        'noxfile.py': 'def t(session):\n    session.chdir(".github/scripts")\n    session.run("python", "-m", "pkg")\n',
+      },
+    ],
+    [
+      'sys.executable in a script beside the package',
+      { ...step('python .github/scripts/run.py'), '.github/scripts/run.py': 'run([sys.executable, "-m", "pkg"])\n' },
+    ],
+  ])
+    rows.push([label, files, []]);
+  for (const [label, files] of [
+    [
+      'python -m of another package',
+      step('cd .github/scripts && python -m pkg-extra && python -m other.pkg && python -m kg'),
+    ],
+    ['python -m of an installed package with the same name', step('python -m pkg install x')],
+    ['-m of another command', step('cd .github/scripts && git commit -m pkg')],
+    // cline/cline c66d6d1b: an allowlist entry runs nothing.
+    [
+      'an allowlist with -m and the package',
+      { ...step('echo'), '.github/scripts/allow.yml': "'python': ['-m', 'pkg']\n" },
+    ],
+  ])
+    rows.push([label, files, [MAIN]]);
+  rows.push([
+    'python -m of a module that is one file',
+    {
+      '.github/scripts/build.py': 'print(1)\n',
+      '.github/workflows/ci.yml': 'run: cd .github/scripts && python -m build\n',
+    },
+    ['.github/scripts/build.py'],
+  ]);
   // Extensions: a stray one is reported.
   for (const ext of ['.cmd', '.bat', '.zsh', '.psm1']) {
     rows.push([`${ext} stray`, { [`.github/scripts/s${ext}`]: 'echo\n' }, [`.github/scripts/s${ext}`]]);

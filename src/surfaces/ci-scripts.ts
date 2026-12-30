@@ -140,6 +140,24 @@ function namesToken(text: string, name: string): boolean {
   return false;
 }
 
+/** `python -m <package>`, as a command or as an argument list. The package is captured. */
+const PYTHON_M = /(?:python[\d.]*|sys\.executable)[\s"',)}]+(?:-[^\s"',]+[\s"',]+)*?-m[\s"',]+([\w-]+(?:\.[\w-]+)*)/gi;
+
+/**
+ * Whether the file runs the package that `script` is the `__main__.py` of. It must sit in the folder that
+ * holds the package or name it, as `cd` does: `python -m pip` alone does not run a planted `.github/pip`.
+ */
+function runsPackage(from: string, text: string, script: string): boolean {
+  if (path.posix.basename(script) !== '__main__.py') return false;
+  const folder = path.posix.dirname(script);
+  const packages = new Set([...text.matchAll(PYTHON_M)].map((m) => m[1]));
+  return [...packages].some((name) => {
+    const module = `/${name.replace(/\./g, '/')}`;
+    const holder = folder.slice(0, -module.length);
+    return folder.endsWith(module) && (path.posix.dirname(from) === holder || namesToken(text, holder));
+  });
+}
+
 /** Each CI root in the scan, its files, and the callers in `CALLERS` in its project. */
 function ciProjects(
   scanRoot: string,
@@ -222,7 +240,9 @@ function unreferencedInProject(
     return isScript(from) ? [...pathSpellings, rel.replace(/\.[^./]+$/, '')] : pathSpellings;
   };
   const refersTo = (from: string, text: string, script: string) =>
-    from !== script && spellingsOf(from, script).some((n) => namesToken(text, n));
+    from !== script &&
+    (spellingsOf(from, script).some((n) => namesToken(text, n)) ||
+      runsPackage(posixRelative(project, from), text, posixRelative(project, script)));
   const reachableFrom = (starts: string[], candidates: string[]) => {
     const reached = new Set<string>();
     for (const queue = [...starts]; queue.length; ) {
