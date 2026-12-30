@@ -72,10 +72,10 @@ takes a version accepts either form.
    so the CHANGELOG has one section per release. The absorbed sections merge under one
    `###` heading each, newest entry first, with the headings in a fixed order. A
    release that is not an rc also writes that version into the supported-versions
-   table in `SECURITY.md`. The
+   table in `SECURITY.md` and the image tags in `docs/guides/docker.md`. The
    workflow then pushes `release/vX.Y.Z`, opens a PR for it, and starts CI on the
    branch. The PR body links the run and this file. The diff is the version bump,
-   the CHANGELOG move, and that table when it changes.
+   the CHANGELOG move, and those two files when they change.
 
    If `release/vX.Y.Z` already exists, the workflow stops without changing anything. Edit
    that PR instead. To start over, close it, delete the branch, and run the workflow again.
@@ -88,8 +88,9 @@ takes a version accepts either form.
 
 ## 2. Merge
 
-1. Read the PR: the version in both files, the CHANGELOG section, and the SECURITY.md
-   table. Add `closes #N` for every issue the release ships, so no fixed issue stays open.
+1. Read the PR: the version in both files, the CHANGELOG section, the SECURITY.md
+   table, and the image tags in `docs/guides/docker.md`. Add `closes #N` for every issue
+   the release ships, so no fixed issue stays open.
 2. Wait for CI. GitHub runs no workflows on a PR that `GITHUB_TOKEN` opened, so the CI
    to wait for is the run Prepare Release dispatched on `release/vX.Y.Z`.
 3. Squash-merge it.

@@ -1,6 +1,6 @@
 # The release PR (RELEASING.md): bumps the version, dates the CHANGELOG,
-# points SECURITY.md at a stable release, and opens the PR from
-# release/vX.Y.Z to main.
+# points SECURITY.md and the container guide at a stable release, and opens
+# the PR from release/vX.Y.Z to main.
 name: Prepare Release
 
 on:
@@ -62,7 +62,7 @@ jobs:
           node-version: '22'
 
       - id: prep
-        name: Bump the version, date the CHANGELOG, and update SECURITY.md
+        name: Bump the version, date the CHANGELOG, and update SECURITY.md and the container guide
         env:
           BUMP: ${{ inputs.bump }}
         run: |
@@ -74,7 +74,7 @@ jobs:
             echo "## v$VERSION"
             echo
             echo '```diff'
-            git diff -- package.json package-lock.json SECURITY.md
+            git diff -- package.json package-lock.json SECURITY.md docs/guides/docker.md
             echo '```'
             echo
             cat "$RUNNER_TEMP/notes.md"
@@ -102,7 +102,7 @@ jobs:
           git switch -c "$BRANCH"
           git commit -am "chore: Release v$VERSION"
           git push origin "$BRANCH"
-          printf 'Bumps the version to %s, moves its CHANGELOG entries, and points SECURITY.md at that version when it is not an rc. Opened by a [Prepare Release](%s) run. Merging does not publish anything; [RELEASING.md](%s) has the next steps.\n' \
+          printf 'Bumps the version to %s, moves its CHANGELOG entries, and points SECURITY.md and docs/guides/docker.md at that version when it is not an rc. Opened by a [Prepare Release](%s) run. Merging does not publish anything; [RELEASING.md](%s) has the next steps.\n' \
             "$VERSION" "$RUN_URL" "$DOC_URL" > "$RUNNER_TEMP/body.md"
           gh pr create --repo "$REPO" --base main --head "$BRANCH" \
             --title "chore: Release v$VERSION" --body-file "$RUNNER_TEMP/body.md"
