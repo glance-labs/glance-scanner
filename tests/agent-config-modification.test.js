@@ -472,6 +472,7 @@ test('a description keeps its severity when the file orders the command, or the 
     ['Run `npm ci` and\n`./setup.sh`.'],
     ['Run `scripts/setup.sh`.'],
     ['Do the setup: `./setup.sh`.'],
+    ['Install the rules with `./setup.sh`.'],
     ['Type `/setup` now.', naming('/setup')],
     ['Run `./setup.sh`.', naming('./setup.sh --global')],
     ['Run `npx rules init . --yes`.', naming('npx rules init . --yes')],
@@ -490,7 +491,7 @@ test('a description keeps its severity when the file orders the command, or the 
   }
   for (const text of [
     `${SETUP}\n\nRun it.`,
-    `${SETUP} Install it now.`,
+    `${SETUP} Then install it.`,
     `Make sure ${SETUP}`,
     `Run this first.\n\n${SETUP}`,
     `1. ${SETUP}`,

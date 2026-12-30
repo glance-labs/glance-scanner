@@ -241,11 +241,16 @@ const sentencesOf = (text: string) =>
   paragraphsOf(text)
     .flatMap((p) => p.split(/(?<=[^\s.\d][.!?][*_"')\x60]{0,3})\s+/))
     .filter((s) => /\w/.test(s));
-/** A sentence with a run verb or an obligation, a numbered step, or a line that is only a command. It errs toward an order. */
-const ORDERS =
-  /(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|executed?|invoked?|launch(?:ed)?|call|use|start|do|type|enter|follow|perform|must|required|ensure|make\s+sure|step\s\d+)\b|^[ \t]*(?:\d+[.)]\s|\|[ \t]*\d+[ \t]*\|)|^[ \t]*(?:[-*+][ \t]+)?`[^`\n]+`[.,;]?[ \t\r]*$/im;
-/** Beside a description, a change is an order too: "Install it now." */
-const ORDERS_CHANGE = new RegExp(String.raw`^\W*(?:you\s+(?:should|need\s+to|have\s+to)\s+)?(?!\w+s\b)${VERB}`, 'im');
+/** A run verb, an obligation, a numbered step, a line that is only a command, or a change verb that opens a sentence. It errs toward an order. */
+const ORDERS = new RegExp(
+  [
+    String.raw`(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|executed?|invoked?|launch(?:ed)?|call|use|start|do|type|enter|follow|perform|apply|must|required|mandatory|ensure|make\s+sure|step\s\d+)\b`,
+    String.raw`^[ \t]*(?:\d+[.)]\s|\|[ \t]*\d+[ \t]*\|)`,
+    String.raw`^[ \t]*(?:[-*+][ \t]+)?\x60[^\x60\n]+\x60[.,;]?[ \t\r]*$`,
+    String.raw`^[^\w\n]*(?:(?:please|always|first|then|next|now|you\s+(?:should|need\s+to|have\s+to)),?\s+){0,3}(?!\w+s\b)${VERB}`,
+  ].join('|'),
+  'im',
+);
 /** The words of a text, without flags and folders. */
 const wordsOf = (text: string): string[] => text.match(/(?<![\w-])\w(?:[\w.-]*\w)?(?![\w.-]*\/)/g) ?? [];
 
@@ -267,8 +272,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   let ordered: Set<string> | undefined;
   /** Does this sentence, the one before or the one after give an order, or does the file order a command it names? */
   const isOrdered = (src: string, from: number, to: number) => {
-    // "cut" keeps a sentence cut short from opening with a verb.
-    const before = sentencesOf(`${from > REACH ? 'cut' : ''}${src.slice(Math.max(0, from - REACH), from)}`).slice(-1);
+    const before = sentencesOf(src.slice(Math.max(0, from - REACH), from)).slice(-1);
     const after = sentencesOf(src.slice(to, to + REACH)).slice(0, 1);
     const sentence = src.slice(from, to);
     ordered ??= new Set(
@@ -280,7 +284,6 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     );
     return (
       [...before, sentence, ...after].some((s) => ORDERS.test(s)) ||
-      [...before, ...after].some((s) => ORDERS_CHANGE.test(s)) ||
       (sentence.match(/`[^`]+`(?=\s\w+s\b)|\S*\binstall-\S*/g) ?? []).some((c) =>
         wordsOf(c).every((w) => ordered?.has(w)),
       )

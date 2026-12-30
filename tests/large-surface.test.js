@@ -143,6 +143,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
     const src = require('node:fs').readFileSync(0, 'utf-8');
     console.log(scanInstructionFile('a.js', src, 'balanced').map((f) => f.rule).join());`;
   const r = spawnSync(process.execPath, ['-e', probe], { input: src, encoding: 'utf-8', timeout: 60000 });
+  // Its speed is T2 in tests/opt-in/timings.js.
   ok(
     '200,000 HTML comments in one code string: override_prior_instructions',
     r.stdout.trim() === 'override_prior_instructions',
