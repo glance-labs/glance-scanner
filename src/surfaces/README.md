@@ -756,12 +756,11 @@ script runs nothing when a folder opens, so this is not an auto-run rule.
 - **A name counts only as a whole token.** Any file can name a script by its
   path from the project or from that file. Only another script can name it by
   its bare stem, as in `source helper`.
-- **`python -m <package>` names that package's `__main__.py`** when it follows `cd`,
-  `working-directory:` or `PYTHONPATH` with the folder that holds the package. The two are
-  at most 200 characters apart, with no other `python` and no new `- ` list item between
-  them. The installed tools `pip`, `pytest`, `unittest` and `tox` never count, because
-  `python -m pip` would hide a planted `.github/pip/`. `<module>.py` does not count, and no other way to run a package
-  is read.
+- **`python -m <package>` names that package's `__main__.py`,** wherever the command runs
+  from. The installed tools `pip`, `pytest`, `unittest` and `tox` never count, because
+  `python -m pip` would hide a planted `.github/pip/`. Known miss: a planted package named
+  after another tool that CI runs, such as `ruff`. `<module>.py` does not count, and
+  `uv run -m` and an argument list are not read.
 
 | Rule | Fires on | Severity |
 | --- | --- | --- |

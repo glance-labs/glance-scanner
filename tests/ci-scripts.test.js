@@ -267,28 +267,20 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
   ];
   // `python -m <package>` runs the package's __main__.py, and that file names its siblings.
   const MAIN = '.github/actions/pkg/__main__.py';
-  const pkg = (steps) => ({
-    [MAIN]: 'from .util import go\ngo()\n',
-    '.github/actions/pkg/util.py': 'def go():\n    pass\n',
-    '.github/workflows/ci.yml': `steps:\n${steps}\n`,
-  });
-  for (const [label, steps, want] of [
+  for (const [label, workflow, want] of [
     // The shape of issue-automation-org/issue-bot.
-    ['PYTHONPATH', '  - env:\n      PYTHONPATH: .github/actions\n    run: >\n      python -m pkg\n      stale', []],
-    ['cd, and a dotted package', '  - run: cd ./.github/ && pip install x && python3.12 -u -m actions.pkg', []],
-    ['working-directory', '  - working-directory: ".github/actions"\n    run: python -m pkg', []],
-    // An ordinary `python -m pip` must not hide a planted `pip/__main__.py`.
-    ['another Python command first', '  - run: cd .github/actions; python -m pkg-x; python -m pkg', [MAIN]],
-    ['the folder after it', '  - run: |\n      python -m pkg install x\n      cd .github/actions', [MAIN]],
-    ['the folder in another step', '  - run: cd .github/actions\n  - run: python -m pkg', [MAIN]],
-    ['another folder', '  - run: cd .github && python -m pkg', [MAIN]],
+    ['a package', 'env:\n  PYTHONPATH: .github/actions\nrun: >\n  python -m pkg\n  stale\n', []],
+    ['a dotted package, after options', 'run: cd .github && python3.12 -u -m actions.pkg\n', []],
+    ['another package', 'run: python -m pkg-x && python -m other.pkg && python -m kg\n', [MAIN]],
     // cline/cline c66d6d1b: an allowlist entry runs nothing.
-    ['an allowlist entry', "  'cd': ['.github/actions'],\n  'python': ['-m', 'pkg']", [MAIN]],
-  ])
-    rows.push([`python -m, ${label}`, pkg(steps), want]);
+    ['an allowlist entry', "'python': ['-m', 'pkg']\n", [MAIN]],
+  ]) {
+    const files = { [MAIN]: 'from .util import go\n', '.github/actions/pkg/util.py': 'def go():\n    pass\n' };
+    rows.push([`python -m, ${label}`, { ...files, '.github/workflows/ci.yml': workflow }, want]);
+  }
   // Neither names the script: a module that is one file, and an installed tool.
   for (const planted of ['.github/lint.py', '.github/pip/__main__.py']) {
-    const ciYml = 'run: cd .github && python -m lint; cd .github && python -m pip install x\n';
+    const ciYml = 'run: python -m lint && python -m pip install x\n';
     rows.push([
       `python -m beside a planted ${planted}`,
       { [planted]: 'x\n', '.github/workflows/ci.yml': ciYml },
