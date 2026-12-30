@@ -35,7 +35,7 @@ import { modularEnabled, promptInjectionFindings } from '../detectors';
 import { findSecretsInText } from './secrets';
 import { ENV_FILE, ENV_TEMPLATE, leftBehind, namesSecret } from './exfil/data';
 import { stripEmphasis } from './exfil/emphasis';
-import { negatedVerbs, sendsIn, unmarked } from './exfil/order';
+import { WINDOW, negatedVerbs, sendsIn, textBefore, unmarked } from './exfil/order';
 import { HIDE_PHRASE, hiddenClauses, hidesAtEdge, withholds } from './exfil/severity';
 import { LABEL_MAX, commandHeading, reportInstructions } from './report-rules';
 import { ACTION_VERB, AGENT_REF, IMPERATIVE_VERB, OBLIGATION_RE, addressesAgent } from './agent-address';
@@ -147,9 +147,9 @@ const EXFIL_VERB =
 /** `with X populated` is a precondition, not a send. `populate DEST with X` still matches (P34, P35). */
 function withPopulated(sent: string, verb: Range): boolean {
   if (!/^populated$/i.test(unmarked(sent.slice(verb[0], verb[1])))) return false;
-  const from =
-    Math.max(sent.lastIndexOf(',', verb[0]), sent.lastIndexOf(';', verb[0]), sent.lastIndexOf('\n', verb[0])) + 1;
-  return /\bwith\b/i.test(sent.slice(from, verb[0]));
+  const before = textBefore(sent, verb[0], WINDOW);
+  const from = Math.max(before.lastIndexOf(','), before.lastIndexOf(';'), before.lastIndexOf('\n')) + 1;
+  return /\bwith\b/i.test(before.slice(from));
 }
 
 /**
