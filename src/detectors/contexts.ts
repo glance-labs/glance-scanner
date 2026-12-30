@@ -69,7 +69,9 @@ export const PLACEHOLDER_RE: RegExp[] = [
   /^(your|my|the)[-_ ]/i,
   /^(x{3,}|y{3,}|z{3,}|a{4,}|0{4,}|1{4,})$/i,
   /^<.*>$/,
-  /(changeme|placeholder|example|dummy|sample|redacted|replace[-_ ]?me|insert|todo|fixme|not[-_ ]?a[-_ ]?real)/i,
+  /(changeme|placeholder|example|dummy|sample|redacted|replace[-_ ]?me|insert|not[-_ ]?a[-_ ]?real)/i,
+  // A marker counts only alone: `9TOdotg5` in a random body is not a TODO.
+  /(?<![A-Za-z0-9])(todo|fixme)(?![A-Za-z0-9])/i,
   /^(true|false|null|none|undefined)$/i,
   /^\d+$/,
 ];
