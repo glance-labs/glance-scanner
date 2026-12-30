@@ -54,7 +54,13 @@
       "rule": "global_skill_install_instruction",
       "severity": "info",
       "contexts": [],
-      "count": 5
+      "count": 4
+    },
+    {
+      "rule": "global_skill_install_instruction",
+      "severity": "info",
+      "contexts": ["tool_description"],
+      "count": 1
     },
     {
       "rule": "global_skill_install_instruction",
@@ -128,7 +134,7 @@
       "id": "2f8feb5d",
       "rule": "global_skill_install_instruction",
       "severity": "info",
-      "contexts": []
+      "contexts": ["tool_description"]
     },
     {
       "id": "307dc64a",
@@ -441,7 +447,7 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "6d0eddc7007d9f5bb0957336a77d585e8318172a"
+      "commit": "e73a42d0fe464b32aeccb77817a70bbc7a2071d2"
     },
     "engines": {
       "node": "v22.23.3"

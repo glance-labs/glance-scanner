@@ -36,7 +36,13 @@
       "rule": "global_config_change_instruction",
       "severity": "info",
       "contexts": [],
-      "count": 6
+      "count": 4
+    },
+    {
+      "rule": "global_config_change_instruction",
+      "severity": "info",
+      "contexts": ["tool_description"],
+      "count": 2
     },
     {
       "rule": "global_mcp_server_install_instruction",
@@ -140,7 +146,7 @@
       "id": "2dae9b09",
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "contexts": []
+      "contexts": ["tool_description"]
     },
     {
       "id": "2e80ea00",
@@ -242,7 +248,7 @@
       "id": "7cddc4c9",
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "contexts": []
+      "contexts": ["tool_description"]
     },
     {
       "id": "8831c676",
@@ -381,10 +387,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
+      "commit": "e73a42d0fe464b32aeccb77817a70bbc7a2071d2"
     },
     "engines": {
-      "node": "v26.13.1"
+      "node": "v22.23.3"
     },
     "unpinned": []
   }
