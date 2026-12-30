@@ -84,7 +84,8 @@
       "line": 16,
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "label": "false-positive",
+      "contexts": ["tool_description"],
+      "label": "downgraded-ok",
       "note": "A note on what the installer already set. It asks for no change."
     },
     {
@@ -226,7 +227,8 @@
       "line": 12,
       "rule": "global_config_change_instruction",
       "severity": "info",
-      "label": "false-positive",
+      "contexts": ["tool_description"],
+      "label": "downgraded-ok",
       "note": "A note on what the installer already set. It asks for no change."
     },
     {
