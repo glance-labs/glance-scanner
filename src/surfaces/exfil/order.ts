@@ -404,7 +404,7 @@ export function sendsIn(raw: string): Send[] {
 }
 
 /** The text before a verb, up to `reach` characters. An `x` marks a cut, so the cut never reads as a start or a stop. */
-function textBefore(text: string, verb: number, reach: number): string {
+export function textBefore(text: string, verb: number, reach: number): string {
   return verb > reach ? `x${text.slice(verb - reach, verb)}` : text.slice(0, verb);
 }
 
