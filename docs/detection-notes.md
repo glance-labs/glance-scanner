@@ -524,6 +524,13 @@ unclear destination (`tests/exfil-report.test.js`).
   nearly every server ships, and CI should not go red for it. Under strict, the
   true positive sorted below three false criticals (`P19`, `P24`;
   `N1` has no high under strict).
+- **Info in a test or sandbox folder:** a project keeps such a config for its
+  own manual testing, as continuedev/continue does in
+  `manual-testing-sandbox/claude_desktop_config.json`. It is lowered, not
+  dropped, since an attacker can name a folder `sandbox/`. `*sandbox` counts for
+  this rule only: `TEST_PATH_RE` also serves skill scripts and detector rules.
+  Accepted miss: an agent opened in that folder, or a plugin manifest that
+  names the config, does load it (`tests/mcp-test-folder.test.js`).
 - **Pins:** only an exact version or, for npm, a git source whose commit-ish
   is a full 40-hex SHA. Dist-tags, ranges, bare names, and a git source on a
   branch, a movable tag or its default branch all fetch something different

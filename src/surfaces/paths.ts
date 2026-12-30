@@ -41,6 +41,13 @@ export function isInside(root: string, file: string): boolean {
   return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 }
 
+/** Whether an MCP config sits in a test or sandbox folder of the scanned tree. A folder above `root` does not count. */
+export function inTestFolder(root: string, file: string): boolean {
+  if (!isInside(root, file)) return false;
+  const rel = posixRelative(root, file);
+  return TEST_PATH_RE.test(rel) || /sandbox\//i.test(rel);
+}
+
 /**
  * One key for a file however it is spelled: absolute, with `/` separators, and in
  * lower case on Windows, whose file names ignore case.

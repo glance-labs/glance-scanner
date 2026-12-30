@@ -22,7 +22,7 @@ import { parse as parseShell } from 'shell-quote';
 import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { maskCode } from './text';
-import { CODE_RE, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
+import { CODE_RE, inTestFolder, isInside, posixRelative, SCRIPT_EXTENSIONS, TEST_PATH_RE } from './paths';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
 import {
   asObject,
@@ -1754,7 +1754,8 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
   const relinked = new Set<string>();
   const readPaths = new Set<string>();
   const firstPaths = new Map<string, string>();
-  const readServers = new Set<string>();
+  // True for a server read only from test folders so far: a live path to it is then listed too, since it rates higher.
+  const readServers = new Map<string, boolean>();
   const unrecognizedReals = new Set<string>();
   const serverKey = (real: string, e: McpServerEntry) => JSON.stringify([real, { ...e, source: '', transport: '' }]);
   const plugin_configs: PluginConfig[] = [];
@@ -1798,8 +1799,12 @@ export function discoverSurfaces(opts: DiscoveryOptions): Discovery {
     let hooks = false;
     if (dialect) {
       const parsed = parseMcpConfig(file, dialect, isMcpOnlyConfig(file, row) || !!walked?.mcp);
-      const fresh = parsed.entries.filter((e) => !readServers.has(serverKey(real, e)));
-      for (const e of fresh) readServers.add(serverKey(real, e));
+      const inTest = inTestFolder(dir, file);
+      const fresh = parsed.entries.filter((e) => {
+        const inTestOnly = readServers.get(serverKey(real, e));
+        return inTestOnly === undefined || (inTestOnly && !inTest);
+      });
+      for (const e of fresh) readServers.set(serverKey(real, e), inTest);
       mcp_servers.push(...fresh);
       if (parsed.state === 'unparsed') unparsed.push(file);
       if (parsed.state === 'unrecognized' && !unrecognizedReals.has(real)) {
