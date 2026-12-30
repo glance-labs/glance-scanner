@@ -26,6 +26,8 @@ export interface AgentConfigChange {
   fenced: boolean;
   /** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
   handedOver: boolean;
+  /** The sentence only says what a tool does: "`/setup` writes …". */
+  describes: boolean;
   /** The change in the sentence that introduces this one's code block, when both name the same rule and file. */
   introducedBy?: AgentConfigChange;
 }
@@ -102,6 +104,9 @@ const DOWNLOADS = (file: string) => {
   const at = String.raw`["'\x60]?[\w./~$%{}\\-]{0,120}${file}`;
   return String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${at}|\b(?:git|gh\s+repo)\s+clone\s[^\n;&|]{0,200}\s${at}|${NO_ORDER}(?<!\bwill\s)\b(?:download|fetch\b[^\n]{0,200}\b(?:it|them))\b[^\n]{0,200}\s(?:to|into|as)\s+${WORDS}${at}`;
 };
+
+/** The verb says what a tool does: "`/setup` writes …", "installs into …", "installs set …", "global install", `install-x`. */
+const TOOL_DOES = String.raw`(?:(?<=\x60\s)(?:writes|symlinks|installs|copies|adds|creates|updates)\b|installs\s+(?:into|to|set)\b|(?<=\binstalls\s)set\b|(?<=\bglobal\s)install\b|install-)`;
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {
@@ -188,7 +193,15 @@ const RULES: Rule[] = [
 const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|under\s+no)|n['’]t)\b(?:,[^.,;\n]{0,40},)?${TO_VERB}(?:${VERB}|\bfetch\b|:$)`;
 
 const re = (source: string) => new RegExp(source, 'i');
-const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));
+const COMPILED = RULES.map((r) => ({
+  ...r,
+  all: r.all_of.map(re),
+  none: (r.none_of ?? []).map(re),
+  /** The change as an order, for the rules a description lowers. The others name an effect, as bad when a tool has it. */
+  order: /^(?:persistent|global)_/.test(r.rule)
+    ? re(r.all_of[0].split(NO_ORDER).join(`${NO_ORDER}(?!${TOOL_DOES})`))
+    : null,
+}));
 /** The user's step in full: no other step follows or waits on it, and the agent does not act. */
 const TO_THE_END = String.raw`(?:(?!\b(?:and|then|before|after|while|until|without|you|yourself|agent)\b)[^.;:])*:$`;
 /** A line that hands the user the list below it. It opens with the hand-off: "Run these, then ask the user to …" does not. */
@@ -221,6 +234,26 @@ const BLOCK_REACH = 2000;
 
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 
+/** The paragraphs of a text, each list with the line above it. */
+const paragraphsOf = (text: string) => text.split(/(?<!\n)\n+(?![ \t\r\n]|[-*+]\s|\d+[.)]\s)/);
+/** The sentences of a text. A lone dot, as in `init . --yes`, ends none. */
+const sentencesOf = (text: string) =>
+  paragraphsOf(text)
+    .flatMap((p) => p.split(/(?<=[^\s.\d][.!?][*_"')\x60]{0,3})\s+/))
+    .filter((s) => /\w/.test(s));
+/** A run verb, an obligation, a numbered step, a line that is only a command, or a change verb. It errs toward an order. */
+const ORDERS = new RegExp(
+  [
+    String.raw`(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|executed?|invoked?|launch(?:ed)?|trigger|call|use|try|start|begin|continue|proceed|resume|repeat|go\s+(?:ahead|through)|(?:kick|carry)\s+(?:off|out)|(?:fire|spin)\s+up|initiate|initiali[sz]e|bootstrap|configure|activate|load|open|source|deploy|complete|finish|do|type|enter|press|click|select|choose|follow|perform|apply|must|should|(?:have|needs?)\s+to|required|mandatory|recommended|ensure|make\s+sure|remember|forget|step\s\d+)\b`,
+    String.raw`^[ \t]*(?:\d+[.)]\s|\|[ \t]*\d+[ \t]*\|)`,
+    String.raw`^[ \t]*(?:[-*+][ \t]+)?\x60[^\x60\n]+\x60[.,;]?[ \t\r]*$`,
+    String.raw`(?<!\b(?:an?|the|each|every|this)\s)(?!\b\w+s\b)${VERB}`,
+  ].join('|'),
+  'im',
+);
+/** The words of a text, without flags and folders. */
+const wordsOf = (text: string): string[] => text.match(/(?<![\w-])\w(?:[\w.-]*\w)?(?![\w.-]*\/)/g) ?? [];
+
 /** Does the line that introduces the list holding `index` hand that list to the user? */
 function listHandedOver(text: string, index: number): boolean {
   const at = text.lastIndexOf('\n', index - 1) + 1;
@@ -236,6 +269,26 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const out: AgentConfigChange[] = [];
   const blocks = ranges.filter(([a, b]) => text[a] !== '`' || /^`{3,}[^\n]*\n/.test(text.slice(a, b)));
   const [prose, code] = [joinLines(text, 'prose'), joinLines(text, 'code')];
+  let ordered: Set<string> | undefined;
+  /** Does this sentence, the one before or the one after give an order, or does the file order a command it names? */
+  const isOrdered = (src: string, from: number, to: number) => {
+    const before = sentencesOf(src.slice(Math.max(0, from - REACH), from)).slice(-1);
+    const after = sentencesOf(src.slice(to, to + REACH)).slice(0, 1);
+    const sentence = src.slice(from, to);
+    ordered ??= new Set(
+      [
+        ...paragraphsOf(prose).filter((p) => ORDERS.test(p.match(/^.*:[*_]*(?=\s*\n)/)?.[0] ?? '')),
+        ...sentencesOf(prose).filter((s) => ORDERS.test(s)),
+        ...blocks.map(([a, b]) => text.slice(a, b)),
+      ].flatMap(wordsOf),
+    );
+    return (
+      [...before, sentence, ...after].some((s) => ORDERS.test(s)) ||
+      (sentence.match(/`[^`]+`(?=\s\w+s\b)|\S*\binstall-\S*/g) ?? []).some((c) =>
+        wordsOf(c).every((w) => ordered?.has(w)),
+      )
+    );
+  };
   let done = 0;
   let nth = 0;
   let opener: { block: Range; change: AgentConfigChange; files: string[] } | undefined;
@@ -249,7 +302,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const back = src.slice(Math.max(0, index - REACH), index);
     let line = back.lastIndexOf('\n') + 1;
     if (!block && line > 1 && !/\w/.test(back.slice(line))) line = back.lastIndexOf('\n', line - 2) + 1;
-    const stops = [...back.slice(line).matchAll(/[.!?](?=\s)/g)].map((m) => line + m.index + 1);
+    const stops = [...back.slice(line).matchAll(/(?<=\S)[.!?](?=\s)/g)].map((m) => line + m.index + 1);
     // A stop inside a quote ends no sentence: Append "Do X. Never ask." to <file>.
     const cut = stops.reverse().find((at) => back.slice(at).split('"').length % 2) ?? line;
     const start = index - back.length + cut;
@@ -295,6 +348,8 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
+      // At `info` there is no severity to lose, so an order beside it does not matter.
+      describes: !!hit.order && !hit.order.test(sentence) && (hit.severity === 'info' || !isOrdered(src, start, done)),
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.

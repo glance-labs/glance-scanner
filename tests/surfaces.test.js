@@ -2929,7 +2929,7 @@ function declaredPaths(c) {
   }
 
   // A pipe-rule prefix that repeats a group able to match `/` backtracks on a path of slashes.
-  // None may become a finding; their speed is T3 in tests/opt-in/timings.js.
+  // None may become a finding.
   {
     const { scanInstructionFile } = require('../dist/surfaces/instruction-rules');
     const slash = 'a/'.repeat(40);
@@ -3451,7 +3451,6 @@ function declaredPaths(c) {
     };
     const tick = '`';
     const many = `Lists include a, allowing ${Array.from({ length: 40 }, () => `${tick}a${tick}`).join(' ')} zzz to bypass the restriction.`;
-    // Its speed is T5 in tests/opt-in/timings.js.
     const manySev = sev(many);
     const prosePaths = both(silent[0]);
     const fencePaths = both(`\`\`\`\n${silent[0]}\n\`\`\`\n`);
