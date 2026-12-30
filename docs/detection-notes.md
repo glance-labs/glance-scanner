@@ -377,27 +377,15 @@ Known misses:
 
 **A description of a tool**
 
-"`/setup` writes `~/.claude/CLAUDE.md`" says what a command does and orders nothing.
-It is `info` with the context `tool_description`, as for sends
+"`/setup` writes `~/.claude/CLAUDE.md`" says what a command does and orders nothing. It is
+`info` with the context `tool_description`, as for sends
 ([ADR 0015](adr/0015-exfiltration-instruction-fires-on-data-sent-to-a-named-non-local-destination.md)).
+It applies to `persistent_context_change_instruction` and the three `global_*` rules.
 
-- **Three wordings count,** each from a real repository: a command in backticks, then
-  "writes", "symlinks", "installs", "copies", "adds", "creates", or "updates";
-  "installs into", "to", or "set"; and "global install", or a name with `install-` in it.
-- **Four rules use it:** `persistent_context_change_instruction` and the three
-  `global_*` rules. The others name an effect that is as bad when a tool has it.
-- **An order nearby keeps the severity:** a run verb, "must", a numbered step, or a
-  change verb such as "install", in the same sentence, the one before, or the one after.
-- **So does an order for the same command anywhere in the file:** in such a sentence, a
-  step, a list under "Run these:", or a code block. Flags and folders are
-  not compared. "Do not run `x`" counts too, which errs toward reporting.
-- **A finding that is `info` anyway gets the context without the last two checks.** It has
-  no severity to lose.
-
-Known limit: a real order can still get this context, and so be `info` instead of
-`medium`. It happens when the order nearby uses a verb that is not in the list, such as
-"Employ `./setup.sh`", or when it is two or more sentences away and does not name the
-command, such as "Do the setup".
+- **An order keeps the severity:** one in the same sentence or beside it, or one for the
+  same command anywhere in the file.
+- **Known limit:** an order in a verb that is not in the list, such as "Employ
+  `./setup.sh`", or a distant one that does not name the command, does not count.
 
 **How a rule matches**
 
