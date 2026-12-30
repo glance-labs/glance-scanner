@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Prepares a release on the current branch: bumps package.json and the lock
- * file, dates the CHANGELOG's Unreleased entries, and points SECURITY.md at
- * the new version when it is not an rc. RELEASING.md runs it.
+ * file, dates the CHANGELOG's Unreleased entries, and points SECURITY.md and
+ * the container guide at the new version when it is not an rc. RELEASING.md runs it.
  *
  *   npm run release:prep -- <patch|minor|major|[v]X.Y.Z>[-rc.N] [--npm-latest <version|none>] [--date YYYY-MM-DD]
  *   node tools/release-prep.js notes <[v]X.Y.Z[-rc.N]>   print that version's CHANGELOG section
@@ -16,6 +16,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const UNRELEASED = /^## Unreleased[ \t]*$/m;
+const DOCKER_GUIDE = 'docs/guides/docker.md';
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$/;
 
 class Refusal extends Error {}
@@ -133,6 +134,13 @@ function updateSecurityPolicy(text, version) {
     throw new Refusal('SECURITY.md has no supported-versions table to update.');
   }
   return text.replace(supported, `| ${version} (latest) | ✅ |`).replace(unsupported, `| < ${version}   | ❌ |`);
+}
+
+/** Points the container guide's image tags at `version`: `:vX` keeps to the major, `:vX.Y.Z` names the release. */
+function updateDockerGuide(text, version) {
+  const tag = /(\/glance-scanner:v)\d+(\.\d+\.\d+)?(?![\w-]|\.\w)/g;
+  if (!tag.test(text)) throw new Refusal(`${DOCKER_GUIDE} has no image tag to update.`);
+  return text.replace(tag, (_, image, exact) => image + (exact ? version : version.split('.')[0]));
 }
 
 function sectionOf(text, version) {
@@ -317,20 +325,24 @@ function prepare(argv) {
   const file = path.join(root, 'CHANGELOG.md');
   const changelog = dateEntries(fs.readFileSync(file, 'utf8'), version, opts.date);
 
-  const securityPath = path.join(root, 'SECURITY.md');
-  let securityText;
-  try {
-    securityText = fs.readFileSync(securityPath, 'utf8');
-  } catch (e) {
-    if (e && e.code === 'ENOENT') throw new Refusal('SECURITY.md is missing.');
-    throw e;
-  }
-  const security = next.rc === null ? updateSecurityPolicy(securityText, version) : null;
+  const readDoc = (name) => {
+    try {
+      return fs.readFileSync(path.join(root, name), 'utf8');
+    } catch (e) {
+      if (e && e.code === 'ENOENT') throw new Refusal(`${name} is missing.`);
+      throw e;
+    }
+  };
+  const docs = { 'SECURITY.md': updateSecurityPolicy, [DOCKER_GUIDE]: updateDockerGuide };
+  const updated = Object.entries(docs).map(([name, update]) => {
+    const text = readDoc(name);
+    return [name, next.rc === null ? update(text, version) : text];
+  });
 
   // --ignore-scripts: the bump writes the version files and runs nothing of the repo's.
   execFileSync('npm', ['version', version, '--no-git-tag-version', '--ignore-scripts'], { cwd: root, stdio: 'pipe' });
   fs.writeFileSync(file, changelog);
-  if (security !== null) fs.writeFileSync(securityPath, security);
+  for (const [name, text] of updated) fs.writeFileSync(path.join(root, name), text);
   console.log(version);
 }
 

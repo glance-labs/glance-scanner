@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * tools/release-prep.js bumps the version, dates the CHANGELOG's Unreleased
- * entries, and points SECURITY.md at a stable release. Seam: the script, run
- * as a subprocess in a throwaway package. npm's `latest` is passed in, so the
- * test never reaches the registry.
+ * entries, and points SECURITY.md and the container guide at a stable release.
+ * Seam: the script, run as a subprocess in a throwaway package. npm's `latest`
+ * is passed in, so the test never reaches the registry.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -48,6 +48,14 @@ const SECURITY = `# Security Policy
 | < 1.5   | ❌ |
 `;
 
+const GUIDE = `docker pull ghcr.io/o/glance-scanner:v1
+docker run ghcr.io/o/glance-scanner:v1 scan --json
+docker inspect ghcr.io/o/glance-scanner:v1.5.0 --raw
+docker run ghcr.io/o/glance-scanner@sha256:<digest>
+Images exist from 1.5.0 on. Pull ghcr.io/o/glance-scanner:v1.
+uses: actions/checkout@v7.0.1
+`;
+
 function pkgDir(version, changelog = CHANGELOG) {
   const dir = tmpDir('release-prep');
   fs.writeFileSync(path.join(dir, 'package.json'), `${JSON.stringify({ name: 'demo-pkg', version }, null, 2)}\n`);
@@ -61,6 +69,8 @@ function pkgDir(version, changelog = CHANGELOG) {
   fs.writeFileSync(path.join(dir, 'package-lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
   fs.writeFileSync(path.join(dir, 'CHANGELOG.md'), changelog);
   fs.writeFileSync(path.join(dir, 'SECURITY.md'), SECURITY);
+  fs.mkdirSync(path.join(dir, 'docs', 'guides'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs/guides/docker.md'), GUIDE);
   return dir;
 }
 
@@ -369,6 +379,34 @@ console.log('release-prep: a stable bump names the new version in SECURITY.md; a
     after.includes('| 2.1.0 (latest) | ✅ |') && after.includes('| < 2.1.0   | ❌ |') && !after.includes('1.5'),
     after,
   );
+}
+
+console.log('release-prep: a stable bump moves the image tags in the container guide; an rc does not');
+{
+  const guide = 'docs/guides/docker.md';
+  const dir = pkgDir('2.0.1');
+  prep(dir, '3.0.0-rc.1', '--npm-latest', '2.0.1', '--date', '2026-11-20');
+  ok('rc leaves the guide unchanged', read(dir, guide) === GUIDE);
+  const r = prep(dir, '3.0.0', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('release exits 0', r.status === 0, r.stderr);
+  const expected = GUIDE.replaceAll('scanner:v1.5.0', 'scanner:v3.0.0')
+    .replaceAll('scanner:v1 ', 'scanner:v3 ')
+    .replace('scanner:v1\n', 'scanner:v3\n')
+    .replace('scanner:v1.\n', 'scanner:v3.\n');
+  ok('major and exact tags move, and nothing else does', read(dir, guide) === expected, read(dir, guide));
+}
+
+console.log('release-prep: a container guide with no image tag is refused, and nothing is written');
+{
+  const dir = pkgDir('2.0.1');
+  fs.writeFileSync(path.join(dir, 'docs/guides/docker.md'), 'No tags.\n');
+  const r = prep(dir, 'patch', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('exits non-zero', r.status !== 0, r.stdout + r.stderr);
+  ok('says no image tag', /docker\.md has no image tag/.test(r.stderr), r.stderr);
+  ok('package.json untouched', versionOf(dir, 'package.json') === '2.0.1');
+  ok('SECURITY.md untouched', read(dir, 'SECURITY.md') === SECURITY);
+  const rc = prep(dir, '2.1.0-rc.1', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('an rc, which changes no tag, is not refused', rc.status === 0, rc.stderr);
 }
 
 console.log('release-prep: a SECURITY.md table it cannot update is refused, and nothing is written');
