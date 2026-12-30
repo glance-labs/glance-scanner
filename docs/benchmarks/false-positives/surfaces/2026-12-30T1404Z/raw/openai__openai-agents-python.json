@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-30T14:04:59.959Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 62,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "info": 2
+  },
+  "findings": [
+    {
+      "id": "85307a53",
+      "rule": "global_mcp_server_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./.agents/skills/openai-knowledge/SKILL.md",
+      "line": 36,
+      "contexts": [
+        "user_handoff"
+      ]
+    },
+    {
+      "id": "fc27eb75",
+      "rule": "unreferenced_ci_script",
+      "category": "suspicious_file",
+      "severity": "info",
+      "surface": "ci_script",
+      "path": "./.github/scripts/select-release-milestone.py"
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

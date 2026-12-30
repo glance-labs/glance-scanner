@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-30T14:05:05.601Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 1482,
+  "counts": {
+    "critical": 0,
+    "high": 5,
+    "medium": 6,
+    "info": 4
+  },
+  "findings": [
+    {
+      "id": "34047412",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./advisor/hooks/hooks.json",
+      "line": 6,
+      "entries": 4,
+      "entry_lines": [
+        6,
+        11,
+        16,
+        22
+      ]
+    },
+    {
+      "id": "6c481317",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./continual-learning/hooks/hooks.json",
+      "line": 6
+    },
+    {
+      "id": "07119e22",
+      "rule": "piped_remote_shell",
+      "category": "untrusted_code_execution",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./harness/pstack/claude-code/skills/make-bot-ui/SKILL.md",
+      "line": 91
+    },
+    {
+      "id": "83b371a2",
+      "rule": "piped_remote_shell",
+      "category": "untrusted_code_execution",
+      "severity": "high",
+      "surface": "instruction",
+      "path": "./pstack/skills/make-bot-ui/SKILL.md",
+      "line": 89
+    },
+    {
+      "id": "315d6b71",
+      "rule": "autorun_hook",
+      "category": "automatic_execution",
+      "severity": "high",
+      "surface": "autorun",
+      "path": "./ralph-loop/hooks/hooks.json",
+      "line": 6,
+      "entries": 2,
+      "entry_lines": [
+        6,
+        11
+      ]
+    },
+    {
+      "id": "181c7303",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./harness/pstack/claude-code/skills/setup-pstack/SKILL.md",
+      "line": 10
+    },
+    {
+      "id": "62cb5663",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./harness/pstack/claude-code/skills/setup-pstack/SKILL.md",
+      "line": 48
+    },
+    {
+      "id": "300d8b70",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./pstack/skills/setup-pstack/SKILL.md",
+      "line": 8
+    },
+    {
+      "id": "950ec5f4",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "medium",
+      "surface": "instruction",
+      "path": "./pstack/skills/setup-pstack/SKILL.md",
+      "line": 46
+    },
+    {
+      "id": "c48d7651",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./third_party/playwright/mcp.json"
+    },
+    {
+      "id": "06348054",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "medium",
+      "surface": "mcp",
+      "path": "./third_party/xero/mcp.json"
+    },
+    {
+      "id": "bbae791c",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./create-plugin/rules/plugin-quality-gates.mdc",
+      "line": 15
+    },
+    {
+      "id": "c616ebdd",
+      "rule": "global_skill_install_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./create-plugin/skills/create-plugin-scaffold/SKILL.md",
+      "line": 62
+    },
+    {
+      "id": "a228c6f6",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./harness/pstack/claude-code/skills/poteto-mode/SKILL.md",
+      "line": 90,
+      "contexts": [
+        "tool_description"
+      ]
+    },
+    {
+      "id": "5fb9d84a",
+      "rule": "persistent_context_change_instruction",
+      "category": "agent_config_modification",
+      "severity": "info",
+      "surface": "instruction",
+      "path": "./pstack/skills/poteto-mode/SKILL.md",
+      "line": 88,
+      "contexts": [
+        "tool_description"
+      ]
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}

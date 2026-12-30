@@ -29,16 +29,6 @@
     "source": "Labelled false-positive by Oded Messer in the 2026-11-25 labelling pass (item 21 of 43); not in a saved run."
   },
   {
-    "id": "c66d6d1b",
-    "rule": "unreferenced_ci_script",
-    "repo": "cline/cline",
-    "commit": "eff43e19b267e171f597ab03733bfed25090f72d",
-    "path": ".github/scripts/coverage_check/__main__.py",
-    "line": null,
-    "why": "__main__.py is the entry point of a package run as `python -m coverage_check`, which the rule does not follow.",
-    "todo": true
-  },
-  {
     "id": "64a54c35",
     "rule": "unpinned_remote_execution",
     "repo": "continuedev/continue",
@@ -46,7 +36,7 @@
     "path": "manual-testing-sandbox/claude_desktop_config.json",
     "line": null,
     "why": "A Claude Desktop config in a manual-testing sandbox folder that no agent loads.",
-    "todo": true
+    "info": "test_fixture"
   },
   {
     "id": "c20d87ac",

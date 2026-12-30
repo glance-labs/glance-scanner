@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "engine_version": "4.1.0",
+  "scanned_at": "2026-12-30T14:04:28.788Z",
+  "policy": "balanced",
+  "evidence": false,
+  "memory_evidence": false,
+  "warnings": [],
+  "total_scanned": 8,
+  "counts": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "info": 1
+  },
+  "findings": [
+    {
+      "id": "dd64a830",
+      "rule": "unpinned_remote_execution",
+      "category": "untrusted_code_execution",
+      "severity": "info",
+      "surface": "mcp",
+      "path": "./manual-testing-sandbox/claude_desktop_config.json",
+      "contexts": [
+        "test_fixture"
+      ]
+    }
+  ],
+  "allowed": [],
+  "dir": ".",
+  "dir_is_home": false,
+  "global_common_paths": {
+    "checked": false
+  }
+}
