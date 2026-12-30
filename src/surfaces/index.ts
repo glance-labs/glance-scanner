@@ -23,7 +23,7 @@ import {
   RULE_INFO,
   couldNotScan,
 } from './types';
-import { scanMcpServer, type RawFinding } from './mcp-rules';
+import { isSampleConfig, scanMcpServer, type RawFinding } from './mcp-rules';
 import { scanSettingsText } from './settings';
 import { README_FILE_RE, scanInstructionFile } from './instruction-rules';
 import { rulesSkipping } from '../detectors';
@@ -36,7 +36,7 @@ import { createTreeListing, type TreeListing } from './listing';
 import { DEFAULT_MAX_FILE_BYTES, scanOversized } from './oversized';
 import { scanSkillBinaries } from './skill-binary';
 import { isExtensionManifest, manifestProse } from './desktop-extensions';
-import { fileKey, inTestFolder, TEST_PATH_RE } from './paths';
+import { fileKey, TEST_PATH_RE } from './paths';
 import { applyBaseline, baselineWarning, type Baseline } from './baseline';
 import { realPath, type CheckedLocation, type PluginConfig } from './discover';
 import { startFileLog, type VerboseLog } from '../verbose';
@@ -559,7 +559,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
   const testFixture = new Set(prompts.filter((p) => p.test_fixture).map((p) => p.path));
   for (const f of unique) {
     const unpinned = f.rule === 'unpinned_remote_execution';
-    const inTest = (p: string) => (unpinned ? inTestFolder(root, p) : testFixture.has(p));
+    const lowers = (p: string) => (unpinned ? isSampleConfig(root, p) : testFixture.has(p));
     // Only how the agent loads text: an auto-run file runs when a tool opens its folder, archived or not.
     if (f.surface === 'instruction' && locations[f.id].every((p) => archived.has(p))) {
       f.severity = 'info';
@@ -570,7 +570,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       policy !== 'strict' &&
       (unpinned || (f.surface === 'instruction' && f.rule !== 'credential_leak')) &&
       f.severity !== 'info' &&
-      locations[f.id].every((p) => inTest(p) || archived.has(p))
+      locations[f.id].every((p) => lowers(p) || archived.has(p))
     ) {
       f.severity = 'info';
       f.contexts = [...(f.contexts ?? []), 'test_fixture'];
@@ -579,7 +579,7 @@ export async function scanSurfaces(inv: Inventory, opts: ScanOptions = {}): Prom
       delete f.evidence;
       f.evidence_withheld = 'memory';
     }
-    const rank = (p: string) => (archived.has(p) ? 2 : inTest(p) ? 1 : 0);
+    const rank = (p: string) => (archived.has(p) ? 2 : lowers(p) ? 1 : 0);
     const paths = locations[f.id].slice().sort((a, b) => {
       // An archived or test copy goes after a live one, linked or not: the live copy is why it stays high.
       if (rank(a) !== rank(b)) return rank(a) - rank(b);

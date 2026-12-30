@@ -41,14 +41,9 @@ export function isInside(root: string, file: string): boolean {
   return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 }
 
-/**
- * Whether an MCP config sits in a test or sandbox folder under `root`. `sandbox` is not in `TEST_PATH_RE`: it often names
- * shipped code (`src/sandbox/`), where that pattern would lower even a critical finding in a skill's script to info.
- */
+/** Whether `file` is in a test folder under `root`, or named like test code. A folder above `root` does not count. */
 export function inTestFolder(root: string, file: string): boolean {
-  if (!isInside(root, file)) return false;
-  const rel = posixRelative(root, file);
-  return TEST_PATH_RE.test(rel) || /sandbox\//i.test(rel);
+  return isInside(root, file) && TEST_PATH_RE.test(posixRelative(root, file));
 }
 
 /**

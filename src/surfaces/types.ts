@@ -593,7 +593,7 @@ export interface McpServerEntry {
   env?: Record<string, string> | null;
   /** Inline HTTP header values, on the same terms as `env`. */
   headers?: Record<string, string> | null;
-  /** A link outside every test folder that leads to a `source` inside one. It keeps the finding `test_fixture` would lower. */
+  /** A link outside every test and sandbox folder that leads to a `source` inside one. It keeps the finding `test_fixture` would lower. */
   live_link?: string;
 }
 
@@ -743,7 +743,7 @@ export const CONTEXT_LABEL: Record<FindingContext, string> = {
   no_private_data: 'sends nothing private: a notification, or your site to a search engine',
   no_channel: 'sends to "me", which names no channel',
   archived: 'archived, loaded only when asked for by path',
-  test_fixture: 'in test code or a test folder, by its path',
+  test_fixture: 'test or sandbox code, by its path',
 };
 
 /** Why an `unrecognized_configs` entry left the scan incomplete, after its kind. */
