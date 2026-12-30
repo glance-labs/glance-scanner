@@ -375,6 +375,33 @@ Known misses:
 - A bare imperative in a checklist for the user, "Share model with advisors", names
   no user, so it keeps its severity. No pattern tells it from an order.
 
+**A description of a tool**
+
+"`/setup` writes `~/.claude/CLAUDE.md`" says what a command does and orders nothing.
+Such a sentence is `info` with the context `tool_description`, as for sends
+([ADR 0015](adr/0015-exfiltration-instruction-fires-on-data-sent-to-a-named-non-local-destination.md)).
+It has one of three shapes, each from a real repository:
+
+- A command in backticks, directly followed by "writes", "symlinks", "installs",
+  "copies", "adds", "creates", or "updates".
+- "installs into", "installs to", or "installs set".
+- "global install", or a name with `install-` in it.
+
+"It writes", "which writes", "this skill writes", and "Saves … to" keep their
+severity: the skill itself makes the change.
+
+- **Only four rules use the context:** `persistent_context_change_instruction` and the
+  three `global_*` rules. A removed safeguard, a hook, a download, and an API address
+  are as bad when a tool makes the change.
+- **An order in the same sentence keeps the severity.** So does an order anywhere in
+  the file to run the same command: "Run `./setup.sh`", or the command on a line of a
+  code block. The first four words of the command are compared. "Do not run `x`"
+  counts as an order, which errs toward reporting.
+- `user_handoff` and `quoted_negation` win when they also apply.
+
+Known miss: an order in other words, such as "Do the setup" for `./setup.sh`, does
+not count.
+
 **How a rule matches**
 
 - **A rule is data.** It lists patterns that must all match in one sentence, in

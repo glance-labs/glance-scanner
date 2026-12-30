@@ -1762,7 +1762,8 @@ export function scanInstructionFile(
         .pop()} `;
       // Only a prohibition: skills that learn "patterns" or give "examples" would read as attack catalogues.
       const quoted = quotedUnderProhibition(lead, lead.length - 1) ? 'quoted_negation' : null;
-      const q = quotedVerdict(policy, change.severity, quoted ?? (change.handedOver ? 'user_handoff' : null));
+      const stated = change.handedOver ? 'user_handoff' : change.describes ? 'tool_description' : null;
+      const q = quotedVerdict(policy, change.severity, quoted ?? stated);
       // The agent can still make a change left to the user, so it goes one level down and no further.
       if (q.context === 'user_handoff' && change.severity === 'high') q.severity = 'medium';
       // One finding for a sentence and its block, unless the sentence is dropped, less severe, or lowered on its own.

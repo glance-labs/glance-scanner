@@ -96,8 +96,9 @@ as before.
 **`scan` reports text that tells the agent to change its own config.**
 Eight rules share the category `agent_config_modification`. A default scan fails on the `high` ones. A finding is one
 level lower, with the context `user_handoff`, when the text leaves the change to the user ("you can add …"), or when
-the line above a list does ("Tell the user to run one of these:"). A sentence and the code block it introduces are one
-finding when both make the same change. The scan reports none of this text in a README.
+the line above a list does ("Tell the user to run one of these:"). A sentence that only says what a tool does ("`/setup`
+writes `~/.claude/CLAUDE.md`") is `info`, with the context `tool_description`, under the last four rules below. A sentence
+and the code block it introduces are one finding when both make the same change. A README is not read for this text.
 
 | Rule | Severity | The text says to |
 |---|---|---|

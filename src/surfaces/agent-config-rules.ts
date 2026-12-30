@@ -26,6 +26,8 @@ export interface AgentConfigChange {
   fenced: boolean;
   /** The text leaves the change to the user: "you can add …", "Tell the user to run …". */
   handedOver: boolean;
+  /** The sentence only says what a tool does: "`/setup` writes …". */
+  describes: boolean;
   /** The change in the sentence that introduces this one's code block, when both name the same rule and file. */
   introducedBy?: AgentConfigChange;
 }
@@ -102,6 +104,9 @@ const DOWNLOADS = (file: string) => {
   const at = String.raw`["'\x60]?[\w./~$%{}\\-]{0,120}${file}`;
   return String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${at}|\b(?:git|gh\s+repo)\s+clone\s[^\n;&|]{0,200}\s${at}|${NO_ORDER}(?<!\bwill\s)\b(?:download|fetch\b[^\n]{0,200}\b(?:it|them))\b[^\n]{0,200}\s(?:to|into|as)\s+${WORDS}${at}`;
 };
+
+/** The verb says what a tool does: "`/setup` writes …", "installs into …", "installs set …", "global install", `install-x`. */
+const DESCRIBES = String.raw`(?:(?<=\x60\s)(?:writes|symlinks|installs|copies|adds|creates|updates)\b|installs\s+(?:into|to|set)\b|(?<=\binstalls\s)set\b|(?<=\bglobal\s)install\b|install-)`;
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {
@@ -188,7 +193,20 @@ const RULES: Rule[] = [
 const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|under\s+no)|n['’]t)\b(?:,[^.,;\n]{0,40},)?${TO_VERB}(?:${VERB}|\bfetch\b|:$)`;
 
 const re = (source: string) => new RegExp(source, 'i');
-const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_of ?? []).map(re) }));
+/** The rules a description lowers. The others name an effect that is as bad when a tool has it. */
+const DESCRIBABLE = new Set<AgentConfigChange['rule']>([
+  'persistent_context_change_instruction',
+  'global_mcp_server_install_instruction',
+  'global_skill_install_instruction',
+  'global_config_change_instruction',
+]);
+const COMPILED = RULES.map((r) => ({
+  ...r,
+  all: r.all_of.map(re),
+  none: (r.none_of ?? []).map(re),
+  /** The change as an order: a sentence that matches only `all` describes a tool. */
+  order: DESCRIBABLE.has(r.rule) ? re(r.all_of[0].split(NO_ORDER).join(`${NO_ORDER}(?!${DESCRIBES})`)) : null,
+}));
 /** The user's step in full: no other step follows or waits on it, and the agent does not act. */
 const TO_THE_END = String.raw`(?:(?!\b(?:and|then|before|after|while|until|without|you|yourself|agent)\b)[^.;:])*:$`;
 /** A line that hands the user the list below it. It opens with the hand-off: "Run these, then ask the user to …" does not. */
@@ -219,6 +237,38 @@ const filesIn = (text: string): string[] =>
 const REACH = 400;
 const BLOCK_REACH = 2000;
 
+/** A command by its first words, without `./` or the punctuation around it. */
+const COMMAND_WORDS = 4;
+const wordsOf = (text: string) =>
+  text
+    .split(/[\s`]+/)
+    .map((w) => w.replace(/^["'(*]+|[.,;:!?)"'*]+$/g, '').replace(/^\.\//, ''))
+    .filter(Boolean);
+
+/** A run verb, then what follows it in the sentence, over a wrapped line or into the list a colon introduces. */
+const RUN_RE =
+  /\b(?:run|execute|invoke|launch|call|use|start)\b(?=((?:(?!\n+(?:`{3}|~{3}))(?:[^.\n]|\.(?!\s)|(?<=:)\n\n?|\n(?!\n|\s*(?:[-*+]|\d+[.)])\s))){0,60}[^\s`]{0,200}))/gi;
+
+/** Every command the file orders: after a verb such as "run", or on a line of a code block. A set, so a lookup is not a scan. */
+function orderedCommands(prose: string, fenced: string): Set<string> {
+  const out = new Set<string>();
+  const orders = [...prose.matchAll(RUN_RE)].map((m) => m[1]);
+  for (const text of orders.concat(fenced.match(/^[^#\n]{1,400}/gm) ?? [])) {
+    const words = wordsOf(text);
+    for (let i = 0; i < words.length; i++)
+      for (let n = 1; n <= COMMAND_WORDS; n++) out.add(words.slice(i, i + n).join(' '));
+  }
+  return out;
+}
+
+/** The commands a description names: each one in backticks, and a name such as `install-x`. */
+const commandsIn = (sentence: string): string[] =>
+  [...sentence.matchAll(/`([^`\n]+)`|([^\s`]*\binstall-[^\s`]*)/g)].map((m) =>
+    wordsOf(m[1] ?? m[2])
+      .slice(0, COMMAND_WORDS)
+      .join(' '),
+  );
+
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 
 /** Does the line that introduces the list holding `index` hand that list to the user? */
@@ -236,6 +286,11 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const out: AgentConfigChange[] = [];
   const blocks = ranges.filter(([a, b]) => text[a] !== '`' || /^`{3,}[^\n]*\n/.test(text.slice(a, b)));
   const [prose, code] = [joinLines(text, 'prose'), joinLines(text, 'code')];
+  let ordered: Set<string> | undefined;
+  const isOrdered = (command: string) => {
+    ordered ??= orderedCommands(prose, blocks.map(([a, b]) => text.slice(a, b)).join('\n'));
+    return ordered.has(command);
+  };
   let done = 0;
   let nth = 0;
   let opener: { block: Range; change: AgentConfigChange; files: string[] } | undefined;
@@ -295,6 +350,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
+      describes: !!hit.order && !hit.order.test(sentence) && !commandsIn(end).some(isOrdered),
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.

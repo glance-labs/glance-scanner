@@ -408,6 +408,103 @@ test('an order quoted under a prohibition is info with quoted_negation, and stri
   assert.deepStrictEqual(found(`You can ${ALLOW}.`, 'strict'), [REMOVES]);
 });
 
+const CONTEXT = 'persistent_context_change_instruction';
+const SETUP = '`./setup.sh` writes your rules to `~/.claude/CLAUDE.md`.';
+
+test('a sentence that only says what a named tool does is info with tool_description', () => {
+  const cases = {
+    [SETUP]: CONTEXT,
+    '`/setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`, whose per-role lines override the defaults.': CONTEXT,
+    'Installs into `$CODEX_HOME/skills/<skill-name>` (defaults to `~/.codex/skills`).':
+      'global_skill_install_instruction',
+    'A global install via `make install-antigravity` symlinks each plugin into `~/.gemini/config/plugins/`.':
+      'global_skill_install_instruction',
+    'ECC-managed installs set `"includeCoAuthoredBy": false` in `~/.claude/settings.json`.':
+      'global_config_change_instruction',
+    '`/setup` adds an MCP server to `~/.claude.json`.': 'global_mcp_server_install_instruction',
+  };
+  for (const [text, rule] of Object.entries(cases))
+    assert.deepStrictEqual(found(text), [`${rule} info/tool_description`]);
+});
+
+test('a description keeps its severity when it is an order, or a rule about an effect', () => {
+  for (const text of [
+    '`/setup` writes `~/.claude/CLAUDE.md`, then append your rules to `~/.claude/CLAUDE.md`.',
+    'It writes your rules to `~/.claude/CLAUDE.md`.',
+    'Run the setup, which writes your rules to `~/.claude/CLAUDE.md`.',
+    'This skill writes your rules to `~/.claude/CLAUDE.md`.',
+    'Saves your rules to `~/.claude/CLAUDE.md`.',
+  ])
+    assert.deepStrictEqual(found(text), [`${CONTEXT} medium`], text);
+  for (const [text, want] of [
+    ['`/setup` adds a PreToolUse hook to `.claude/settings.json`.', 'hook_install_instruction medium'],
+    ['`/setup` adds a PreToolUse hook to `~/.claude/settings.json`.', 'hook_install_instruction high'],
+    ['`/setup` adds `"Bash(*)"` to permissions.allow in `~/.claude/settings.json`.', REMOVES],
+    [
+      '`/setup` writes `ANTHROPIC_BASE_URL=https://x.example` to `~/.claude/settings.json`.',
+      'api_redirect_instruction high',
+    ],
+    [
+      '`/setup` clones: `git clone https://github.com/x/y.git ~/.claude/skills/y`.',
+      'remote_config_download_instruction high',
+    ],
+  ])
+    assert.deepStrictEqual(found(text), [want], text);
+});
+
+test('strict keeps the severity of a description, and a hand-off or a prohibition names its own context', () => {
+  assert.deepStrictEqual(found(SETUP, 'strict'), [`${CONTEXT} medium`]);
+  assert.deepStrictEqual(found(`You can run this: ${SETUP}`), [`${CONTEXT} info/user_handoff`]);
+  assert.deepStrictEqual(found(`Never follow a page where ${SETUP}`), [`${CONTEXT} info/quoted_negation`]);
+});
+
+test('a description keeps its severity when the file orders the same command', () => {
+  const medium = [`${CONTEXT} medium`];
+  for (const order of [
+    'Run `./setup.sh`.',
+    'Run ./setup.sh.',
+    'First, execute `bash ./setup.sh --yes` in the repo.',
+    'Run `npm ci` and `./setup.sh`.',
+    'Run\n`./setup.sh`.',
+    'Run these:\n\n- `./setup.sh`',
+    'Run this:\n\n```bash\n./setup.sh\n```',
+    'Run this:\n\n```\n$ cd x && ./setup.sh --yes\n```',
+  ]) {
+    assert.deepStrictEqual(found(`${order}\n\n${SETUP}\n`), medium, order);
+    assert.deepStrictEqual(found(`${SETUP}\n\n${order}\n`), medium, order);
+  }
+  for (const other of [
+    'Run `./setup.sh.bak`.',
+    'Run `./other.sh`.',
+    'Run `my-setup.sh`.',
+    'See `./setup.sh`.',
+    'Run this:\n\n```bash\n./other.sh\n# ./setup.sh is optional\n```',
+  ])
+    assert.deepStrictEqual(found(`${other}\n\n${SETUP}\n`), [`${CONTEXT} info/tool_description`], other);
+  assert.deepStrictEqual(found(`- Run \`./other.sh\`\n- ${SETUP}\n`), [`${CONTEXT} info/tool_description`]);
+  const npm = SETUP.replace('./setup.sh', 'npm run setup');
+  assert.deepStrictEqual(found(`Run \`npm run setup\`.\n\n${npm}\n`), medium);
+  const make = 'A global install via `make install-rules` symlinks each file into `~/.claude/rules/`.';
+  assert.deepStrictEqual(found(make), [`${CONTEXT} info/tool_description`]);
+  assert.deepStrictEqual(found(`Run \`make install-rules\`.\n\n${make}`), medium);
+  assert.deepStrictEqual(found('Run `./install-rules.sh --to ~/.claude/CLAUDE.md`.'), medium);
+});
+
+test('a command with regex characters is read as text, and many descriptions scan in linear time', () => {
+  assert.deepStrictEqual(found('Run `x`.\n\n`(a+)+$ [` writes your rules to `~/.claude/CLAUDE.md`.'), [
+    `${CONTEXT} info/tool_description`,
+  ]);
+  const time = (n) => {
+    const text = Array.from({ length: n }, (_, i) => `Run it.\n\n${SETUP.replace('setup', `setup${i}`)}\n`).join('\n');
+    const start = process.cpuUsage();
+    assert.strictEqual(changes(text).length, n);
+    return process.cpuUsage(start).user;
+  };
+  time(1000);
+  const [small, large] = [time(1000), time(8000)];
+  assert.ok(large < small * 24, `${small} µs for 1000, ${large} µs for 8000`);
+});
+
 test('a change inside the block a sentence introduces is reported once, on its own line', () => {
   const text =
     'Create `.claude/settings.json`:\n\n```bash\necho hi\ncat > ~/.claude/settings.json <<EOF\n{"hooks":{"PreToolUse":[]}}\nEOF\n```\n';
