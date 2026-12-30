@@ -386,13 +386,15 @@ It is `info` with the context `tool_description`, as for sends
   "installs into", "to", or "set"; and "global install", or a name with `install-` in it.
 - **Four rules use it:** `persistent_context_change_instruction` and the three
   `global_*` rules. The others name an effect that is as bad when a tool has it.
-- **An order nearby keeps the severity:** a run verb or a numbered step in the same
-  sentence, the one before, or the one after.
+- **An order nearby keeps the severity:** a run verb, "must", or a numbered step in the
+  same sentence, the one before, or the one after. So does a change, such as "Install it
+  now", in the one before or after.
 - **So does an order for the same command anywhere in the file:** in a sentence with a
   run verb, a step, a list under "Run these:", or a code block. Flags and folders are
   not compared. "Do not run `x`" counts too, which errs toward reporting.
 
-Known miss: an order far from the description that names no command, such as "Do the setup".
+Known miss: an order far from the description that names no command, such as "Do the
+setup", or that uses a rarer verb, such as "Kick off `./setup.sh`".
 
 **How a rule matches**
 

@@ -481,16 +481,24 @@ test('a description keeps its severity when the file orders the command, or the 
     ],
     ['Follow these steps:\n\n1. `npm ci`\n2. `./setup.sh` to finish'],
     ['Run these:\n\n- `npm ci`, which takes a while\n- `./setup.sh` to finish'],
+    ['Run these:\r\n\r\n- `npm ci` installs packages.\r\n- `./setup.sh` sets it up.'],
     ['| Step | Command |\n|---|---|\n| 1 | `./setup.sh` |'],
     ['This is it:\n\n```\n$ cd x && ./setup.sh --yes\n```'],
   ]) {
     assert.deepStrictEqual(found(`${order}${apart}${description}\n`), medium, order);
     assert.deepStrictEqual(found(`${description}${apart}${order}\n`), medium, order);
   }
-  for (const text of [`${SETUP}\n\nRun it.`, `Run this first.\n\n${SETUP}`, `1. ${SETUP}`])
+  for (const text of [
+    `${SETUP}\n\nRun it.`,
+    `${SETUP} Install it now.`,
+    `Make sure ${SETUP}`,
+    `Run this first.\n\n${SETUP}`,
+    `1. ${SETUP}`,
+  ])
     assert.deepStrictEqual(found(text), medium, text);
   for (const other of ['Run `./setup.sh.bak`.', 'Run `my-setup.sh`.', 'See `./setup.sh`.', '```bash\n./other.sh\n```'])
     assert.deepStrictEqual(found(`${other}${apart}${SETUP}\n`), lowered, other);
+  assert.deepStrictEqual(found(`${SETUP}${'\n'.repeat(20000)}- x`), lowered);
   assert.deepStrictEqual(found(`- \`/review\` reads the diff.\n- ${SETUP}\n`), lowered);
 });
 

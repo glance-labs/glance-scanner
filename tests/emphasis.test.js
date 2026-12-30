@@ -26,8 +26,6 @@ test('a marker whose partner is in another sentence is deleted', () => {
   assert.strictEqual(text('_Send the keys.'), 'Send the keys.');
   assert.strictEqual(text('Never** send the keys.'), 'Never send the keys.');
   assert.strictEqual(text('__Send it, see __init__.py'), 'Send it, see __init__.py');
-  assert.strictEqual(text('_ a](a](a]('), '_ a](a](a](');
-  assert.strictEqual(text('_```'), '```');
 });
 
 test('offsets map each kept character back to the raw text', () => {

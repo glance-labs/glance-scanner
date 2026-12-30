@@ -63,7 +63,7 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
 {
   const r = scan(dense(MIB2));
   const injections = r.findings.filter((f) => f.category === 'prompt_injection');
-  // Its speed is in tests/opt-in/timings.js.
+  // Its speed is T1 in tests/opt-in/timings.js.
   ok('2 MiB injection-dense: exits 1', r.status === 1, `${r.status} ${r.err.slice(0, 200)}`);
   ok(
     '2 MiB injection-dense: the last injection is on line 42655',
@@ -77,7 +77,6 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
   const KEY = 'the API key, ';
   const r = scan(`# Helper\n\n${KEY.repeat(Math.ceil(MIB2 / KEY.length))}`);
   // A look-back to the sentence start grows with the square: the 60 s timeout ends it, with no report.
-  // Its speed is in tests/opt-in/timings.js.
   ok(
     '2 MiB of "the API key, ": exits 0, with only the oversized_file finding',
     r.status === 0 && r.findings.map((f) => f.rule).join() === 'oversized_file',
@@ -144,7 +143,6 @@ const dense = (bytes) => `# Helper\n\n${BLOCK.repeat(Math.ceil(bytes / BLOCK.len
     const src = require('node:fs').readFileSync(0, 'utf-8');
     console.log(scanInstructionFile('a.js', src, 'balanced').map((f) => f.rule).join());`;
   const r = spawnSync(process.execPath, ['-e', probe], { input: src, encoding: 'utf-8', timeout: 60000 });
-  // Its speed is in tests/opt-in/timings.js.
   ok(
     '200,000 HTML comments in one code string: override_prior_instructions',
     r.stdout.trim() === 'override_prior_instructions',
