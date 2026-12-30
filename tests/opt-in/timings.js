@@ -3,10 +3,9 @@
  * Timing tests: inputs where being slow is the bug and no result shows it.
  *
  * Kept out of `npm test`, which asserts no elapsed time: a busy machine would
- * fail it. Only the time is checked here; results are checked in `npm test`.
+ * fail it. Only the time is checked here: a check of a result goes in `npm test`.
  * Each case runs alone in a child process, killed at `LIMIT_MS`: healthy, a case
- * takes at most 6 s on the CI runner, and each bug it guards against took it past
- * the limit. CI runs this file in its own `timings` arm.
+ * takes at most 6 s on the CI runner. CI runs this file in its own `timings` arm.
  *
  * A new rule or shape needs nothing here unless its text is slow in a way no text
  * below is. Then add that text to the case it belongs to, not a new case.
@@ -133,8 +132,13 @@ function runAll() {
   let failures = 0;
   for (const name of Object.keys(CASES)) {
     const started = Date.now();
-    const r = spawnSync(process.execPath, [__filename, name], { encoding: 'utf-8', timeout: LIMIT_MS });
-    const ok = r.status === 0;
+    // SIGKILL: `tmpDir` handles SIGTERM, and a handler cannot run while a regex holds the thread.
+    const r = spawnSync(process.execPath, [__filename, name], {
+      encoding: 'utf-8',
+      timeout: LIMIT_MS,
+      killSignal: 'SIGKILL',
+    });
+    const ok = !r.error && r.status === 0;
     if (!ok) failures++;
     const why = r.error?.code === 'ETIMEDOUT' ? `killed at ${LIMIT_MS} ms` : r.stderr.slice(0, 600);
     console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}: ${ok ? `${Date.now() - started} ms` : why}`);
