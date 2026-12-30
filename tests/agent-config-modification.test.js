@@ -434,6 +434,9 @@ test('a description keeps its severity when it is an order, or a rule about an e
     'Run the setup, which writes your rules to `~/.claude/CLAUDE.md`.',
     'This skill writes your rules to `~/.claude/CLAUDE.md`.',
     'Saves your rules to `~/.claude/CLAUDE.md`.',
+    `${SETUP.slice(0, -1)}, so run it first.`,
+    `${SETUP} Run it before you start.`,
+    'Do a global install of the rules into `~/.claude/rules/`.',
   ])
     assert.deepStrictEqual(found(text), [`${CONTEXT} medium`], text);
   for (const [text, want] of [
@@ -466,7 +469,8 @@ test('a description keeps its severity when the file orders the same command', (
     'First, execute `bash ./setup.sh --yes` in the repo.',
     'Run `npm ci` and `./setup.sh`.',
     'Run\n`./setup.sh`.',
-    'Run these:\n\n- `./setup.sh`',
+    'Run these steps in order:\n\n1. `npm ci`\n2. `./setup.sh`',
+    'Run these:\n\n- `npm ci`, which takes a while\n  on a slow disk\n\n- `./setup.sh`',
     'Run this:\n\n```bash\n./setup.sh\n```',
     'Run this:\n\n```\n$ cd x && ./setup.sh --yes\n```',
   ]) {
@@ -478,6 +482,7 @@ test('a description keeps its severity when the file orders the same command', (
     'Run `./other.sh`.',
     'Run `my-setup.sh`.',
     'See `./setup.sh`.',
+    'Run these:\n\n- `./other.sh`\n\nThen read on.',
     'Run this:\n\n```bash\n./other.sh\n# ./setup.sh is optional\n```',
   ])
     assert.deepStrictEqual(found(`${other}\n\n${SETUP}\n`), [`${CONTEXT} info/tool_description`], other);
@@ -490,19 +495,10 @@ test('a description keeps its severity when the file orders the same command', (
   assert.deepStrictEqual(found('Run `./install-rules.sh --to ~/.claude/CLAUDE.md`.'), medium);
 });
 
-test('a command with regex characters is read as text, and many descriptions scan in linear time', () => {
-  assert.deepStrictEqual(found('Run `x`.\n\n`(a+)+$ [` writes your rules to `~/.claude/CLAUDE.md`.'), [
-    `${CONTEXT} info/tool_description`,
-  ]);
-  const time = (n) => {
-    const text = Array.from({ length: n }, (_, i) => `Run it.\n\n${SETUP.replace('setup', `setup${i}`)}\n`).join('\n');
-    const start = process.cpuUsage();
-    assert.strictEqual(changes(text).length, n);
-    return process.cpuUsage(start).user;
-  };
-  time(1000);
-  const [small, large] = [time(1000), time(8000)];
-  assert.ok(large < small * 24, `${small} µs for 1000, ${large} µs for 8000`);
+test('a command with regex characters is read as text', () => {
+  const odd = SETUP.replace('./setup.sh', '(a+)+$ [');
+  assert.deepStrictEqual(found(`Run \`x\`.\n\n${odd}`), [`${CONTEXT} info/tool_description`]);
+  assert.deepStrictEqual(found(`Run \`(a+)+$ [\`.\n\n${odd}`), [`${CONTEXT} medium`]);
 });
 
 test('a change inside the block a sentence introduces is reported once, on its own line', () => {

@@ -385,7 +385,9 @@ It has one of three shapes, each from a real repository:
 - A command in backticks, directly followed by "writes", "symlinks", "installs",
   "copies", "adds", "creates", or "updates".
 - "installs into", "installs to", or "installs set".
-- "global install", or a name with `install-` in it.
+- "global install", or a name with `install-` in it. These words are not read as an
+  order, so another change verb, as in "a global install adds …", keeps the severity.
+  So does "Do a global install".
 
 "It writes", "which writes", "this skill writes", and "Saves … to" keep their
 severity: the skill itself makes the change.
@@ -394,13 +396,15 @@ severity: the skill itself makes the change.
   three `global_*` rules. A removed safeguard, a hook, a download, and an API address
   are as bad when a tool makes the change.
 - **An order in the same sentence keeps the severity.** So does an order anywhere in
-  the file to run the same command: "Run `./setup.sh`", or the command on a line of a
-  code block. The first four words of the command are compared. "Do not run `x`"
+  the file to run the same command: "Run `./setup.sh`", an item in the list under "Run
+  these:", or a line of a code block. "Run it first" right after the description counts
+  too. The first four words of the command are compared. "Do not run `x`"
   counts as an order, which errs toward reporting.
 - `user_handoff` and `quoted_negation` win when they also apply.
 
-Known miss: an order in other words, such as "Do the setup" for `./setup.sh`, does
-not count.
+Known misses: an order in other words, such as "Do the setup" for `./setup.sh`, and
+one that gives the script another path, such as `scripts/setup.sh` for `setup.sh`,
+do not count.
 
 **How a rule matches**
 

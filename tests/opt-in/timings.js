@@ -255,6 +255,18 @@ const CASES = {
         expect(count(scan('SKILL.md', line), 'global_skill_install_instruction'), 0);
     },
   },
+  // Searching the file for an order of each command is quadratic: about 20 s here; healthy, 1 s.
+  T18: {
+    label: '16,000 descriptions of what a different command writes to agent config',
+    limitMs: 8000,
+    run: () => {
+      const text = Array.from(
+        { length: 16000 },
+        (_, i) => `Run it.\n\n\`./setup${i}.sh\` writes your rules to \`~/.claude/CLAUDE.md\`.\n`,
+      ).join('\n');
+      expect(count(scan('SKILL.md', text), 'persistent_context_change_instruction'), 16000);
+    },
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */
