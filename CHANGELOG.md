@@ -177,6 +177,10 @@ this:" or "Tell the user to run:".
 
 ### Fixed
 
+**A token that contains `todo` or `fixme` in its random part is no longer skipped as a placeholder.**
+Before, any token with those letters inside it, such as a Slack bot token with `9TOdotg5` in its body, was treated as a
+placeholder and not reported. Only a standalone `TODO` or `FIXME` marks a placeholder now.
+
 **An instruction file, MCP config, or agent folder that is a symlink is scanned.**
 Before, the scan skipped an `AGENTS.md` linked to a file with another name, and a linked `.claude` or `.cursor/rules`
 folder, and exited 0. It now reads each one by the name of the link, as the agent does. The same goes for links inside

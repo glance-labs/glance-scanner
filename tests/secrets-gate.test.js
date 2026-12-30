@@ -37,7 +37,7 @@ const rand = (alpha, n) => {
   for (;;) {
     let s = '';
     for (let i = 0; i < n; i++) s += alpha[crypto.randomInt(alpha.length)];
-    if (!/(.)\1{3,}|your|example|placeholder|redacted|changeme|dummy|sample|todo|fixme/i.test(s)) return s;
+    if (!/(.)\1{3,}|your|example|placeholder|redacted|changeme|dummy|sample/i.test(s)) return s;
   }
 };
 const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

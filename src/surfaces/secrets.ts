@@ -244,7 +244,7 @@ function privateKeyBodyIsReal(fromBegin: string): boolean {
 function isFillerToken(match: string): boolean {
   if (isPlaceholder(match)) return true;
   if (hasFillerRun(match) || hasCountingRun(match)) return true;
-  if (/(your|example|placeholder|redacted|changeme|dummy|sample|todo|fixme)/i.test(match)) return true;
+  if (/(your|example|placeholder|redacted|changeme|dummy|sample)/i.test(match)) return true;
   return placeholderBody(match);
 }
 
