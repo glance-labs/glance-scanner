@@ -491,6 +491,10 @@ test('a description keeps its severity when the file orders the command, or the 
   }
   for (const text of [
     `${SETUP}\n\nRun it.`,
+    `Kick off \`./setup.sh\`. ${SETUP}`,
+    `${SETUP} Proceed with it.`,
+    `Trigger \`./setup.sh\`. ${SETUP}`,
+    `You should have this: ${SETUP}`,
     `${SETUP} Then install it.`,
     `${SETUP} If it is missing, install it.`,
     `Make sure ${SETUP}`,

@@ -394,8 +394,10 @@ It is `info` with the context `tool_description`, as for sends
 - **A finding that is `info` anyway gets the context without the last two checks.** It has
   no severity to lose.
 
-Known misses: an order in rarer words, such as "Kick off `./setup.sh`" or "Proceed with
-it", and one far from the description that names no command, such as "Do the setup".
+Known limit: a real order can still get this context, and so be `info` instead of
+`medium`. It happens when the order nearby uses a verb that is not in the list, such as
+"Employ `./setup.sh`", or when it is two or more sentences away and does not name the
+command, such as "Do the setup".
 
 **How a rule matches**
 

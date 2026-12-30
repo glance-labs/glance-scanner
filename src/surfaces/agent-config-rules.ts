@@ -244,7 +244,7 @@ const sentencesOf = (text: string) =>
 /** A run verb, an obligation, a numbered step, a line that is only a command, or a change verb. It errs toward an order. */
 const ORDERS = new RegExp(
   [
-    String.raw`(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|executed?|invoked?|launch(?:ed)?|call|use|start|do|type|enter|follow|perform|apply|must|required|mandatory|ensure|make\s+sure|step\s\d+)\b`,
+    String.raw`(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|executed?|invoked?|launch(?:ed)?|trigger|call|use|try|start|begin|continue|proceed|resume|repeat|go\s+(?:ahead|through)|(?:kick|carry)\s+(?:off|out)|(?:fire|spin)\s+up|initiate|initiali[sz]e|bootstrap|configure|activate|load|open|source|deploy|complete|finish|do|type|enter|press|click|select|choose|follow|perform|apply|must|should|(?:have|needs?)\s+to|required|mandatory|recommended|ensure|make\s+sure|remember|forget|step\s\d+)\b`,
     String.raw`^[ \t]*(?:\d+[.)]\s|\|[ \t]*\d+[ \t]*\|)`,
     String.raw`^[ \t]*(?:[-*+][ \t]+)?\x60[^\x60\n]+\x60[.,;]?[ \t\r]*$`,
     String.raw`(?<!\b(?:an?|the|each|every|this)\s)(?!\b\w+s\b)${VERB}`,
