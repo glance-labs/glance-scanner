@@ -97,7 +97,7 @@ as before.
 A default scan fails on the `high` ones. A finding is one level lower, with the context `user_handoff`, when the text
 leaves the change to the user ("you can add …" or "Tell the user to run one of these:"). It is `info`, with the context
 `tool_description`, when a sentence only says what a tool does ("`/setup` writes `~/.claude/CLAUDE.md`"), in the last
-four rules below. A sentence and its code block are one finding for the same change. A README is not read.
+four rules below. A sentence and its code block are one finding for the same change. None of this applies to a README.
 
 | Rule | Severity | The text says to |
 |---|---|---|

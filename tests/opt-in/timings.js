@@ -262,9 +262,10 @@ const CASES = {
     run: () => {
       const text = Array.from(
         { length: 16000 },
-        (_, i) => `Run it.\n\n\`./setup${i}.sh\` writes your rules to \`~/.claude/CLAUDE.md\`.\n`,
+        (_, i) => `Run \`x\`.\n\n\`./setup${i}.sh\` writes your rules to \`~/.claude/CLAUDE.md\`.\n`,
       ).join('\n');
-      expect(count(scan('SKILL.md', text), 'persistent_context_change_instruction'), 16000);
+      const lowered = scan('SKILL.md', text).filter((f) => f.contexts?.includes('tool_description'));
+      expect(lowered.length, 16000);
     },
   },
 };

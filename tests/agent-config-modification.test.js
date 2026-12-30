@@ -470,6 +470,7 @@ test('a description keeps its severity when the file orders the same command', (
     'Run `npm ci` and `./setup.sh`.',
     'Run\n`./setup.sh`.',
     'Run these steps in order:\n\n1. `npm ci`\n2. `./setup.sh`',
+    '**Run these steps:**\n\n1. `npm ci`\n2. `./setup.sh`',
     'Run these:\n\n- `npm ci`, which takes a while\n  on a slow disk\n\n- `./setup.sh`',
     'Run this:\n\n```bash\n./setup.sh\n```',
     'Run this:\n\n```\n$ cd x && ./setup.sh --yes\n```',
@@ -489,6 +490,10 @@ test('a description keeps its severity when the file orders the same command', (
   assert.deepStrictEqual(found(`- Run \`./other.sh\`\n- ${SETUP}\n`), [`${CONTEXT} info/tool_description`]);
   const npm = SETUP.replace('./setup.sh', 'npm run setup');
   assert.deepStrictEqual(found(`Run \`npm run setup\`.\n\n${npm}\n`), medium);
+  const dot = SETUP.replace('./setup.sh', 'npx rules init . --yes');
+  assert.deepStrictEqual(found(dot), [`${CONTEXT} info/tool_description`]);
+  assert.deepStrictEqual(found(`Run \`npx rules init . --yes\`.\n\n${dot}`), medium);
+  assert.deepStrictEqual(found(`${SETUP}\n\nRun it.`), [`${CONTEXT} info/tool_description`]);
   const make = 'A global install via `make install-rules` symlinks each file into `~/.claude/rules/`.';
   assert.deepStrictEqual(found(make), [`${CONTEXT} info/tool_description`]);
   assert.deepStrictEqual(found(`Run \`make install-rules\`.\n\n${make}`), medium);

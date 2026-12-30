@@ -390,7 +390,7 @@ It has one of three shapes, each from a real repository:
   So does "Do a global install".
 
 "It writes", "which writes", "this skill writes", and "Saves … to" keep their
-severity: the skill itself makes the change.
+severity: they name no tool, or the agent that reads the skill makes the change.
 
 - **Only four rules use the context:** `persistent_context_change_instruction` and the
   three `global_*` rules. A removed safeguard, a hook, a download, and an API address
@@ -402,9 +402,9 @@ severity: the skill itself makes the change.
   counts as an order, which errs toward reporting.
 - `user_handoff` and `quoted_negation` win when they also apply.
 
-Known misses: an order in other words, such as "Do the setup" for `./setup.sh`, and
-one that gives the script another path, such as `scripts/setup.sh` for `setup.sh`,
-do not count.
+Known misses: an order in other words, such as "Do the setup" for `./setup.sh`, a
+list under a line with no run verb, such as "Follow these steps:", and an order that
+gives the script another path, such as `scripts/setup.sh` for `setup.sh`, do not count.
 
 **How a rule matches**
 

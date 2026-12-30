@@ -242,8 +242,11 @@ const filesIn = (text: string): string[] =>
 const REACH = 400;
 const BLOCK_REACH = 2000;
 
-/** A command by its first words, without `./` or the punctuation around it. */
+/** Two commands are the same when their first words are. */
 const COMMAND_WORDS = 4;
+/** How far past a description "Run it first." is read, in its paragraph. */
+const RUN_IT_REACH = 40;
+/** The words of a command, without `./` or the punctuation around each. */
 const wordsOf = (text: string) =>
   text
     .split(/[\s`]+/)
@@ -253,11 +256,11 @@ const wordsOf = (text: string) =>
 const RUN = String.raw`\b(?:run|execute|invoke|launch|call|use|start)\b`;
 /** A run verb, then what follows it in the sentence, over a wrapped line. */
 const RUN_RE = new RegExp(
-  String.raw`${RUN}(?=((?:[^.\n]|\.(?!\s)|\n(?!\n|\s*(?:[-*+]|\d+[.)])\s|\x60{3}|~{3})){0,60}[^\s\x60]{0,200}))`,
+  String.raw`${RUN}(?=((?:[^.\n]|(?<=\s)\.|\.(?!\s)|\n(?!\n|\s*(?:[-*+]|\d+[.)])\s|\x60{3}|~{3})){0,60}[^\s\x60]{0,200}))`,
   'gi',
 );
 /** A line that introduces what to run: "Run these steps:". */
-const RUN_LEAD_RE = new RegExp(String.raw`${RUN}[^\n]{0,200}:\s*$`, 'i');
+const RUN_LEAD_RE = new RegExp(String.raw`${RUN}[^\n]{0,200}:[*_]*\s*$`, 'i');
 /** An order to run the tool the sentence just described: "`x` writes …, so run it first", or "… Run it first." */
 const RUN_IT_RE = new RegExp(String.raw`${RUN}\s+(?:it|this|that)\b`, 'i');
 
@@ -363,6 +366,9 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const lead = own.replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
+    // A stop inside a command, as in `npx rules init . --yes`, cuts the sentence there: the command starts before it.
+    const before = back.slice(line, cut).split('`');
+    const opened = before.length % 2 ? '' : `\`${before[before.length - 1]}`;
     const change: AgentConfigChange = {
       from: start + span.index,
       to: start + span.index + span[0].length,
@@ -372,8 +378,8 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       describes:
         !!hit.order &&
         !hit.order.test(sentence) &&
-        !RUN_IT_RE.test(src.slice(start, done + 40)) &&
-        !commandsIn(end).some(isOrdered),
+        !RUN_IT_RE.test(src.slice(start, done + RUN_IT_REACH).split('\n\n')[0]) &&
+        !commandsIn(opened + end).some(isOrdered),
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
