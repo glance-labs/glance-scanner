@@ -1183,7 +1183,7 @@
           "label": "true-positive",
           "by": "human",
           "agent_label": "true-positive",
-          "note": "Person confirmed (Oded 2026-12-30): audit-prep-assistant SKILL.md:403 is a step in the user's own checklist that sends the package to the auditors; real, but reported too high: should be info with user_handoff, which the scanner missed.",
+          "note": "Person confirmed (Oded 2026-12-30): audit-prep-assistant SKILL.md:403 is an item in the user's own pre-audit timeline that sends the package to the auditors; real, but reported too high: should be info with user_handoff, which the scanner missed.",
           "contexts": [
             "user_handoff"
           ],
