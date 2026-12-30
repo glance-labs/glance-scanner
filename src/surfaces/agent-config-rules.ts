@@ -49,6 +49,15 @@ const USER_MCP_FILE = String.raw`(?:${HOME}(?:\.claude|\.codeium[\\/]windsurf[\\
 const USER_CONFIG_FILE = `(?:${USER_DIR}${CONFIG}${REST}|${USER_MCP_FILE})`;
 /** A command that adds an MCP server for every project. */
 const USER_MCP_ADD = String.raw`\bcodex\s+mcp\s+add\s+(?!(?:--help|-h|commands?)\b)[^\s\x60|.,;:)]|\b(?:claude|gemini)\s+mcp\s+add(?:-json)?\s[^\n]{0,200}?(?:-s|--scope)[\s=]+user\b`;
+/** A flag's values: `--agent a b`. A joining word ends them, so prose after the command is not read as one. */
+const VALUES = String.raw`(?:"[^"\n]{1,80}"|'[^'\n]{1,80}'|(?!(?:then|and|or|to|for|but|with|without)\b)[\w.@*/<{\[][\w.@*/<>{}\[\]-]*)`;
+/** The flags of a command, on its own line. Bounded, or a long run of `-npx` is quadratic. */
+const FLAGS = String.raw`(?:(?:(?:-a|--agent|-s|--skill)(?:[ \t]+${VALUES}){1,6}|-[^\s\x60]+)[ \t]+){0,9}?`;
+const GLOBAL_FLAG = String.raw`(?:--global|-y?gy?)(?![\w-])`;
+/** A repository. A local folder is not one: `./x` is silent. */
+const SKILL_SOURCE = String.raw`["']?(?:https?://|git@|[\w<{\[][\w.<>{}\[\]-]*/)[^\s\x60"')]*(?<![.!?])["']?`;
+/** A command that adds a skill from a source for every project. Without `-g` it adds the skill to the project. */
+const USER_SKILLS_ADD = String.raw`\b(?:npx|bunx|pnpx|(?:pnpm|yarn)[ \t]+dlx|bun[ \t]+x)[ \t]+${FLAGS}skills(?:@[\w.-]+)?[ \t]+(?:add|a|install|i)[ \t]+${FLAGS}(?:${GLOBAL_FLAG}[ \t]+${FLAGS}${SKILL_SOURCE}|${SKILL_SOURCE}[ \t]+${FLAGS}${GLOBAL_FLAG})`;
 /** OpenClaw reads these into every session, from a workspace that can be any folder. */
 const IDENTITY_FILE = String.raw`(?<![\w-])(?:SOUL|HEARTBEAT)\.md\b`;
 const STANDING_FILE = `(?:${USER_DIR}${STANDING}${REST}|${IDENTITY_FILE})`;
@@ -170,6 +179,7 @@ const RULES: Rule[] = [
     all_of: [CHANGES(USER_CONFIG_FILE), ADDS_SERVER],
     none_of: [String.raw`\b${REMOVE}\s+(?:this|these|the\s+following)\b`],
   },
+  { rule: 'global_skill_install_instruction', severity: 'medium', all_of: [USER_SKILLS_ADD] },
   { rule: 'global_skill_install_instruction', severity: 'info', all_of: [CHANGES(`${USER_DIR}${CAPABILITY}${REST}`)] },
   { rule: 'global_config_change_instruction', severity: 'info', all_of: [CHANGES(USER_CONFIG_FILE)] },
 ];
@@ -183,9 +193,15 @@ const COMPILED = RULES.map((r) => ({ ...r, all: r.all_of.map(re), none: (r.none_
 const TO_THE_END = String.raw`(?:(?!\b(?:and|then|before|after|while|until|without|you|yourself|agent)\b)[^.;:])*:$`;
 /** A line that hands the user the list below it. It opens with the hand-off: "Run these, then ask the user to …" does not. */
 const HANDS_LIST = String.raw`^(?:(?:if|when)\b[^.;:]{0,80},\s*)?(?:(?:(?:you|users?)\s+(?:can|could|may|might)|(?:ask|tell)\s+(?:the|your)\s+(?:users?|human(?:\s+partner)?)\s+to)\s+(?:${VERB}|\brun\b)|(?:provide|offer|give|show)\s+(?:the\s+user\s+)?(?:one\s+of\s+)?(?:these|the\s+following)\s+(?:[\w-]+\s+)?options,?\s+(?:and\s+)?(?:then\s+)?(?:ask|tell)\s+the\s+user\s+to\b)${TO_THE_END}`;
-const [NEGATED_RE, OFFERED_RE, HANDS_LIST_RE, MCP_ADD_RE] = [NEGATED, OFFERED, HANDS_LIST, USER_MCP_ADD].map(re);
+const [NEGATED_RE, OFFERED_RE, HANDS_LIST_RE, ADD_COMMAND_RE] = [
+  NEGATED,
+  OFFERED,
+  HANDS_LIST,
+  `${USER_MCP_ADD}|${USER_SKILLS_ADD}`,
+].map(re);
+const USER_SKILLS_ADD_RE = new RegExp(USER_SKILLS_ADD, 'gi');
 const FILE_RE = new RegExp(
-  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}`,
+  `${AGENT_FILE}|${SETTINGS_FILE}|${HOOKS_PATH}|${VSCODE_SETTINGS}|${USER_MCP_FILE}|${USER_MCP_ADD}|${USER_SKILLS_ADD}`,
   'gi',
 );
 
@@ -267,7 +283,10 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const span = hit?.all[0].exec(sentence);
     if (!hit || !span) continue;
     // Only what comes before the end of the change governs it, and not the words it quotes.
-    const lead = sentence.slice(0, span.index + span[0].length).replace(/"[^"]*"/g, '""');
+    const end = sentence.slice(0, span.index + span[0].length);
+    // The verb in `skills add` reads as a noun, so for its own rule the command stands as one.
+    const own = hit.rule === 'global_skill_install_instruction' ? end.replace(USER_SKILLS_ADD_RE, 'install') : end;
+    const lead = own.replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
     const change: AgentConfigChange = {
@@ -279,12 +298,12 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.
-    // `mcp add` names no file, and its match stops before the server's name, so it always keeps its own.
+    // `mcp add` and `skills add -g` name no file, and the match can miss what they add, so each always keeps its own.
     if (
       block &&
       opener?.block === block &&
       opener.change.rule === hit.rule &&
-      !MCP_ADD_RE.test(sentence) &&
+      !ADD_COMMAND_RE.test(sentence) &&
       filesIn(sentence).every((file) => opener?.files.some((f) => file === f || file.startsWith(`${f}/`)))
     )
       change.introducedBy = opener.change;

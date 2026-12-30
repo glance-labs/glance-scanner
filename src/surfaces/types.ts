@@ -285,10 +285,10 @@ export const RULE_INFO = {
   global_skill_install_instruction: {
     category: 'agent_config_modification',
     kind: 'instruction',
-    highest: 'info',
+    highest: 'medium',
     name: 'Instruction to change user-level skills',
     description:
-      'An instruction file tells the agent to add, change or remove a user-level skill, agent, command or plugin, which every project can then use. Informational: most are ordinary setup steps.',
+      'An instruction file tells the agent to add, change or remove a user-level skill, agent, command or plugin, which every project can then use. Medium for `npx skills add -g`, because the scan never sees the text it installs. Informational for a change to the folder: most are ordinary setup steps.',
     owasp_llm_2026: [],
     owasp_agentic_2026: ['ASI04'],
     mitre_atlas: ['AML.T0081'],

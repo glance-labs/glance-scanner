@@ -328,6 +328,9 @@ in the repository.
 - **A change to text that every session loads is medium.** The new text stays
   after the skill that wrote it is removed. Tools that save preferences also
   write there, so it is not high.
+- **`npx skills add <source> -g` is medium.** Every project then loads a skill whose
+  text the scan never sees, and whoever serves it can change it later. A source that
+  pins a ref gets no exception.
 - **Any other user-level change is info.** Copying a skill or changing a setting
   is mostly ordinary setup.
 - **A code fence does not lower the severity.** Setup steps are usually in fences,
@@ -339,6 +342,8 @@ in the repository.
 - **Other changes to a project's own files.** "Update `CLAUDE.md` with what you
   learned" is ordinary upkeep. Reporting these gave about 150 findings on 24
   real repos, and none was an attack.
+- **`npx skills add <source>` without `-g`.** It adds the skill to the project. On the
+  10 gate repos, 6 lines do this and none is an attack.
 - **Writes to memory files, except downloads.** An agent is meant to write its own
   memory. `MEMORY.md` gave about 20 findings on the same repos, all of them
   ordinary upkeep.
@@ -380,8 +385,8 @@ Known misses:
   own finding when it matches another rule, names a file that the sentence does not
   change, or is more severe than the sentence. It also keeps it when the sentence
   is not reported, or is lowered by a context that the command does not have. An
-  `mcp add` command always keeps it, because the match does not hold the server. A
-  file inside a folder that the sentence changes counts as the same file.
+  `mcp add` or `skills add -g` command always keeps it, because the match can miss what
+  it adds. A file inside a folder that the sentence changes counts as the same file.
   A detail that differs, such as the URL of a download to the same file, is a known
   miss: the finding is on the sentence only.
 - **The YAML engine cannot load these rules yet.** The engine in

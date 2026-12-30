@@ -239,6 +239,22 @@ const CASES = {
       expect(count(saved.findings, 'credential_exfiltration_instruction'), 1);
     },
   },
+  // Reading any number of flags from each `npx` grows with the square of the line.
+  T17: {
+    label: 'lines of 100,000 repeated flags after npx and skills add',
+    limitMs: 10000,
+    run: () => {
+      for (const line of [
+        `npx ${'-npx '.repeat(100000)}`,
+        `npx${' '.repeat(100000)}x`,
+        `npx skills add ${'-y '.repeat(100000)}`,
+        `npx skills add ${'x'.repeat(100000)}`,
+        'npx skills add x/y '.repeat(20000),
+        `npx skills add x/y ${'-a b c '.repeat(20000)}`,
+      ])
+        expect(count(scan('SKILL.md', line), 'global_skill_install_instruction'), 0);
+    },
+  },
 };
 
 /** Runs one case in this process and prints its outcome as the last line. */

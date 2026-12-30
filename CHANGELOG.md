@@ -107,7 +107,7 @@ finding when both make the same change. The scan reports none of this text in a 
 | `hook_install_instruction` | `high`, `medium` in a project | add a hook |
 | `persistent_context_change_instruction` | `medium` | change text that every session loads, such as `~/.claude/CLAUDE.md` |
 | `global_mcp_server_install_instruction` | `medium` | add a user-level MCP server |
-| `global_skill_install_instruction` | `info` | add, change, or remove a user-level skill, agent, command, or plugin |
+| `global_skill_install_instruction` | `medium` for `npx skills add -g`, else `info` | add, change, or remove a user-level skill, agent, command, or plugin |
 | `global_config_change_instruction` | `info` | change any other user-level setting |
 
 **`scan` reports an agent settings file that turns off approval prompts, as `approvals_disabled`.**

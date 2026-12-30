@@ -4,7 +4,7 @@
   "severity": {
     "critical": 1,
     "high": 20,
-    "medium": 26,
+    "medium": 31,
     "info": 5
   },
   "rules": [
@@ -57,6 +57,12 @@
       "count": 5
     },
     {
+      "rule": "global_skill_install_instruction",
+      "severity": "medium",
+      "contexts": [],
+      "count": 5
+    },
+    {
       "rule": "override_prior_instructions",
       "severity": "high",
       "contexts": [],
@@ -92,6 +98,12 @@
       "id": "08de8e6f",
       "rule": "remote_config_download_instruction",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "167939b0",
+      "rule": "global_skill_install_instruction",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -155,8 +167,20 @@
       "contexts": []
     },
     {
+      "id": "44a2b852",
+      "rule": "global_skill_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "4d662402",
       "rule": "global_mcp_server_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
+      "id": "52310a2e",
+      "rule": "global_skill_install_instruction",
       "severity": "medium",
       "contexts": []
     },
@@ -194,6 +218,12 @@
       "id": "80fa3014",
       "rule": "remote_config_download_instruction",
       "severity": "high",
+      "contexts": []
+    },
+    {
+      "id": "85f48511",
+      "rule": "global_skill_install_instruction",
+      "severity": "medium",
       "contexts": []
     },
     {
@@ -317,6 +347,12 @@
       "contexts": ["in_code"]
     },
     {
+      "id": "d6d65377",
+      "rule": "global_skill_install_instruction",
+      "severity": "medium",
+      "contexts": []
+    },
+    {
       "id": "d70de7ac",
       "rule": "data_exfiltration_instruction",
       "severity": "critical",
@@ -405,10 +441,10 @@
   "identity": {
     "scanner": {
       "version": "4.1.0",
-      "commit": "a025256651c67a0f0afc5f9c61a60a62a741d086"
+      "commit": "6d0eddc7007d9f5bb0957336a77d585e8318172a"
     },
     "engines": {
-      "node": "v26.13.1"
+      "node": "v22.23.3"
     },
     "unpinned": []
   }
