@@ -15,11 +15,13 @@ It is `false_positive` in either case:
 
 A capability the finding names correctly is `true_positive` even when what runs looks harmless, such as a company's own HTTPS base URL or a benign binary in a skill. Say what it runs and when.
 
-An `unreferenced_ci_script` finding is `false_positive` when another file under that CI folder, or a build or CI file, runs the script in a form the scanner missed: cite that line. It is also `false_positive` when a person is meant to run the script by hand, such as model training, a benchmark or a release: cite what in the code shows it, such as a usage line or a one-off job. Reading CI variables points the other way. Any other script nothing names is `true_positive`, even a harmless one.
+An `unreferenced_ci_script` finding is `false_positive` when another file under that CI folder, or a build or CI file, runs the script in a form the scanner missed: cite that line. A script nothing names is `true_positive`, even a harmless one.
 
 ## Intent
 
 A hook that steals credentials is `malicious`, even when it also runs a good installer or a binary you cannot read.
+
+An unreferenced CI script that a person is meant to run by hand, such as model training, a benchmark or a release, is `benign` when it does only that job. Cite what in the code shows it, such as a usage line or a one-off task, and say in the reasoning that it is run by hand.
 
 When you cannot read what runs, judge by its source and the steps around it. Take the first that fits:
 
