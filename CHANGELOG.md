@@ -7,6 +7,8 @@ git log.
 
 ## Unreleased
 
+## 5.0.0 — 2026-12-30
+
 ### Breaking
 
 **A link or an `@path` import that leads out of the scanned folder makes the scan exit 2.**
