@@ -215,8 +215,8 @@ characters is no longer read as negated, so most of those sends give no finding 
 counts as pinned only when it ends in a full 40-character commit SHA.
 
 **`unreferenced_ci_script` counts `python -m <package>` as naming that package's `__main__.py`.**
-The same file must run from the folder that holds the package, as with `cd` or `working-directory`. Before, such a
-package was reported as a script that nothing names.
+The same step must first set the folder that holds the package, with `cd`, `working-directory` or `PYTHONPATH`. Before,
+such a package was reported as a script that nothing names.
 
 **A zero-width character in the first word of an instruction file is an `obfuscated_text` finding.**
 Before, the scan missed one right after the first character of the file. A leading byte-order mark is still not a

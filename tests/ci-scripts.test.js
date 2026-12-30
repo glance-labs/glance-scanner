@@ -266,54 +266,30 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
     ],
   ];
   // `python -m <package>` runs the package's __main__.py, and that file names its siblings.
-  const MAIN = '.github/scripts/pkg/__main__.py';
-  const pkg = { [MAIN]: 'from .util import go\ngo()\n', '.github/scripts/pkg/util.py': 'def go():\n    pass\n' };
-  const step = (run) => ({ ...pkg, '.github/workflows/ci.yml': `steps:\n  - run: ${run}\n` });
-  for (const [label, files] of [
-    ['python -m in a workflow', step('cd .github/scripts && python -m pkg --all')],
-    ['python3.12 -u -m, with a dotted package', step('cd .github && python3.12 -u -m scripts.pkg')],
-    ['$(PYTHON) -m in a Makefile', { ...pkg, Makefile: 't:\n\tcd .github/scripts && $(PYTHON) -m pkg\n' }],
-    [
-      'an argv list in a noxfile',
-      {
-        ...pkg,
-        'noxfile.py': 'def t(session):\n    session.chdir(".github/scripts")\n    session.run("python", "-m", "pkg")\n',
-      },
-    ],
-    [
-      'sys.executable in a script, with cwd',
-      {
-        ...step('python .github/scripts/run.py'),
-        '.github/scripts/run.py': 'run([sys.executable, "-m", "pkg"], cwd=".github/scripts/")\n',
-      },
-    ],
-  ])
-    rows.push([label, files, []]);
-  for (const [label, files] of [
-    [
-      'python -m of another package',
-      step('cd .github/scripts && python -m pkg-extra && python -m other.pkg && python -m kg'),
-    ],
-    [
-      'python -m of an installed package, in a file that names the folder only in a path',
-      step('python -m pkg -r .github/scripts/x.txt && python -m pkg .github/scripts'),
-    ],
-    ['python -m of an installed package, run from another folder', step('cd .github && python -m pkg')],
-    ['-m of another command', step('cd .github/scripts && git commit -m pkg')],
+  const MAIN = '.github/actions/pkg/__main__.py';
+  const pkg = (steps) => ({
+    [MAIN]: 'from .util import go\ngo()\n',
+    '.github/actions/pkg/util.py': 'def go():\n    pass\n',
+    '.github/workflows/ci.yml': `steps:\n${steps}\n`,
+  });
+  for (const [label, steps, want] of [
+    // The shape of issue-automation-org/issue-bot.
+    ['PYTHONPATH', '  - env:\n      PYTHONPATH: .github/actions\n    run: >\n      python -m pkg\n      stale', []],
+    ['cd, and a dotted package', '  - run: cd ./.github/ && pip install x && python3.12 -u -m actions.pkg', []],
+    ['working-directory', '  - working-directory: ".github/actions"\n    run: python -m pkg', []],
+    // An ordinary `python -m pip` must not hide a planted `pip/__main__.py`.
+    ['no folder', '  - run: python -m pkg -r .github/actions/x.txt', [MAIN]],
+    ['the folder after it', '  - run: |\n      python -m pkg install x\n      cd .github/actions', [MAIN]],
+    ['the folder in another step', '  - run: cd .github/actions\n  - run: python -m pkg', [MAIN]],
+    ['another folder or package', '  - run: cd .github && python -m pkg; cd .github/actions; python -m pkg-x', [MAIN]],
     // cline/cline c66d6d1b: an allowlist entry runs nothing.
-    [
-      'an allowlist with -m and the package',
-      { ...step('echo'), '.github/scripts/allow.yml': "'python': ['-m', 'pkg']\n" },
-    ],
+    ['an allowlist entry', "  'cd': ['.github/actions'],\n  'python': ['-m', 'pkg']", [MAIN]],
   ])
-    rows.push([label, files, [MAIN]]);
+    rows.push([`python -m, ${label}`, pkg(steps), want]);
   rows.push([
     'python -m of a module that is one file',
-    {
-      '.github/scripts/build.py': 'print(1)\n',
-      '.github/workflows/ci.yml': 'run: cd .github/scripts && python -m build\n',
-    },
-    ['.github/scripts/build.py'],
+    { '.github/build.py': 'print(1)\n', '.github/workflows/ci.yml': 'run: cd .github && python -m build\n' },
+    ['.github/build.py'],
   ]);
   // Extensions: a stray one is reported.
   for (const ext of ['.cmd', '.bat', '.zsh', '.psm1']) {

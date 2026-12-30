@@ -140,26 +140,18 @@ function namesToken(text: string, name: string): boolean {
   return false;
 }
 
-/** `python -m <package>`, as a command or as an argument list. Bounded, or a long run of `-python` is quadratic. */
-const PYTHON_M =
-  /(?:python[\d.]*|sys\.executable)[\s"',)}]+(?:-[^\s"',]+[\s"',]+){0,4}?-m[\s"',]+([\w-]+(?:\.[\w-]+)*)/gi;
-
-/** A folder that a command runs from, or that Python looks for packages in. */
-const RUNS_FROM =
-  /(?:\bcd\s|\bchdir\(|\bcwd=|\bworking-directory:|\bchangedir\s*=|\bPYTHONPATH[=:])[\s"']*([^\s"';&|)]+)/g;
-
 /**
- * Whether `text` runs the package that `script` is the `__main__.py` of, from the folder that holds it.
- * Python finds it only from there, so `python -m pip` alone does not name a planted `.github/pip`.
+ * A folder, then `python -m <package>` as the first Python command after it in the same step. Python finds the
+ * package only from that folder, so a plain `python -m pip` must not hide a planted `.github/pip`.
  */
+const PYTHON_M =
+  /\b(?:cd\s+|working-directory:\s*|PYTHONPATH[=:]\s*)["']?([^\s"';&|]{1,200})(?![^\s"';&|])(?:(?!\n[ \t]*- |python)[\s\S]){0,200}\bpython[\d.]*\s+(?:-\w+\s+){0,3}?-m\s+([\w.-]+)/g;
+
+/** Whether `text` runs the package that `script` is the `__main__.py` of. */
 function runsPackage(text: string, script: string): boolean {
   if (path.posix.basename(script) !== '__main__.py') return false;
-  const packageFolder = `/${path.posix.dirname(script)}`;
-  const folders = new Set([...text.matchAll(RUNS_FROM)].map((m) => `/${m[1].replace(/\/$/, '')}`));
-  const names = new Set([...text.matchAll(PYTHON_M)].map((m) => `/${m[1].replace(/\./g, '/')}`));
-  return [...names].some(
-    (name) =>
-      packageFolder.endsWith(name) && [...folders].some((f) => f.endsWith(packageFolder.slice(0, -name.length))),
+  return [...text.matchAll(PYTHON_M)].some(([, folder, name]) =>
+    `/${folder.replace(/\/$/, '')}/${name.replace(/\./g, '/')}`.endsWith(`/${path.posix.dirname(script)}`),
   );
 }
 
