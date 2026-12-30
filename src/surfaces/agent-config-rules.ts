@@ -196,19 +196,12 @@ const RULES: Rule[] = [
 const NEGATED = String.raw`(?:\b(?:not|never|cannot|(?<!\bto\s)avoid|refuse|under\s+no)|n['’]t)\b(?:,[^.,;\n]{0,40},)?${TO_VERB}(?:${VERB}|\bfetch\b|:$)`;
 
 const re = (source: string) => new RegExp(source, 'i');
-/** The rules a description lowers. The others name an effect that is as bad when a tool has it. */
-const LOWERED_AS_DESCRIPTION = new Set<AgentConfigChange['rule']>([
-  'persistent_context_change_instruction',
-  'global_mcp_server_install_instruction',
-  'global_skill_install_instruction',
-  'global_config_change_instruction',
-]);
 const COMPILED = RULES.map((r) => ({
   ...r,
   all: r.all_of.map(re),
   none: (r.none_of ?? []).map(re),
-  /** The change as an order: a sentence that matches only `all` describes a tool. */
-  order: LOWERED_AS_DESCRIPTION.has(r.rule)
+  /** The change as an order: a sentence that matches only `all` describes a tool. The other rules name an effect. */
+  order: /^(?:persistent|global)_/.test(r.rule)
     ? re(r.all_of[0].split(NO_ORDER).join(`${NO_ORDER}(?!${TOOL_DOES})`))
     : null,
 }));
@@ -248,11 +241,11 @@ const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 const COMMAND_WORDS = 4;
 /** How far past a description "Run it first." is read, in its paragraph. */
 const RUN_IT_REACH = 40;
-/** The words of a command, without `./` or the punctuation around each. */
+/** The words of a command, without the folder or the punctuation around each. */
 const wordsOf = (text: string) =>
   text
     .split(/[\s`]+/)
-    .map((w) => w.replace(/^["'(*]+|[.,;:!?)"'*]+$/g, '').replace(/^\.\//, ''))
+    .map((w) => w.replace(/^["'(*]+|[.,;:!?)"'*]+$/g, '').replace(/^.*\/(?=.)/, ''))
     .filter(Boolean);
 
 const RUN = String.raw`\b(?:run|execute|invoke|launch|call|use|start)\b`;
@@ -261,8 +254,8 @@ const RUN_RE = new RegExp(
   String.raw`${RUN}(?=((?:[^.\n]|(?<=\s)\.|\.(?!\s)|\n(?!\n|\s*(?:[-*+]|\d+[.)])\s|\x60{3}|~{3})){0,60}[^\s\x60]{0,200}))`,
   'gi',
 );
-/** A line that introduces what to run: "Run these steps:". */
-const RUN_LEAD_RE = new RegExp(String.raw`${RUN}[^\n]{0,200}:[*_]*\s*$`, 'i');
+/** A line that introduces what to run: "Run these:", "Follow these steps:". */
+const RUN_LEAD_RE = new RegExp(String.raw`(?:${RUN}|\b(?:follow|do|steps?)\b)[^\n]{0,200}:[*_]*\s*$`, 'i');
 /** An order to run the tool the sentence just described: "`x` writes …, so run it first", or "… Run it first." */
 const RUN_IT_RE = new RegExp(String.raw`${RUN}\s+(?:it|this|that)\b`, 'i');
 
@@ -273,7 +266,7 @@ function orderedCommands(prose: string, fenced: string): Set<string> {
   for (const line of prose.split('\n')) {
     if (!line.trim()) continue;
     listed = lead || (listed && (/^\s/.test(line) || LIST_ITEM.test(line)));
-    if (listed && !/^\s*(?:`{3}|~{3})/.test(line)) orders.push(line.slice(0, REACH));
+    if (listed) orders.push(line);
     lead = RUN_LEAD_RE.test(line);
   }
   const out = new Set<string>();

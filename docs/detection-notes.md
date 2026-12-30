@@ -398,18 +398,20 @@ the same in an order and in a description.
   are as bad when a tool makes the change.
 - **An order in the same sentence keeps the severity.** So does an order anywhere in
   the file to run the same command: "Run `./setup.sh`", an item in the list under "Run
-  these:", or a line of a code block. "Run it first" right after the description counts
-  too. The first four words of the command are compared. "Do not run `x`"
+  these:" or "Follow these steps:", or a line of a code block. "Run it first" right after
+  the description counts too. The first four words of the command are compared, each
+  without its folder, so `scripts/setup.sh` is `./setup.sh`. "Do not run `x`"
   counts as an order, which errs toward reporting.
 - `user_handoff` and `quoted_negation` win when they also apply.
 
 Known misses. These orders do not count:
 
 - One in other words, such as "Do the setup" for `./setup.sh`.
-- A list under a line with no run verb, such as "Follow these steps:".
+- "Run it." in the paragraph after the description, or a command in a table of steps.
+- A numbered step that is itself the description: "1. `./setup.sh` writes …".
 - A command more than 60 characters after its verb.
-- The script under another path, such as `scripts/setup.sh` for `setup.sh`, or without
-  the arguments the description gives it: `./setup.sh` for `./setup.sh --global`.
+- The command without the arguments the description gives it: `./setup.sh` for
+  `./setup.sh --global`.
 
 **How a rule matches**
 
