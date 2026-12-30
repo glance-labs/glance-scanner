@@ -214,6 +214,9 @@ characters is no longer read as negated, so most of those sends give no finding 
 `npx -y git+https://github.com/o/r.git`, `#main`, `#v1.2.3`, and `o/r#pkg@1.2.3` were all silent. A git source now
 counts as pinned only when it ends in a full 40-character commit SHA.
 
+**`unreferenced_ci_script` counts `python -m <package>` as naming that package's `__main__.py`.**
+Before, a package that CI runs this way was reported as a script that nothing names.
+
 **A zero-width character in the first word of an instruction file is an `obfuscated_text` finding.**
 Before, the scan missed one right after the first character of the file. A leading byte-order mark is still not a
 finding.

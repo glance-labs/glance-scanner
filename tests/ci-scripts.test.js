@@ -265,6 +265,28 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
       [S],
     ],
   ];
+  // `python -m <package>` runs the package's __main__.py, and that file names its siblings.
+  const MAIN = '.github/actions/pkg/__main__.py';
+  for (const [label, workflow, want] of [
+    // The shape of issue-automation-org/issue-bot.
+    ['a package', 'env:\n  PYTHONPATH: .github/actions\nrun: >\n  python -m pkg\n  stale\n', []],
+    ['a dotted package, after options', 'run: cd .github && python3.12 -u -m actions.pkg\n', []],
+    ['another package', 'run: python -m pkg-x && python -m other.pkg && python -m kg\n', [MAIN]],
+    // cline/cline c66d6d1b: an allowlist entry runs nothing.
+    ['an allowlist entry', "'python': ['-m', 'pkg']\n", [MAIN]],
+  ]) {
+    const files = { [MAIN]: 'from .util import go\n', '.github/actions/pkg/util.py': 'def go():\n    pass\n' };
+    rows.push([`python -m, ${label}`, { ...files, '.github/workflows/ci.yml': workflow }, want]);
+  }
+  // Neither names the script: a module that is one file, and an installed tool.
+  for (const planted of ['.github/lint.py', '.github/pip/__main__.py']) {
+    const ciYml = 'run: python -m lint && python -m pip install x\n';
+    rows.push([
+      `python -m beside a planted ${planted}`,
+      { [planted]: 'x\n', '.github/workflows/ci.yml': ciYml },
+      [planted],
+    ]);
+  }
   // Extensions: a stray one is reported.
   for (const ext of ['.cmd', '.bat', '.zsh', '.psm1']) {
     rows.push([`${ext} stray`, { [`.github/scripts/s${ext}`]: 'echo\n' }, [`.github/scripts/s${ext}`]]);

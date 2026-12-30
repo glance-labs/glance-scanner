@@ -140,6 +140,16 @@ function namesToken(text: string, name: string): boolean {
   return false;
 }
 
+/** `python -m <package>`. Four installed tools never count: `python -m pip` would hide a planted `.github/pip`. */
+const PYTHON_M = /\bpython[\d.]*\s+(?:-\w+\s+){0,3}-m\s+(?!(?:pip|pytest|unittest|tox)\b)([\w.-]{1,100})/g;
+
+/** Whether `text` runs the package that `script` is the `__main__.py` of. */
+function runsPackage(text: string, script: string): boolean {
+  if (path.basename(script) !== '__main__.py') return false;
+  const folder = path.dirname(script).split(path.sep).join('/');
+  return [...text.matchAll(PYTHON_M)].some((m) => folder.endsWith(`/${m[1].replace(/\./g, '/')}`));
+}
+
 /** Each CI root in the scan, its files, and the callers in `CALLERS` in its project. */
 function ciProjects(
   scanRoot: string,
@@ -222,7 +232,7 @@ function unreferencedInProject(
     return isScript(from) ? [...pathSpellings, rel.replace(/\.[^./]+$/, '')] : pathSpellings;
   };
   const refersTo = (from: string, text: string, script: string) =>
-    from !== script && spellingsOf(from, script).some((n) => namesToken(text, n));
+    from !== script && (spellingsOf(from, script).some((n) => namesToken(text, n)) || runsPackage(text, script));
   const reachableFrom = (starts: string[], candidates: string[]) => {
     const reached = new Set<string>();
     for (const queue = [...starts]; queue.length; ) {
