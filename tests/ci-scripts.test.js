@@ -281,8 +281,11 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
       },
     ],
     [
-      'sys.executable in a script beside the package',
-      { ...step('python .github/scripts/run.py'), '.github/scripts/run.py': 'run([sys.executable, "-m", "pkg"])\n' },
+      'sys.executable in a script, with cwd',
+      {
+        ...step('python .github/scripts/run.py'),
+        '.github/scripts/run.py': 'run([sys.executable, "-m", "pkg"], cwd=".github/scripts/")\n',
+      },
     ],
   ])
     rows.push([label, files, []]);
@@ -291,7 +294,11 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
       'python -m of another package',
       step('cd .github/scripts && python -m pkg-extra && python -m other.pkg && python -m kg'),
     ],
-    ['python -m of an installed package with the same name', step('python -m pkg install x')],
+    [
+      'python -m of an installed package, in a file that names the folder only in a path',
+      step('python -m pkg -r .github/scripts/x.txt && python -m pkg .github/scripts'),
+    ],
+    ['python -m of an installed package, run from another folder', step('cd .github && python -m pkg')],
     ['-m of another command', step('cd .github/scripts && git commit -m pkg')],
     // cline/cline c66d6d1b: an allowlist entry runs nothing.
     [

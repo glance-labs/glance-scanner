@@ -757,9 +757,10 @@ script runs nothing when a folder opens, so this is not an auto-run rule.
   path from the project or from that file. Only another script can name it by
   its bare stem, as in `source helper`.
 - **`python -m <package>` names that package's `__main__.py`,** as a command or as
-  an argument list, in a file that sits in the folder holding the package or names that
-  folder, as `cd` does. Otherwise `python -m pip` would hide a planted `.github/pip/`. It
-  does not name `<module>.py`.
+  an argument list, when the same file runs from the folder that holds the package: `cd`,
+  `chdir(`, `cwd=`, `working-directory:`, `changedir =` or `PYTHONPATH`. Otherwise an
+  ordinary `python -m pip` would hide a planted `.github/pip/`. It does not name
+  `<module>.py`, and `uv run -m` and `coverage run -m` are not read.
 
 | Rule | Fires on | Severity |
 | --- | --- | --- |

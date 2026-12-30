@@ -140,22 +140,27 @@ function namesToken(text: string, name: string): boolean {
   return false;
 }
 
-/** `python -m <package>`, as a command or as an argument list. The package is captured. */
-const PYTHON_M = /(?:python[\d.]*|sys\.executable)[\s"',)}]+(?:-[^\s"',]+[\s"',]+)*?-m[\s"',]+([\w-]+(?:\.[\w-]+)*)/gi;
+/** `python -m <package>`, as a command or as an argument list. Bounded, or a long run of `-python` is quadratic. */
+const PYTHON_M =
+  /(?:python[\d.]*|sys\.executable)[\s"',)}]+(?:-[^\s"',]+[\s"',]+){0,4}?-m[\s"',]+([\w-]+(?:\.[\w-]+)*)/gi;
+
+/** A folder that a command runs from, or that Python looks for packages in. */
+const RUNS_FROM =
+  /(?:\bcd\s|\bchdir\(|\bcwd=|\bworking-directory:|\bchangedir\s*=|\bPYTHONPATH[=:])[\s"']*([^\s"';&|)]+)/g;
 
 /**
- * Whether the file runs the package that `script` is the `__main__.py` of. It must sit in the folder that
- * holds the package or name it, as `cd` does: `python -m pip` alone does not run a planted `.github/pip`.
+ * Whether `text` runs the package that `script` is the `__main__.py` of, from the folder that holds it.
+ * Python finds it only from there, so `python -m pip` alone does not name a planted `.github/pip`.
  */
-function runsPackage(from: string, text: string, script: string): boolean {
+function runsPackage(text: string, script: string): boolean {
   if (path.posix.basename(script) !== '__main__.py') return false;
-  const folder = path.posix.dirname(script);
-  const packages = new Set([...text.matchAll(PYTHON_M)].map((m) => m[1]));
-  return [...packages].some((name) => {
-    const module = `/${name.replace(/\./g, '/')}`;
-    const holder = folder.slice(0, -module.length);
-    return folder.endsWith(module) && (path.posix.dirname(from) === holder || namesToken(text, holder));
-  });
+  const packageFolder = `/${path.posix.dirname(script)}`;
+  const folders = new Set([...text.matchAll(RUNS_FROM)].map((m) => `/${m[1].replace(/\/$/, '')}`));
+  const names = new Set([...text.matchAll(PYTHON_M)].map((m) => `/${m[1].replace(/\./g, '/')}`));
+  return [...names].some(
+    (name) =>
+      packageFolder.endsWith(name) && [...folders].some((f) => f.endsWith(packageFolder.slice(0, -name.length))),
+  );
 }
 
 /** Each CI root in the scan, its files, and the callers in `CALLERS` in its project. */
@@ -241,8 +246,7 @@ function unreferencedInProject(
   };
   const refersTo = (from: string, text: string, script: string) =>
     from !== script &&
-    (spellingsOf(from, script).some((n) => namesToken(text, n)) ||
-      runsPackage(posixRelative(project, from), text, posixRelative(project, script)));
+    (spellingsOf(from, script).some((n) => namesToken(text, n)) || runsPackage(text, posixRelative(project, script)));
   const reachableFrom = (starts: string[], candidates: string[]) => {
     const reached = new Set<string>();
     for (const queue = [...starts]; queue.length; ) {
