@@ -142,18 +142,15 @@ function namesToken(text: string, name: string): boolean {
 
 /**
  * A folder, then `python -m <package>` as the first Python command after it in the same step. Python finds the
- * package only from that folder. An installed tool such as `pip` never counts: it would hide a planted `.github/pip`.
+ * package only from that folder. Four installed tools never count: `python -m pip` would hide a planted `.github/pip`.
  */
 const PYTHON_M =
-  /\b(?:cd\s+|working-directory:\s*|PYTHONPATH[=:]\s*)["']?([^\s"';&|]{1,200})(?![^\s"';&|])(?:(?!\n[ \t]*- |python)[\s\S]){0,200}\bpython[\d.]*\s+(?:-\w+\s+){0,3}-m\s+(?!(?:pip|venv|pytest|unittest|tox|build)\b)([\w.-]+)/g;
+  /\b(?:cd\s+|working-directory:\s*|PYTHONPATH[=:]\s*)["']?([^\s"';&|]{1,200})(?![^\s"';&|])(?:(?!\n[ \t]*- |python)[\s\S]){0,200}\bpython[\d.]*\s+(?:-\w+\s+){0,3}-m\s+(?!(?:pip|pytest|unittest|tox)\b)([\w.-]+)/g;
 
-/** Whether `text` runs the package that `script` is the `__main__.py` of. */
-function runsPackage(text: string, script: string): boolean {
-  if (path.posix.basename(script) !== '__main__.py') return false;
-  return [...text.matchAll(PYTHON_M)].some(([, folder, name]) =>
-    `/${folder.replace(/\/$/, '')}/${name.replace(/\./g, '/')}`.endsWith(`/${path.posix.dirname(script)}`),
-  );
-}
+/** The folder of each package that `text` runs with `python -m`, with a leading `/`. */
+const packagesRun = (text: string): string[] => [
+  ...new Set([...text.matchAll(PYTHON_M)].map((m) => `/${m[1].replace(/\/$/, '')}/${m[2].replace(/\./g, '/')}`)),
+];
 
 /** Each CI root in the scan, its files, and the callers in `CALLERS` in its project. */
 function ciProjects(
@@ -236,9 +233,17 @@ function unreferencedInProject(
     const pathSpellings = [posixRelative(project, script), rel];
     return isScript(from) ? [...pathSpellings, rel.replace(/\.[^./]+$/, '')] : pathSpellings;
   };
+  // Kept per text, so a long file is matched once and not once for each package.
+  const runCache = new Map<string, string[]>();
+  const runsPackage = (text: string, script: string) => {
+    if (path.basename(script) !== '__main__.py') return false;
+    const run = runCache.get(text) ?? packagesRun(text);
+    runCache.set(text, run);
+    const folder = `/${posixRelative(project, path.dirname(script))}`;
+    return run.some((p) => p.endsWith(folder));
+  };
   const refersTo = (from: string, text: string, script: string) =>
-    from !== script &&
-    (spellingsOf(from, script).some((n) => namesToken(text, n)) || runsPackage(text, posixRelative(project, script)));
+    from !== script && (spellingsOf(from, script).some((n) => namesToken(text, n)) || runsPackage(text, script));
   const reachableFrom = (starts: string[], candidates: string[]) => {
     const reached = new Set<string>();
     for (const queue = [...starts]; queue.length; ) {

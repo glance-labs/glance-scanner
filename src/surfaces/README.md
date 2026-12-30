@@ -759,8 +759,8 @@ script runs nothing when a folder opens, so this is not an auto-run rule.
 - **`python -m <package>` names that package's `__main__.py`** when it follows `cd`,
   `working-directory:` or `PYTHONPATH` with the folder that holds the package. The two are
   at most 200 characters apart, with no other `python` and no new `- ` list item between
-  them. An installed tool, such as `pip` or `pytest`, never counts, because it would hide a
-  planted `.github/pip/`. `<module>.py` does not count, and no other way to run a package
+  them. The installed tools `pip`, `pytest`, `unittest` and `tox` never count, because
+  `python -m pip` would hide a planted `.github/pip/`. `<module>.py` does not count, and no other way to run a package
   is read.
 
 | Rule | Fires on | Severity |
