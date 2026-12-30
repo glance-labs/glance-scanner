@@ -52,7 +52,8 @@ const GUIDE = `docker pull ghcr.io/o/glance-scanner:v1
 docker run ghcr.io/o/glance-scanner:v1 scan --json
 docker inspect ghcr.io/o/glance-scanner:v1.5.0 --raw
 docker run ghcr.io/o/glance-scanner@sha256:<digest>
-Images exist from 1.5.0 on. uses: actions/checkout@v7.0.1
+Images exist from 1.5.0 on. Pull ghcr.io/o/glance-scanner:v1.
+uses: actions/checkout@v7.0.1
 `;
 
 function pkgDir(version, changelog = CHANGELOG) {
@@ -390,7 +391,8 @@ console.log('release-prep: a stable bump moves the image tags in the container g
   ok('release exits 0', r.status === 0, r.stderr);
   const expected = GUIDE.replaceAll('scanner:v1.5.0', 'scanner:v3.0.0')
     .replaceAll('scanner:v1 ', 'scanner:v3 ')
-    .replace('scanner:v1\n', 'scanner:v3\n');
+    .replace('scanner:v1\n', 'scanner:v3\n')
+    .replace('scanner:v1.\n', 'scanner:v3.\n');
   ok('major and exact tags move, and nothing else does', read(dir, guide) === expected, read(dir, guide));
 }
 
@@ -403,6 +405,8 @@ console.log('release-prep: a container guide with no image tag is refused, and n
   ok('says no image tag', /docker\.md has no image tag/.test(r.stderr), r.stderr);
   ok('package.json untouched', versionOf(dir, 'package.json') === '2.0.1');
   ok('SECURITY.md untouched', read(dir, 'SECURITY.md') === SECURITY);
+  const rc = prep(dir, '2.1.0-rc.1', '--npm-latest', '2.0.1', '--date', '2026-11-25');
+  ok('an rc, which changes no tag, is not refused', rc.status === 0, rc.stderr);
 }
 
 console.log('release-prep: a SECURITY.md table it cannot update is refused, and nothing is written');

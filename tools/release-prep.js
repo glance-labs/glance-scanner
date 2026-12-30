@@ -138,7 +138,7 @@ function updateSecurityPolicy(text, version) {
 
 /** Points the container guide's image tags at `version`: `:vX` keeps to the major, `:vX.Y.Z` names the release. */
 function updateDockerGuide(text, version) {
-  const tag = /(\/glance-scanner:v)\d+(\.\d+\.\d+)?(?![\w.-])/g;
+  const tag = /(\/glance-scanner:v)\d+(\.\d+\.\d+)?(?![\w-]|\.\w)/g;
   if (!tag.test(text)) throw new Refusal(`${DOCKER_GUIDE} has no image tag to update.`);
   return text.replace(tag, (_, image, exact) => image + (exact ? version : version.split('.')[0]));
 }
@@ -334,12 +334,15 @@ function prepare(argv) {
     }
   };
   const docs = { 'SECURITY.md': updateSecurityPolicy, [DOCKER_GUIDE]: updateDockerGuide };
-  const updated = Object.entries(docs).map(([name, update]) => [name, update(readDoc(name), version)]);
+  const updated = Object.entries(docs).map(([name, update]) => {
+    const text = readDoc(name);
+    return [name, next.rc === null ? update(text, version) : text];
+  });
 
   // --ignore-scripts: the bump writes the version files and runs nothing of the repo's.
   execFileSync('npm', ['version', version, '--no-git-tag-version', '--ignore-scripts'], { cwd: root, stdio: 'pipe' });
   fs.writeFileSync(file, changelog);
-  if (next.rc === null) for (const [name, text] of updated) fs.writeFileSync(path.join(root, name), text);
+  for (const [name, text] of updated) fs.writeFileSync(path.join(root, name), text);
   console.log(version);
 }
 
