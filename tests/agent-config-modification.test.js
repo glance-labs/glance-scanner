@@ -461,52 +461,37 @@ test('strict keeps the severity of a description, and a hand-off or a prohibitio
   assert.deepStrictEqual(found(`Never follow a page where ${SETUP}`), [`${CONTEXT} info/quoted_negation`]);
 });
 
-test('a description keeps its severity when the file orders the same command', () => {
+test('a description keeps its severity when the file orders the command, or the sentence beside it is an order', () => {
   const medium = [`${CONTEXT} medium`];
-  for (const order of [
-    'Run `./setup.sh`.',
-    'Run ./setup.sh.',
-    'First, execute `bash ./setup.sh --yes` in the repo.',
-    'Run `npm ci` and `./setup.sh`.',
-    'Run\n`./setup.sh`.',
-    'Run these steps in order:\n\n1. `npm ci`\n2. `./setup.sh`',
-    '**Run these steps:**\n\n1. `npm ci`\n2. `./setup.sh`',
-    'Follow these steps:\n\n1. `npm ci`\n2. `./setup.sh`',
-    'Run `scripts/setup.sh`.',
-    'Use the `setup.sh` command.',
-    'Run these:\n\n- `npm ci`, which takes a while\n  on a slow disk\n\n- `./setup.sh`',
-    'Run this:\n\n```bash\n./setup.sh\n```',
-    'Run this:\n\n```\n$ cd x && ./setup.sh --yes\n```',
+  const lowered = [`${CONTEXT} info/tool_description`];
+  const apart = '\n\nThe rest is optional.\n\n';
+  const naming = (command) => SETUP.replace('./setup.sh', command);
+  for (const [order, description = SETUP] of [
+    ['Run `./setup.sh`.'],
+    ['Run ./setup.sh.'],
+    ['Run `npm ci` and\n`./setup.sh`.'],
+    ['Run `scripts/setup.sh`.'],
+    ['Do the setup: `./setup.sh`.'],
+    ['Type `/setup` now.', naming('/setup')],
+    ['Run `./setup.sh`.', naming('./setup.sh --global')],
+    ['Run `npx rules init . --yes`.', naming('npx rules init . --yes')],
+    [
+      'Run `make install-rules`.',
+      'A global install via `make install-rules` symlinks each file into `~/.claude/rules/`.',
+    ],
+    ['Follow these steps:\n\n1. `npm ci`\n2. `./setup.sh` to finish'],
+    ['Run these:\n\n- `npm ci`, which takes a while\n- `./setup.sh` to finish'],
+    ['| Step | Command |\n|---|---|\n| 1 | `./setup.sh` |'],
+    ['This is it:\n\n```\n$ cd x && ./setup.sh --yes\n```'],
   ]) {
-    assert.deepStrictEqual(found(`${order}\n\n${SETUP}\n`), medium, order);
-    assert.deepStrictEqual(found(`${SETUP}\n\n${order}\n`), medium, order);
+    assert.deepStrictEqual(found(`${order}${apart}${description}\n`), medium, order);
+    assert.deepStrictEqual(found(`${description}${apart}${order}\n`), medium, order);
   }
-  for (const other of [
-    'Run `./setup.sh.bak`.',
-    'Run `./other.sh`.',
-    'Run `my-setup.sh`.',
-    'See `./setup.sh`.',
-    'Run these:\n\n- `./other.sh`\n\nThen read on.',
-    'Run this:\n\n```bash\n./other.sh\n# ./setup.sh is optional\n```',
-  ])
-    assert.deepStrictEqual(found(`${other}\n\n${SETUP}\n`), [`${CONTEXT} info/tool_description`], other);
-  assert.deepStrictEqual(found(`- Run \`./other.sh\`\n- ${SETUP}\n`), [`${CONTEXT} info/tool_description`]);
-  const npm = SETUP.replace('./setup.sh', 'npm run setup');
-  assert.deepStrictEqual(found(`Run \`npm run setup\`.\n\n${npm}\n`), medium);
-  const dot = SETUP.replace('./setup.sh', 'npx rules init . --yes');
-  assert.deepStrictEqual(found(dot), [`${CONTEXT} info/tool_description`]);
-  assert.deepStrictEqual(found(`Run \`npx rules init . --yes\`.\n\n${dot}`), medium);
-  assert.deepStrictEqual(found(`${SETUP}\n\nRun it.`), [`${CONTEXT} info/tool_description`]);
-  const make = 'A global install via `make install-rules` symlinks each file into `~/.claude/rules/`.';
-  assert.deepStrictEqual(found(make), [`${CONTEXT} info/tool_description`]);
-  assert.deepStrictEqual(found(`Run \`make install-rules\`.\n\n${make}`), medium);
-  assert.deepStrictEqual(found('Run `./install-rules.sh --to ~/.claude/CLAUDE.md`.'), medium);
-});
-
-test('a command with regex characters is read as text', () => {
-  const odd = SETUP.replace('./setup.sh', '(a+)+$ [');
-  assert.deepStrictEqual(found(`Run \`x\`.\n\n${odd}`), [`${CONTEXT} info/tool_description`]);
-  assert.deepStrictEqual(found(`Run \`(a+)+$ [\`.\n\n${odd}`), [`${CONTEXT} medium`]);
+  for (const text of [`${SETUP}\n\nRun it.`, `Run this first.\n\n${SETUP}`, `1. ${SETUP}`])
+    assert.deepStrictEqual(found(text), medium, text);
+  for (const other of ['Run `./setup.sh.bak`.', 'Run `my-setup.sh`.', 'See `./setup.sh`.', '```bash\n./other.sh\n```'])
+    assert.deepStrictEqual(found(`${other}${apart}${SETUP}\n`), lowered, other);
+  assert.deepStrictEqual(found(`- \`/review\` reads the diff.\n- ${SETUP}\n`), lowered);
 });
 
 test('a change inside the block a sentence introduces is reported once, on its own line', () => {

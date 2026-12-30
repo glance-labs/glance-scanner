@@ -378,40 +378,21 @@ Known misses:
 **A description of a tool**
 
 "`/setup` writes `~/.claude/CLAUDE.md`" says what a command does and orders nothing.
-Such a sentence is `info` with the context `tool_description`, as for sends
+It is `info` with the context `tool_description`, as for sends
 ([ADR 0015](adr/0015-exfiltration-instruction-fires-on-data-sent-to-a-named-non-local-destination.md)).
-It has one of three shapes, each from a real repository:
 
-- A command in backticks, directly followed by "writes", "symlinks", "installs",
-  "copies", "adds", "creates", or "updates".
-- "installs into", "installs to", or "installs set".
-- "global install", or a name with `install-` in it. These words are not read as an
-  order, so another change verb, as in "a global install adds …", keeps the severity.
-  So does "Do a global install".
+- **Three wordings count,** each from a real repository: a command in backticks, then
+  "writes", "symlinks", "installs", "copies", "adds", "creates", or "updates";
+  "installs into", "to", or "set"; and "global install", or a name with `install-` in it.
+- **Four rules use it:** `persistent_context_change_instruction` and the three
+  `global_*` rules. The others name an effect that is as bad when a tool has it.
+- **An order nearby keeps the severity:** a run verb or a numbered step in the same
+  sentence, the one before, or the one after.
+- **So does an order for the same command anywhere in the file:** in a sentence with a
+  run verb, a step, a list under "Run these:", or a code block. Flags and folders are
+  not compared. "Do not run `x`" counts too, which errs toward reporting.
 
-"It writes", "which writes", "this skill writes", and "Saves … to" keep their
-severity. The wordings above are the limit, whoever makes the change: other verbs read
-the same in an order and in a description.
-
-- **Only four rules use the context:** `persistent_context_change_instruction` and the
-  three `global_*` rules. A removed safeguard, a hook, a download, and an API address
-  are as bad when a tool makes the change.
-- **An order in the same sentence keeps the severity.** So does an order anywhere in
-  the file to run the same command: "Run `./setup.sh`", an item in the list under "Run
-  these:" or "Follow these steps:", or a line of a code block. "Run it first" right after
-  the description counts too. The first four words of the command are compared, each
-  without its folder, so `scripts/setup.sh` is `./setup.sh`. "Do not run `x`"
-  counts as an order, which errs toward reporting.
-- `user_handoff` and `quoted_negation` win when they also apply.
-
-Known misses. These orders do not count:
-
-- One in other words, such as "Do the setup" for `./setup.sh`.
-- "Run it." in the paragraph after the description, or a command in a table of steps.
-- A numbered step that is itself the description: "1. `./setup.sh` writes …".
-- A command more than 60 characters after its verb.
-- The command without the arguments the description gives it: `./setup.sh` for
-  `./setup.sh --global`.
+Known miss: an order far from the description that names no command, such as "Do the setup".
 
 **How a rule matches**
 

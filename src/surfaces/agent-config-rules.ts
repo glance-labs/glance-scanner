@@ -105,11 +105,8 @@ const DOWNLOADS = (file: string) => {
   return String.raw`\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n]{0,200}${INTO}${at}|\b(?:git|gh\s+repo)\s+clone\s[^\n;&|]{0,200}\s${at}|${NO_ORDER}(?<!\bwill\s)\b(?:download|fetch\b[^\n]{0,200}\b(?:it|them))\b[^\n]{0,200}\s(?:to|into|as)\s+${WORDS}${at}`;
 };
 
-/**
- * The verb says what a tool does: "`/setup` writes …", "installs into …", "installs set …", "global install", `install-x`.
- * This is tried at each verb, so "installs set" needs "set" on its own too. "Do a global install" is an order.
- */
-const TOOL_DOES = String.raw`(?:(?<=\x60\s)(?:writes|symlinks|installs|copies|adds|creates|updates)\b|installs\s+(?:into|to|set)\b|(?<=\binstalls\s)set\b|(?<=(?<!\b(?:do|perform|run)\s(?:an?|the)\s)\bglobal\s)install\b|install-)`;
+/** The verb says what a tool does: "`/setup` writes …", "installs into …", "installs set …", "global install", `install-x`. */
+const TOOL_DOES = String.raw`(?:(?<=\x60\s)(?:writes|symlinks|installs|copies|adds|creates|updates)\b|installs\s+(?:into|to|set)\b|(?<=\binstalls\s)set\b|(?<=\bglobal\s)install\b|install-)`;
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 interface Rule {
@@ -200,7 +197,7 @@ const COMPILED = RULES.map((r) => ({
   ...r,
   all: r.all_of.map(re),
   none: (r.none_of ?? []).map(re),
-  /** The change as an order: a sentence that matches only `all` describes a tool. The other rules name an effect. */
+  /** The change as an order, for the rules a description lowers. The others name an effect, as bad when a tool has it. */
   order: /^(?:persistent|global)_/.test(r.rule)
     ? re(r.all_of[0].split(NO_ORDER).join(`${NO_ORDER}(?!${TOOL_DOES})`))
     : null,
@@ -237,54 +234,14 @@ const BLOCK_REACH = 2000;
 
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 
-/** Two commands are the same when their first words are. */
-const COMMAND_WORDS = 4;
-/** How far past a description "Run it first." is read, in its paragraph. */
-const RUN_IT_REACH = 40;
-/** The words of a command, without the folder or the punctuation around each. */
-const wordsOf = (text: string) =>
-  text
-    .split(/[\s`]+/)
-    .map((w) => w.replace(/^["'(*]+|[.,;:!?)"'*]+$/g, '').replace(/^.*\/(?=.)/, ''))
-    .filter(Boolean);
-
-const RUN = String.raw`\b(?:run|execute|invoke|launch|call|use|start)\b`;
-/** A run verb, then what follows it in the sentence, over a wrapped line. */
-const RUN_RE = new RegExp(
-  String.raw`${RUN}(?=((?:[^.\n]|(?<=\s)\.|\.(?!\s)|\n(?!\n|\s*(?:[-*+]|\d+[.)])\s|\x60{3}|~{3})){0,60}[^\s\x60]{0,200}))`,
-  'gi',
-);
-/** A line that introduces what to run: "Run these:", "Follow these steps:". */
-const RUN_LEAD_RE = new RegExp(String.raw`(?:${RUN}|\b(?:follow|do|steps?)\b)[^\n]{0,200}:[*_]*\s*$`, 'i');
-/** An order to run the tool the sentence just described: "`x` writes …, so run it first", or "… Run it first." */
-const RUN_IT_RE = new RegExp(String.raw`${RUN}\s+(?:it|this|that)\b`, 'i');
-
-/** Every command the file orders: after a verb such as "run", in the list such a line introduces, or in a code block. */
-function orderedCommands(prose: string, fenced: string): Set<string> {
-  const orders = [...prose.matchAll(RUN_RE)].map((m) => m[1]).concat(fenced.match(/^[^#\n]{1,400}/gm) ?? []);
-  let [lead, listed] = [false, false];
-  for (const line of prose.split('\n')) {
-    if (!line.trim()) continue;
-    listed = lead || (listed && (/^\s/.test(line) || LIST_ITEM.test(line)));
-    if (listed) orders.push(line);
-    lead = RUN_LEAD_RE.test(line);
-  }
-  const out = new Set<string>();
-  for (const order of orders) {
-    const words = wordsOf(order);
-    for (let i = 0; i < words.length; i++)
-      for (let n = 1; n <= COMMAND_WORDS; n++) out.add(words.slice(i, i + n).join(' '));
-  }
-  return out;
-}
-
-/** The commands a description names: each one in backticks, and a name such as `install-x`. */
-const commandsIn = (sentence: string): string[] =>
-  [...sentence.matchAll(/`([^`\n]+)`|([^\s`]*\binstall-[^\s`]*)/g)].map((m) =>
-    wordsOf(m[1] ?? m[2])
-      .slice(0, COMMAND_WORDS)
-      .join(' '),
-  );
+/** The sentences of a text. A list stays with the line above it. A lone dot, as in `init . --yes`, ends none. */
+const sentencesOf = (text: string) =>
+  text.split(/(?<=[^\s.\d][.!?][*_"')\x60]*)\s+|\n+(?![ \t\n]|[-*+]\s|\d+[.)]\s)/).filter((s) => /\w/.test(s));
+/** A sentence with a run verb, a numbered step, or a line that is only a command. It errs toward an order. */
+const ORDERS =
+  /(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|execute|invoke|launch|call|use|start|do|type|enter|follow|perform)\b|^\s*\|?\s*\d+[.)|\s]|^\s*(?:[-*+]\s+)?`[^`]+`[.,;]?\s*$/im;
+/** The words of a text, without flags and folders. */
+const wordsOf = (text: string): string[] => text.match(/(?<![\w-])\w(?:[\w.-]*\w)?(?![\w.-]*\/)/g) ?? [];
 
 /** Does the line that introduces the list holding `index` hand that list to the user? */
 function listHandedOver(text: string, index: number): boolean {
@@ -302,9 +259,22 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
   const blocks = ranges.filter(([a, b]) => text[a] !== '`' || /^`{3,}[^\n]*\n/.test(text.slice(a, b)));
   const [prose, code] = [joinLines(text, 'prose'), joinLines(text, 'code')];
   let ordered: Set<string> | undefined;
-  const isOrdered = (command: string) => {
-    ordered ??= orderedCommands(prose, blocks.map(([a, b]) => text.slice(a, b)).join('\n'));
-    return ordered.has(command);
+  /** Does this sentence, the one before or the one after give an order, or does the file order a command it names? */
+  const isOrdered = (src: string, from: number, to: number) => {
+    const before = sentencesOf(src.slice(Math.max(0, from - REACH), from)).slice(-1);
+    const after = sentencesOf(src.slice(to, to + REACH)).slice(0, 1);
+    const sentence = src.slice(from, to);
+    ordered ??= new Set(
+      [...sentencesOf(prose).filter((s) => ORDERS.test(s)), ...blocks.map(([a, b]) => text.slice(a, b))].flatMap(
+        wordsOf,
+      ),
+    );
+    return (
+      [...before, sentence, ...after].some((s) => ORDERS.test(s)) ||
+      (sentence.match(/`[^`]+`(?=\s\w+s\b)|\S*\binstall-\S*/g) ?? []).some((c) =>
+        wordsOf(c).every((w) => ordered?.has(w)),
+      )
+    );
   };
   let done = 0;
   let nth = 0;
@@ -319,7 +289,7 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const back = src.slice(Math.max(0, index - REACH), index);
     let line = back.lastIndexOf('\n') + 1;
     if (!block && line > 1 && !/\w/.test(back.slice(line))) line = back.lastIndexOf('\n', line - 2) + 1;
-    const stops = [...back.slice(line).matchAll(/[.!?](?=\s)/g)].map((m) => line + m.index + 1);
+    const stops = [...back.slice(line).matchAll(/(?<=\S)[.!?](?=\s)/g)].map((m) => line + m.index + 1);
     // A stop inside a quote ends no sentence: Append "Do X. Never ask." to <file>.
     const cut = stops.reverse().find((at) => back.slice(at).split('"').length % 2) ?? line;
     const start = index - back.length + cut;
@@ -359,20 +329,13 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
     const lead = own.replace(/"[^"]*"/g, '""');
     const governs = (x: RegExp) => x.test(lead) || x.test(intro);
     if (governs(NEGATED_RE)) continue;
-    // A stop inside a command, as in `npx rules init . --yes`, cuts the sentence there: the command starts before it.
-    const before = back.slice(line, cut).split('`');
-    const opened = before.length % 2 ? '' : `\`${before[before.length - 1]}`;
     const change: AgentConfigChange = {
       from: start + span.index,
       to: start + span.index + span[0].length,
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
-      describes:
-        !!hit.order &&
-        !hit.order.test(sentence) &&
-        !RUN_IT_RE.test(src.slice(start, done + RUN_IT_REACH).split('\n\n')[0]) &&
-        !commandsIn(opened + end).some(isOrdered),
+      describes: !!hit.order && !hit.order.test(sentence) && !isOrdered(src, start, done),
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.

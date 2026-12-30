@@ -258,10 +258,9 @@ Three contexts lower a finding under `balanced`:
   opens with the hand-off and ends in a colon.
 - `quoted_negation`: the text quotes the order under a prohibition. The finding is
   `info`.
-- `tool_description`: the sentence only says what a tool does, in one of three
-  wordings such as "`/setup` writes `~/.claude/CLAUDE.md`", and the file does not order that command
-  to be run. The finding is `info`. It applies only to
-  `persistent_context_change_instruction` and the three `global_*` rules.
+- `tool_description`: the sentence only says what a tool does, as in "`/setup`
+  writes `~/.claude/CLAUDE.md`", and nothing beside it or elsewhere orders that.
+  The finding is `info`. Only the persistent-context and `global_*` rules use it.
 
 Details: `docs/detection-notes.md#agent-config-modification`.
 
