@@ -141,7 +141,7 @@ function namesToken(text: string, name: string): boolean {
 }
 
 /** `python -m <package>`. Four installed tools never count: `python -m pip` would hide a planted `.github/pip`. */
-const PYTHON_M = /\bpython[\d.]*\s+(?:-\w+\s+){0,3}-m\s+(?!(?:pip|pytest|unittest|tox)\b)([\w.-]+)/g;
+const PYTHON_M = /\bpython[\d.]*\s+(?:-\w+\s+){0,3}-m\s+(?!(?:pip|pytest|unittest|tox)\b)([\w.-]{1,100})/g;
 
 /** Whether `text` runs the package that `script` is the `__main__.py` of. */
 function runsPackage(text: string, script: string): boolean {
