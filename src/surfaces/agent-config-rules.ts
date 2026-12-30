@@ -241,13 +241,13 @@ const sentencesOf = (text: string) =>
   paragraphsOf(text)
     .flatMap((p) => p.split(/(?<=[^\s.\d][.!?][*_"')\x60]{0,3})\s+/))
     .filter((s) => /\w/.test(s));
-/** A run verb, an obligation, a numbered step, a line that is only a command, or a change verb that opens a sentence. It errs toward an order. */
+/** A run verb, an obligation, a numbered step, a line that is only a command, or a change verb. It errs toward an order. */
 const ORDERS = new RegExp(
   [
     String.raw`(?<!\b(?:one|an?|the|each|every)\s)\b(?:run(?:ning)?|executed?|invoked?|launch(?:ed)?|call|use|start|do|type|enter|follow|perform|apply|must|required|mandatory|ensure|make\s+sure|step\s\d+)\b`,
     String.raw`^[ \t]*(?:\d+[.)]\s|\|[ \t]*\d+[ \t]*\|)`,
     String.raw`^[ \t]*(?:[-*+][ \t]+)?\x60[^\x60\n]+\x60[.,;]?[ \t\r]*$`,
-    String.raw`^[^\w\n]*(?:(?:please|always|first|then|next|now|you\s+(?:should|need\s+to|have\s+to)),?\s+){0,3}(?!\w+s\b)${VERB}`,
+    String.raw`(?<!\b(?:an?|the|each|every|this)\s)(?!\b\w+s\b)${VERB}`,
   ].join('|'),
   'im',
 );
@@ -348,7 +348,8 @@ export function agentConfigChanges(text: string, ranges: Range[]): AgentConfigCh
       rule: hit.rule,
       severity: hit.severity,
       fenced: !!block,
-      describes: !!hit.order && !hit.order.test(sentence) && !isOrdered(src, start, done),
+      // At `info` there is no severity to lose, so an order beside it does not matter.
+      describes: !!hit.order && !hit.order.test(sentence) && (hit.severity === 'info' || !isOrdered(src, start, done)),
       handedOver: governs(OFFERED_RE) || (!block && listHandedOver(text, index)),
     };
     // Same rule, and every file is one the sentence changes or is in a folder it changes: anything else is another act.

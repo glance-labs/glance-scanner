@@ -387,13 +387,15 @@ It is `info` with the context `tool_description`, as for sends
 - **Four rules use it:** `persistent_context_change_instruction` and the three
   `global_*` rules. The others name an effect that is as bad when a tool has it.
 - **An order nearby keeps the severity:** a run verb, "must", a numbered step, or a
-  change such as "Install it now", in the same sentence, the one before, or the one after.
+  change verb such as "install", in the same sentence, the one before, or the one after.
 - **So does an order for the same command anywhere in the file:** in such a sentence, a
   step, a list under "Run these:", or a code block. Flags and folders are
   not compared. "Do not run `x`" counts too, which errs toward reporting.
+- **A finding that is `info` anyway gets the context without the last two checks.** It has
+  no severity to lose.
 
-Known miss: an order far from the description that names no command, such as "Do the
-setup", or that uses a rarer verb, such as "Kick off `./setup.sh`".
+Known misses: an order in rarer words, such as "Kick off `./setup.sh`" or "Proceed with
+it", and one far from the description that names no command, such as "Do the setup".
 
 **How a rule matches**
 

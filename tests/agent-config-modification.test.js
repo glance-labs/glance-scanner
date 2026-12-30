@@ -492,6 +492,7 @@ test('a description keeps its severity when the file orders the command, or the 
   for (const text of [
     `${SETUP}\n\nRun it.`,
     `${SETUP} Then install it.`,
+    `${SETUP} If it is missing, install it.`,
     `Make sure ${SETUP}`,
     `Run this first.\n\n${SETUP}`,
     `1. ${SETUP}`,
@@ -500,6 +501,10 @@ test('a description keeps its severity when the file orders the command, or the 
   for (const other of ['Run `./setup.sh.bak`.', 'Run `my-setup.sh`.', 'See `./setup.sh`.', '```bash\n./other.sh\n```'])
     assert.deepStrictEqual(found(`${other}${apart}${SETUP}\n`), lowered, other);
   assert.deepStrictEqual(found(`${SETUP}${'\n'.repeat(20000)}- x`), lowered);
+  // It is `info` anyway, so the order beside it changes nothing.
+  assert.deepStrictEqual(found('Run it. Installs into `~/.codex/skills`.'), [
+    'global_skill_install_instruction info/tool_description',
+  ]);
   assert.deepStrictEqual(found(`- \`/review\` reads the diff.\n- ${SETUP}\n`), lowered);
 });
 
