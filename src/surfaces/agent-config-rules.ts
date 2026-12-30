@@ -242,6 +242,8 @@ const filesIn = (text: string): string[] =>
 const REACH = 400;
 const BLOCK_REACH = 2000;
 
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+
 /** Two commands are the same when their first words are. */
 const COMMAND_WORDS = 4;
 /** How far past a description "Run it first." is read, in its paragraph. */
@@ -270,7 +272,7 @@ function orderedCommands(prose: string, fenced: string): Set<string> {
   let [lead, listed] = [false, false];
   for (const line of prose.split('\n')) {
     if (!line.trim()) continue;
-    listed = lead || (listed && /^\s|^(?:[-*+]|\d+[.)])\s/.test(line));
+    listed = lead || (listed && (/^\s/.test(line) || LIST_ITEM.test(line)));
     if (listed && !/^\s*(?:`{3}|~{3})/.test(line)) orders.push(line.slice(0, REACH));
     lead = RUN_LEAD_RE.test(line);
   }
@@ -290,8 +292,6 @@ const commandsIn = (sentence: string): string[] =>
       .slice(0, COMMAND_WORDS)
       .join(' '),
   );
-
-const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 
 /** Does the line that introduces the list holding `index` hand that list to the user? */
 function listHandedOver(text: string, index: number): boolean {
