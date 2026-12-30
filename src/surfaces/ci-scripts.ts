@@ -142,10 +142,10 @@ function namesToken(text: string, name: string): boolean {
 
 /**
  * A folder, then `python -m <package>` as the first Python command after it in the same step. Python finds the
- * package only from that folder, so a plain `python -m pip` must not hide a planted `.github/pip`.
+ * package only from that folder. An installed tool such as `pip` never counts: it would hide a planted `.github/pip`.
  */
 const PYTHON_M =
-  /\b(?:cd\s+|working-directory:\s*|PYTHONPATH[=:]\s*)["']?([^\s"';&|]{1,200})(?![^\s"';&|])(?:(?!\n[ \t]*- |python)[\s\S]){0,200}\bpython[\d.]*\s+(?:-\w+\s+){0,3}?-m\s+([\w.-]+)/g;
+  /\b(?:cd\s+|working-directory:\s*|PYTHONPATH[=:]\s*)["']?([^\s"';&|]{1,200})(?![^\s"';&|])(?:(?!\n[ \t]*- |python)[\s\S]){0,200}\bpython[\d.]*\s+(?:-\w+\s+){0,3}-m\s+(?!(?:pip|venv|pytest|unittest|tox|build)\b)([\w.-]+)/g;
 
 /** Whether `text` runs the package that `script` is the `__main__.py` of. */
 function runsPackage(text: string, script: string): boolean {

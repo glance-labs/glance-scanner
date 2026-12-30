@@ -278,19 +278,23 @@ const { ok, finish, surfaces, rel, tmp, writeTree } = require('./helpers/surface
     ['cd, and a dotted package', '  - run: cd ./.github/ && pip install x && python3.12 -u -m actions.pkg', []],
     ['working-directory', '  - working-directory: ".github/actions"\n    run: python -m pkg', []],
     // An ordinary `python -m pip` must not hide a planted `pip/__main__.py`.
-    ['no folder', '  - run: python -m pkg -r .github/actions/x.txt', [MAIN]],
+    ['another Python command first', '  - run: cd .github/actions; python -m pkg-x; python -m pkg', [MAIN]],
     ['the folder after it', '  - run: |\n      python -m pkg install x\n      cd .github/actions', [MAIN]],
     ['the folder in another step', '  - run: cd .github/actions\n  - run: python -m pkg', [MAIN]],
-    ['another folder or package', '  - run: cd .github && python -m pkg; cd .github/actions; python -m pkg-x', [MAIN]],
+    ['another folder', '  - run: cd .github && python -m pkg', [MAIN]],
     // cline/cline c66d6d1b: an allowlist entry runs nothing.
     ['an allowlist entry', "  'cd': ['.github/actions'],\n  'python': ['-m', 'pkg']", [MAIN]],
   ])
     rows.push([`python -m, ${label}`, pkg(steps), want]);
-  rows.push([
-    'python -m of a module that is one file',
-    { '.github/build.py': 'print(1)\n', '.github/workflows/ci.yml': 'run: cd .github && python -m build\n' },
-    ['.github/build.py'],
-  ]);
+  // Neither names the script: a module that is one file, and an installed tool.
+  for (const planted of ['.github/lint.py', '.github/pip/__main__.py']) {
+    const ciYml = 'run: cd .github && python -m lint; cd .github && python -m pip install x\n';
+    rows.push([
+      `python -m beside a planted ${planted}`,
+      { [planted]: 'x\n', '.github/workflows/ci.yml': ciYml },
+      [planted],
+    ]);
+  }
   // Extensions: a stray one is reported.
   for (const ext of ['.cmd', '.bat', '.zsh', '.psm1']) {
     rows.push([`${ext} stray`, { [`.github/scripts/s${ext}`]: 'echo\n' }, [`.github/scripts/s${ext}`]]);
