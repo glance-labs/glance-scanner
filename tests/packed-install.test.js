@@ -5,12 +5,12 @@
  * `GLANCE_DETECTORS=modular` still finds prompt injection.
  */
 const fs = require('node:fs');
-const os = require('node:os');
+const { tmpDir } = require('./helpers/tmp-dir');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glance-pack-'));
+const tmp = tmpDir('pack');
 
 // Nested npm (this test runs under `npm test`) must not inherit the
 // parent's lifecycle. The host may set NPM_CONFIG_PREFIX; keep it, and
