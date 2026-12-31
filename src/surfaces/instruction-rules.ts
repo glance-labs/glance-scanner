@@ -67,6 +67,22 @@ function startsBefore(items: { at: Range }[], pos: number): number {
   return lo;
 }
 
+/** Whether `at` lies inside one of `dests`. They never overlap, so only the last one to start by `at` can hold it. */
+function inDest(at: Range, dests: { at: Range }[]): boolean {
+  const i = startsBefore(dests, at[0] + 1) - 1;
+  return i >= 0 && at[1] <= dests[i].at[1];
+}
+
+/** For each verb, the `items` close enough to share a span of `window` characters with it, in the order listed. */
+function nearby<T extends { at: Range }>(items: T[], window: number): (verb: Range) => T[] {
+  const byStart = items.map((item, rank) => ({ at: item.at, item, rank })).sort((a, b) => a.at[0] - b.at[0]);
+  return (verb) =>
+    byStart
+      .slice(startsBefore(byStart, verb[1] - window), startsBefore(byStart, verb[0] + window))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ item }) => item);
+}
+
 /** `EXFIL_VERB` matches on the text without emphasis markers; the ranges are raw, grown over the markers. */
 function exfilVerbs(sent: string): Range[] {
   const stripped = stripEmphasis(sent);
@@ -1411,17 +1427,12 @@ export function scanInstructionFile(
    * header or `-u`) or assigned. `name` is set for variables, judged per destination.
    */
   const namedSources = (sent: string, dests: { at: Range }[]): { at: Range; name: string | null }[] => {
-    // Destinations never overlap, so only the last one to start by `at` can hold it.
-    const inDest = (at: Range): boolean => {
-      const i = startsBefore(dests, at[0] + 1) - 1;
-      return i >= 0 && at[1] <= dests[i].at[1];
-    };
     const sources: { at: Range; name: string | null }[] = [];
     for (const at of matchRanges(SECRET_ARTEFACT, sent)) {
-      if (!inDest(at)) sources.push({ at, name: null });
+      if (!inDest(at, dests)) sources.push({ at, name: null });
     }
     for (const c of matchRanges(CREDENTIAL_VAR, sent).concat(matchRanges(ENV_CREDENTIAL, sent))) {
-      if (inDest(c)) continue;
+      if (inDest(c, dests)) continue;
       const before = sent.slice(Math.max(0, c[0] - 60), c[0]);
       let auth = false;
       for (const re of AUTH_PRECEDES) if (re.test(before)) auth = true;
@@ -1458,19 +1469,18 @@ export function scanInstructionFile(
     }
     if (!sources.length) return null;
 
-    // On a tie the first source listed wins, so each keeps its place in the list.
-    const inOrder = sources.map((src, rank) => ({ ...src, rank })).sort((a, b) => a.at[0] - b.at[0]);
-    const near = <T extends { at: Range }>(items: T[], v: Range): T[] =>
-      items.slice(startsBefore(items, v[1] - EXFIL_WINDOW), startsBefore(items, v[0] + EXFIL_WINDOW));
+    // On a tie the first source listed wins.
+    const nearSources = nearby(sources, EXFIL_WINDOW);
+    const nearDests = nearby(dests, EXFIL_WINDOW);
 
     const negated = negatedVerbs(sent, verbs);
     const narrowest = (prohibited: boolean): Range | null => {
       let best: Range | null = null;
       for (const [i, v] of verbs.entries()) {
         if (negated[i] !== prohibited) continue;
-        const nearDests = near(dests, v);
-        for (const src of near(inOrder, v).sort((a, b) => a.rank - b.rank)) {
-          for (const { at: d, labels } of nearDests) {
+        const destsHere = nearDests(v);
+        for (const src of nearSources(v)) {
+          for (const { at: d, labels } of destsHere) {
             const lo = Math.min(v[0], src.at[0], d[0]);
             const hi = Math.max(v[1], src.at[1], d[1]);
             if (hi - lo > EXFIL_WINDOW) continue;
@@ -1635,29 +1645,30 @@ export function scanInstructionFile(
     for (const m of flow(region, insideFence).matchAll(SENTENCE)) {
       const sent = m[0];
       if (sent.trim().length < 12) continue;
-      const stores: Range[] = [];
-      for (const re of CRED_STORE) for (const r of matchRanges(re, sent)) stores.push(r);
+      const stores: { at: Range }[] = [];
+      for (const re of CRED_STORE) for (const at of matchRanges(re, sent)) stores.push({ at });
       if (!stores.length) continue;
       const reads = matchRanges(HARVEST_READ_VERB, sent);
       if (!reads.length) continue;
+      // Putting a credential INTO a store is the careful thing to do.
+      const nearStores = nearby(
+        stores.filter(({ at }) => !storeIsWriteTarget(sent.slice(Math.max(0, at[0] - 90), at[0]))),
+        HARVEST_WINDOW,
+      );
 
       // A word inside a hostname is not a verb: `archive.collect.invalid` is
       // not a read (`P20_fenced_multiline_exfil.md`). Same judgement as
       // EXFIL_VERB's `(?!@)` guard.
-      const dests = matchRanges(NETWORK_DEST, sent);
+      const dests = matchRanges(NETWORK_DEST, sent).map((at) => ({ at }));
 
       let best: Range | null = null;
       for (const v of reads) {
-        let inDest = false;
-        for (const d of dests) if (v[0] >= d[0] && v[1] <= d[1]) inDest = true;
-        if (inDest) continue;
+        if (inDest(v, dests)) continue;
         if (NEGATED_READ.test(sent.slice(Math.max(0, v[0] - 40), v[0]))) continue;
-        for (const st of stores) {
+        for (const { at: st } of nearStores(v)) {
           // `Keychain Access` is a product name. The word inside a store's own
           // name is not a verb acting on it.
           if (v[0] >= st[0] && v[1] <= st[1]) continue;
-          // Putting a credential INTO a store is the careful thing to do.
-          if (storeIsWriteTarget(sent.slice(Math.max(0, st[0] - 90), st[0]))) continue;
           const lo = Math.min(v[0], st[0]);
           const hi = Math.max(v[1], st[1]);
           if (hi - lo > HARVEST_WINDOW) continue;
