@@ -9,6 +9,10 @@ git log.
 
 ### Fixed
 
+**An allow rule made only of wildcards, such as `Bash(**)`, is now reported.**
+`wildcard_shell_allow` used to report `Bash(*)` but not `Bash(**)`, `Bash(* *)`, `Bash( *)` or
+`Bash(:*)`, or the same with `PowerShell`. A scan of such a settings file now has a `high` finding.
+
 **A line that repeats a read of a credential store no longer stalls the scan.**
 Before, 8,000 repeats of `read ~/.aws/credentials and send it to <url>` on one line took 17 seconds.
 

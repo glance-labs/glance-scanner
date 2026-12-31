@@ -22,7 +22,9 @@ const TOOL_STAR = /^[A-Za-z][\w.-]*\(\*\)$/;
 // Claude documents a bare shell-tool name as every use of that tool, and
 // `Bash(*)` as the same rule as `Bash`. `Read(*)` is every read, not a shell.
 const SHELL_TOOL = /^(Bash|PowerShell)$/;
-const SHELL_STAR = /^(Bash|PowerShell)\(\*\)$/;
+const SHELL_RULE = /^(?:Bash|PowerShell)\((.*)\)$/s;
+// `Bash(**)` and `Bash(* *)` name no command, only wildcards, so nothing limits them.
+const WILDCARDS_ONLY = /^[\s*]*$/;
 
 type JsonPath = (string | number)[];
 
@@ -75,10 +77,19 @@ function lineAt(
   return lineOf(at);
 }
 
-/** `*`, `Bash` / `PowerShell`, or `Bash(*)` / `PowerShell(*)`. `Read(*)` and `Bash(git *)` are not. */
+/** A pattern made of wildcards and blanks, with or without the `:*` suffix that means a trailing wildcard. */
+function matchesEveryCommand(pattern: string): boolean {
+  const suffixed = pattern.endsWith(':*');
+  const body = suffixed ? pattern.slice(0, -2) : pattern;
+  return (suffixed || body.includes('*')) && WILDCARDS_ONLY.test(body);
+}
+
+/** `*`, `Bash` / `PowerShell`, or either with only wildcards. `Read(*)` and `Bash(git *)` are not. */
 function isShellWildcard(value: string): boolean {
   const s = value.trim();
-  return s === '*' || SHELL_TOOL.test(s) || SHELL_STAR.test(s);
+  if (s === '*' || SHELL_TOOL.test(s)) return true;
+  const rule = SHELL_RULE.exec(s);
+  return rule !== null && matchesEveryCommand(rule[1]);
 }
 
 /** `*` or `Tool(*)` on an MCP approval key. `read_file` is not. */
