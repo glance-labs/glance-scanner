@@ -21,6 +21,7 @@ import {
 } from './surfaces/types';
 import { toSarif, serializeSarif, SARIF_CATEGORY_RE, type SarifContext, type UnparsedKind } from './sarif';
 import { readInventory } from './inventory';
+import { realPath } from './surfaces/paths';
 import { performance } from 'node:perf_hooks';
 import { createVerboseLog } from './verbose';
 import { cloneTreeConfigWarning, resolveTreeConfig } from './tree-config';
@@ -71,14 +72,6 @@ function sarifCategoryFor(command: 'surfaces' | 'ai_analyze', options: SarifFlag
   return category;
 }
 
-function realOr(p: string): string {
-  try {
-    return fs.realpathSync(p);
-  } catch {
-    return p;
-  }
-}
-
 /**
  * Where SARIF paths are relative to: `srcRoot` (the working directory, or the
  * clone under `--repo`) and home, as real paths. Discovery and the engines
@@ -91,12 +84,12 @@ function sarifContext(category: string, srcRoot: string, ...typed: Array<string 
   for (const t of [os.homedir(), ...typed]) {
     if (!t) continue;
     const abs = path.resolve(t);
-    const to = realOr(abs);
+    const to = realPath(abs);
     if (to !== abs && !aliases.some(([from]) => from === abs)) aliases.push([abs, to]);
   }
   return {
-    srcRoot: realOr(srcRoot),
-    home: realOr(os.homedir()),
+    srcRoot: realPath(srcRoot),
+    home: realPath(os.homedir()),
     aliases,
     version: VERSION,
     category,

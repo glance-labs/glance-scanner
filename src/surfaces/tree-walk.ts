@@ -11,13 +11,12 @@ import {
   CLAUDE_UNLOADED_PLUGIN_DIRS,
   isCredentialFile,
   pathIsInside,
-  realPath,
   linksToSession,
   scanPlace,
   type CheckedLocation,
 } from './discover';
 import { createTreeListing, type TreeListing } from './listing';
-import { endsWithPath, posixRelative } from './paths';
+import { endsWithPath, posixRelative, realPath } from './paths';
 import { budgeted, sessionStoreOf, skipsDir, WALK_DEPTH } from './walk-limits';
 
 /** Called with a directory the walk could not list, and the error. */
