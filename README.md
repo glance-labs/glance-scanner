@@ -652,7 +652,7 @@ A settings file is checked whether or not it lists a server:
 
 | Rule | What it flags | Severity |
 | --- | --- | --- |
-| `wildcard_shell_allow` | `permissions.allow` is `Bash`, `PowerShell`, `Bash(*)`, `PowerShell(*)` or `*` | high |
+| `wildcard_shell_allow` | `permissions.allow` is `Bash`, `PowerShell`, `*`, or a shell rule made only of wildcards, such as `Bash(*)` or `Bash(**)` | high |
 | `project_mcp_auto_enable` | `enableAllProjectMcpServers` is true | high |
 | `base_url_override` | an `env` name ending in `_BASE_URL` points off loopback | high |
 | `hooks_disabled` | an agent settings file turns that agent's hooks off, wholly or by name, such as `disableAllHooks` true in `.claude/settings.json`. Exact files and keys: [`src/surfaces/README.md`](src/surfaces/README.md) | critical |
