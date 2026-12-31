@@ -5,7 +5,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { linksToSession, pathIsInside, realPath, scanPlace } from './discover';
+import { linksToSession, pathIsInside, scanPlace } from './discover';
+import { realPath } from './paths';
 import { createTreeListing, type TreeListing } from './listing';
 import type { RawFinding } from './mcp-rules';
 import { walk } from './tree-walk';

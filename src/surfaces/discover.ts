@@ -23,7 +23,7 @@ import { parse as parseToml } from 'smol-toml';
 import { createTreeListing, type TreeListing } from './listing';
 import { isSampleConfig } from './mcp-rules';
 import { maskCode } from './text';
-import { CODE_RE, inTestFolder, isInside, posixRelative, SCRIPT_EXTENSIONS } from './paths';
+import { CODE_RE, inTestFolder, isInside, posixRelative, realPath, SCRIPT_EXTENSIONS } from './paths';
 import { EXTENSION_SETTINGS_DIR, EXTENSIONS_DIR, extensionDisabled, extensionServers } from './desktop-extensions';
 import {
   asObject,
@@ -1563,14 +1563,6 @@ function importsOf(file: string, home: string): string[] {
     if (target) out.push(target);
   }
   return out;
-}
-
-export function realPath(p: string): string {
-  try {
-    return fs.realpathSync(p);
-  } catch {
-    return p;
-  }
 }
 
 function assertDirectory(dir: string): void {

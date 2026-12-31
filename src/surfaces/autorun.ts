@@ -37,7 +37,7 @@ import {
 import type { ScanTree } from './tree-walk';
 import { userAllowlistPath } from './config';
 import { readsTreeFile } from '../tree-config';
-import { asPosix, endsWithPath, fileKey, isInside, posixRelative, SCRIPT_EXTENSIONS } from './paths';
+import { asPosix, endsWithPath, fileKey, isInside, posixRelative, realPath, SCRIPT_EXTENSIONS } from './paths';
 import { lineIndex } from './text';
 import { shellPass } from './script-operands';
 import { startFileLog, type VerboseLog } from '../verbose';
@@ -142,14 +142,6 @@ export function unparsedConfigKind(file: string, pluginConfig = false): Unparsed
   const autorun = pluginConfig || typeof builderFor(file)?.build === 'function';
   const mcp = MCP_CONFIG_NAMES.includes(path.basename(asPosix(file)));
   return autorun && mcp ? 'MCP and auto-run config' : autorun ? 'auto-run config' : 'MCP config';
-}
-
-function realPath(p: string): string {
-  try {
-    return fs.realpathSync(p);
-  } catch {
-    return p;
-  }
 }
 
 /** A parsed auto-run file and its text, which finding lines are found in. */

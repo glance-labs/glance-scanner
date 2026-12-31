@@ -1,6 +1,7 @@
 // Generic path helpers. Every check imports them from here, so no check
 // imports another check's module.
 
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 /** File extensions that the auto-run and CI-script checks treat as scripts. */
@@ -44,6 +45,15 @@ export function isInside(root: string, file: string): boolean {
 /** Whether `file` is in a test folder under `root`, or named like test code. A folder above `root` does not count. */
 export function inTestFolder(root: string, file: string): boolean {
   return isInside(root, file) && TEST_PATH_RE.test(posixRelative(root, file));
+}
+
+/** The real path of `p`, or `p` itself when it cannot be resolved. */
+export function realPath(p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return p;
+  }
 }
 
 /**
