@@ -10,7 +10,8 @@
 
 import * as path from 'node:path';
 import { parseTree, type Node } from 'jsonc-parser';
-import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
+import type { RawFinding } from './mcp-rules';
+import { hostOfUrl, isLoopbackHost } from '../host-and-version';
 import { parseDocument, serverMapOf, MCP_DIALECTS, SERVER_KEYS } from './discover';
 import { asObject, type RuleId, type Severity } from './types';
 import { lineIndex } from './text';

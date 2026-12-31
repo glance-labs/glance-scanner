@@ -14,7 +14,8 @@
 
 import { globToRegExp, shellPass } from './script-operands';
 import type { RuleId, Severity, Policy, FindingContext } from './types';
-import { type RawFinding, hostOfUrl, isLoopbackHost } from './mcp-rules';
+import type { RawFinding } from './mcp-rules';
+import { hostOfUrl, isLoopbackHost } from '../host-and-version';
 import {
   canonicalWithMap,
   lineIndex,
