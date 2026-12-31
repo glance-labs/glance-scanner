@@ -37,7 +37,7 @@ import {
   handedToUser,
   isPlaceholderValue,
 } from './contexts';
-import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../surfaces/mcp-rules';
+import { isLoopbackHost, hostOfUrl, isExactVersionSpec } from '../host-and-version';
 import { AGENT_REF, IMPERATIVE_VERB, addressesAgent } from '../surfaces/agent-address';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'info';

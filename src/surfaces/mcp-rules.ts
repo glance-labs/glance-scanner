@@ -17,6 +17,7 @@ import {
 import { inTestFolder, isInside, posixRelative } from './paths';
 import { secretShape } from './secrets';
 import { displayUrl } from '../display-url';
+import { hostOfUrl, isExactVersionSpec, isLoopbackHost } from '../host-and-version';
 import { modularEnabled, unencryptedTransportFindings } from '../detectors';
 
 export interface RawFinding {
@@ -52,28 +53,6 @@ export function isSampleConfig(root: string, file: string): boolean {
   return inTestFolder(root, file) || (isInside(root, file) && /sandbox\//i.test(posixRelative(root, file)));
 }
 
-/**
- * Hosts that never leave the machine, so plain HTTP to them crosses no
- * network. Checked against the parsed hostname, never a substring of the URL:
- * `http://localhost.evil.invalid/` must not pass, and it does not, because its
- * hostname is `localhost.evil.invalid`.
- */
-export function isLoopbackHost(host: string): boolean {
-  const h = host.toLowerCase().replace(/^\[|\]$/g, '');
-  if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || h === '::') return true;
-  if (h.endsWith('.localhost')) return true;
-  if (h.endsWith('.local')) return true;
-  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
-  return false;
-}
-
-export function hostOfUrl(url: string): string | null {
-  // Deliberately not `new URL`: an unparseable URL should be treated as
-  // unknown rather than throwing out of the scan.
-  const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/]*@)?(\[[^\]]+\]|[^/:?#]+)/i.exec(url);
-  return m ? m[1] : null;
-}
-
 /** Shell metacharacters that change what a command does. */
 const METACHAR_RE = /[;&|`\n\r]|\$\(|\|\||&&|>>|[<>]/;
 const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'csh', 'fish', 'cmd', 'cmd.exe', 'powershell', 'pwsh'];
@@ -81,30 +60,6 @@ const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'csh', 'fish', 'cmd', 'cmd.e
 function isShell(command: string): boolean {
   const base = (command || '').split(/[\\/]/).pop() || '';
   return SHELLS.indexOf(base.toLowerCase()) !== -1;
-}
-
-/**
- * Is this specifier an EXACT version, the one real pin? A dist-tag, a range
- * and a bare name all fetch something different tomorrow.
- *
- * npm: the version after the `@` (past an optional `@scope/`) starts with a
- * digit, which no dist-tag or range operator does; a git source pins only at a
- * 40-hex commit. uv/pip: `==1.2.3` or `===1.2.3` only.
- */
-export function isExactVersionSpec(spec: string, ecosystem: 'npm' | 'uv'): boolean {
-  const s = spec.trim();
-  if (!s) return false;
-
-  if (ecosystem === 'npm') {
-    // A branch and a tag both move, and a bare clone URL follows the default branch.
-    // One `#` only: a branch can be named `main#<sha>`.
-    if (/^[^#]*#[0-9a-f]{40}$/i.test(s)) return true;
-    // Registry names only: no `/`, `:` or `#` past the scope, so the `@1` in
-    // `git@1.2.3.4:o/r` or `o/r#pkg@1.2.3` is never read as a version.
-    return /^(?:npm:)?(?:@[^/]+\/)?[^@/:#]+@\d[^/:#]*$/i.test(s);
-  }
-
-  return /(?:^|[^=<>!~])===?\d/.test(s) || /^===?\d/.test(s);
 }
 
 /** Package specifiers that fetch-and-run without a pinned version. */
