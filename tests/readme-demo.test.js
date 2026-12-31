@@ -5,7 +5,7 @@
  */
 const path = require('node:path');
 const fs = require('node:fs');
-const os = require('node:os');
+const { tmpDir } = require('./helpers/tmp-dir');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -21,7 +21,7 @@ function ok(label, pass, detail) {
   }
 }
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'readme-demo-'));
+const work = tmpDir('readme-demo');
 const home = path.join(work, 'home');
 const dir = path.join(work, 'suspicious-project');
 fs.mkdirSync(home);

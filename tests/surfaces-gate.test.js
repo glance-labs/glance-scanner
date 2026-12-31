@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
+const { tmpDir } = require('./helpers/tmp-dir');
 const path = require('node:path');
 const {
   reduceReport,
@@ -189,7 +189,7 @@ function runGate(argv, over) {
 }
 
 test('update writes only expected/, run compares, and the clone directory does not change an id', async (t) => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  const base = tmpDir('surfaces-gate');
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const { src, corpusFile } = fixtureRepo(base);
   const expectedDir = path.join(base, 'expected');
@@ -222,7 +222,7 @@ test('update writes only expected/, run compares, and the clone directory does n
 });
 
 test('a bad argument or a repo not in the corpus exits 2 and writes nothing', async (t) => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  const base = tmpDir('surfaces-gate');
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const { corpusFile } = fixtureRepo(base);
   const expectedDir = path.join(base, 'expected');
@@ -239,7 +239,7 @@ test('a bad argument or a repo not in the corpus exits 2 and writes nothing', as
 });
 
 test("the user's allowlist in HOME or XDG_CONFIG_HOME does not change the result", async (t) => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  const base = tmpDir('surfaces-gate');
   const saved = { HOME: process.env.HOME, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME };
   t.after(() => {
     for (const [k, v] of Object.entries(saved)) {
@@ -325,7 +325,7 @@ test('a temp directory is written as <tmp>, and a sibling sharing the clone pref
 
 test('a clone reached through a symlink is still written as .', (t) => {
   if (process.platform === 'win32') return t.skip('symlinks need privileges on Windows');
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-norm-')));
+  const base = tmpDir('surfaces-gate-norm', { real: true });
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const real = path.join(base, 'real');
   fs.mkdirSync(real);
@@ -509,7 +509,7 @@ test('a false positive that stops being reported breaks nothing, and the score c
 });
 
 test('with labels, run fails on a broken label even when expected/ matches, and update records nothing', async (t) => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  const base = tmpDir('surfaces-gate');
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const { src, corpusFile: corpus } = fixtureRepo(base);
   const commit = git(src, 'rev-parse', 'HEAD');
@@ -594,7 +594,7 @@ test('every labels file is for a corpus pin, names every recorded finding, and h
 });
 
 test('a labels_only repo is gated on its labels alone: no expected/ is read or written', async (t) => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'surfaces-gate-'));
+  const base = tmpDir('surfaces-gate');
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const { src, corpusFile: corpus } = fixtureRepo(base);
   const pinned = JSON.parse(fs.readFileSync(corpus, 'utf8'));
